@@ -1,0 +1,36 @@
+using System;
+using System.Numerics;
+
+public static class PerspectiveCameraMath
+{
+	private const float Radians = MathF.PI / 180;
+	public static float ClampPitch(float value) => float.IsFinite(value) ? Math.Clamp(value,30,70) : 55;
+	public static float ClampDistance(float value) => float.IsFinite(value) ? Math.Clamp(value,12,40) : 30;
+	public static float WrapYaw(float value) => float.IsFinite(value) ? value % 360 : 35;
+	public static bool AllowWorldClick(bool pointerOnHud,bool cameraGesture,bool connected) => connected && !pointerOnHud && !cameraGesture;
+	public static bool AllowKeyboardOrbit(bool uiFocused) => !uiFocused;
+	public static Vector3 Forward(float yaw,float pitch)
+	{
+		float y=yaw*Radians,p=pitch*Radians;
+		return new(-MathF.Sin(y)*MathF.Cos(p),-MathF.Sin(p),-MathF.Cos(y)*MathF.Cos(p));
+	}
+	public static Vector3 Position(Vector3 focus,float yaw,float pitch,float distance) => focus-Forward(yaw,pitch)*distance;
+	public static bool TryGround(Vector2 pointer,Vector2 size,Vector3 position,float yaw,float pitch,float fov,out Vector2 ground)
+	{
+		ground=default;
+		if (!float.IsFinite(pointer.X) || !float.IsFinite(pointer.Y) || !float.IsFinite(size.X) || !float.IsFinite(size.Y)
+			|| size.X<=0 || size.Y<=0 || !float.IsFinite(position.X) || !float.IsFinite(position.Y) || !float.IsFinite(position.Z)
+			|| !float.IsFinite(yaw) || !float.IsFinite(pitch) || !float.IsFinite(fov) || fov<=0 || fov>=179) return false;
+		Vector3 forward=Forward(yaw,pitch),right=new(MathF.Cos(yaw*Radians),0,-MathF.Sin(yaw*Radians));
+		Vector3 up=Vector3.Cross(right,forward);
+		float tangent=MathF.Tan(fov*Radians/2);
+		Vector3 ray=forward+right*((2*pointer.X/size.X-1)*size.X/size.Y*tangent)+up*((1-2*pointer.Y/size.Y)*tangent);
+		if (!float.IsFinite(ray.Y) || MathF.Abs(ray.Y)<.00001f) return false;
+		float distance=-position.Y/ray.Y;
+		if (!float.IsFinite(distance) || distance<=0) return false;
+		Vector3 hit=position+ray*distance;
+		if (!float.IsFinite(hit.X) || !float.IsFinite(hit.Z)) return false;
+		ground=new(hit.X,hit.Z);
+		return true;
+	}
+}

@@ -1,0 +1,51 @@
+[scene]
+version = 16
+kind = '3d'
+features = ['meshes_3d','lighting_3d']
+[[entities]]
+name = 'CopperRock'
+position = [0,0,0]
+
+[[entities]]
+name = 'CopperRock stonedark'
+position = [0,0,0]
+scale = [1,1,1]
+parent = 0
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/CopperRock.gltf'
+index = 0
+[entities.material]
+base_color = [0.68,0.74,0.69,1]
+roughness = 0.93
+metallic = 0
+albedo = 'project://assets/textures/stone.png'
+
+[[entities]]
+name = 'CopperRock stone'
+position = [0,0,0]
+scale = [1,1,1]
+parent = 0
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/CopperRock.gltf'
+index = 1
+[entities.material]
+base_color = [0.95,0.97,0.93,1]
+roughness = 0.93
+metallic = 0
+albedo = 'project://assets/textures/stone.png'
+
+[[entities]]
+name = 'CopperRock ore'
+position = [0,0,0]
+scale = [1,1,1]
+parent = 0
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/CopperRock.gltf'
+index = 2
+[entities.material]
+base_color = [0.62,0.36,0.2,1]
+roughness = 0.93
+metallic = 0

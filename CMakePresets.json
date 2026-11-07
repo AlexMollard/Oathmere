@@ -1,0 +1,15 @@
+{
+  "version": 6,
+  "configurePresets": [
+    {"name": "server-win", "generator": "Visual Studio 18 2026", "architecture": "x64", "binaryDir": "${sourceDir}/out/server-win", "cacheVariables": {"BUILD_TESTING": "ON"}},
+    {"name": "server-linux", "generator": "Ninja", "binaryDir": "${sourceDir}/out/server-linux", "cacheVariables": {"CMAKE_BUILD_TYPE": "Release", "BUILD_TESTING": "ON"}}
+  ],
+  "buildPresets": [
+    {"name": "server-win", "configurePreset": "server-win", "configuration": "Release"},
+    {"name": "server-linux", "configurePreset": "server-linux"}
+  ],
+  "testPresets": [
+    {"name": "server-win", "configurePreset": "server-win", "configuration": "Release", "output": {"outputOnFailure": true}},
+    {"name": "server-linux", "configurePreset": "server-linux", "output": {"outputOnFailure": true}}
+  ]
+}

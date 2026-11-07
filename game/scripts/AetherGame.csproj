@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>AetherGame</AssemblyName><RootNamespace>AetherGame</RootNamespace>
+    <TargetFramework>net10.0</TargetFramework><Nullable>enable</Nullable><LangVersion>latest</LangVersion>
+    <ImplicitUsings>disable</ImplicitUsings><AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <AetherCoreRoot Condition="'$(AetherCoreRoot)' == ''">$(MSBuildThisFileDirectory)../../engine/AetherCore</AetherCoreRoot>
+    <AetherCoreSdkProject Condition="'$(AetherCoreSdkProject)' == ''">$(AetherCoreRoot)/managed/AetherCore/AetherCore.csproj</AetherCoreSdkProject>
+  </PropertyGroup>
+  <ItemGroup><ProjectReference Include="$(AetherCoreSdkProject)" Private="false" ExcludeAssets="runtime" /></ItemGroup>
+</Project>

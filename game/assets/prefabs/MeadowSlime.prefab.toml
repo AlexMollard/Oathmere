@@ -1,0 +1,63 @@
+[scene]
+version = 16
+kind = '3d'
+features = ['meshes_3d','lighting_3d']
+[[entities]]
+name = 'MeadowSlime'
+position = [0,0,0]
+
+[[entities]]
+name = 'MeadowSlime slime'
+position = [0,0,0]
+scale = [1,1,1]
+parent = 0
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/MeadowSlime.gltf'
+index = 0
+[entities.material]
+base_color = [0.37,0.53,0.23,1]
+roughness = 0.93
+metallic = 0
+
+[[entities]]
+name = 'MeadowSlime leaflight'
+position = [0,0,0]
+scale = [1,1,1]
+parent = 0
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/MeadowSlime.gltf'
+index = 1
+[entities.material]
+base_color = [0.38,0.47,0.18,1]
+roughness = 0.93
+metallic = 0
+
+[[entities]]
+name = 'MeadowSlime eye'
+position = [0,0,0]
+scale = [1,1,1]
+parent = 0
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/MeadowSlime.gltf'
+index = 2
+[entities.material]
+base_color = [0.09,0.11,0.1,1]
+roughness = 0.93
+metallic = 0
+
+[[entities]]
+name = 'MeadowSlime leafdark'
+position = [0,0,0]
+scale = [1,1,1]
+parent = 0
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/MeadowSlime.gltf'
+index = 3
+[entities.material]
+base_color = [0.18,0.29,0.12,1]
+roughness = 0.93
+metallic = 0

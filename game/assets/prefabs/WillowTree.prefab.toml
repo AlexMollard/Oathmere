@@ -1,0 +1,79 @@
+[scene]
+version = 16
+kind = '3d'
+features = ['meshes_3d','lighting_3d']
+[[entities]]
+name = 'WillowTree'
+position = [0,0,0]
+
+[[entities]]
+name = 'WillowTree wood'
+position = [0,0,0]
+scale = [1,1,1]
+parent = 0
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/WillowTree.gltf'
+index = 0
+[entities.material]
+base_color = [0.7,0.64,0.52,1]
+roughness = 0.93
+metallic = 0
+albedo = 'project://assets/textures/timber.png'
+
+[[entities]]
+name = 'WillowTree woodlight'
+position = [0,0,0]
+scale = [1,1,1]
+parent = 0
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/WillowTree.gltf'
+index = 1
+[entities.material]
+base_color = [1,0.95,0.83,1]
+roughness = 0.93
+metallic = 0
+albedo = 'project://assets/textures/timber.png'
+
+[[entities]]
+name = 'WillowTree leaflight'
+position = [0,0,0]
+scale = [1,1,1]
+parent = 0
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/WillowTree.gltf'
+index = 2
+[entities.material]
+base_color = [0.38,0.47,0.18,1]
+roughness = 0.93
+metallic = 0
+
+[[entities]]
+name = 'WillowTree leaf'
+position = [0,0,0]
+scale = [1,1,1]
+parent = 0
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/WillowTree.gltf'
+index = 3
+[entities.material]
+base_color = [0.25,0.37,0.13,1]
+roughness = 0.93
+metallic = 0
+
+[[entities]]
+name = 'WillowTree leafdark'
+position = [0,0,0]
+scale = [1,1,1]
+parent = 0
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/WillowTree.gltf'
+index = 4
+[entities.material]
+base_color = [0.18,0.29,0.12,1]
+roughness = 0.93
+metallic = 0

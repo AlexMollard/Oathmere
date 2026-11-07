@@ -1,0 +1,596 @@
+{
+  "version": 1,
+  "items": [
+    {
+      "id": "log",
+      "name": "Willow logs",
+      "description": "Flexible willow logs, freshly cut beside the mere.",
+      "icon": "project://assets/ui/items/willow_logs.png",
+      "stackable": false,
+      "equipmentSlot": "",
+      "attackDamage": 0,
+      "tool": "",
+      "value": 2,
+      "weight": 1.5
+    },
+    {
+      "id": "ore",
+      "name": "Copper ore",
+      "description": "A piece of copper-bearing rock. A smith could make use of it.",
+      "icon": "project://assets/ui/items/copper_ore.png",
+      "stackable": false,
+      "equipmentSlot": "",
+      "attackDamage": 0,
+      "tool": "",
+      "value": 3,
+      "weight": 2.0
+    },
+    {
+      "id": "coin",
+      "name": "Coins",
+      "description": "Bronze trade coins used throughout the settlements of Oathmere.",
+      "icon": "project://assets/ui/items/coins.png",
+      "stackable": true,
+      "equipmentSlot": "",
+      "attackDamage": 0,
+      "tool": "",
+      "value": 1,
+      "weight": 0.0
+    },
+    {
+      "id": "bronze_axe",
+      "name": "Bronze axe",
+      "description": "A simple axe for felling trees. It can also serve as a weapon.",
+      "icon": "project://assets/ui/items/bronze_axe.png",
+      "stackable": false,
+      "equipmentSlot": "weapon",
+      "attackDamage": 4,
+      "tool": "axe",
+      "value": 10,
+      "weight": 1.0
+    },
+    {
+      "id": "bronze_pickaxe",
+      "name": "Bronze pickaxe",
+      "description": "A sturdy bronze pick for working ore veins.",
+      "icon": "project://assets/ui/items/bronze_pickaxe.png",
+      "stackable": false,
+      "equipmentSlot": "weapon",
+      "attackDamage": 3,
+      "tool": "pickaxe",
+      "value": 12,
+      "weight": 1.2
+    },
+    {
+      "id": "bronze_sword",
+      "name": "Bronze sword",
+      "description": "An uncomplicated blade for a traveller's first adventures.",
+      "icon": "project://assets/ui/items/bronze_sword.png",
+      "stackable": false,
+      "equipmentSlot": "weapon",
+      "attackDamage": 6,
+      "tool": "",
+      "value": 15,
+      "weight": 1.3
+    }
+  ],
+  "bounds": {
+    "minX": -24,
+    "maxX": 24,
+    "minZ": -24,
+    "maxZ": 24,
+    "cellSize": 1
+  },
+  "spawn": {
+    "x": 0.5,
+    "z": 0.5
+  },
+  "buildings": [
+    {
+      "id": 301,
+      "name": "Copper Kettle",
+      "minX": -12,
+      "maxX": -6,
+      "minZ": -10,
+      "maxZ": -4
+    },
+    {
+      "id": 302,
+      "name": "Willow Cottage",
+      "minX": 5,
+      "maxX": 11,
+      "minZ": -10,
+      "maxZ": -4
+    },
+    {
+      "id": 303,
+      "name": "Village Store",
+      "minX": -12,
+      "maxX": -6,
+      "minZ": 5,
+      "maxZ": 11
+    }
+  ],
+  "water": [
+    {
+      "id": 401,
+      "name": "Willow Mere",
+      "minX": -7,
+      "maxX": 3,
+      "minZ": 12,
+      "maxZ": 20
+    }
+  ],
+  "resources": [
+    {
+      "id": 1,
+      "kind": "tree",
+      "x": -5.5,
+      "z": 11.5,
+      "capacity": 5,
+      "respawnSeconds": 12
+    },
+    {
+      "id": 2,
+      "kind": "tree",
+      "x": -1.5,
+      "z": 11.5,
+      "capacity": 5,
+      "respawnSeconds": 12
+    },
+    {
+      "id": 3,
+      "kind": "tree",
+      "x": 3.5,
+      "z": 15.5,
+      "capacity": 5,
+      "respawnSeconds": 12
+    },
+    {
+      "id": 4,
+      "kind": "ore",
+      "x": 9.5,
+      "z": 3.5,
+      "capacity": 4,
+      "respawnSeconds": 15
+    },
+    {
+      "id": 5,
+      "kind": "ore",
+      "x": 11.5,
+      "z": 6.5,
+      "capacity": 4,
+      "respawnSeconds": 15
+    }
+  ],
+  "guide": {
+    "id": 101,
+    "name": "Guide Elowen",
+    "x": 2.5,
+    "z": 2.5
+  },
+  "slime": {
+    "id": 201,
+    "name": "Meadow Slime",
+    "x": 14.5,
+    "z": 12.5,
+    "hp": 30,
+    "respawnSeconds": 15
+  },
+  "scenery": [
+    {
+      "id": 5000,
+      "kind": "ground",
+      "name": "Willowmere meadow",
+      "examine": "Short grass grows between the old village lanes. Willowmere is a quiet place to begin a journey.",
+      "x": 0,
+      "z": 0,
+      "radius": 0.6,
+      "minX": -24,
+      "maxX": 24,
+      "minZ": -24,
+      "maxZ": 24
+    },
+    {
+      "id": 301,
+      "kind": "building",
+      "name": "Copper Kettle",
+      "examine": "A timber-framed village tavern with a copper kettle on its sign. The door is closed.",
+      "x": -9.0,
+      "z": -7.0,
+      "radius": 0.6,
+      "minX": -12,
+      "maxX": -6,
+      "minZ": -10,
+      "maxZ": -4
+    },
+    {
+      "id": 5002,
+      "kind": "prop",
+      "name": "Barrel",
+      "examine": "A weathered oak barrel, tightly bound with iron hoops.",
+      "x": -11.15,
+      "z": -3.42,
+      "radius": 0.4
+    },
+    {
+      "id": 302,
+      "kind": "building",
+      "name": "Willow Cottage",
+      "examine": "A snug stone-and-timber cottage with flowers beneath the window. The door is closed.",
+      "x": 8.0,
+      "z": -7.0,
+      "radius": 0.6,
+      "minX": 5,
+      "maxX": 11,
+      "minZ": -10,
+      "maxZ": -4
+    },
+    {
+      "id": 303,
+      "kind": "building",
+      "name": "Village Store",
+      "examine": "The village store, its awning sheltering a closed door. No shopkeeper is trading here yet.",
+      "x": -9.0,
+      "z": 8.0,
+      "radius": 0.6,
+      "minX": -12,
+      "maxX": -6,
+      "minZ": 5,
+      "maxZ": 11
+    },
+    {
+      "id": 5005,
+      "kind": "prop",
+      "name": "Crate",
+      "examine": "A stout wooden shipping crate. It is firmly closed.",
+      "x": -6.85,
+      "z": 11.58,
+      "radius": 0.54
+    },
+    {
+      "id": 5006,
+      "kind": "prop",
+      "name": "Barrel",
+      "examine": "A weathered oak barrel, tightly bound with iron hoops.",
+      "x": -6.8,
+      "z": 5.3,
+      "radius": 0.4
+    },
+    {
+      "id": 401,
+      "kind": "water",
+      "name": "Willow Mere",
+      "examine": "Still blue-green water, edged with reeds and drooping willows. Too deep to walk through.",
+      "x": -2.0,
+      "z": 16.0,
+      "radius": 0.6,
+      "minX": -7,
+      "maxX": 3,
+      "minZ": 12,
+      "maxZ": 20
+    },
+    {
+      "id": 5008,
+      "kind": "prop",
+      "name": "Reeds",
+      "examine": "Brown seed heads sway above the damp bank.",
+      "x": -6.8,
+      "z": 13.1,
+      "radius": 0.4
+    },
+    {
+      "id": 5009,
+      "kind": "prop",
+      "name": "Reeds",
+      "examine": "Brown seed heads sway above the damp bank.",
+      "x": -6.8,
+      "z": 15.8,
+      "radius": 0.4
+    },
+    {
+      "id": 5010,
+      "kind": "prop",
+      "name": "Reeds",
+      "examine": "Brown seed heads sway above the damp bank.",
+      "x": -6.3,
+      "z": 19.7,
+      "radius": 0.4
+    },
+    {
+      "id": 5011,
+      "kind": "prop",
+      "name": "Reeds",
+      "examine": "Brown seed heads sway above the damp bank.",
+      "x": -3.1,
+      "z": 19.7,
+      "radius": 0.4
+    },
+    {
+      "id": 5012,
+      "kind": "prop",
+      "name": "Reeds",
+      "examine": "Brown seed heads sway above the damp bank.",
+      "x": 1.1,
+      "z": 19.7,
+      "radius": 0.4
+    },
+    {
+      "id": 5013,
+      "kind": "prop",
+      "name": "Reeds",
+      "examine": "Brown seed heads sway above the damp bank.",
+      "x": 2.7,
+      "z": 18.7,
+      "radius": 0.4
+    },
+    {
+      "id": 5014,
+      "kind": "prop",
+      "name": "Reeds",
+      "examine": "Brown seed heads sway above the damp bank.",
+      "x": 2.7,
+      "z": 13.2,
+      "radius": 0.4
+    },
+    {
+      "id": 5015,
+      "kind": "prop",
+      "name": "Reeds",
+      "examine": "Brown seed heads sway above the damp bank.",
+      "x": -3.2,
+      "z": 12.2,
+      "radius": 0.4
+    },
+    {
+      "id": 5016,
+      "kind": "prop",
+      "name": "Reeds",
+      "examine": "Brown seed heads sway above the damp bank.",
+      "x": 0.6,
+      "z": 12.2,
+      "radius": 0.4
+    },
+    {
+      "id": 5017,
+      "kind": "prop",
+      "name": "Bank stone",
+      "examine": "A smooth gray stone at the water edge.",
+      "x": -7.25,
+      "z": 14.4,
+      "radius": 0.5
+    },
+    {
+      "id": 5018,
+      "kind": "prop",
+      "name": "Bank stone",
+      "examine": "A smooth gray stone at the water edge.",
+      "x": -6.7,
+      "z": 20.25,
+      "radius": 0.5
+    },
+    {
+      "id": 5019,
+      "kind": "prop",
+      "name": "Bank stone",
+      "examine": "A smooth gray stone at the water edge.",
+      "x": 2.8,
+      "z": 20.2,
+      "radius": 0.5
+    },
+    {
+      "id": 5020,
+      "kind": "prop",
+      "name": "Bank stone",
+      "examine": "A smooth gray stone at the water edge.",
+      "x": 3.25,
+      "z": 18,
+      "radius": 0.5
+    },
+    {
+      "id": 5021,
+      "kind": "prop",
+      "name": "Bank stone",
+      "examine": "A smooth gray stone at the water edge.",
+      "x": -4.4,
+      "z": 11.8,
+      "radius": 0.5
+    },
+    {
+      "id": 5022,
+      "kind": "prop",
+      "name": "Old jetty",
+      "examine": "A few weathered planks over deep water. It is unsafe to walk on; there is no fishing spot here.",
+      "x": -0.5,
+      "z": 19.7,
+      "radius": 0.6,
+      "minX": -1.25,
+      "maxX": 0.25,
+      "minZ": 19,
+      "maxZ": 20.45
+    },
+    {
+      "id": 5023,
+      "kind": "prop",
+      "name": "Village well",
+      "examine": "A stone well with a timber roof and a hanging rope. Cool water glints far below.",
+      "x": 4.0,
+      "z": -1.3,
+      "radius": 1.2
+    },
+    {
+      "id": 5024,
+      "kind": "prop",
+      "name": "Market table",
+      "examine": "A few vegetables left on a timber table. The stall is not trading.",
+      "x": -3.5,
+      "z": -1,
+      "radius": 0.95
+    },
+    {
+      "id": 5025,
+      "kind": "prop",
+      "name": "Barrel",
+      "examine": "A weathered oak barrel, tightly bound with iron hoops.",
+      "x": -4.7,
+      "z": -1.8,
+      "radius": 0.4
+    },
+    {
+      "id": 5026,
+      "kind": "prop",
+      "name": "Crate",
+      "examine": "A stout wooden shipping crate. It is firmly closed.",
+      "x": -4.2,
+      "z": -2.7,
+      "radius": 0.44999999999999996
+    },
+    {
+      "id": 5027,
+      "kind": "prop",
+      "name": "Garden fence",
+      "examine": "A low timber fence borders the cottage garden.",
+      "x": 8.2,
+      "z": -12,
+      "radius": 0.6,
+      "minX": 5.2,
+      "maxX": 11.2,
+      "minZ": -12.2,
+      "maxZ": -11.8
+    },
+    {
+      "id": 5028,
+      "kind": "prop",
+      "name": "Vegetable bed",
+      "examine": "Orderly rows of leafy vegetables, tended by the cottage owner.",
+      "x": 8.2,
+      "z": -13.0,
+      "radius": 0.6,
+      "minX": 5.4,
+      "maxX": 11,
+      "minZ": -13.4,
+      "maxZ": -12.6
+    },
+    {
+      "id": 5029,
+      "kind": "prop",
+      "name": "Vegetable bed",
+      "examine": "Orderly rows of leafy vegetables, tended by the cottage owner.",
+      "x": 8.2,
+      "z": -14.0,
+      "radius": 0.6,
+      "minX": 5.4,
+      "maxX": 11,
+      "minZ": -14.4,
+      "maxZ": -13.6
+    },
+    {
+      "id": 5030,
+      "kind": "prop",
+      "name": "Oak tree",
+      "examine": "A broad-crowned village oak. These old trees are scenery; the willows by the mere can be cut.",
+      "x": -20,
+      "z": -11,
+      "radius": 1.56
+    },
+    {
+      "id": 5031,
+      "kind": "prop",
+      "name": "Oak tree",
+      "examine": "A broad-crowned village oak. These old trees are scenery; the willows by the mere can be cut.",
+      "x": -20,
+      "z": 1,
+      "radius": 1.2349999999999999
+    },
+    {
+      "id": 5032,
+      "kind": "prop",
+      "name": "Oak tree",
+      "examine": "A broad-crowned village oak. These old trees are scenery; the willows by the mere can be cut.",
+      "x": -18,
+      "z": 16,
+      "radius": 1.4300000000000002
+    },
+    {
+      "id": 5033,
+      "kind": "prop",
+      "name": "Oak tree",
+      "examine": "A broad-crowned village oak. These old trees are scenery; the willows by the mere can be cut.",
+      "x": -13,
+      "z": 20,
+      "radius": 1.3
+    },
+    {
+      "id": 5034,
+      "kind": "prop",
+      "name": "Oak tree",
+      "examine": "A broad-crowned village oak. These old trees are scenery; the willows by the mere can be cut.",
+      "x": 8,
+      "z": 21,
+      "radius": 1.4300000000000002
+    },
+    {
+      "id": 5035,
+      "kind": "prop",
+      "name": "Oak tree",
+      "examine": "A broad-crowned village oak. These old trees are scenery; the willows by the mere can be cut.",
+      "x": 20,
+      "z": 17,
+      "radius": 1.56
+    },
+    {
+      "id": 5036,
+      "kind": "prop",
+      "name": "Oak tree",
+      "examine": "A broad-crowned village oak. These old trees are scenery; the willows by the mere can be cut.",
+      "x": 21,
+      "z": 4,
+      "radius": 1.3
+    },
+    {
+      "id": 5037,
+      "kind": "prop",
+      "name": "Oak tree",
+      "examine": "A broad-crowned village oak. These old trees are scenery; the willows by the mere can be cut.",
+      "x": 19,
+      "z": -15,
+      "radius": 1.4949999999999999
+    },
+    {
+      "id": 5038,
+      "kind": "prop",
+      "name": "Oak tree",
+      "examine": "A broad-crowned village oak. These old trees are scenery; the willows by the mere can be cut.",
+      "x": -18,
+      "z": -18,
+      "radius": 1.1700000000000002
+    },
+    {
+      "id": 5039,
+      "kind": "prop",
+      "name": "Stone",
+      "examine": "An ordinary piece of meadow stone. The copper-bearing rocks are darker.",
+      "x": 13.4,
+      "z": 2.6,
+      "radius": 0.65
+    },
+    {
+      "id": 5040,
+      "kind": "prop",
+      "name": "Stone",
+      "examine": "An ordinary piece of meadow stone. The copper-bearing rocks are darker.",
+      "x": 14.1,
+      "z": 4.6,
+      "radius": 0.65
+    },
+    {
+      "id": 5041,
+      "kind": "prop",
+      "name": "Stone",
+      "examine": "An ordinary piece of meadow stone. The copper-bearing rocks are darker.",
+      "x": 15.5,
+      "z": 8.1,
+      "radius": 0.65
+    }
+  ]
+}

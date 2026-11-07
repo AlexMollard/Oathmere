@@ -1,0 +1,86 @@
+{
+  "mode": "built-in image_gen",
+  "intent": "generate",
+  "date": "2026-11-08",
+  "project": "Oathmere",
+  "notes": "Original generated assets, one built-in call per asset. Item icons copied unchanged with generated alpha; no crop, redraw or postprocessing. Tileability requested in prompts; repeat sampler and world-scale UVs provided by glTF generator.",
+  "assets": [
+    {
+      "name": "willow_logs",
+      "path": "game/assets/ui/items/willow_logs.png",
+      "source": "C:\\Users\\alexm\\.codex\\generated_images\\01a1b827-185b-7660-9470-03b38f5d9888\\exec-37c85ed3-cf32-4fdf-ae46-dae3b9240b7f.png",
+      "transparent": true,
+      "prompt": "Use case: stylized-concept. Asset type: original medieval RPG inventory item icon for Oathmere, square transparent PNG. Subject: a small bundle of three freshly cut willow logs, brown rough bark, pale irregular cut ends and a few muted green willow leaves, diagonal three-quarter view. Style: original late-1990s low-resolution fantasy game art, chunky faceted hand-painted forms, restrained earthy colors, strong readable silhouette at 32 pixels. Centered isolated object, fills 80 percent of square with safe margins. Upper-left broad light, minimal internal shading, no cast shadow outside object. Background MUST be actual alpha transparency. No text, numbers, border, UI panel, ground, checkerboard or watermark; do not copy any existing game's artwork. Produce only this one icon."
+    },
+    {
+      "name": "copper_ore",
+      "path": "game/assets/ui/items/copper_ore.png",
+      "source": "C:\\Users\\alexm\\.codex\\generated_images\\01a1b827-185b-7660-9470-03b38f5d9888\\exec-9c80c81a-29b9-4768-bd31-2197bf29e4a6.png",
+      "transparent": true,
+      "prompt": "Use case: stylized-concept. Asset type: one original Oathmere medieval RPG inventory icon. Style: original late-1990s low-resolution fantasy game art, chunky faceted hand-painted forms, earthy colors, strong silhouette readable at 32 pixels. Square image, centered isolated object fills 80 percent with safe margins, diagonal three-quarter view. Broad upper-left light and minimal shading. Actual transparent alpha background, no ground or outside shadow. No text, numbers, border, UI panel, checkerboard, logos or watermark; no copied existing game artwork. Produce only this single icon. Subject: a single chunky irregular dark gray rock with several rich reddish copper-orange mineral facets and a few muted turquoise oxidized flecks; recognizable copper-bearing ore, no separate gems."
+    },
+    {
+      "name": "coins",
+      "path": "game/assets/ui/items/coins.png",
+      "source": "C:\\Users\\alexm\\.codex\\generated_images\\01a1b827-185b-7660-9470-03b38f5d9888\\exec-004f3d23-0a23-4ca2-bc83-7df5ab88993d.png",
+      "transparent": true,
+      "prompt": "Use case: stylized-concept. Asset type: one original Oathmere medieval RPG inventory icon. Style: original late-1990s low-resolution fantasy game art, chunky faceted hand-painted forms, earthy colors, strong silhouette readable at 32 pixels. Square image, centered isolated object fills 80 percent with safe margins, diagonal three-quarter view. Broad upper-left light and minimal shading. Actual transparent alpha background, no ground or outside shadow. No text, numbers, border, UI panel, checkerboard, logos or watermark; no copied existing game artwork. Produce only this single icon. Subject: a small pile of six worn bronze trade coins, two overlapping short stacks and two loose tilted coins, simple abstract embossed ring marks without any letters, warm muted bronze metal."
+    },
+    {
+      "name": "bronze_axe",
+      "path": "game/assets/ui/items/bronze_axe.png",
+      "source": "C:\\Users\\alexm\\.codex\\generated_images\\01a1b827-185b-7660-9470-03b38f5d9888\\exec-7ac40865-b402-4974-ad20-09459a2e5d31.png",
+      "transparent": true,
+      "prompt": "Use case: stylized-concept. Asset type: one original Oathmere medieval RPG inventory icon. Style: original late-1990s low-resolution fantasy game art, chunky faceted hand-painted forms, earthy colors, strong silhouette readable at 32 pixels. Square image, centered isolated object fills 80 percent with safe margins, diagonal three-quarter view. Broad upper-left light and minimal shading. Actual transparent alpha background, no ground or outside shadow. No text, numbers, border, UI panel, checkerboard, logos or watermark; no copied existing game artwork. Produce only this single icon. Subject: a practical simple bronze woodcutting axe, broad wedge-shaped copper-bronze head with one curved cutting edge mounted on a straight brown ash-wood handle, subtle leather grip; head at upper-right, handle at lower-left."
+    },
+    {
+      "name": "bronze_pickaxe",
+      "path": "game/assets/ui/items/bronze_pickaxe.png",
+      "source": "C:\\Users\\alexm\\.codex\\generated_images\\01a1b827-185b-7660-9470-03b38f5d9888\\exec-8ef58f18-9397-4a33-bdfc-74c0c0c6a2cc.png",
+      "transparent": true,
+      "prompt": "Use case: stylized-concept. Asset type: one original Oathmere medieval RPG inventory icon. Style: original late-1990s low-resolution fantasy game art, chunky faceted hand-painted forms, earthy colors, strong silhouette readable at 32 pixels. Square image, centered isolated object fills 80 percent with safe margins, diagonal three-quarter view. Broad upper-left light and minimal shading. Actual transparent alpha background, no ground or outside shadow. No text, numbers, border, UI panel, checkerboard, logos or watermark; no copied existing game artwork. Produce only this single icon. Subject: a practical miner's bronze pickaxe, a curved double-ended copper-bronze pick head with one point and one short chisel edge on a long brown timber handle; pick head at upper-right, grip lower-left."
+    },
+    {
+      "name": "bronze_sword",
+      "path": "game/assets/ui/items/bronze_sword.png",
+      "source": "C:\\Users\\alexm\\.codex\\generated_images\\01a1b827-185b-7660-9470-03b38f5d9888\\exec-535e0c93-cc98-40a4-9125-b5a57b504ebc.png",
+      "transparent": true,
+      "prompt": "Use case: stylized-concept. Asset type: one original Oathmere medieval RPG inventory icon. Style: original late-1990s low-resolution fantasy game art, chunky faceted hand-painted forms, earthy colors, strong silhouette readable at 32 pixels. Square image, centered isolated object fills 80 percent with safe margins, diagonal three-quarter view. Broad upper-left light and minimal shading. Actual transparent alpha background, no ground or outside shadow. No text, numbers, border, UI panel, checkerboard, logos or watermark; no copied existing game artwork. Produce only this single icon. Subject: a short straight double-edged bronze sword with a simple bronze crossguard and pommel, brown leather wrapped grip, broad tapering blade; point upper-right and hilt lower-left; original realistic medieval proportions, no jewels or magic."
+    },
+    {
+      "name": "grass",
+      "path": "game/assets/textures/grass.png",
+      "source": "C:\\Users\\alexm\\.codex\\generated_images\\01a1b827-185b-7660-9470-03b38f5d9888\\exec-0ffaa997-a3cb-4f49-af35-ef9bfdfc6547.png",
+      "transparent": false,
+      "prompt": "Use case: stylized-concept. Asset type: ONE seamless square tileable diffuse material texture for Oathmere original low-poly late-1990s medieval fantasy RPG. Full-bleed orthographic flat surface, no perspective, NO objects or scene. Original hand-painted chunky low-resolution texture with coarse simplified details that remains readable when repeated across low-poly geometry. Restrained natural colors, moderate contrast, no harsh highlights, flat uniform unlit albedo without baked light or shadows. Opposite edges match seamlessly in both axes. No border, text, logos, watermark, frame, vignette or transparency. This is a single repeating game texture only. Material: short meadow grass, olive and muted moss green, sparse tan dry flecks, subtle scattered broad blade strokes and tiny earth patches; grass covers entire tile, no flowers or rocks, no distinct clumps, organic non-grid pattern."
+    },
+    {
+      "name": "earth",
+      "path": "game/assets/textures/earth.png",
+      "source": "C:\\Users\\alexm\\.codex\\generated_images\\01a1b827-185b-7660-9470-03b38f5d9888\\exec-113c0774-9fa0-4b42-b86d-8716cc3b665e.png",
+      "transparent": false,
+      "prompt": "Use case: stylized-concept. Asset type: ONE seamless square tileable diffuse material texture for Oathmere original low-poly late-1990s medieval fantasy RPG. Full-bleed orthographic flat surface, no perspective, NO objects or scene. Original hand-painted chunky low-resolution texture with coarse simplified details that remains readable when repeated across low-poly geometry. Restrained natural colors, moderate contrast, no harsh highlights, flat uniform unlit albedo without baked light or shadows. Opposite edges match seamlessly in both axes. No border, text, logos, watermark, frame, vignette or transparency. This is a single repeating game texture only. Material: warm muted brown compacted dirt, small subtle ochre grit and tiny pebbles, gently varied packed soil; no large rocks or footprints, no grass; avoid repeating obvious motifs."
+    },
+    {
+      "name": "timber",
+      "path": "game/assets/textures/timber.png",
+      "source": "C:\\Users\\alexm\\.codex\\generated_images\\01a1b827-185b-7660-9470-03b38f5d9888\\exec-9383e778-764b-47d4-97c7-ce4c5d8606e9.png",
+      "transparent": false,
+      "prompt": "Use case: stylized-concept. Asset type: ONE seamless square tileable diffuse material texture for Oathmere original low-poly late-1990s medieval fantasy RPG. Full-bleed orthographic flat surface, no perspective, NO objects or scene. Original hand-painted chunky low-resolution texture with coarse simplified details that remains readable when repeated across low-poly geometry. Restrained natural colors, moderate contrast, no harsh highlights, flat uniform unlit albedo without baked light or shadows. Opposite edges match seamlessly in both axes. No border, text, logos, watermark, frame, vignette or transparency. This is a single repeating game texture only. Material: weathered warm medium-brown timber grain, broad irregular vertical grain strokes, a few small knots, no plank seams or metal nails; restrained golden-brown and dark umber. Grain continuous vertically and seamlessly repeating."
+    },
+    {
+      "name": "stone",
+      "path": "game/assets/textures/stone.png",
+      "source": "C:\\Users\\alexm\\.codex\\generated_images\\01a1b827-185b-7660-9470-03b38f5d9888\\exec-e52f053f-ba90-495e-99cb-b78f6a410306.png",
+      "transparent": false,
+      "prompt": "Use case: stylized-concept. Asset type: ONE seamless square tileable diffuse material texture for Oathmere original low-poly late-1990s medieval fantasy RPG. Full-bleed orthographic flat surface, no perspective, NO objects or scene. Original hand-painted chunky low-resolution texture with coarse simplified details that remains readable when repeated across low-poly geometry. Restrained natural colors, moderate contrast, no harsh highlights, flat uniform unlit albedo without baked light or shadows. Opposite edges match seamlessly in both axes. No border, text, logos, watermark, frame, vignette or transparency. This is a single repeating game texture only. Material: gray-beige medieval limestone masonry, chunky irregular rectangular stone blocks laid in offset rows, narrow muted dark mortar seams, softened chipped corners and minimal stone mottling; no moss or plants; stones occupy the full square."
+    },
+    {
+      "name": "roof",
+      "path": "game/assets/textures/roof.png",
+      "source": "C:\\Users\\alexm\\.codex\\generated_images\\01a1b827-185b-7660-9470-03b38f5d9888\\exec-2f92e363-e4db-4524-b727-b28bc2b0023e.png",
+      "transparent": false,
+      "prompt": "Use case: stylized-concept. Asset type: ONE seamless square tileable diffuse material texture for Oathmere original low-poly late-1990s medieval fantasy RPG. Full-bleed orthographic flat surface, no perspective, NO objects or scene. Original hand-painted chunky low-resolution texture with coarse simplified details that remains readable when repeated across low-poly geometry. Restrained natural colors, moderate contrast, no harsh highlights, flat uniform unlit albedo without baked light or shadows. Opposite edges match seamlessly in both axes. No border, text, logos, watermark, frame, vignette or transparency. This is a single repeating game texture only. Material: warm dark muted terracotta medieval roof tiles, small overlapping hand-made clay shingles in staggered rows, subtle chipped edges and earthy brown variation, narrow dark seams; no perspective or large roof sections, no building; full tileable coverage."
+    }
+  ]
+}

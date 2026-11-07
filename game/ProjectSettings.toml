@@ -1,0 +1,42 @@
+# AetherCore project file.
+
+[app]
+startupscene = 'Willowmere'
+
+[paths]
+assets = 'assets'
+prefabs = 'assets/prefabs'
+scenes = 'scenes'
+scripts = 'scripts'
+
+[project]
+kind = '3d'
+name = 'Oathmere'
+template = 'blank_3d'
+version = 2
+
+[publish]
+platformname = 'Windows'
+productname = 'Oathmere'
+web.additional_assets = [
+    'project://assets/world/world.json',
+    'project://assets/prefabs/WillowTree.prefab.toml',
+    'project://assets/prefabs/CopperRock.prefab.toml',
+    'project://assets/prefabs/Traveller.prefab.toml',
+    'project://assets/prefabs/Guide.prefab.toml',
+    'project://assets/prefabs/MeadowSlime.prefab.toml',
+    'project://assets/prefabs/ClickMarker.prefab.toml',
+    'project://assets/ui/items/willow_logs.png',
+    'project://assets/ui/items/copper_ore.png',
+    'project://assets/ui/items/coins.png',
+    'project://assets/ui/items/bronze_axe.png',
+    'project://assets/ui/items/bronze_pickaxe.png',
+    'project://assets/ui/items/bronze_sword.png'
+]
+web.capabilities = [ 'meshes_3d', 'lighting_3d', 'ui', 'input', 'saves', 'prefabs', 'network' ]
+web.id = 'aethercore.willowmere.prototype'
+web.instructions = 'Explore Willowmere. Click to walk, gather, talk or fight; right-click objects and items for actions. Equip tools or a sword from your backpack. Middle-drag or arrows orbit; wheel zooms; Home resets. Bring Elowen five logs.'
+web.network.authtoken = 'oathmere-local'
+web.network.gatewayurl = 'ws://127.0.0.1:8789/net'
+web.network.targetalias = 'oathmere'
+web.profile = 'webgpu-3d-v1'

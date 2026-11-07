@@ -1,0 +1,108 @@
+[scene]
+version = 16
+kind = '3d'
+features = ['meshes_3d','lighting_3d']
+[[entities]]
+name = 'Guide'
+position = [0,0,0]
+
+[[entities]]
+name = 'Guide stonedark'
+position = [0,0,0]
+scale = [1,1,1]
+parent = 0
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/Guide.gltf'
+index = 0
+[entities.material]
+base_color = [0.68,0.74,0.69,1]
+roughness = 0.93
+metallic = 0
+albedo = 'project://assets/textures/stone.png'
+
+[[entities]]
+name = 'Guide wood'
+position = [0,0,0]
+scale = [1,1,1]
+parent = 0
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/Guide.gltf'
+index = 1
+[entities.material]
+base_color = [0.7,0.64,0.52,1]
+roughness = 0.93
+metallic = 0
+albedo = 'project://assets/textures/timber.png'
+
+[[entities]]
+name = 'Guide gold'
+position = [0,0,0]
+scale = [1,1,1]
+parent = 0
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/Guide.gltf'
+index = 2
+[entities.material]
+base_color = [0.73,0.54,0.24,1]
+roughness = 0.93
+metallic = 0
+
+[[entities]]
+name = 'Guide skin'
+position = [0,0,0]
+scale = [1,1,1]
+parent = 0
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/Guide.gltf'
+index = 3
+[entities.material]
+base_color = [0.67,0.47,0.31,1]
+roughness = 0.93
+metallic = 0
+
+[[entities]]
+name = 'Guide eye'
+position = [0,0,0]
+scale = [1,1,1]
+parent = 0
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/Guide.gltf'
+index = 4
+[entities.material]
+base_color = [0.09,0.11,0.1,1]
+roughness = 0.93
+metallic = 0
+
+[[entities]]
+name = 'Guide woodlight'
+position = [0,0,0]
+scale = [1,1,1]
+parent = 0
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/Guide.gltf'
+index = 5
+[entities.material]
+base_color = [1,0.95,0.83,1]
+roughness = 0.93
+metallic = 0
+albedo = 'project://assets/textures/timber.png'
+
+[[entities]]
+name = 'Guide cream'
+position = [0,0,0]
+scale = [1,1,1]
+parent = 0
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/Guide.gltf'
+index = 6
+[entities.material]
+base_color = [0.85,0.79,0.58,1]
+roughness = 0.93
+metallic = 0
