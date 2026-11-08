@@ -4,9 +4,16 @@ using System.Numerics;
 public static class PerspectiveCameraMath
 {
 	private const float Radians = MathF.PI / 180;
-	public static float ClampPitch(float value) => float.IsFinite(value) ? Math.Clamp(value,30,70) : 55;
-	public static float ClampDistance(float value) => float.IsFinite(value) ? Math.Clamp(value,12,40) : 30;
-	public static float WrapYaw(float value) => float.IsFinite(value) ? value % 360 : 35;
+	public const float DefaultYaw=225,DefaultPitch=42,DefaultDistance=18,DefaultFov=45;
+	public static float ClampPitch(float value) => float.IsFinite(value) ? Math.Clamp(value,15,70) : DefaultPitch;
+	public static float ClampDistance(float value) => float.IsFinite(value) ? Math.Clamp(value,10,40) : DefaultDistance;
+	public static float WrapYaw(float value) => float.IsFinite(value) ? value % 360 : DefaultYaw;
+	public static float Smooth(float current,float target,float dt) => current+(target-current)*(1-MathF.Exp(-14*MathF.Max(0,dt)));
+	public static float SmoothYaw(float current,float target,float dt)
+	{
+		float arc=((target-current+540)%360+360)%360-180;
+		return current+arc*(1-MathF.Exp(-14*MathF.Max(0,dt)));
+	}
 	public static bool AllowWorldClick(bool pointerOnHud,bool cameraGesture,bool connected) => connected && !pointerOnHud && !cameraGesture;
 	public static bool AllowKeyboardOrbit(bool uiFocused) => !uiFocused;
 	public static Vector3 Forward(float yaw,float pitch)

@@ -1,0 +1,4 @@
+Models, textures and source animations: Kay Lousberg / KayKit. Licensed CC0-1.0.
+Oathmere adaptation: merged skin primitives, tool binding, clip aliases and planar motion lock.
+Original reviewed sources: repository third_party/kaykit/source (outside the packable asset tree).
+See provenance.json and licenses/ for pinned source identities and original creator notices.

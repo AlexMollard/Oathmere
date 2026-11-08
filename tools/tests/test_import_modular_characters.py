@@ -1,0 +1,98 @@
+"""Independent FK, modularity and source-integrity checks for adult avatars."""
+import sys
+from pathlib import Path
+import unittest
+import tempfile
+import subprocess
+import numpy as np
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+import import_modular_characters as m
+
+class RetargetTests(unittest.TestCase):
+    def test_bind_warp_respects_inverse_bind_and_target_pose(self):
+        source=np.eye(4);source[:3,3]=[1,2,0]
+        target=np.eye(4);target[:3,3]=[3,5,0]
+        positions=np.array([[1,2,0],[1,3,0]],float)
+        normals=np.array([[0,1,0],[0,1,0]],float)
+        p,n=m.warp_vertices(positions,normals,np.array([[0]*4]*2),np.array([[1,0,0,0]]*2),[source],[target])
+        np.testing.assert_allclose(p,[[3,5,0],[3,6,0]],atol=1e-6)
+        np.testing.assert_allclose(n,normals,atol=1e-6)
+
+    def test_world_rotation_retarget_preserves_anatomical_motion(self):
+        q=m.qaxis([0,0,1],np.pi/2)
+        rest=m.qaxis([1,0,0],np.pi/3)
+        out=m.retarget_world_rotation(rest,m.qmul(q,rest),[0,0,0,1])
+        np.testing.assert_allclose(m.qmatrix(out),m.qmatrix(q),atol=1e-6)
+
+    def test_output_contract_and_measured_bind(self):
+        root=Path(__file__).resolve().parents[2]
+        manifest=m.json.loads((root/'game/assets/vendor/quaternius/import-manifest.json').read_text())
+        self.assertEqual(manifest['clips'],['Idle','Walk','Run','Chop','Mine','Attack','Hit','Work','Hammer','Death'])
+        self.assertEqual(manifest['joints'],65)
+        self.assertAlmostEqual(manifest['heightMetres'],1.75,places=5)
+        self.assertGreater(manifest['headCollarOverlapMetres'],.01)
+        self.assertLess(manifest['maxBindIdentityError'],1e-5)
+        self.assertEqual([p['name']for p in manifest['parts'][:5]],['Model','ToolAxe','ToolPickaxe','ToolSword','ToolHammer'])
+        self.assertEqual(len({p['name']for p in manifest['parts']}),len(manifest['parts']))
+        for clip in manifest['motionChecks']:
+            self.assertGreater(clip['maxHandTravelMetres'],.002,clip['name'])
+            self.assertLess(clip['maxRootPlanarTravel'],1e-6)
+        for value in manifest['outputs']:
+            data=(root/'game'/value['path']).read_bytes()
+            self.assertEqual(m.digest(data),value['sha256'])
+
+    def test_actual_bind_matrices_pose_motion_and_metric_collar(self):
+        root=Path(__file__).resolve().parents[2];folder=root/'game/assets/vendor/quaternius'
+        a=m.Asset.load(folder/'OathmereAdultModular.gltf');d=a.doc;skin=d['skins'][0];world,_=m.worlds(d)
+        inverse=[np.array(x).reshape(4,4,order='F')for x in a.read(skin['inverseBindMatrices'])]
+        for node,ib in zip(skin['joints'],inverse):np.testing.assert_allclose(np.array(world[node]).reshape(4,4,order='F')@ib,np.eye(4),atol=2e-6)
+        manifest=m.json.loads((folder/'import-manifest.json').read_text());parts={p['name']:p for p in manifest['parts']};primitives=d['meshes'][0]['primitives']
+        head=np.array(a.read(primitives[parts['Model']['index']]['attributes']['POSITION']));body=np.array(a.read(primitives[parts['MalePeasantBody']['index']]['attributes']['POSITION']));feet=np.array(a.read(primitives[parts['MalePeasantFeet']['index']]['attributes']['POSITION']))
+        self.assertGreater(body[:,1].max()-head[:,1].min(),.05)
+        self.assertAlmostEqual((head[:,1].max()-feet[:,1].min())*manifest['prefabScale'],1.75,places=5)
+        motion_signatures=set()
+        for clip in d['animations']:
+            duration=max(a.read(s['input'])[-1][0]for s in clip['samplers']);poses=[m.sample(a,clip,t*duration)for t in [0,.25,.5,.75,1]]
+            hand=np.array([p['hand_r'][:3,3]for p in poses]);self.assertGreater(np.ptp(hand,axis=0).max(),.001)
+            motion_signatures.add(tuple(np.round(hand.ravel(),4)))
+            for channel in clip['channels']:
+                if channel['target']['path']=='translation':
+                    keys=np.array(a.read(clip['samplers'][channel['sampler']]['output']));np.testing.assert_allclose(keys[:,[0,2]],np.tile(keys[0,[0,2]],(len(keys),1)),atol=1e-7)
+            # Actual FK skinning of a head vertex remains finite and bounded in
+            # every action, catching wrongly addressed joints or inverse binds.
+            primitive=primitives[0];joints=a.read(primitive['attributes']['JOINTS_0']);weights=a.read(primitive['attributes']['WEIGHTS_0']);position=np.r_[head[0],1]
+            for pose in poses:
+                value=sum(weights[0][k]*(pose[d['nodes'][skin['joints'][joints[0][k]]]['name']]@inverse[joints[0][k]]@position)for k in range(4))
+                self.assertTrue(np.isfinite(value).all());self.assertLess(np.linalg.norm(value[:3]),4)
+        self.assertEqual(len(motion_signatures),10,'skill clips must remain distinct motions')
+
+    def test_corrupt_sources_fail_before_import(self):
+        with tempfile.TemporaryDirectory()as temporary:
+            folder=Path(temporary);(folder/'part.bin').write_bytes(b'changed')
+            m.write_json(folder/'source-manifest.json',{'files':[{'path':'part.bin','sha256':m.digest(b'original')}]})
+            with self.assertRaisesRegex(ValueError,'SHA256'):m.stage(folder,folder/'out')
+
+    def test_both_collars_overlap_and_eyes_follow_the_head(self):
+        root=Path(__file__).resolve().parents[2];folder=root/'game/assets/vendor/quaternius'
+        a=m.Asset.load(folder/'OathmereAdultModular.gltf');report=m.json.loads((folder/'import-manifest.json').read_text())
+        parts={p['name']:p for p in report['parts']};names=[a.doc['nodes'][j]['name']for j in a.doc['skins'][0]['joints']]
+        def primitive(name):return a.doc['meshes'][0]['primitives'][parts[name]['index']]
+        for sex,head_name in [('Male','Model'),('Female','FemaleHead')]:
+            head=np.array(a.read(primitive(head_name)['attributes']['POSITION']));body=np.array(a.read(primitive(sex+'PeasantBody')['attributes']['POSITION']))
+            overlap=(body[:,1].max()-head[:,1].min())*report['prefabScale']
+            self.assertGreater(overlap,.05,sex+' collar must overlap its actual shirt neckline')
+            eyes=primitive(sex+'Eyes');pos=np.array(a.read(eyes['attributes']['POSITION']));joints=np.array(a.read(eyes['attributes']['JOINTS_0']));weights=np.array(a.read(eyes['attributes']['WEIGHTS_0']))
+            self.assertTrue(np.isfinite(pos).all());self.assertGreater(len(pos),100)
+            np.testing.assert_allclose(np.sum(weights*(joints==names.index('Head')),axis=1),1,atol=1e-5)
+            self.assertTrue(np.all(pos.min(axis=0)>=head.min(axis=0)-1e-4));self.assertTrue(np.all(pos.max(axis=0)<=head.max(axis=0)+1e-4))
+            print(sex,'collar overlap metres',round(overlap,6),'eyes rigidly weighted to Head')
+
+    def test_offline_reproduction(self):
+        root=Path(__file__).resolve().parents[2]
+        with tempfile.TemporaryDirectory()as temporary:
+            out=Path(temporary)/'game';r=m.import_assets(root/'third_party/quaternius/source',out)
+            current=m.json.loads((root/'game/assets/vendor/quaternius/import-manifest.json').read_text())
+            self.assertEqual(r,current)
+            for entry in r['outputs']:self.assertEqual((out/entry['path']).read_bytes(),(root/'game'/entry['path']).read_bytes())
+
+if __name__=='__main__':unittest.main()

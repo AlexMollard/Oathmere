@@ -1,0 +1,32 @@
+using System.Numerics;
+using System.Text.Json;
+
+static class ActivityChecks
+{
+	public static void Run()
+	{
+		static void Check(bool ok,string why) {if(!ok) throw new Exception(why);}
+		Check(ActivityUiLogic.Progress("approaching",10,20)==0 && ActivityUiLogic.Progress("idle",10,20)==0,"approach and idle never fake work progress");
+		Check(ActivityUiLogic.Progress("active",10,20)==.5f && ActivityUiLogic.Progress("active",30,20)==1 && ActivityUiLogic.Progress("active",0,0)==0,"active authoritative bounded progress");
+		Check(ActivityUiLogic.MovementText(true,0,false).Contains("Low energy") && ActivityUiLogic.MovementText(true,3,false).Contains("Low energy"),"run fallback remains explicit below restart energy");
+		Check(ActivityUiLogic.MovementText(false,50,false)=="Walking" && ActivityUiLogic.MovementText(true,70,true)=="Running","walk/run state uses snapshot flags");
+		ActivityReceiptTracker tracker=new();Dictionary<string,int> items=new(){{"log",1}};int[] xp={10,0,0,0};
+		Check(tracker.Observe(items,xp)=="","initial state suppresses old receipt notices");items["log"]=2;xp[0]=20;
+		string receipt=tracker.Observe(items,xp);Check(receipt.Contains("+1 log") && receipt.Contains("+10 Woodcutting XP"),"accepted item and skill XP delta produces receipt");
+		Check(tracker.Observe(items,xp)=="","duplicate snapshot cannot replay reward");tracker.Reset();Check(tracker.Observe(items,xp)=="","reconnect suppresses replayed reward");
+		items["log"]=0;xp[0]=10;Check(tracker.Observe(items,xp)=="","consumption or downward correction never pretends positive reward");
+		using(var packet=JsonDocument.Parse(ActivityUiLogic.RunPacket(9,true))) Check(packet.RootElement.EnumerateObject().Count()==4 && packet.RootElement.GetProperty("type").GetString()=="run" && packet.RootElement.GetProperty("enabled").GetBoolean(),"exact authoritative run command shape");
+		foreach(var size in new[]{new Vector2(1136,639),new Vector2(834,469),new Vector2(574,323)})
+		{
+			HudLayout hud=HudLayout.Calculate(size.X,size.Y);ActivityLayout activity=ActivityUiLogic.Calculate(hud);SkillPanelLayout skills=SkillPanelLayout.Calculate(hud);
+			foreach(Vector4 rect in new[]{activity.Panel,activity.Run,activity.Energy,activity.Progress}) Check(rect.X>=0 && rect.Y>=0 && rect.X+rect.Z<=size.X && rect.Y+rect.W<=hud.Bottom.Y,"activity widgets fit above feedback controls "+size);
+			Check(activity.Run.Z>=70 && activity.Progress.Z>=120,"compact activity retains usable run/strip");
+			for(int i=0;i<4;i++) {Vector4 tile=skills.Tile(i);Check(tile.Y>=hud.Content.Y && tile.Y+tile.W<=skills.Summary.Y,"skill cards fit above guide");}
+			Check(skills.GuideRows>=2 && skills.Next.Y+skills.Next.W<=hud.Content.Y+hud.Content.W,"all-level guide controls fit within content");
+			Check(skills.Guide(skills.GuideRows-1).Y+skills.GuideRowHeight<=skills.Previous.Y,"wrapped guide rows stay above paging controls");
+			for(int level=1;level<=20;level++) Check(SkillPanelLayout.PageForLevel(level,skills.GuideRows)>=0 && SkillPanelLayout.PageForLevel(level,skills.GuideRows)<skills.PageCount,"all20levels reachable by finite pages");
+		}
+		SkillUiLogic skillLogic=new();Check(SkillPanelLayout.UnlockText(skillLogic.Skills[0],3).Contains("No new unlock") && SkillPanelLayout.UnlockText(skillLogic.Skills[0],2).Contains("Faster"),"every guide level explicitly describes its unlock or absence");
+		Console.WriteLine("Activity phases, run fallback/packets, receipt suppression and icon-grid/all-level guide layout checks passed.");
+	}
+}

@@ -1,5 +1,6 @@
 #include "World.hpp"
 
+#include <cmath>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
@@ -14,9 +15,12 @@ namespace
 	{
 		std::ifstream file(WILLOWMERE_WORLD_FILE);
 		auto definition = Json::parse(file);
-		definition["resources"][0]["x"] = .5; definition["resources"][0]["z"] = 1.5; definition["resources"][0]["capacity"] = 100;
-		definition["guide"]["x"] = .5; definition["guide"]["z"] = 1.5;
-		definition["slime"]["x"] = 1.5; definition["slime"]["z"] = .5;
+		const double spawnX = definition["spawn"]["x"], spawnZ = definition["spawn"]["z"];
+		// Inventory unit fixtures keep interactions in reach of the canonical spawn;
+		// travel and map collision coverage lives in the world/navigation suite.
+		definition["resources"][0]["x"] = spawnX; definition["resources"][0]["z"] = spawnZ + 1; definition["resources"][0]["capacity"] = 100;
+		definition["guide"]["x"] = spawnX - 1; definition["guide"]["z"] = spawnZ;
+		definition["slime"]["x"] = spawnX + 1; definition["slime"]["z"] = spawnZ;
 		return definition;
 	}
 	World Make() { return World(Definition(), [id = 0]() mutable { return "inventory-test-token-" + std::to_string(++id); }); }
@@ -33,6 +37,12 @@ namespace
 		return 0;
 	}
 	void Tick(World& world, int ticks = 1) { for (int i = 0; i < ticks; ++i) { world.Tick(); } }
+	template<class Predicate>
+	void TickUntil(World& world, Predicate complete, const char* message, int maximumTicks = 1200)
+	{
+		for (int tick = 0; tick < maximumTicks && !complete(); ++tick) { world.Tick(); }
+		Check(complete(), message);
+	}
 	const auto kDirectory = std::filesystem::temp_directory_path() / "oathmere-inventory-tests";
 	Json ReadSave() { std::ifstream input(kDirectory / "world.json"); return Json::parse(input); }
 	void WriteSave(const Json& saved) { std::ofstream output(kDirectory / "world.json"); output << saved.dump(); }
@@ -42,6 +52,7 @@ namespace
 		auto saved = ReadSave();
 		auto& profile = saved["profiles"][0];
 		profile["inventory"] = {{"log", logs}, {"coin", coins}, {"bronze_axe", 1}, {"bronze_pickaxe", 1}, {"bronze_sword", 1}};
+		profile.erase("bagSlots");
 		profile["starterGranted"] = true; profile["equipment"] = Json::object(); profile["pendingCoins"] = 0;
 		WriteSave(saved); return saved;
 	}
@@ -62,7 +73,7 @@ namespace
 		Hello(world, 2);
 		for (const auto& player : world.Snapshot(2)["players"])
 		{
-			if (player["id"] != world.Snapshot(2)["you"]) { Check(!player.contains("inventory") && !player.contains("equipment") && !player.contains("pendingCoins") && !player.contains("slotsUsed"), "equipment and progression stay recipient-private"); }
+			if (player["id"] != world.Snapshot(2)["you"]) { Check(!player.contains("inventory") && player.contains("equipment") && !player.contains("pendingCoins") && !player.contains("slotsUsed"), "only visual equipment is public"); }
 		}
 		world.Disconnect(1); Hello(world, 1, welcome["resume"]);
 		Check(Count(world, "bronze_sword") == 1, "reconnect cannot grant another starter kit");
@@ -172,20 +183,77 @@ namespace
 	void PickupRangeAndStableGroundIds()
 	{
 		auto world = Make(); const auto welcome = Hello(world); Hello(world, 2);
-		Check(Send(world, {{"type", "move"}, {"seq", 1}, {"x", 10.5}, {"z", .5}}).accepted, "drop owner walks away"); Tick(world, 70);
+		const auto spawn = Definition()["spawn"];
+		const Point destination{spawn["x"].get<double>() + 10, spawn["z"]};
+		Check(Send(world, {{"type", "move"}, {"seq", 1}, {"x", destination.x}, {"z", destination.z}}).accepted, "drop owner walks away");
+		TickUntil(world, [&]
+		{
+			const auto player = Self(world);
+			return std::hypot(player["x"].get<double>() - destination.x, player["z"].get<double>() - destination.z) < .01;
+		}, "drop owner reaches distant ground within bounded travel time");
 		Check(Send(world, {{"type", "drop"}, {"seq", 2}, {"item", "bronze_axe"}, {"count", 1}}).accepted, "distant owner drops tool");
 		const auto ground = world.Snapshot(1)["groundItems"][0];
 		Check(world.Snapshot(2, 2)["groundItems"].empty(), "distant drops are proximity filtered");
 		Check(Send(world, {{"type", "pickup"}, {"seq", 1}, {"target", ground["id"]}}, 2).accepted, "distant pickup starts a path"); Tick(world);
 		Check(Count(world, "bronze_axe", 2) == 1 && world.Snapshot(1)["groundItems"].size() == 1, "distant pickup cannot grant items before reaching range");
-		Tick(world, 80);
+		TickUntil(world, [&] { return Count(world, "bronze_axe", 2) == 2; }, "distant pickup finishes bounded authoritative travel");
 		Check(Count(world, "bronze_axe", 2) == 2 && world.Snapshot(1)["groundItems"].empty(), "pickup grants only after authoritative movement");
 		world.Save(kDirectory); auto restored = Make(); restored.Load(kDirectory); Hello(restored, 1, welcome["resume"]);
 		Check(Send(restored, {{"type", "drop"}, {"seq", 1}, {"item", "bronze_pickaxe"}, {"count", 1}}).accepted, "drop after restart succeeds");
 		Check(restored.Snapshot(1)["groundItems"][0]["id"].get<int>() > ground["id"].get<int>(), "consumed ground IDs never recycle across restart");
 	}
+	void BlockedProfilesAndGroundDropsRelocateWithoutLoss()
+	{
+		auto oldDefinition = Definition();
+		oldDefinition["buildings"] = Json::array(); oldDefinition["water"] = Json::array(); oldDefinition["scenery"] = Json::array();
+		World previous(oldDefinition, [] { return "relocation-inventory-token"; });
+		const auto welcome = Hello(previous);
+		auto saved = Fixture(previous, 4, 7);
+		const auto currentDefinition = Definition();
+		const auto building = currentDefinition["buildings"][0], water = currentDefinition["water"][0];
+		const Point house{building["minX"].get<double>() + .12, building["minZ"].get<double>() + .12};
+		const Point pond{(water["minX"].get<double>() + water["maxX"].get<double>()) * .5, (water["minZ"].get<double>() + water["maxZ"].get<double>()) * .5};
+		Check(previous.IsWalkable(house) && previous.IsWalkable(pond), "relocation fixtures were safe before map obstacles were added");
+		auto& profile = saved["profiles"][0];
+		profile["x"] = house.x; profile["z"] = house.z; profile["hp"] = 76; profile["xp"] = 130;
+		profile["inventory"]["ore"] = 2; profile["inventory"]["bronze_sword"] = 0;
+		profile["equipment"] = {{"weapon", "bronze_sword"}}; profile["pendingCoins"] = 3;
+		profile["questComplete"] = true; profile["adventureStage"] = 1; profile["nextAction"] = 20;
+		saved["groundItems"] = Json::array({
+			{{"id", 1000000}, {"item", "log"}, {"count", 3}, {"x", house.x}, {"z", house.z}},
+			{{"id", 1000001}, {"item", "ore"}, {"count", 2}, {"x", pond.x}, {"z", pond.z}}
+		});
+		saved["nextGround"] = 1000002;
+		WriteSave(saved);
+		auto restored = Make();
+		Check(!restored.IsWalkable(house) && !restored.IsWalkable(pond), "new map blocks both former ground positions");
+		restored.Load(kDirectory);
+		const auto resumed = Hello(restored, 1, welcome["resume"]);
+		Check(resumed["player"] == welcome["player"] && resumed["resume"] == welcome["resume"], "relocation keeps profile identity and credential");
+		const auto spawn = currentDefinition["spawn"], player = Self(restored);
+		Check(player["x"] == spawn["x"] && player["z"] == spawn["z"], "blocked profile relocates to canonical spawn");
+		Check(Count(restored, "log") == 4 && Count(restored, "ore") == 2 && Count(restored, "coin") == 7, "relocation preserves exact inventory quantities");
+		Check(player["equipment"][0]["item"] == "bronze_sword" && player["pendingCoins"] == 3 && player["hp"] == 76 && player["xp"] == 130 && restored.Snapshot(1)["questComplete"] == true, "relocation preserves equipment, pending rewards, health and progression");
+		const auto drops = restored.Snapshot(1)["groundItems"];
+		Check(drops.size() == 2, "relocation retains every authoritative ground record");
+		for (std::size_t index = 0; index < drops.size(); ++index)
+		{
+			const auto& drop = drops[index]; const auto& before = saved["groundItems"][index];
+			Check(drop["id"] == before["id"] && drop["item"] == before["item"] && drop["count"] == before["count"], "relocation preserves ground IDs and exact item quantities");
+			Check(drop["x"] == spawn["x"] && drop["z"] == spawn["z"], "blocked drop relocates to safe canonical spawn");
+		}
+		restored.Save(kDirectory);
+		const auto resaved = ReadSave();
+		auto oldProfile = saved["profiles"][0], newProfile = resaved["profiles"][0];
+		oldProfile.erase("x"); oldProfile.erase("z"); newProfile.erase("x"); newProfile.erase("z");
+		newProfile.erase("bagSlots");
+		Check(oldProfile == newProfile, "position repair changes no other persisted profile fields or cooldowns");
+		Check(resaved["nextGround"] == saved["nextGround"] && resaved["tick"] == saved["tick"] && resaved["resources"] == saved["resources"] && resaved["enemy"] == saved["enemy"], "relocation preserves world IDs, clock, resources and enemy state");
+	}
 	void ExperienceSaturatesWithinSavedRange()
 	{
+		auto appearanceWorld = Make(); Hello(appearanceWorld);
+		Check(Self(appearanceWorld).contains("appearance"), "appearance defaults exist for every profile");
 		auto initial = Make(); const auto welcome = Hello(initial); auto saved = Fixture(initial, 0);
 		saved["profiles"][0]["xp"] = std::numeric_limits<int>::max() - 105; WriteSave(saved);
 		auto world = Make(); world.Load(kDirectory); Hello(world, 1, welcome["resume"]);
@@ -193,6 +261,89 @@ namespace
 		Check(Self(world)["xp"] == std::numeric_limits<int>::max() - 100, "XP grant saturates at the persistence limit");
 		world.Save(kDirectory); auto restored = Make(); restored.Load(kDirectory); Hello(restored, 1, welcome["resume"]);
 		Check(Self(restored)["xp"] == std::numeric_limits<int>::max() - 100 && Count(restored, "log") == 1, "bounded XP and reward survive restart");
+	}
+	void ModularAppearanceAndTrade()
+	{
+		auto initial = Make(); const auto welcome = Hello(initial);
+		auto saved = Fixture(initial, 0, 38); saved["profiles"][0].erase("appearance"); WriteSave(saved);
+		auto world = Make(); world.Load(kDirectory); Hello(world, 1, welcome["resume"]);
+		Check(Self(world)["appearance"] == DefaultAppearance(), "old saves get bounded defaults");
+		Json appearance{{"bodyType",1},{"hair",5},{"skin",3},{"hairColor",3},{"clothing",1},{"beard",true}};
+		Check(Send(world, {{"type","appearance"},{"seq",1},{"appearance",appearance}}).accepted, "bounded appearance applies");
+		int sequence = 2;
+		for (const auto& invalid : {Json(6), Json(-1), Json(1.5), Json(true), Json("1"), Json(18446744073709551615ull)})
+		{
+			auto bad = appearance; bad["hair"] = invalid;
+			Check(!Send(world, {{"type","appearance"},{"seq",sequence++},{"appearance",bad}}).accepted && Self(world)["appearance"] == appearance, "invalid appearance is atomic");
+		}
+		auto bad = appearance; bad["beard"] = 1;
+		Check(!Send(world, {{"type","appearance"},{"seq",sequence++},{"appearance",bad}}).accepted, "beard is strictly boolean");
+		bad = appearance; bad["unknown"] = 0;
+		Check(!Send(world, {{"type","appearance"},{"seq",sequence++},{"appearance",bad}}).accepted, "appearance rejects extra fields");
+		for (const auto* item : {"ranger_hood","ranger_body","ranger_legs","ranger_boots"})
+		{
+			const int purchase = sequence++;
+			Check(Send(world, {{"type","trade"},{"seq",purchase},{"target",101},{"item",item}}).accepted, "earned coins buy stock");
+			Check(!Send(world, {{"type","trade"},{"seq",purchase},{"target",101},{"item",item}}).accepted && Count(world,item) == 1, "purchase cannot replay");
+			Check(Send(world, {{"type","equip"},{"seq",sequence++},{"item",item}}).accepted, "armor equips independently");
+		}
+		Check(Count(world,"coin") == 0 && Self(world)["equipment"].size() == 4 && Self(world)["xp"] == 0, "shop charges exact prices without XP");
+		Check(!Send(world, {{"type","trade"},{"seq",sequence++},{"target",101},{"item","ranger_hood"}}).accepted, "no funds cannot buy");
+		Hello(world,2); const auto remote = world.Snapshot(2)["players"][1];
+		Check(remote["appearance"] == appearance && remote["equipment"].size() == 4 && !remote.contains("inventory") && !remote.contains("xp"), "remote visuals publish without private state");
+		world.Save(kDirectory); auto restored = Make(); restored.Load(kDirectory); Hello(restored,1,welcome["resume"]);
+		Check(Self(restored)["appearance"] == appearance && Self(restored)["equipment"].size() == 4, "modular state persists");
+		Check(Send(restored, {{"type","attack"},{"seq",1},{"target",201}}).accepted, "armored combat starts"); Tick(restored);
+		Check(Self(restored)["hp"] == 97, "five defense reduces eight damage to three");
+		Check(Send(restored, {{"type","unequip"},{"seq",2},{"equipment","head"},{"slot",10}}).accepted && Count(restored,"ranger_hood") == 1, "armor unequips into chosen slot");
+		const auto bag = restored.Snapshot(1).at("bagSlots");
+		Check(bag.at(10) == "ranger_hood", "unequip preserves exact destination hint");
+		auto invalidSave = ReadSave(); invalidSave["profiles"][0]["appearance"]["skin"] = -1; WriteSave(invalidSave);
+		auto invalidWorld = Make(); bool failed = false; try { invalidWorld.Load(kDirectory); } catch (const std::exception&) { failed = true; }
+		Check(failed && invalidWorld.PlayerCount() == 0 && invalidWorld.TickCount() == 0, "invalid saved appearance rejects replacement atomically");
+		// A legacy overflow bag must retain all ownership and coins when a purchase fails.
+		saved = Fixture(initial,40,100); auto full = Make(); full.Load(kDirectory); Hello(full,1,welcome["resume"]);
+		Check(!Send(full, {{"type","trade"},{"seq",1},{"target",101},{"item","ranger_body"}}).accepted && Count(full,"coin") == 100 && Count(full,"log") == 40 && Count(full,"ranger_body") == 0, "full overflow bag rejects without any charge or loss");
+		auto distantDefinition = Definition();
+		std::ifstream originalWorld(WILLOWMERE_WORLD_FILE); distantDefinition["guide"] = Json::parse(originalWorld)["guide"];
+		World distant(distantDefinition); distant.Load(kDirectory); Hello(distant,1,welcome["resume"]);
+		Check(!Send(distant, {{"type","trade"},{"seq",1},{"target",101},{"item","ranger_hood"}}).accepted && Count(distant,"coin") == 100, "trade requires actual NPC proximity");
+		auto noShopDefinition = Definition(); noShopDefinition.erase("shop"); World noShop(noShopDefinition); noShop.Load(kDirectory); Hello(noShop,1,welcome["resume"]);
+		const auto unavailable = Send(noShop, {{"type","trade"},{"seq",1},{"target",101},{"item","ranger_hood"}});
+		Check(!unavailable.accepted && !unavailable.violation && Count(noShop,"coin") == 100, "old world without shop rejects normally");
+		auto heavyDefinition = Definition();
+		for (auto& item : heavyDefinition["items"]) { if (item["id"] == "ranger_hood") { item["defense"] = 100; } }
+		auto heavySave = saved; heavySave["profiles"][0]["equipment"] = {{"head","ranger_hood"}}; WriteSave(heavySave);
+		World heavy(heavyDefinition); heavy.Load(kDirectory); Hello(heavy,1,welcome["resume"]);
+		Check(Send(heavy, {{"type","attack"},{"seq",1},{"target",201}}).accepted, "high defense fixture starts combat"); Tick(heavy);
+		Check(Self(heavy)["hp"] == 99, "defense never reduces incoming damage below one");
+		// Bound a worst-density host snapshot: 128 fully equipped connected players,
+		// JSON-escaped maximum names, and every permitted ground record in interest.
+		auto crowdSave = saved; crowdSave["profiles"] = Json::array(); crowdSave["nextPlayer"] = 1128;
+		auto profile = saved["profiles"][0]; profile["name"] = std::string(32, '"');
+		profile["equipment"] = {{"weapon","bronze_sword"},{"head","ranger_hood"},{"body","ranger_body"},{"legs","ranger_legs"},{"feet","ranger_boots"}};
+		for (int index = 0; index < 128; ++index)
+		{
+			profile["id"] = 1000 + index; profile["token"] = "crowd-profile-token-" + std::to_string(index); crowdSave["profiles"].push_back(profile);
+		}
+		crowdSave["groundItems"] = Json::array(); crowdSave["nextGround"] = 1000256;
+		for (int index = 0; index < 256; ++index) { crowdSave["groundItems"].push_back({{"id",1000000+index},{"item","bronze_pickaxe"},{"count",1000000},{"x",profile["x"]},{"z",profile["z"]}}); }
+		WriteSave(crowdSave); auto crowd = Make(); crowd.Load(kDirectory);
+		for (int index = 0; index < 128; ++index) { Hello(crowd,index+1,"crowd-profile-token-" + std::to_string(index)); }
+		const auto denseSnapshot = crowd.Snapshot(128); const auto snapshotBytes = denseSnapshot.dump().size();
+		std::cout << "128 connected, 64 visible armored snapshot with 256 drops: " << snapshotBytes << " bytes\n";
+		Check(snapshotBytes < 65536 && denseSnapshot["players"].size() == 64 && denseSnapshot["groundItems"].size() == 256 && crowd.PlayerCount() == 128, "bounded interest fits 64 KiB while preserving sessions and ground records");
+		Check(denseSnapshot["players"][0]["id"] == 1127 && denseSnapshot["you"] == 1127, "last high-ID recipient is always included first");
+		for (int index = 1; index < 64; ++index) { Check(denseSnapshot["players"][index]["id"] == 999 + index, "equal-distance visibility uses stable player-ID ordering"); }
+		Check(crowd.Snapshot(128) == denseSnapshot, "stationary interest ordering is deterministic");
+		const double nearbyX = profile["x"].get<double>() + .5;
+		Check(crowd.IsWalkable({nearbyX, profile["z"]}), "nearest interest fixture uses valid adjacent ground");
+		for (int index = 0; index < 126; ++index) { crowdSave["profiles"][index]["x"] = nearbyX; }
+		WriteSave(crowdSave); auto nearest = Make(); nearest.Load(kDirectory);
+		for (int index = 127; index >= 0; --index) { Hello(nearest,index+1,"crowd-profile-token-" + std::to_string(index)); }
+		const auto nearestSnapshot = nearest.Snapshot(128);
+		Check(nearestSnapshot["players"][0]["id"] == 1127 && nearestSnapshot["players"][1]["id"] == 1126 && nearestSnapshot["players"][2]["id"] == 1000, "nearest actors outrank lower IDs, with stable tie breaks independent of join order");
+		Check(nearest.Snapshot(128,.1)["players"].size() == 2, "interest radius filters before the presentation cap");
 	}
 }
 int main()
@@ -203,7 +354,8 @@ int main()
 		StarterEquipmentAndPrivacy(); CapacityDropsRacesAndRestart(); LegacyMigrationAndInvalidSaves(); ToolsCombatAndUse();
 		FullBagRewardsAndRefusedPickup(); UseLogsAndGroundBounds();
 		PickupRangeAndStableGroundIds();
-		ExperienceSaturatesWithinSavedRange();
+		BlockedProfilesAndGroundDropsRelocateWithoutLoss();
+		ExperienceSaturatesWithinSavedRange(); ModularAppearanceAndTrade();
 		std::filesystem::remove_all(kDirectory);
 		std::cout << "Oathmere item authority, capacity, migration, equipment and pickup races passed\n";
 		return 0;

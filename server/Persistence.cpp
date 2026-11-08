@@ -68,13 +68,14 @@ namespace willowmere
 		Json profiles = Json::array(), resources = Json::array(), groundItems = Json::array();
 		for (const auto& [token, profile] : m_profiles)
 		{
-			profiles.push_back({{"token", token}, {"id", profile.id}, {"name", profile.name}, {"x", profile.position.x}, {"z", profile.position.z}, {"hp", profile.hp}, {"xp", profile.xp}, {"inventory", profile.inventory},
-			    {"equipment", profile.equipment}, {"starterGranted", profile.starterGranted}, {"pendingCoins", profile.pendingCoins}, {"questComplete", profile.questComplete}, {"nextAction", profile.nextAction}});
+			profiles.push_back({{"token", token}, {"id", profile.id}, {"name", profile.name}, {"x", profile.position.x}, {"z", profile.position.z}, {"hp", profile.hp}, {"xp", profile.xp}, {"inventory", profile.inventory}, {"appearance", profile.appearance},
+			    {"equipment", profile.equipment}, {"starterGranted", profile.starterGranted}, {"pendingCoins", profile.pendingCoins}, {"questComplete", profile.questComplete}, {"adventureStage", profile.adventureStage}, {"contractsCompleted", profile.contractsCompleted}, {"nextAction", profile.nextAction}, {"skillXp", profile.skillXp}, {"legacyXp", profile.legacyXp}, {"bagSlots", ReconciledBag(profile)}, {"runEnabled", profile.runEnabled}, {"runEnergy", profile.runEnergyUnits / 20}});
 		}
 		for (const auto& resource : m_resources) { resources.push_back({{"id", resource.id}, {"remaining", resource.remaining}, {"readyAt", resource.readyAt}}); }
 		for (const auto& [id, ground] : m_ground_items) { groundItems.push_back({{"id", id}, {"item", ground.item}, {"count", ground.count}, {"x", ground.position.x}, {"z", ground.position.z}}); }
-		const Json saved{{"version", 1}, {"tick", m_tick}, {"nextPlayer", m_next_id}, {"nextGround", m_next_ground}, {"groundItems", groundItems}, {"profiles", profiles}, {"resources", resources},
+		Json saved{{"version", 1}, {"tick", m_tick}, {"nextPlayer", m_next_id}, {"nextGround", m_next_ground}, {"groundItems", groundItems}, {"profiles", profiles}, {"resources", resources},
 		    {"enemy", {{"hp", m_enemy.hp}, {"readyAt", m_enemy.readyAt}, {"nextAttack", m_enemy.nextAttack}}}};
+		if (m_has_warden) { saved["warden"] = {{"hp",m_warden.hp},{"readyAt",m_warden.readyAt},{"nextAttack",m_warden.nextAttack}}; }
 		const auto temporary = dataDirectory / "world.json.tmp";
 		const auto destination = dataDirectory / "world.json";
 		{
@@ -123,17 +124,41 @@ namespace willowmere
 		{
 			const auto token = value.at("token").get<std::string>();
 			Profile profile;
+			if (value.contains("appearance"))
+			{
+				if (!ValidAppearance(value.at("appearance"))) { throw std::runtime_error("Invalid saved appearance"); }
+				profile.appearance = value.at("appearance");
+			}
 			profile.id = Unsigned(value, "id", restored.m_next_id - 1);
 			profile.name = value.at("name");
 			profile.position = {value.at("x"), value.at("z")};
 			profile.hp = static_cast<int>(Unsigned(value, "hp", 100));
+			if (value.contains("runEnabled") != value.contains("runEnergy")) { throw std::runtime_error("Incomplete saved movement state"); }
+			if (value.contains("runEnabled"))
+			{
+				if (!value.at("runEnabled").is_boolean()) { throw std::runtime_error("Invalid saved run preference"); }
+				profile.runEnabled = value.at("runEnabled");
+				profile.runEnergyUnits = static_cast<int>(Unsigned(value, "runEnergy", 100)) * 20;
+			}
 			profile.xp = static_cast<int>(Unsigned(value, "xp", std::numeric_limits<int>::max() - 100));
+			if (value.contains("skillXp") != value.contains("legacyXp")) { throw std::runtime_error("Incomplete saved skill progression"); }
+			if (value.contains("skillXp"))
+			{
+				const auto& skills = value.at("skillXp");
+				if (!skills.is_object() || skills.size() != kSkillIds.size()) { throw std::runtime_error("Invalid saved skills"); }
+				for (const auto* id : kSkillIds) { profile.skillXp.at(id) = static_cast<int>(Unsigned(skills, id, kMaximumSkillXp)); }
+				profile.legacyXp = static_cast<int>(Unsigned(value, "legacyXp", profile.xp));
+			}
+			else { profile.legacyXp = profile.xp; }
 			if (!value.at("inventory").is_object()) { throw std::runtime_error("Invalid saved inventory object"); }
 			for (auto item = value.at("inventory").begin(); item != value.at("inventory").end(); ++item)
 			{
 				profile.inventory.emplace(item.key(), static_cast<int>(Unsigned(value.at("inventory"), item.key().c_str(), std::numeric_limits<int>::max() - 100)));
 			}
 			profile.questComplete = value.at("questComplete");
+			profile.adventureStage = value.contains("adventureStage") ? static_cast<int>(Unsigned(value, "adventureStage", 4)) : (profile.questComplete ? 1 : 0);
+			profile.contractsCompleted = value.contains("contractsCompleted") ? static_cast<int>(Unsigned(value, "contractsCompleted", 1000000)) : 0;
+			if (profile.questComplete != (profile.adventureStage > 0) || (profile.contractsCompleted > 0 && profile.adventureStage != 4)) { throw std::runtime_error("Inconsistent adventure progression"); }
 			profile.nextAction = Unsigned(value, "nextAction", restored.m_tick + kRate);
 			if (token.size() < 16 || token.size() > 128 || profile.id < 1000 || profile.id >= restored.m_next_id || !ids.insert(profile.id).second
 			    || !std::isfinite(profile.position.x) || !std::isfinite(profile.position.z) || profile.hp < 1 || profile.hp > 100 || profile.xp < 0 || profile.name.empty() || profile.name.size() > 32)
@@ -160,11 +185,31 @@ namespace willowmere
 				for (auto entry = value.at("equipment").begin(); entry != value.at("equipment").end(); ++entry)
 				{
 					const auto item = entry.value().get<std::string>();
-					if (entry.key() != "weapon" || !restored.m_items.contains(item) || restored.m_items.at(item).equipmentSlot != entry.key()) { throw std::runtime_error("Invalid saved equipment item"); }
+					if (!EquipmentSlot(entry.key()) || !restored.m_items.contains(item) || restored.m_items.at(item).equipmentSlot != entry.key()) { throw std::runtime_error("Invalid saved equipment item"); }
 					profile.equipment.emplace(entry.key(), item);
 				}
 			}
-			restored.GrantStarter(profile);
+			if (value.contains("bagSlots"))
+			{
+				const auto& slots = value.at("bagSlots");
+				if (!slots.is_array() || slots.size() != profile.bagSlots.size()) { throw std::runtime_error("Invalid saved backpack slots"); }
+				std::map<std::string, int> represented; int occupied = 0;
+				for (std::size_t index = 0; index < slots.size(); ++index)
+				{
+					if (!slots[index].is_string()) { throw std::runtime_error("Invalid saved backpack item"); }
+					const auto item = slots[index].get<std::string>();
+					if (!item.empty())
+					{
+						const auto inventory = profile.inventory.find(item);
+						if (!restored.m_items.contains(item) || inventory == profile.inventory.end() || inventory->second < 1
+							|| ++represented[item] > (restored.m_items.at(item).stackable ? 1 : inventory->second)) { throw std::runtime_error("Saved backpack exceeds inventory ownership"); }
+						++occupied;
+					}
+					profile.bagSlots[index] = item;
+				}
+				if (occupied != std::min(28, restored.SlotsUsed(profile))) { throw std::runtime_error("Saved backpack omits inventory items"); }
+			}
+			restored.GrantStarter(profile); restored.ReconcileBag(profile);
 			if (!restored.m_profiles.emplace(token, std::move(profile)).second) { throw std::runtime_error("Duplicate saved credential"); }
 		}
 		if (saved.contains("groundItems") != saved.contains("nextGround")) { throw std::runtime_error("Incomplete saved ground item state"); }
@@ -198,6 +243,12 @@ namespace willowmere
 		restored.m_enemy.readyAt = Unsigned(saved.at("enemy"), "readyAt", restored.m_tick + restored.m_enemy.respawnTicks);
 		restored.m_enemy.nextAttack = Unsigned(saved.at("enemy"), "nextAttack", restored.m_tick + kRate);
 		if (restored.m_enemy.hp < 0 || restored.m_enemy.hp > restored.m_enemy.maxHp) { throw std::runtime_error("Invalid saved enemy"); }
+		if (saved.contains("warden") && restored.m_has_warden)
+		{
+			restored.m_warden.hp = static_cast<int>(Unsigned(saved.at("warden"), "hp", restored.m_warden.maxHp));
+			restored.m_warden.readyAt = Unsigned(saved.at("warden"), "readyAt", restored.m_tick + restored.m_warden.respawnTicks);
+			restored.m_warden.nextAttack = Unsigned(saved.at("warden"), "nextAttack", restored.m_tick + kRate);
+		}
 		*this = std::move(restored);
 	}
 }

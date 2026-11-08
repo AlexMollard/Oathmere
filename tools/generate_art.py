@@ -16,37 +16,35 @@ ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ROOT / 'game/assets'
 SCENES = ROOT / 'game/scenes'
 PALETTE = {
- 'grass':(.30,.39,.17),'grasslight':(.35,.43,.20),'grassdark':(.26,.35,.15),
- 'grassdry':(.39,.43,.22),'soil':(.34,.25,.15),'earth':(.45,.36,.23),
- 'path':(.56,.49,.35),'pathlight':(.64,.57,.42),'stone':(.44,.45,.39),
- 'stonelight':(.57,.57,.48),'stonedark':(.29,.32,.29),'plaster':(.73,.67,.49),
- 'cream':(.85,.79,.58),'wood':(.28,.18,.10),'woodlight':(.47,.32,.17),
- 'roof':(.43,.23,.14),'rooflight':(.54,.30,.17),'roofdark':(.34,.18,.12),
- 'leaf':(.25,.37,.13),'leaflight':(.38,.47,.18),'leafdark':(.18,.29,.12),
- 'reed':(.46,.47,.22),'water':(.16,.37,.37),'waterlight':(.30,.48,.44),
+ 'terrain_earth':(.35,.275,.18),'terrain_path':(.46,.395,.285),'landscape':(.24,.36,.17),
+ 'ridge':(.30,.33,.27),'ridgelight':(.37,.39,.32),
+ 'grass':(.24,.36,.17),'grasslight':(.31,.42,.21),'grassdark':(.19,.29,.14),
+ 'grassdry':(.33,.35,.19),'soil':(.27,.205,.14),'earth':(.34,.265,.18),
+ 'path':(.46,.385,.26),'pathlight':(.55,.47,.34),'stone':(.43,.45,.40),
+ 'stonelight':(.48,.49,.43),'stonedark':(.24,.26,.23),'plaster':(.57,.54,.45),
+ 'cream':(.90,.84,.67),'wood':(.30,.20,.12),'woodlight':(.53,.35,.19),
+ 'roof':(.26,.28,.27),'rooflight':(.34,.35,.31),'roofdark':(.18,.20,.19),
+ 'leaf':(.19,.30,.13),'leaflight':(.29,.40,.18),'leafdark':(.14,.23,.10),
+ 'reed':(.35,.40,.21),'water':(.12,.255,.27),'waterlight':(.25,.39,.39),
  'blue':(.24,.35,.44),'skin':(.67,.47,.31),'slime':(.37,.53,.23),
  'eye':(.09,.11,.10),'gold':(.73,.54,.24),'ore':(.62,.36,.20),
- 'flower':(.63,.42,.43),'iron':(.26,.29,.27),
+ 'flower':(.49,.35,.35),'iron':(.22,.24,.23),'moss':(.23,.28,.16),'ember':(.72,.32,.08),
 }
+# Restrained CC0 surface wear; foliage retains broad color fields.
+USE_TEXTURES = True
 TEXTURES = {
- 'terrain_earth':'earth','terrain_path':'stone',
- **{name:'grass' for name in ('grass','grasslight','grassdark','grassdry')},
- **{name:'earth' for name in ('soil','earth')},
- **{name:'stone' for name in ('stone','stonelight','stonedark','path','pathlight')},
- **{name:'timber' for name in ('wood','woodlight')},
- **{name:'roof' for name in ('roof','rooflight','roofdark')},
+ 'terrain_earth':'dirt','terrain_path':'medieval_blocks_03','soil':'dirt','earth':'dirt',
+ **{name:'medieval_blocks_03' for name in ('stone','stonelight','stonedark')},
+ **{name:'weathered_brown_planks' for name in ('wood','woodlight')},
+ 'plaster':'rough_plaster_03','moss':'mossy_rock',
 }
-TEXTURE_TINTS = {
- 'terrain_earth':(1,1,.95),'terrain_path':(.91,.87,.75),
- 'grass':(.95,1,.88),'grasslight':(1,1,.94),'grassdark':(.86,.92,.83),'grassdry':(1,.96,.81),
- 'soil':(.70,.65,.58),'earth':(1,1,.95),'path':(.91,.87,.75),'pathlight':(1,.97,.84),
- 'stone':(.95,.97,.93),'stonelight':(1,1,.96),'stonedark':(.68,.74,.69),
- 'wood':(.70,.64,.52),'woodlight':(1,.95,.83),'roof':(.8,.83,.86),'rooflight':(1,1,.95),'roofdark':(.60,.63,.65),
-}
+TEXTURE_TINTS = {name:(1,1,1) for name in TEXTURES}
+TEXTURE_TINTS.update(wood=(.63,.59,.51),stonedark=(.62,.65,.60),stonelight=(1.08,1.08,1.02),
+                    soil=(.70,.68,.61),moss=(.76,.82,.67))
 
 
 def material_color(color):
- return TEXTURE_TINTS[color] if color in TEXTURE_TINTS else PALETTE[color]
+ return TEXTURE_TINTS[color] if USE_TEXTURES and color in TEXTURE_TINTS else PALETTE[color]
 
 
 class Mesh:
@@ -54,7 +52,18 @@ class Mesh:
   self.parts = {}
   self.scenery = []
 
+ def transform_positions(self,transform):
+  """Rebuild face normals/UVs after a metric deformation, including tilted faces."""
+  original=self.parts; self.parts={}
+  for color,vertices in original.items():
+   for index in range(0,len(vertices),3):
+    face=vertices[index:index+3]
+    self.triangle(*(transform(v[:3]) for v in face),color,
+                  vertex_colors=[v[8:12] for v in face] if len(face[0])==12 else None)
+
  def label(self,name,examine,x,z,radius=.6,kind='prop',**extra):
+  if kind=='prop' and name in ('Oak tree','Village well','Market stall','Barrel','Crate','Boundary wall','Quarry boulder','Trail sign'):
+   extra.setdefault('blocksMovement',True)
   self.scenery.append({'id':5000+len(self.scenery),'kind':kind,'name':name,
                        'examine':examine,'x':x,'z':z,'radius':radius,**extra})
 
@@ -66,7 +75,7 @@ class Mesh:
   normal=tuple(x/length for x in n)
   # World-scale planar UVs keep a consistent texel size across material batches.
   dominant=max(range(3),key=lambda i:abs(normal[i]))
-  scale={'grass':4,'earth':3,'timber':2,'stone':2,'roof':3}.get(TEXTURES.get(color),2)
+  scale=4 if color=='grass' else {'dirt':2,'medieval_blocks_03':2,'weathered_brown_planks':1.8,'rough_plaster_03':1.5,'mossy_rock':3}.get(TEXTURES.get(color),2)
   def uv(p):
    return ((p[2],-p[1]) if dominant==0 else (p[0],p[2]) if dominant==1 else (p[0],-p[1]))
   for i,p in enumerate((a,b,c)):
@@ -74,8 +83,9 @@ class Mesh:
    if vertex_colors is not None:vertex+=tuple(vertex_colors[i])
    self.parts.setdefault(color,[]).append(vertex)
 
- def quad(self,a,b,c,d,color):
-  self.triangle(a,b,c,color); self.triangle(a,c,d,color)
+ def quad(self,a,b,c,d,color,vertex_colors=None):
+  self.triangle(a,b,c,color,vertex_colors=None if vertex_colors is None else vertex_colors[:3])
+  self.triangle(a,c,d,color,vertex_colors=None if vertex_colors is None else [vertex_colors[i] for i in (0,2,3)])
 
  def ground(self,x0,z0,x1,z1,y,color):
   self.quad((x0,y,z0),(x0,y,z1),(x1,y,z1),(x1,y,z0),color)
@@ -133,8 +143,8 @@ class Mesh:
     attributes['COLOR_0']=len(accessors)
     accessors.append({'bufferView':view,'byteOffset':32,'componentType':5126,'count':len(vertices),'type':'VEC4'})
    pbr={'baseColorFactor':[*material_color(color),1],'roughnessFactor':.93,'metallicFactor':0}
-   if color in TEXTURES:
-    uri=f'../textures/{TEXTURES[color]}.png'
+   if USE_TEXTURES and color in TEXTURES:
+    uri=f'../vendor/polyhaven/{TEXTURES[color]}.png'
     if {'uri':uri} not in images:images.append({'uri':uri}); textures.append({'source':len(images)-1,'sampler':0})
     pbr['baseColorTexture']={'index':images.index({'uri':uri}),'texCoord':0}
    # The baker writes sibling .material assets by name. Namespace them so each
@@ -155,10 +165,14 @@ def mesh_entities(name,colors,parent=None):
  for i,color in enumerate(colors):
   result+=f"\n[[entities]]\nname = '{name} {color}'\nposition = [0,0,0]\nscale = [1,1,1]\n"
   if color.startswith('terrain_'):result+='mesh_renderer = true\nmesh_renderer_cast_shadows = false\n'
+  elif name=='WillowTree' and color.startswith('leaf'):result+='mesh_renderer = true\n'
   if parent is not None:result+=f'parent = {parent}\n'
-  result+=f"[entities.mesh]\nkind = 'model'\npath = 'project://assets/models/{name}.gltf'\nindex = {i}\n[entities.material]\nbase_color = [{','.join(str(v) for v in material_color(color))},1]\nroughness = 0.93\nmetallic = 0\n"
-  if color in TEXTURES:result+=f"albedo = 'project://assets/textures/{TEXTURES[color]}.png'\n"
-  if name=='Village' and color in ('grass','terrain_earth','terrain_path'):result+='vertex_color = true\n'
+  roughness=.16 if name=='Village' and color=='water' else .93
+  result+=f"[entities.mesh]\nkind = 'model'\npath = 'project://assets/models/{name}.gltf'\nindex = {i}\n[entities.material]\nbase_color = [{','.join(str(v) for v in material_color(color))},1]\nroughness = {roughness}\nmetallic = 0\n"
+  if name=='VillageFurnace' and color=='gold':result+='emissive = [2.2,0.65,0.14]\n'
+  if name=='Village' and color=='ember':result+='emissive = [1.4,0.48,0.08]\n'
+  if USE_TEXTURES and color in TEXTURES:result+=f"albedo = 'project://assets/vendor/polyhaven/{TEXTURES[color]}.png'\n"
+  if name=='Village' and color in ('grass','terrain_earth','terrain_path','landscape','water'):result+='vertex_color = true\n'
   if color.startswith('terrain_'):result+='alpha_blend = true\nreceive_shadows = true\n'
  return result
 
@@ -195,10 +209,31 @@ def window(m,x,y,z,side=False):
   for yy in (-.28,.28):box(dx,yy,.18,.25,.06,.04,'wood')
 
 
-def building(m,b):
+def building(m,b,geometry=True):
+ """Author one joined building locally, then rotate its doorway toward its lane."""
+ local=Mesh(); local.scenery=list(m.scenery)
+ n=len(local.scenery); source={**b,'minX':-3,'maxX':3,'minZ':-3,'maxZ':3}
+ _building(local,source)
+ turn={'north':0,'east':1,'south':2,'west':3}[b.get('facing','north')]
+ cx=(b['minX']+b['maxX'])/2; cz=(b['minZ']+b['maxZ'])/2
+ def rotate(x,z):return ((x,z),(z,-x),(-x,-z),(-z,x))[turn]
+ for color,vertices in (local.parts.items() if geometry else ()):
+  for v in vertices:
+   x,z=rotate(v[0],v[2]); nx,nz=rotate(v[3],v[5])
+   m.parts.setdefault(color,[]).append((x+cx,v[1],z+cz,nx,v[4],nz,*v[6:]))
+ for record in local.scenery[n:]:
+  x,z=rotate(record['x'],record['z']); record.update(x=x+cx,z=z+cz)
+  if 'minX' in record:
+   corners=[rotate(x,z) for x in (record['minX'],record['maxX']) for z in (record['minZ'],record['maxZ'])]
+   record.update(minX=min(p[0] for p in corners)+cx,maxX=max(p[0] for p in corners)+cx,
+                 minZ=min(p[1] for p in corners)+cz,maxZ=max(p[1] for p in corners)+cz)
+  m.scenery.append(record)
+
+
+def _building(m,b):
  x=(b['minX']+b['maxX'])/2; z=(b['minZ']+b['maxZ'])/2
  w=b['maxX']-b['minX']; d=b['maxZ']-b['minZ']
- m.label(b['name'],{301:'A timber-framed village tavern with a copper kettle on its sign. The door is closed.',302:'A snug stone-and-timber cottage with flowers beneath the window. The door is closed.',303:'The village store, its awning sheltering a closed door. No shopkeeper is trading here yet.'}[b['id']],x,z,id=b['id'],kind='building',minX=b['minX'],maxX=b['maxX'],minZ=b['minZ'],maxZ=b['maxZ'])
+ m.label(b['name'],{301:"A weathered timber inn. The open doorway leads to tables, a hearth and Mara's bakery counter.",302:'A small lived-in cottage. Its open doorway leads to a bed, cupboard and writing table.',303:'A stone-and-timber village forge. The open doorway leads to the furnace, anvil and tool benches.'}[b['id']],x,z,id=b['id'],kind='building',minX=b['minX'],maxX=b['maxX'],minZ=b['minZ'],maxZ=b['maxZ'])
  h={301:3.6,302:2.85,303:3.15}[b['id']]; peak=h+1.65
  # Stack wall skins instead of drawing plaster behind a coplanar foundation.
  # Ground and pitched roof close the shell; no overlapping hidden floor/ceiling.
@@ -222,8 +257,14 @@ def building(m,b):
  for yy in (.45,1.55):m.box((x-.23,yy,z+d/2+.24),(.54,.07,.05),'iron')
  m.rock((x+.32,1.05,z+d/2+.25),(.06,.07,.04),'gold',6)
  m.box((x,.10,z+d/2+.28),(1.45,.20,.55),'stonelight',bottom=False)
+ # Small iron lantern, rather than a warm light with no physical source.
+ lx=x+.85; lz=z+d/2+.22
+ m.box((lx,1.85,lz),(.18,.25,.12),'ember')
+ for yy in (1.67,2.03):m.box((lx,yy,lz),(.25,.08,.21),'iron')
+ for xx in (-.105,.105):m.box((lx+xx,1.85,lz+.085),(.035,.32,.035),'iron')
+ m.beam((lx,2.06,lz),(lx,2.18,z+d/2),.025,'iron',4)
  # A dark underlay closes the roof; individual tiles leave narrow mortar seams.
- half=w/2+.32; depth=d+.64; rows=6; columns=9
+ half=w/2+.32; depth=d+.64; rows=4; columns=6
  for sign in (-1,1):
   underlay=[(x,peak,z-depth/2),(x,peak,z+depth/2),(x+sign*half,h,z+depth/2),(x+sign*half,h,z-depth/2)]
   if sign<0:underlay.reverse()
@@ -236,7 +277,7 @@ def building(m,b):
     y0=peak-(peak-h)*t0+.025; y1=peak-(peak-h)*t1+.025
     p=[(x0,y0,z0),(x0,y0,z1),(x1,y1,z1),(x1,y1,z0)]
     if sign<0:p.reverse()
-    m.quad(*p,('roof','rooflight','roofdark')[(col*7+row*2+b['id'])%3])
+    m.quad(*p,('roof','roof','rooflight')[(col//3+row//2+b['id'])%3])
   for zz in (-depth/2,depth/2):m.beam((x+sign*half,h,z+zz),(x,peak,z+zz),.10,'wood',4)
  m.beam((x,peak+.03,z-depth/2-.04),(x,peak+.03,z+depth/2+.04),.13,'roofdark',6)
  for zz,front in ((z-d/2,False),(z+d/2,True)):
@@ -280,6 +321,7 @@ def willow():
    m.beam((xx,top-.65,zz),(xx*.95,bottom,zz*.95),.27,'leaf' if j==1 else 'leafdark',5,end_radius=.035)
  for i in range(5):
   t=i*math.tau/5; m.beam((0,.18,0),(.48*math.cos(t),.03,.48*math.sin(t)),.10,'wood',5,end_radius=.035)
+ m.transform_positions(lambda p:(p[0],p[1]*(5.5/3.83),p[2]))
  return m
 
 
@@ -291,32 +333,60 @@ def oak(m,x,z,scale=1):
   m.beam((x,1.6*scale,z),(x+dx,3*scale,z+dz),.12*scale,'wood',5,end_radius=.04*scale)
   m.rock((x+dx,3.1*scale,z+dz),(1.1*scale,1.05*scale,1.1*scale),'leaf' if i%2 else 'leaflight',7,phase=t)
  m.rock((x,4*scale,z),(1.3*scale,.95*scale,1.25*scale),'leaf',7)
+ # The canonical obstacle reserves a root bed, not just the thin trunk.
+ for i in range(7):
+  t=i*math.tau/7+.3; radius=(.85 if i%2 else 1.05)*scale
+  m.beam((x,.16,z),(x+radius*math.cos(t),.05,z+radius*math.sin(t)),.16*scale,'wood',5,end_radius=.07*scale)
+  m.rock((x+radius*math.cos(t),.13*scale,z+radius*math.sin(t)),(.25*scale,.20*scale,.23*scale),'stonedark',5,phase=t)
 
 
 def pond(m,p):
  x0,x1,z0,z1=(p[k] for k in ('minX','maxX','minZ','maxZ'))
  m.label(p['name'],'Still blue-green water, edged with reeds and drooping willows. Too deep to walk through.',(x0+x1)/2,(z0+z1)/2,id=p['id'],kind='water',minX=x0,maxX=x1,minZ=z0,maxZ=z1)
- m.ground(x0,z0,x1,z1,-.075,'water')
- m.quad((x0,0,z0),(x0+.4,-.08,z0+.4),(x1-.40,-.08,z0+.4),(x1,0,z0),'earth')
- m.quad((x0,0,z1),(x0+.4,-.08,z1-.4),(x0+.4,-.08,z0+.4),(x0,0,z0),'earth')
- m.quad((x1,0,z0),(x1-.4,-.08,z0+.4),(x1-.4,-.08,z1-.4),(x1,0,z1),'earth')
- m.quad((x1,0,z1),(x1-.4,-.08,z1-.4),(x0+.4,-.08,z1-.4),(x0,0,z1),'earth')
+ # Broad cool reflections vary across the same two triangles; no extra surface,
+ # geometry or collision changes are needed to give the mere some depth.
+ points=((x0,-.075,z0),(x0,-.075,z1),(x1,-.075,z1),(x1,-.075,z0))
+ m.quad(*points,'water',vertex_colors=[(.72,.84,.88,1),(.84,.94,1,1),(.96,1,.96,1),(.80,.90,.90,1)])
+ # An opaque inward bank masks the rectangular water mesh without changing its
+ # authoritative bounds. Broad waves and covered corners avoid a tiled/noisy rim.
+ # Both bands stay above the water; adjacent strips share exact edge vertices.
+ perimeter=[]
+ for side,(start,end,inward) in enumerate([((x0,z0),(x0,z1),(1,0)),((x0,z1),(x1,z1),(0,-1)),
+                                         ((x1,z1),(x1,z0),(-1,0)),((x1,z0),(x0,z0),(0,1))]):
+  length=math.hypot(end[0]-start[0],end[1]-start[1]); count=max(4,math.ceil(length/1.1))
+  tangent=((end[0]-start[0])/length,(end[1]-start[1])/length)
+  for j in range(count):
+   distance=length*j/count; corner=max(0,1-min(distance,length-distance)/2.2)**2
+   inset=.48+.15*math.sin(distance*.67+side*1.8)+.09*math.sin(distance*1.13+side)+.62*corner
+   along=.82*corner*(1 if distance<length/2 else -1)
+   outer=(start[0]+tangent[0]*distance,0,start[1]+tangent[1]*distance)
+   inner=(outer[0]+inward[0]*inset+tangent[0]*along,-.058,outer[2]+inward[1]*inset+tangent[1]*along)
+   middle=(outer[0]+(inner[0]-outer[0])*.58,-.028,outer[2]+(inner[2]-outer[2])*.58)
+   perimeter.append((outer,middle,inner))
+ for left,right in zip(perimeter,perimeter[1:]+perimeter[:1]):
+  m.quad(left[0],right[0],right[1],left[1],'earth')
+  m.quad(left[1],right[1],right[2],left[2],'soil')
  for i in range(28):
   x=x0+.7+(i*1.73%(x1-x0-1.4)); z=z0+.7+(i*1.37%(z1-z0-1.4))
   m.ground(x,z,x+.22+(i%3)*.13,z+.035,-.064,'waterlight')
- for x,z in [(-6.8,13.1),(-6.8,15.8),(-6.3,19.7),(-3.1,19.7),(1.1,19.7),(2.7,18.7),(2.7,13.2),(-3.2,12.2),(.6,12.2)]:
+ for x,z in [(x0+.25,z0+1),(x0+.25,z0+4),(x0+.7,z1-.3),(x0+4,z1-.3),
+             (x1-2,z1-.3),(x1-.25,z1-2),(x1-.25,z0+2),(x0+4,z0+.25),(x1-2,z0+.25)]:
   m.label('Reeds','Brown seed heads sway above the damp bank.',x,z,.4)
-  for j in range(5):
-   dx=(j%3-.8)*.15; dz=(j//3-.4)*.18; h=.62+j*.09
-   m.beam((x+dx,-.04,z+dz),(x+dx+.09,h,z+dz),.025,'reed',4,end_radius=.012)
-   m.beam((x+dx+.09,h-.12,z+dz),(x+dx+.09,h+.08,z+dz),.045,'wood',5)
- for x,z in [(-7.25,14.4),(-6.7,20.25),(2.8,20.2),(3.25,18),(-4.4,11.8)]:
+  for j in range(3):
+   dx=(j-1)*.17; dz=(j%2-.5)*.22; h=.65+j*.12
+   m.beam((x+dx,-.04,z+dz),(x+dx+.09,h,z+dz),.041,'reed',4,end_radius=.026)
+   m.beam((x+dx+.09,h-.13,z+dz),(x+dx+.09,h+.08,z+dz),.055,'wood',5)
+   # Broad tapered leaves read as a clump instead of subpixel parallel needles.
+   for sign in (-1,1):
+    m.beam((x+dx,.17,z+dz),(x+dx+sign*.24,.47+j*.05,z+dz+sign*.09),.065,'reed',4,end_radius=.012)
+ for x,z in [(x0-.25,z0+3),(x0+.3,z1+.25),(x1-.2,z1+.2),(x1+.25,z1-2),(x0+3,z0-.2)]:
   m.rock((x,.17,z),(.45,.27,.36),'stone',6,phase=x); m.label('Bank stone','A smooth gray stone at the water edge.',x,z,.5)
  # Decorative ruined jetty. It provides no walkable bridge or fishing action.
- m.label('Old jetty','A few weathered planks over deep water. It is unsafe to walk on; there is no fishing spot here.',-.5,19.7,kind='prop',minX=-1.25,maxX=.25,minZ=19,maxZ=20.45)
- for j in range(6):m.box((-.5,.13,19.15+j*.24),(1.45,.12,.21),'woodlight' if j%2 else 'wood')
- for xx in (-1.15,.15):
-  for zz in (19.1,20.3):m.beam((xx,-.2,zz),(xx,.55,zz),.075,'wood',6)
+ jetty=(x0+x1)/2
+ m.label('Old jetty','A few weathered planks over deep water. It is unsafe to walk on; there is no fishing spot here.',jetty,z1-.3,kind='prop',minX=jetty-.75,maxX=jetty+.75,minZ=z1-1,maxZ=z1+.45)
+ for j in range(6):m.box((jetty,.13,z1-.85+j*.24),(1.45,.12,.21),'woodlight' if j%2 else 'wood')
+ for xx in (jetty-.65,jetty+.65):
+  for zz in (z1-.9,z1+.3):m.beam((xx,-.2,zz),(xx,.55,zz),.075,'wood',6)
 
 
 def well(m,x,z):
@@ -325,7 +395,8 @@ def well(m,x,z):
   for i in range(10):
    t=(i+row*.5)*math.tau/10
    m.rock((x+.69*math.cos(t),.15+row*.22,z+.69*math.sin(t)),(.27,.17,.27),'stone' if (i+row)%3 else 'stonelight',5,phase=t)
- m.beam((x,.09,z),(x,.13,z),.56,'water',12)
+ well_water=Mesh(); well_water.beam((x,.09,z),(x,.13,z),.56,'water',12)
+ m.parts.setdefault('water',[]).extend(v+(.88,.95,.96,1) for v in well_water.parts['water'])
  for dx in (-.95,.95):m.beam((x+dx,0,z),(x+dx,2.5,z),.09,'wood',6)
  m.beam((x-.99,1.9,z),(x+.99,1.9,z),.085,'woodlight',8); m.beam((x,1.4,z),(x,1.9,z),.022,'cream',5)
  for sign in (-1,1):
@@ -334,8 +405,18 @@ def well(m,x,z):
   m.quad(*p,'roof')
 
 
-VILLAGE_PATHS = ((-3,-3,5,5),(-1.5,-17,1.5,11),(-15,-2,16,1),
-                 (-10,-4,-8,0),(7,-4,9,0),(-10,0,-8,5),(1,7,13,9),(-5.8,9,1,10.8))
+def rectangle_distance(x,z,rect):
+ x0,z0,x1,z1=(rect[k] for k in ('minX','minZ','maxX','maxZ'))
+ dx=max(x0-x,0,x-x1); dz=max(z0-z,0,z-z1)
+ return math.hypot(dx,dz) if dx or dz else -min(x-x0,x1-x,z-z0,z1-z)
+
+
+def grass_tint(x,z):
+ lush=.5+.30*math.sin(x*.10+z*.067)+.20*math.sin(x*.22-z*.14)
+ dry=.5+.5*math.sin(x*.06-z*.08+.8)
+ # Low-frequency warm/damp patches read from the orbit camera without a noisy
+ # checkerboard. Identical analytic samples keep every duplicate edge seamless.
+ return (.76+.20*lush+.08*dry,.82+.18*lush,.73+.15*lush+.10*dry,1)
 
 
 def terrain(m,world):
@@ -346,24 +427,23 @@ def terrain(m,world):
  Every overlay has opaque land below it and never casts an alpha-shaped shadow.
  """
  b=world['bounds']; water=world['water'][0]
- def rectangle_distance(x,z,rect):
-  x0,z0,x1,z1=rect
-  dx=max(x0-x,0,x-x1); dz=max(z0-z,0,z-z1)
-  return math.hypot(dx,dz) if dx or dz else -min(x-x0,x1-x,z-z0,z1-z)
  def fade(low,high,value):
   t=max(0,min(1,(value-low)/(high-low)))
   return 1-t*t*(3-2*t)
  def sample(x,z):
   # Analytic fields, rather than per-cell RNG, agree on every shared border.
-  lush=.5+.30*math.sin(x*.19+z*.13)+.20*math.sin(x*.43-z*.27)
-  dry=.5+.5*math.sin(x*.11-z*.16+.8)
-  grass=(.84+.15*lush,.90+.09*lush,.76+.13*lush+.08*dry,1)
-  edge=.10*math.sin(x*1.13+z*.71)+.06*math.sin(z*1.7-x*.43)
-  distance=min(rectangle_distance(x,z,rect) for rect in VILLAGE_PATHS)+edge
-  shore=rectangle_distance(x,z,(water['minX'],water['minZ'],water['maxX'],water['maxZ']))
-  earth=max(fade(.15,1.3,distance),fade(.05,1,shore))
-  stone=fade(-.4,.65,distance)
-  return grass,(1,1,1,earth),(1,1,1,stone)
+  grass=grass_tint(x,z)
+  edge=.10*math.sin(x*.51+z*.37)+.06*math.sin(z*.7-x*.23)
+  distance=min(rectangle_distance(x,z,rect) for rect in world['paths'])+edge
+  stone_distance=min(rectangle_distance(x,z,rect) for rect in world['paths'] if rect['surface']=='stone')+edge
+  shore=rectangle_distance(x,z,water)
+  earth=max(fade(.05,.60,distance),fade(.05,.60,shore))
+  stone=fade(-.4,.65,stone_distance)
+  damp=fade(.15,3.3,shore)
+  mottling=.5+.30*math.sin(x*.19+z*.11)+.20*math.sin(z*.24-x*.13)
+  soil=.85+.15*mottling
+  paving=.88+.12*mottling
+  return grass,(soil*(1-.28*damp),soil*(1-.25*damp),soil*(1-.20*damp),earth),(paving,paving*.98,paving*.94,stone)
  # Integer lattice coordinates avoid float accumulation at matching borders.
  samples={(ix,iz):sample(ix/2,iz/2)
           for ix in range(b['minX']*2,b['maxX']*2+1)
@@ -380,48 +460,122 @@ def terrain(m,world):
      m.triangle(*[(a/2,y,c/2) for a,c in keys],color,vertex_colors=rgba)
 
 
+def landscape_height(x,z):
+ margin=max(abs(x)-40,abs(z)-40,0); t=min(1,margin/24)
+ hills=((-100,40,24,38),(-85,-90,28,45),(-10,-130,32,48),
+        (90,-90,25,43),(125,15,34,44),(80,115,29,45),(-45,120,24,42))
+ # Overlapping peaks must read as a rolling valley, leaving the low orbit
+ # camera's upper rays open to the physical sky instead of a green cliff wall.
+ return .32*t*t*(3-2*t)*sum(h*math.exp(-((x-cx)**2+(z-cz)**2)/(2*r*r)) for cx,cz,h,r in hills)
+
+
+def landscape(m,world):
+ """A continuous far field surrounds the walkable map, never a floating slab."""
+ b=world['bounds']; edge=world['landscapeBounds']
+ xs=[edge['minX'],*range(-240,241,8),edge['maxX']]; zs=[edge['minZ'],*range(-240,241,8),edge['maxZ']]
+ for x,x1 in zip(xs,xs[1:]):
+  for z,z1 in zip(zs,zs[1:]):
+   if b['minX']<=x<b['maxX'] and b['minZ']<=z<b['maxZ']:continue
+   corners=((x,z),(x,z1),(x1,z1),(x1,z))
+   for indices in ((0,1,2),(0,2,3)):
+    points=[corners[i] for i in indices]
+    m.triangle(*[(a,landscape_height(a,c),c) for a,c in points],'landscape',
+               vertex_colors=[grass_tint(a,c) for a,c in points])
+ # Forest silhouettes outside the walking area use no interaction/collision IDs.
+ for i in range(40):
+  angle=i*math.tau/40; radius=53+(i%4)*9
+  x,z=math.cos(angle)*radius,math.sin(angle)*radius; y=landscape_height(x,z)
+  m.beam((x,y,z),(x,y+3,z),.23,'wood',5,end_radius=.12)
+  m.rock((x,y+4,z),(2.5,2.2,2.2),'leaf' if i%3 else 'leafdark',6,phase=angle)
+
+
+def boundary_wall(m,x0,z0,x1,z1,name='Boundary wall'):
+ length=math.hypot(x1-x0,z1-z0); count=max(1,round(length/2))
+ dx=(x1-x0)/count; dz=(z1-z0)/count
+ m.label(name,'Low dry-stone walls frame the old lanes and the fields beyond.',(x0+x1)/2,(z0+z1)/2,
+         kind='prop',minX=min(x0,x1)-.5,maxX=max(x0,x1)+.5,minZ=min(z0,z1)-.5,maxZ=max(z0,z1)+.5,blocksMovement=True)
+ # A recessed core is visible only through narrow joints. Staggered broad blocks
+ # and subdued capstones break up the former long, bright slab without rubble.
+ m.box(((x0+x1)/2,.38,(z0+z1)/2),(length if dx else .43,.76,length if dz else .43),'stonedark')
+ # Broad, low rubble footings explain the existing one-metre obstacle width.
+ for i in range(count*2):
+  t=(i+.5)/(count*2); x=x0+(x1-x0)*t; z=z0+(z1-z0)*t
+  m.rock((x,.09,z),(.30 if dx else .45,.13,.30 if dz else .45),'stonedark',6,phase=i*.7)
+ blocks=max(1,math.ceil(length/1.05)); pitch=length/blocks
+ for course in range(2):
+  cuts=sorted({0,length,*[min(length,max(0,(i+.5*course)*pitch)) for i in range(blocks+1)]})
+  for i,(start,end) in enumerate(zip(cuts,cuts[1:])):
+   span=end-start-.035
+   if span<=0:continue
+   t=(start+end)/(2*length);x=x0+(x1-x0)*t;z=z0+(z1-z0)*t
+   m.box((x,.185+course*.375,z),(span if dx else .55,.35,span if dz else .55),'stone')
+ for i in range(blocks):
+  t=(i+.5)/blocks;x=x0+(x1-x0)*t;z=z0+(z1-z0)*t
+  m.box((x,.80,z),(pitch-.025 if dx else .65,.10,pitch-.025 if dz else .65),'stonelight' if i%4==1 else 'stone')
+
+
+def trail_sign(m,x,z,text):
+ m.label('Trail sign',text,x,z,.3)
+ m.box((x,.70,z),(.10,1.4,.10),'wood')
+ m.box((x,1.25,z),(.85,.32,.12),'woodlight')
+
+
 def village(world):
  m=Mesh(); rng=random.Random(73019); water=world['water'][0]; b=world['bounds']
- m.label('Willowmere meadow','Short grass grows between the old village lanes. Willowmere is a quiet place to begin a journey.',0,0,kind='ground',minX=b['minX'],maxX=b['maxX'],minZ=b['minZ'],maxZ=b['maxZ'])
- m.box((0,-.75,0),(48,1,48),'soil')
- terrain(m,world)
- # Consume the legacy random stream so scenery positions and IDs stay fixed.
- for x in range(b['minX'],b['maxX']):
-  for z in range(b['minZ'],b['maxZ']):
-   if water['minX']<=x<water['maxX'] and water['minZ']<=z<water['maxZ']:continue
-   shade=rng.choice(('grass','grass','grasslight','grassdark','grassdry'))
-   rng.choice((shade,'grass'))
- def paving(x0,z0,x1,z1):
-  for x in range(math.floor(x0),math.ceil(x1)):
-   for z in range(math.floor(z0),math.ceil(z1)):
-    a=max(x+.04,x0); b=min(x+.96,x1); c=max(z+.04,z0); d=min(z+.96,z1)
-    if a<b and c<d:rng.choice(('path','path','pathlight','stone'))
- for rect in VILLAGE_PATHS:paving(*rect)
- for house in world['buildings']:building(m,house)
- pond(m,water); well(m,4.0,-1.3)
- m.box((-3.5,.68,-1),(1.6,.13,.65),'woodlight')
- m.label('Market table','A few vegetables left on a timber table. The stall is not trading.',-3.5,-1,.95)
- for dx in (-.65,.65):m.box((-3.5+dx,.33,-1),(.10,.66,.5),'wood')
- for i in range(4):m.rock((-4.05+i*.35,.85,-1),(.14,.15,.14),'gold' if i%2 else 'ore',5)
- barrel(m,-4.7,-1.8); crate(m,-4.2,-2.7,.6)
- for i in range(8):
-  xx=5.4+i*.8; m.box((xx,.5,-12.0),(.12,1,.12),'woodlight')
-  if i<7:
-   for yy in (.32,.70):m.box((xx+.4,yy,-12),(.8,.09,.08),'wood')
- m.label('Garden fence','A low timber fence borders the cottage garden.',8.2,-12,kind='prop',minX=5.2,maxX=11.2,minZ=-12.2,maxZ=-11.8)
- for zz in (-13.0,-14.0):
-  m.label('Vegetable bed','Orderly rows of leafy vegetables, tended by the cottage owner.',8.2,zz,kind='prop',minX=5.4,maxX=11,minZ=zz-.4,maxZ=zz+.4)
-  m.box((8.2,.045,zz),(5.6,.09,.65),'earth')
-  for j in range(12):m.rock((5.7+j*.45,.20,zz),(.18,.22,.22),'leafdark' if j%2 else 'leaflight',5)
- for xx,zz,s in [(-20,-11,1.2),(-20,1,.95),(-18,16,1.1),(-13,20,1),(8,21,1.1),(20,17,1.2),(21,4,1),(19,-15,1.15),(-18,-18,.9)]:oak(m,xx,zz,s)
- for i in range(55):
-  xx=rng.uniform(-22,22); zz=rng.uniform(-22,22)
-  if abs(xx)<5 or any(h['minX']-1<xx<h['maxX']+1 and h['minZ']-1<zz<h['maxZ']+1 for h in world['buildings']):continue
-  if water['minX']-1<xx<water['maxX']+1 and water['minZ']-1<zz<water['maxZ']+1:continue
-  for j in range(3):m.beam((xx+j*.11,0,zz),(xx+j*.13,.28+j*.07,zz+.04),.018,'reed',3,end_radius=.001)
-  if i%5==0:m.rock((xx,.32,zz),(.11,.09,.11),'flower',5)
- for xx,zz in [(13.4,2.6),(14.1,4.6),(15.5,8.1)]:
-  m.rock((xx,.24,zz),(.6,.38,.45),'stone',6,phase=xx); m.label('Stone','An ordinary piece of meadow stone. The copper-bearing rocks are darker.',xx,zz,.65)
+ m.label('Willowmere meadow','A market green, old lanes and quiet willow banks beneath an open summer sky.',0,0,kind='ground',minX=b['minX'],maxX=b['maxX'],minZ=b['minZ'],maxZ=b['maxZ'])
+ terrain(m,world); landscape(m,world)
+ for house in world['buildings']:building(m,house,geometry=False)
+ # Historical prop records retain IDs and positions when shells become prefabs.
+ for name,x,z in (('Barrel',-8.42,-.85),('Crate',8.42,-.85),('Barrel',14.7,-.8)):
+  prop=Mesh()
+  if name=='Barrel':barrel(prop,x,z)
+  else:crate(prop,x,z)
+  for color,vertices in prop.parts.items():m.parts.setdefault(color,[]).extend(vertices)
+ pond(m,water); well(m,-2.5,.5)
+ # Low moss lives on the damp inner lip; no new collision/interaction records.
+ for i in range(12):
+  x=water['minX']+.7+i*.88; z=water['maxZ']-.20-.08*math.sin(i*1.7)
+  m.rock((x,.025,z),(.31,.055,.16),'moss',6,phase=i*.7)
+ # An open-sided market stall leaves the centre and each doorway readable.
+ m.label('Market stall','Vegetables and sacks wait beneath a canvas shade. Trading is not open yet.',4,.5,1.35,
+         minX=3,maxX=5,minZ=0,maxZ=1)
+ m.box((4,.72,.5),(2,.12,1),'woodlight')
+ for x in (3.15,4.85):
+  for z in (.1,.9):m.box((x,.36,z),(.12,.72,.12),'wood')
+ for x in (3,5):m.beam((x,0,.95),(x,2.3,.95),.05,'wood',4)
+ m.quad((2.9,2.35,1.05),(5.1,2.35,1.05),(5.1,2.02,-.25),(2.9,2.02,-.25),'cream')
+ for i in range(4):m.rock((3.4+i*.4,.86,.5),(.13,.15,.14),'gold' if i%2 else 'ore',5)
+ barrel(m,5.8,1.2); crate(m,5.8,2.2,.65)
+ # Short walls frame an arrival gate and the cottages without sealing the lanes.
+ for line in [(-8,-14,-3,-14),(3,-14,8,-14),(-8,-14,-8,-10),(8,-14,8,-10),
+              (-7,18,-3,18),(-7,18,-7,23),(3,23,7,23),(-34,28,-29,28),(29,-25,34,-25)]:boundary_wall(m,*line)
+ trail_sign(m,3,-11,'Willowmere green lies north. The willow bank is west; the quarry and meadows are east.')
+ trail_sign(m,14,6.8,'The northern spur leads to copper. The southern lane leads to the meadow.')
+ trail_sign(m,-9,6.2,'Willow Mere. Keep to the bank walk; the old jetty is unsafe.')
+ # Deliberate groves and quarry rocks separate uses; none stand across a road.
+ for x,z,s in [(-7,-18,1),(-12,-23,1.25),(10,-23,1.1),(-22,-10,1.15),(-27,-3,1),
+               (-32,7,1.15),(-31,25,1.2),(-20,29,1.05),(-9,29,1.15),(10,24,1.1),
+               (11,31,1.3),(32,27,1.1),(34,3,1.15),(31,-9,1),(32,-23,1.2),
+               (18,-26,1.1),(-34,-28,1.3),(35,35,1.2),(-35,35,1.2),(-35,-35,1.1)]:oak(m,x,z,s)
+ for x,z,s in [(21,20,1.2),(24,23,1.6),(29,23,1.3),(32,18,1.4),(32,13,1)]:
+  m.rock((x,.5*s,z),(s,.85*s,.85*s),'stonedark',6,phase=x)
+  m.label('Quarry boulder','Pale weathered stone surrounds the exposed copper veins.',x,z,s*.95)
+ # Quiet meadow clusters avoid dense, repeating grass-blade noise.
+ for i in range(35):
+  x=rng.uniform(-36,36); z=rng.uniform(-34,34)
+  if min(rectangle_distance(x,z,p) for p in world['paths'])<2:continue
+  if rectangle_distance(x,z,water)<2 or any(rectangle_distance(x,z,h)<2 for h in world['buildings']):continue
+  m.rock((x,.10,z),(.25,.15,.23),'leaflight',5)
+  if i%3==0:m.rock((x+.12,.23,z),(.07,.07,.07),'flower',5)
+ if __package__:
+  from .house_interiors import furniture_records
+ else:
+  try:
+   from house_interiors import furniture_records
+  except ModuleNotFoundError as error:
+   if error.name!='house_interiors':raise
+   from tools.house_interiors import furniture_records
+ m.scenery.extend(furniture_records())
  return m
 
 
@@ -452,23 +606,25 @@ def validate():
  """Content and serialization invariants, independent of geometry construction."""
  import tomllib
  world=json.loads((ASSETS/'world/world.json').read_text(encoding='utf-8'))
- assert world['water']==[{'id':401,'name':'Willow Mere','minX':-7,'maxX':3,'minZ':12,'maxZ':20}]
- p=world['water'][0]; expected={1:(-5.5,11.5),2:(-1.5,11.5),3:(3.5,15.5),4:(9.5,3.5),5:(11.5,6.5)}
+ assert world['water']==[{'id':401,'name':'Willow Mere','minX':-25,'maxX':-13,'minZ':10,'maxZ':22}]
+ p=world['water'][0]; expected={1:(-23.5,9.5),2:(-18.5,9.5),3:(-12.5,17.5),4:(23.5,14.5),5:(27.5,18.5)}
  for resource in world['resources']:
   assert (resource['x'],resource['z'])==expected[resource['id']]
   if resource['kind']=='tree':
    x,z=resource['x'],resource['z']; assert not(p['minX']<=x<p['maxX'] and p['minZ']<=z<p['maxZ'])
    dx=max(p['minX']-x,0,x-p['maxX']); dz=max(p['minZ']-z,0,z-p['maxZ']); assert math.hypot(dx,dz)<=1
- assert [(b['id'],b['minX'],b['maxX'],b['minZ'],b['maxZ']) for b in world['buildings']]==[(301,-12,-6,-10,-4),(302,5,11,-10,-4),(303,-12,-6,5,11)]
- assert world['bounds']=={'minX':-24,'maxX':24,'minZ':-24,'maxZ':24,'cellSize':1}
- assert world['spawn']=={'x':.5,'z':.5}
- assert world['guide']=={'id':101,'name':'Guide Elowen','x':2.5,'z':2.5}
- assert world['slime']=={'id':201,'name':'Meadow Slime','x':14.5,'z':12.5,'hp':30,'respawnSeconds':15}
+ assert [(b['id'],b['minX'],b['maxX'],b['minZ'],b['maxZ']) for b in world['buildings']]==[(301,-15,-9,-6,0),(302,-3,3,10,16),(303,9,15,-6,0)]
+ assert world['bounds']=={'minX':-40,'maxX':40,'minZ':-40,'maxZ':40,'cellSize':1}
+ assert world['spawn']=={'x':.5,'z':-9.5}
+ assert world['guide']=={'id':101,'name':'Guide Elowen','x':2.5,'z':1.5}
+ assert world['slime']=={'id':201,'name':'Meadow Slime','x':24.5,'z':-16.5,'hp':30,'respawnSeconds':15}
  for resource in world['resources']:
   assert resource['capacity']==(5 if resource['kind']=='tree' else 4)
   assert resource['respawnSeconds']==(12 if resource['kind']=='tree' else 15)
  triangles=0; primitives=0; assets=[]; material_names=set()
- files=sorted((ASSETS/'models').glob('*.gltf')); assert len(files)==7
+ files=sorted((ASSETS/'models').glob('*.gltf'))
+ required={'Village','Traveller','Guide','WillowTree','CopperRock','MeadowSlime','ClickMarker'}
+ assert required<={file.stem for file in files},'Missing core village model'
  for file in files:
   doc=json.loads(file.read_text()); blob=(file.parent/doc['buffers'][0]['uri']).read_bytes()
   assert len(blob)==doc['buffers'][0]['byteLength']
@@ -529,21 +685,21 @@ def validate():
   width,height,depth,color_type=struct.unpack_from('>IIBB',data,16)
   assert width>0 and height>0 and depth==8 and color_type==6,'Item icon must preserve RGBA alpha'
   item_icons.append({'id':item['id'],'path':str(path.relative_to(ROOT)),'width':width,'height':height,'rgba':True})
- assert len(item_icons)==6
+ assert {icon['id'] for icon in item_icons}=={item['id'] for item in world['items']},'Every catalog item needs an RGBA icon'
  ids=[record['id'] for record in world['scenery']]; assert len(ids)==len(set(ids))
  for record in world['scenery']:
   assert record['name'] and record['examine'] and record['kind'] in ('ground','building','water','prop')
   assert all(math.isfinite(record[key]) for key in ('x','z','radius'))
   if 'minX' in record:assert record['minX']<record['maxX'] and record['minZ']<record['maxZ']
- print(f'Validated 7 models, 6 prefabs, {primitives} material primitives, {triangles:,} triangles; water/bank/IDs and references pass.')
+ print(f'Validated {len(files)} models, {len(list((ASSETS/"prefabs").glob("*.prefab.toml")))} prefabs, {primitives} material primitives, {triangles:,} triangles; water/bank/IDs and references pass.')
  return {'status':'passed','models':assets,'triangles':triangles,'materialPrimitives':primitives,'itemIcons':item_icons,'sceneryRecords':len(ids),
          'checks':['exact water obstacle bounds','bank willows outside water within 1 metre',
-                   'preserved bounds spawn buildings actors resources capacities respawn',
+                   'canonical village bounds spawn facing buildings actors resources; preserved IDs capacities respawn',
                    'glTF buffer views accessor lengths finite positions unit normals bounds',
                    'explicit material indices and matching RGBA COLOR_0 counts','scene/prefab asset paths and mesh indices',
                    'OathmereClient scene script','glTF UV counts and finite coordinates','glTF repeat sampler and image texture references',
                    'TOML material albedo references','globally unique model-scoped glTF material names',
-                   'six unchanged RGBA PNG item icons','unique scenery IDs and examination metadata'],'outputSha256':digest(),
+                   'RGBA PNG icon for every catalog item','unique scenery IDs and examination metadata'],'outputSha256':digest(),
          'runtimeQualification':'Not performed by art worker; root verifies native Vulkan and hardware WebGPU.'}
 
 
@@ -553,38 +709,56 @@ def generate_terrain():
  art=village(world)
  assert art.scenery==world['scenery'],'Terrain regeneration must preserve scenery positions and IDs'
  colors=art.save('Village')
- scene="""[scene]
-version = 16
-kind = '3d'
-features = ['meshes_3d','lighting_3d']
-[environment]
-ambient = [0.34,0.35,0.29]
-sun_direction = [-0.4,0.8,0.3]
-sun_color = [1.0,0.93,0.80]
-sun_intensity = 1.8
-sky_horizon = [0.64,0.70,0.65]
-sky_zenith = [0.30,0.43,0.52]
-
-[[entities]]
-name = 'Oathmere Client'
-position = [0,0,0]
-[[entities.scripts]]
-type = 'OathmereClient'
-"""+mesh_entities('Village',colors)
+ if __package__:
+  from .presentation_scene import scene_preamble,scene_additions
+  from .house_interiors import generate as generate_houses
+ else:
+  try:
+   from presentation_scene import scene_preamble,scene_additions
+   from house_interiors import generate as generate_houses
+  except ModuleNotFoundError as error:
+   if error.name!='presentation_scene':raise
+   from tools.presentation_scene import scene_preamble,scene_additions
+   from tools.house_interiors import generate as generate_houses
+ generate_houses(ASSETS,world)
+ scene=scene_preamble()+mesh_entities('Village',colors)
+ scene+=scene_additions(ASSETS,world)
  SCENES.mkdir(parents=True,exist_ok=True); (SCENES/'Willowmere.scene.toml').write_text(scene,encoding='utf-8')
  return {'status':'generated','triangles':sum(len(part)//3 for part in art.parts.values()),
          'materialPrimitives':len(colors),'terrainMaterials':['grass','terrain_earth','terrain_path']}
 
 
-def generate():
- generate_terrain()
+def static_world_prefabs():
  prefab('WillowTree',willow()); rock=Mesh()
  rock.rock((0,.48,0),(.88,.60,.72),'stonedark',7,phase=.4); rock.rock((-.30,.66,.23),(.44,.44,.35),'stone',6)
  for x,y,z in [(.25,.91,.23),(-.29,.86,.44),(.48,.52,.48)]:rock.rock((x,y,z),(.19,.14,.15),'ore',5,phase=x)
- prefab('CopperRock',rock); prefab('Traveller',person()); prefab('Guide',person(True))
- slime=Mesh(); slime.rock((0,.40,0),(.70,.46,.65),'slime',9); slime.rock((-.17,.55,-.10),(.33,.20,.28),'leaflight',7)
- for x in (-.23,.23):slime.box((x,.57,.56),(.105,.11,.045),'eye')
- slime.box((0,.35,.615),(.20,.045,.025),'leafdark'); prefab('MeadowSlime',slime)
+ # Ore interaction reserves a .5m radius. Match that footprint, keep a waist-low
+ # working surface, and ground the former below-zero base without moving the ID.
+ rock.transform_positions(lambda p:(p[0]*.53,(p[1]+.06)*(.85/1.16),p[2]*.53))
+ prefab('CopperRock',rock)
+
+
+def generate_world():
+ """Reconcile owned canonical scenery and static resources, leaving actors alone."""
+ path=ASSETS/'world/world.json'; world=json.loads(path.read_text(encoding='utf-8'))
+ world['scenery']=village(world).scenery
+ path.write_text(json.dumps(world,indent=2)+'\n',encoding='utf-8')
+ result=generate_terrain(); static_world_prefabs()
+ return result
+
+
+def generate():
+ generate_terrain(); static_world_prefabs()
+ # Retain legacy unskinned reference avatars. Playable characters are owned by
+ # generate_characters.py; village regeneration must not restyle reference assets.
+ if __package__:
+  from .generate_adventure_art import generate as adventure_art
+  from .generate_progression_art import generate as progression_art
+ else:
+  from generate_adventure_art import generate as adventure_art
+  from generate_progression_art import generate as progression_art
+ adventure_art(ASSETS)
+ progression_art(ASSETS)
  marker=Mesh()
  for i in range(32):
   a=i*math.tau/32; b=(i+1)*math.tau/32
@@ -592,8 +766,15 @@ def generate():
  prefab('ClickMarker',marker); return validate()
 
 
-def digest():
- files=sorted((ASSETS/'models').glob('*'))+sorted((ASSETS/'prefabs').glob('*'))+sorted((ASSETS/'textures').glob('*.png'))+sorted((ASSETS/'ui/items').glob('*.png'))+[SCENES/'Willowmere.scene.toml',ASSETS/'world/world.json']
+def digest(world_only=False):
+ if world_only:
+  files=[ASSETS/'models'/f'{name}.{extension}' for name in ('Village','WillowTree','CopperRock') for extension in ('gltf','bin')]
+  files.extend(sorted((ASSETS/'models').glob('WillowmereHouse*.*')))
+  files.extend(sorted((ASSETS/'prefabs').glob('WillowmereHouse*.prefab.toml')))
+  files.extend(ASSETS/'prefabs'/f'{name}.prefab.toml' for name in ('WillowTree','CopperRock'))
+ else:
+  files=sorted((ASSETS/'models').glob('*.gltf'))+sorted((ASSETS/'models').glob('*.bin'))+sorted((ASSETS/'prefabs').glob('*.prefab.toml'))
+ files+=sorted((ASSETS/'textures').glob('*.png'))+sorted((ASSETS/'ui/items').glob('*.png'))+[SCENES/'Willowmere.scene.toml',ASSETS/'world/world.json']
  return {str(p.relative_to(ROOT)):hashlib.sha256(p.read_bytes()).hexdigest() for p in files if p.is_file()}
 
 
@@ -601,15 +782,17 @@ if __name__=='__main__':
  parser=argparse.ArgumentParser(description=__doc__)
  parser.add_argument('--validate',action='store_true',help='Validate existing generated assets without writing.')
  parser.add_argument('--terrain-only',action='store_true',help='Regenerate only Village.gltf/.bin and Willowmere scene, preserving actors and world.')
+ parser.add_argument('--world-only',action='store_true',help='Regenerate canonical scenery, Village/scene and static WillowTree/CopperRock sources; preserve actors.')
  parser.add_argument('--check-deterministic',action='store_true',help='Generate twice and compare every output byte.')
  parser.add_argument('--report',type=Path,help='Write a structured validation report to this path.')
  args=parser.parse_args()
  if args.validate:result=validate()
  else:
-  generate_selected=generate_terrain if args.terrain_only else generate
+  generate_selected=generate_world if args.world_only else generate_terrain if args.terrain_only else generate
   result=generate_selected()
   if args.check_deterministic:
-   first=digest(); result=generate_selected(); assert first==digest(),'Generation is not deterministic'
+   scoped=args.world_only or args.terrain_only
+   first=digest(scoped); result=generate_selected(); assert first==digest(scoped),'Generation is not deterministic'
    result['deterministic']=True
    print('Deterministic: all generated bytes match across two runs.')
  if args.report:

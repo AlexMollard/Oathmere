@@ -1,0 +1,86 @@
+using System;
+using System.Collections.Generic;
+using System.Numerics;
+using System.Text.Json;
+using AetherCore;
+
+public sealed partial class OathmereClient
+{
+	public int AdventureStage,ContractsCompleted,CopperBars,CopperSwords,Bread,WardenHealth;
+	public bool WardenAlive;
+	public float StopActionX,StopActionY;
+	public string JournalObjective="";
+	private sealed class Station
+	{
+		public int Id;
+		public string Name="",Description="";
+		public Vector3 Position;
+		public Entity Entity;
+		public WorldLabel Label=null!;
+	}
+	private readonly List<Station> stations=new();
+	private Actor? warden;
+	private int wardenId;
+	private Entity adventurePanel,adventureText;
+	private void ReadAdventure(JsonElement root)
+	{
+		if(root.TryGetProperty("stations",out JsonElement fixtures)) foreach(JsonElement fixture in fixtures.EnumerateArray())
+		{
+			Station station=new() {Id=Integer(fixture,"id"),Name=Text(fixture,"name"),Description=Text(fixture,"description"),Position=Position(fixture)};
+			station.Entity=Scene.Instantiate(Text(fixture,"prefab"),station.Position);
+			if(!station.Entity.IsValid) throw new InvalidOperationException("Missing station prefab: "+Text(fixture,"prefab"));
+			station.Label=Label(13);stations.Add(station);
+		}
+		if(root.TryGetProperty("warden",out JsonElement enemy))
+		{
+			wardenId=Integer(enemy,"id");warden=Spawn("MireWarden",Position(enemy),Text(enemy,"name"));warden.Entity.SetActive(false);
+		}
+		adventurePanel=FramedPanel(Vector2.Zero,0,0,1,1);
+		adventureText=TextElement(Vector2.Zero,0,0,1,1,"",12,Cream);
+		LayoutAdventure();
+	}
+	private void LayoutAdventure()
+	{
+		if(!adventurePanel.IsValid) return;
+		Vector4 rect=AdventureUiLogic.JournalRect(HudWidth,HudHeight);
+		Place(adventurePanel,Vector2.Zero,rect.X,rect.Y,rect.Z,rect.W);
+		Place(adventureText,Vector2.Zero,rect.X+8,rect.Y+7,MathF.Max(0,rect.Z-16),MathF.Max(0,rect.W-14));
+		Ui.SetFontSize(adventureText,CompactHud ? 10 : 12);ObjectiveX=rect.X+rect.Z/2;ObjectiveY=rect.Y+rect.W/2;
+	}
+	private void UpdateAdventure()
+	{
+		JournalObjective=Connected ? AdventureUiLogic.Journal(AdventureStage,Logs,Ore,CopperBars,CopperSwords>0 || EquippedWeapon=="copper_sword",ContractsCompleted) : "A LIGHT IN THE MIRE\nReconnect to continue your adventure.";
+		if(adventureText.IsValid) Ui.SetText(adventureText,HudLayout.ObjectiveCopy(AdventureStage)+"\nJournal [J]");
+		foreach(Station station in stations) station.Label.Track(station.Position+Vector3.UnitY*2,Connected && HudLayout.ShowWorldLabel(station.Id,hoverTarget) ? station.Name+" / "+AdventureUiLogic.StationAction(station.Id) : "");
+		if(warden!=null) warden.Label.Track(warden.Target+Vector3.UnitY*2.5f,Connected && WardenAlive && HudLayout.ShowWorldLabel(wardenId,hoverTarget,CurrentAction=="attack" && ShowTarget(wardenId,warden.Target)) ? $"Mire Warden {warden.Hp}/{warden.MaxHp}" : "");
+	}
+	private void ReadAdventureSnapshot(JsonElement root)
+	{
+		AdventureStage=root.TryGetProperty("adventureStage",out JsonElement stage) ? stage.GetInt32() : QuestComplete ? 1 : 0;
+		ContractsCompleted=root.TryGetProperty("contractsCompleted",out JsonElement count) ? count.GetInt32() : 0;
+		CopperBars=inventory.TryGetValue("copper_bar",out int bars) ? bars : 0;
+		CopperSwords=inventory.TryGetValue("copper_sword",out int swords) ? swords : 0;
+		Bread=inventory.TryGetValue("bread",out int bread) ? bread : 0;
+		WardenAlive=false;WardenHealth=0;
+		if(warden!=null)
+		{
+			foreach(JsonElement enemy in root.GetProperty("enemies").EnumerateArray()) if(Integer(enemy,"id")==wardenId)
+			{
+				WardenAlive=enemy.GetProperty("alive").GetBoolean();WardenHealth=warden.Hp=Integer(enemy,"hp");warden.MaxHp=Integer(enemy,"maxHp");warden.Target=Position(enemy);warden.Entity.Position=warden.Target;
+			}
+			warden.Entity.SetActive(WardenAlive);
+		}
+	}
+	private void ResetAdventure()
+	{
+		AdventureStage=ContractsCompleted=CopperBars=CopperSwords=Bread=WardenHealth=0;WardenAlive=false;
+		if(warden!=null) {warden.Entity.SetActive(false);warden.Label.Track(Vector3.Zero,"");}
+		foreach(Station station in stations) station.Label.Track(Vector3.Zero,"");
+	}
+	private void DestroyAdventure()
+	{
+		foreach(Station station in stations) {station.Label.Destroy();DestroyOwned(station.Entity);}stations.Clear();
+		if(warden!=null) {warden.Label.Destroy();DestroyOwned(warden.Entity);warden=null;}
+		adventurePanel=adventureText=default;
+	}
+}

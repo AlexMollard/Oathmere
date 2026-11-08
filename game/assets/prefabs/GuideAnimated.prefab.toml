@@ -10,16 +10,16 @@ position = [0,0,0]
 [[entities]]
 name = 'Model'
 parent = 0
-position = [0,0,0]
-scale = [0.01,0.01,0.01]
+position = [0,0.003827193,0]
+scale = [0.964695470,0.964695470,0.964695470]
 mesh_renderer = true
 [entities.mesh]
 kind = 'model'
-path = 'project://assets/models/characters/GuideAnimated.gltf'
+path = 'project://assets/vendor/quaternius/OathmereAdultModular.gltf'
 index = 0
 [entities.material]
-base_color = [1,1,1,1]
-vertex_color = true
+base_color = [0.64, 0.43, 0.29, 1]
+albedo = 'project://assets/vendor/quaternius/Q_df680cbc1967_gray.png'
 roughness = 0.88
 metallic = 0
 receive_shadows = true
@@ -32,16 +32,16 @@ time = 0.0
 [[entities]]
 name = 'ToolAxe'
 parent = 0
-position = [0,0,0]
-scale = [0.01,0.01,0.01]
+position = [0,0.003827193,0]
+scale = [0.964695470,0.964695470,0.964695470]
 mesh_renderer = true
 [entities.mesh]
 kind = 'model'
-path = 'project://assets/models/characters/GuideAnimated.gltf'
+path = 'project://assets/vendor/quaternius/OathmereAdultModular.gltf'
 index = 1
 [entities.material]
-base_color = [1,1,1,1]
-vertex_color = true
+base_color = [1, 1, 1, 1]
+albedo = 'project://assets/vendor/quaternius/Q_e0663527c0c0.png'
 roughness = 0.88
 metallic = 0
 receive_shadows = true
@@ -54,16 +54,16 @@ time = 0.0
 [[entities]]
 name = 'ToolPickaxe'
 parent = 0
-position = [0,0,0]
-scale = [0.01,0.01,0.01]
+position = [0,0.003827193,0]
+scale = [0.964695470,0.964695470,0.964695470]
 mesh_renderer = true
 [entities.mesh]
 kind = 'model'
-path = 'project://assets/models/characters/GuideAnimated.gltf'
+path = 'project://assets/vendor/quaternius/OathmereAdultModular.gltf'
 index = 2
 [entities.material]
-base_color = [1,1,1,1]
-vertex_color = true
+base_color = [1, 1, 1, 1]
+albedo = 'project://assets/vendor/quaternius/Q_e0663527c0c0.png'
 roughness = 0.88
 metallic = 0
 receive_shadows = true
@@ -76,16 +76,1072 @@ time = 0.0
 [[entities]]
 name = 'ToolSword'
 parent = 0
-position = [0,0,0]
-scale = [0.01,0.01,0.01]
+position = [0,0.003827193,0]
+scale = [0.964695470,0.964695470,0.964695470]
 mesh_renderer = true
 [entities.mesh]
 kind = 'model'
-path = 'project://assets/models/characters/GuideAnimated.gltf'
+path = 'project://assets/vendor/quaternius/OathmereAdultModular.gltf'
 index = 3
 [entities.material]
-base_color = [1,1,1,1]
-vertex_color = true
+base_color = [1, 1, 1, 1]
+albedo = 'project://assets/vendor/quaternius/Q_5d250ccc5da0.png'
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+[entities.skinned]
+clip = 0
+looping = true
+speed = 1.0
+time = 0.0
+
+[[entities]]
+name = 'ToolHammer'
+parent = 0
+position = [0,0.003827193,0]
+scale = [0.964695470,0.964695470,0.964695470]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/vendor/quaternius/OathmereAdultModular.gltf'
+index = 4
+[entities.material]
+base_color = [1, 1, 1, 1]
+albedo = 'project://assets/vendor/quaternius/Q_e0663527c0c0.png'
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+[entities.skinned]
+clip = 0
+looping = true
+speed = 1.0
+time = 0.0
+
+[[entities]]
+name = 'MaleEyes'
+parent = 0
+position = [0,0.003827193,0]
+scale = [0.964695470,0.964695470,0.964695470]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/vendor/quaternius/OathmereAdultModular.gltf'
+index = 5
+[entities.material]
+base_color = [1, 1, 1, 1]
+albedo = 'project://assets/vendor/quaternius/Q_d08e3356a832.png'
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+[entities.skinned]
+clip = 0
+looping = true
+speed = 1.0
+time = 0.0
+
+[[entities]]
+name = 'MaleBrows'
+parent = 0
+position = [0,0.003827193,0]
+scale = [0.964695470,0.964695470,0.964695470]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/vendor/quaternius/OathmereAdultModular.gltf'
+index = 6
+[entities.material]
+base_color = [0.12, 0.085, 0.06, 1]
+albedo = 'project://assets/vendor/quaternius/Q_bc7aa863bd22_gray.png'
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+[entities.skinned]
+clip = 0
+looping = true
+speed = 1.0
+time = 0.0
+
+[[entities]]
+name = 'FemaleHead'
+parent = 0
+position = [0,0.003827193,0]
+scale = [0.964695470,0.964695470,0.964695470]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/vendor/quaternius/OathmereAdultModular.gltf'
+index = 7
+[entities.material]
+base_color = [0.64, 0.43, 0.29, 1]
+albedo = 'project://assets/vendor/quaternius/Q_d366843ee7d9_gray.png'
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+[entities.skinned]
+clip = 0
+looping = true
+speed = 1.0
+time = 0.0
+
+[[entities]]
+name = 'FemaleEyes'
+parent = 0
+position = [0,0.003827193,0]
+scale = [0.964695470,0.964695470,0.964695470]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/vendor/quaternius/OathmereAdultModular.gltf'
+index = 8
+[entities.material]
+base_color = [1, 1, 1, 1]
+albedo = 'project://assets/vendor/quaternius/Q_d08e3356a832.png'
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+[entities.skinned]
+clip = 0
+looping = true
+speed = 1.0
+time = 0.0
+
+[[entities]]
+name = 'FemaleBrows'
+parent = 0
+position = [0,0.003827193,0]
+scale = [0.964695470,0.964695470,0.964695470]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/vendor/quaternius/OathmereAdultModular.gltf'
+index = 9
+[entities.material]
+base_color = [0.12, 0.085, 0.06, 1]
+albedo = 'project://assets/vendor/quaternius/Q_f9f4f2fb3eee_gray.png'
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+[entities.skinned]
+clip = 0
+looping = true
+speed = 1.0
+time = 0.0
+
+[[entities]]
+name = 'MalePeasantArms'
+parent = 0
+position = [0,0.003827193,0]
+scale = [0.964695470,0.964695470,0.964695470]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/vendor/quaternius/OathmereAdultModular.gltf'
+index = 10
+[entities.material]
+base_color = [1, 1, 1, 1]
+albedo = 'project://assets/vendor/quaternius/Q_a43635628d95.png'
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+[entities.skinned]
+clip = 0
+looping = true
+speed = 1.0
+time = 0.0
+
+[[entities]]
+name = 'MalePeasantArmsSkin'
+parent = 0
+position = [0,0.003827193,0]
+scale = [0.964695470,0.964695470,0.964695470]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/vendor/quaternius/OathmereAdultModular.gltf'
+index = 11
+[entities.material]
+base_color = [0.64, 0.43, 0.29, 1]
+albedo = 'project://assets/vendor/quaternius/Q_b4dcc0f4139a_gray.png'
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+[entities.skinned]
+clip = 0
+looping = true
+speed = 1.0
+time = 0.0
+
+[[entities]]
+name = 'MalePeasantBody'
+parent = 0
+position = [0,0.003827193,0]
+scale = [0.964695470,0.964695470,0.964695470]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/vendor/quaternius/OathmereAdultModular.gltf'
+index = 12
+[entities.material]
+base_color = [1, 1, 1, 1]
+albedo = 'project://assets/vendor/quaternius/Q_a43635628d95.png'
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+[entities.skinned]
+clip = 0
+looping = true
+speed = 1.0
+time = 0.0
+
+[[entities]]
+name = 'MalePeasantFeet'
+parent = 0
+position = [0,0.003827193,0]
+scale = [0.964695470,0.964695470,0.964695470]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/vendor/quaternius/OathmereAdultModular.gltf'
+index = 13
+[entities.material]
+base_color = [1, 1, 1, 1]
+albedo = 'project://assets/vendor/quaternius/Q_a43635628d95.png'
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+[entities.skinned]
+clip = 0
+looping = true
+speed = 1.0
+time = 0.0
+
+[[entities]]
+name = 'MalePeasantLegs'
+parent = 0
+position = [0,0.003827193,0]
+scale = [0.964695470,0.964695470,0.964695470]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/vendor/quaternius/OathmereAdultModular.gltf'
+index = 14
+[entities.material]
+base_color = [1, 1, 1, 1]
+albedo = 'project://assets/vendor/quaternius/Q_a43635628d95.png'
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+[entities.skinned]
+clip = 0
+looping = true
+speed = 1.0
+time = 0.0
+
+[[entities]]
+name = 'MaleRangerAccPauldron'
+parent = 0
+position = [0,0.003827193,0]
+scale = [0.964695470,0.964695470,0.964695470]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/vendor/quaternius/OathmereAdultModular.gltf'
+index = 15
+[entities.material]
+base_color = [1, 1, 1, 1]
+albedo = 'project://assets/vendor/quaternius/Q_846ef2170b04.png'
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+[entities.skinned]
+clip = 0
+looping = true
+speed = 1.0
+time = 0.0
+
+[[entities]]
+name = 'MaleRangerArms'
+parent = 0
+position = [0,0.003827193,0]
+scale = [0.964695470,0.964695470,0.964695470]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/vendor/quaternius/OathmereAdultModular.gltf'
+index = 16
+[entities.material]
+base_color = [1, 1, 1, 1]
+albedo = 'project://assets/vendor/quaternius/Q_846ef2170b04.png'
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+[entities.skinned]
+clip = 0
+looping = true
+speed = 1.0
+time = 0.0
+
+[[entities]]
+name = 'MaleRangerArmsSkin'
+parent = 0
+position = [0,0.003827193,0]
+scale = [0.964695470,0.964695470,0.964695470]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/vendor/quaternius/OathmereAdultModular.gltf'
+index = 17
+[entities.material]
+base_color = [0.64, 0.43, 0.29, 1]
+albedo = 'project://assets/vendor/quaternius/Q_b4dcc0f4139a_gray.png'
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+[entities.skinned]
+clip = 0
+looping = true
+speed = 1.0
+time = 0.0
+
+[[entities]]
+name = 'MaleRangerArmsBracer'
+parent = 0
+position = [0,0.003827193,0]
+scale = [0.964695470,0.964695470,0.964695470]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/vendor/quaternius/OathmereAdultModular.gltf'
+index = 18
+[entities.material]
+base_color = [1, 1, 1, 1]
+albedo = 'project://assets/vendor/quaternius/Q_846ef2170b04.png'
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+[entities.skinned]
+clip = 0
+looping = true
+speed = 1.0
+time = 0.0
+
+[[entities]]
+name = 'MaleRangerBody'
+parent = 0
+position = [0,0.003827193,0]
+scale = [0.964695470,0.964695470,0.964695470]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/vendor/quaternius/OathmereAdultModular.gltf'
+index = 19
+[entities.material]
+base_color = [1, 1, 1, 1]
+albedo = 'project://assets/vendor/quaternius/Q_846ef2170b04.png'
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+[entities.skinned]
+clip = 0
+looping = true
+speed = 1.0
+time = 0.0
+
+[[entities]]
+name = 'MaleRangerBodyBelt1'
+parent = 0
+position = [0,0.003827193,0]
+scale = [0.964695470,0.964695470,0.964695470]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/vendor/quaternius/OathmereAdultModular.gltf'
+index = 20
+[entities.material]
+base_color = [1, 1, 1, 1]
+albedo = 'project://assets/vendor/quaternius/Q_846ef2170b04.png'
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+[entities.skinned]
+clip = 0
+looping = true
+speed = 1.0
+time = 0.0
+
+[[entities]]
+name = 'MaleRangerBodyBelt2'
+parent = 0
+position = [0,0.003827193,0]
+scale = [0.964695470,0.964695470,0.964695470]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/vendor/quaternius/OathmereAdultModular.gltf'
+index = 21
+[entities.material]
+base_color = [1, 1, 1, 1]
+albedo = 'project://assets/vendor/quaternius/Q_846ef2170b04.png'
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+[entities.skinned]
+clip = 0
+looping = true
+speed = 1.0
+time = 0.0
+
+[[entities]]
+name = 'MaleRangerFeetBoots'
+parent = 0
+position = [0,0.003827193,0]
+scale = [0.964695470,0.964695470,0.964695470]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/vendor/quaternius/OathmereAdultModular.gltf'
+index = 22
+[entities.material]
+base_color = [1, 1, 1, 1]
+albedo = 'project://assets/vendor/quaternius/Q_846ef2170b04.png'
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+[entities.skinned]
+clip = 0
+looping = true
+speed = 1.0
+time = 0.0
+
+[[entities]]
+name = 'MaleRangerHeadHood'
+parent = 0
+position = [0,0.003827193,0]
+scale = [0.964695470,0.964695470,0.964695470]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/vendor/quaternius/OathmereAdultModular.gltf'
+index = 23
+[entities.material]
+base_color = [1, 1, 1, 1]
+albedo = 'project://assets/vendor/quaternius/Q_846ef2170b04.png'
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+[entities.skinned]
+clip = 0
+looping = true
+speed = 1.0
+time = 0.0
+
+[[entities]]
+name = 'MaleRangerLegs'
+parent = 0
+position = [0,0.003827193,0]
+scale = [0.964695470,0.964695470,0.964695470]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/vendor/quaternius/OathmereAdultModular.gltf'
+index = 24
+[entities.material]
+base_color = [1, 1, 1, 1]
+albedo = 'project://assets/vendor/quaternius/Q_846ef2170b04.png'
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+[entities.skinned]
+clip = 0
+looping = true
+speed = 1.0
+time = 0.0
+
+[[entities]]
+name = 'MaleHair1'
+parent = 0
+position = [0,0.003827193,0]
+scale = [0.964695470,0.964695470,0.964695470]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/vendor/quaternius/OathmereAdultModular.gltf'
+index = 25
+[entities.material]
+base_color = [0.12, 0.085, 0.06, 1]
+albedo = 'project://assets/vendor/quaternius/Q_bc7aa863bd22_gray.png'
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+[entities.skinned]
+clip = 0
+looping = true
+speed = 1.0
+time = 0.0
+
+[[entities]]
+name = 'MaleHair2'
+parent = 0
+position = [0,0.003827193,0]
+scale = [0.964695470,0.964695470,0.964695470]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/vendor/quaternius/OathmereAdultModular.gltf'
+index = 26
+[entities.material]
+base_color = [0.12, 0.085, 0.06, 1]
+albedo = 'project://assets/vendor/quaternius/Q_bc7aa863bd22_gray.png'
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+[entities.skinned]
+clip = 0
+looping = true
+speed = 1.0
+time = 0.0
+
+[[entities]]
+name = 'MaleHair3'
+parent = 0
+position = [0,0.003827193,0]
+scale = [0.964695470,0.964695470,0.964695470]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/vendor/quaternius/OathmereAdultModular.gltf'
+index = 27
+[entities.material]
+base_color = [0.12, 0.085, 0.06, 1]
+albedo = 'project://assets/vendor/quaternius/Q_f9f4f2fb3eee_gray.png'
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+[entities.skinned]
+clip = 0
+looping = true
+speed = 1.0
+time = 0.0
+
+[[entities]]
+name = 'MaleHair4'
+parent = 0
+position = [0,0.003827193,0]
+scale = [0.964695470,0.964695470,0.964695470]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/vendor/quaternius/OathmereAdultModular.gltf'
+index = 28
+[entities.material]
+base_color = [0.12, 0.085, 0.06, 1]
+albedo = 'project://assets/vendor/quaternius/Q_f9f4f2fb3eee_gray.png'
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+[entities.skinned]
+clip = 0
+looping = true
+speed = 1.0
+time = 0.0
+
+[[entities]]
+name = 'MaleHair5'
+parent = 0
+position = [0,0.003827193,0]
+scale = [0.964695470,0.964695470,0.964695470]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/vendor/quaternius/OathmereAdultModular.gltf'
+index = 29
+[entities.material]
+base_color = [0.12, 0.085, 0.06, 1]
+albedo = 'project://assets/vendor/quaternius/Q_bc7aa863bd22_gray.png'
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+[entities.skinned]
+clip = 0
+looping = true
+speed = 1.0
+time = 0.0
+
+[[entities]]
+name = 'MaleBeard'
+parent = 0
+position = [0,0.003827193,0]
+scale = [0.964695470,0.964695470,0.964695470]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/vendor/quaternius/OathmereAdultModular.gltf'
+index = 30
+[entities.material]
+base_color = [0.12, 0.085, 0.06, 1]
+albedo = 'project://assets/vendor/quaternius/Q_bc7aa863bd22_gray.png'
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+[entities.skinned]
+clip = 0
+looping = true
+speed = 1.0
+time = 0.0
+
+[[entities]]
+name = 'FemalePeasantArms'
+parent = 0
+position = [0,0.003827193,0]
+scale = [0.964695470,0.964695470,0.964695470]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/vendor/quaternius/OathmereAdultModular.gltf'
+index = 31
+[entities.material]
+base_color = [1, 1, 1, 1]
+albedo = 'project://assets/vendor/quaternius/Q_a43635628d95.png'
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+[entities.skinned]
+clip = 0
+looping = true
+speed = 1.0
+time = 0.0
+
+[[entities]]
+name = 'FemalePeasantArmsSkin'
+parent = 0
+position = [0,0.003827193,0]
+scale = [0.964695470,0.964695470,0.964695470]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/vendor/quaternius/OathmereAdultModular.gltf'
+index = 32
+[entities.material]
+base_color = [0.64, 0.43, 0.29, 1]
+albedo = 'project://assets/vendor/quaternius/Q_d366843ee7d9_gray.png'
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+[entities.skinned]
+clip = 0
+looping = true
+speed = 1.0
+time = 0.0
+
+[[entities]]
+name = 'FemalePeasantBody'
+parent = 0
+position = [0,0.003827193,0]
+scale = [0.964695470,0.964695470,0.964695470]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/vendor/quaternius/OathmereAdultModular.gltf'
+index = 33
+[entities.material]
+base_color = [1, 1, 1, 1]
+albedo = 'project://assets/vendor/quaternius/Q_a43635628d95.png'
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+[entities.skinned]
+clip = 0
+looping = true
+speed = 1.0
+time = 0.0
+
+[[entities]]
+name = 'FemalePeasantFeet'
+parent = 0
+position = [0,0.003827193,0]
+scale = [0.964695470,0.964695470,0.964695470]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/vendor/quaternius/OathmereAdultModular.gltf'
+index = 34
+[entities.material]
+base_color = [1, 1, 1, 1]
+albedo = 'project://assets/vendor/quaternius/Q_a43635628d95.png'
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+[entities.skinned]
+clip = 0
+looping = true
+speed = 1.0
+time = 0.0
+
+[[entities]]
+name = 'FemalePeasantLegs'
+parent = 0
+position = [0,0.003827193,0]
+scale = [0.964695470,0.964695470,0.964695470]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/vendor/quaternius/OathmereAdultModular.gltf'
+index = 35
+[entities.material]
+base_color = [1, 1, 1, 1]
+albedo = 'project://assets/vendor/quaternius/Q_a43635628d95.png'
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+[entities.skinned]
+clip = 0
+looping = true
+speed = 1.0
+time = 0.0
+
+[[entities]]
+name = 'FemaleRangerAccPauldrons'
+parent = 0
+position = [0,0.003827193,0]
+scale = [0.964695470,0.964695470,0.964695470]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/vendor/quaternius/OathmereAdultModular.gltf'
+index = 36
+[entities.material]
+base_color = [1, 1, 1, 1]
+albedo = 'project://assets/vendor/quaternius/Q_846ef2170b04.png'
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+[entities.skinned]
+clip = 0
+looping = true
+speed = 1.0
+time = 0.0
+
+[[entities]]
+name = 'FemaleRangerArms'
+parent = 0
+position = [0,0.003827193,0]
+scale = [0.964695470,0.964695470,0.964695470]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/vendor/quaternius/OathmereAdultModular.gltf'
+index = 37
+[entities.material]
+base_color = [1, 1, 1, 1]
+albedo = 'project://assets/vendor/quaternius/Q_846ef2170b04.png'
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+[entities.skinned]
+clip = 0
+looping = true
+speed = 1.0
+time = 0.0
+
+[[entities]]
+name = 'FemaleRangerArmsSkin'
+parent = 0
+position = [0,0.003827193,0]
+scale = [0.964695470,0.964695470,0.964695470]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/vendor/quaternius/OathmereAdultModular.gltf'
+index = 38
+[entities.material]
+base_color = [0.64, 0.43, 0.29, 1]
+albedo = 'project://assets/vendor/quaternius/Q_3b6ab973f9f3_gray.png'
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+[entities.skinned]
+clip = 0
+looping = true
+speed = 1.0
+time = 0.0
+
+[[entities]]
+name = 'FemaleRangerArmsBracer'
+parent = 0
+position = [0,0.003827193,0]
+scale = [0.964695470,0.964695470,0.964695470]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/vendor/quaternius/OathmereAdultModular.gltf'
+index = 39
+[entities.material]
+base_color = [1, 1, 1, 1]
+albedo = 'project://assets/vendor/quaternius/Q_846ef2170b04.png'
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+[entities.skinned]
+clip = 0
+looping = true
+speed = 1.0
+time = 0.0
+
+[[entities]]
+name = 'FemaleRangerBody'
+parent = 0
+position = [0,0.003827193,0]
+scale = [0.964695470,0.964695470,0.964695470]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/vendor/quaternius/OathmereAdultModular.gltf'
+index = 40
+[entities.material]
+base_color = [1, 1, 1, 1]
+albedo = 'project://assets/vendor/quaternius/Q_846ef2170b04.png'
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+[entities.skinned]
+clip = 0
+looping = true
+speed = 1.0
+time = 0.0
+
+[[entities]]
+name = 'FemaleRangerBodyBelt1'
+parent = 0
+position = [0,0.003827193,0]
+scale = [0.964695470,0.964695470,0.964695470]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/vendor/quaternius/OathmereAdultModular.gltf'
+index = 41
+[entities.material]
+base_color = [1, 1, 1, 1]
+albedo = 'project://assets/vendor/quaternius/Q_846ef2170b04.png'
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+[entities.skinned]
+clip = 0
+looping = true
+speed = 1.0
+time = 0.0
+
+[[entities]]
+name = 'FemaleRangerBodyBelt2'
+parent = 0
+position = [0,0.003827193,0]
+scale = [0.964695470,0.964695470,0.964695470]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/vendor/quaternius/OathmereAdultModular.gltf'
+index = 42
+[entities.material]
+base_color = [1, 1, 1, 1]
+albedo = 'project://assets/vendor/quaternius/Q_846ef2170b04.png'
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+[entities.skinned]
+clip = 0
+looping = true
+speed = 1.0
+time = 0.0
+
+[[entities]]
+name = 'FemaleRangerFeet'
+parent = 0
+position = [0,0.003827193,0]
+scale = [0.964695470,0.964695470,0.964695470]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/vendor/quaternius/OathmereAdultModular.gltf'
+index = 43
+[entities.material]
+base_color = [1, 1, 1, 1]
+albedo = 'project://assets/vendor/quaternius/Q_846ef2170b04.png'
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+[entities.skinned]
+clip = 0
+looping = true
+speed = 1.0
+time = 0.0
+
+[[entities]]
+name = 'FemaleRangerHeadHood'
+parent = 0
+position = [0,0.003827193,0]
+scale = [0.964695470,0.964695470,0.964695470]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/vendor/quaternius/OathmereAdultModular.gltf'
+index = 44
+[entities.material]
+base_color = [1, 1, 1, 1]
+albedo = 'project://assets/vendor/quaternius/Q_846ef2170b04.png'
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+[entities.skinned]
+clip = 0
+looping = true
+speed = 1.0
+time = 0.0
+
+[[entities]]
+name = 'FemaleRangerLegs'
+parent = 0
+position = [0,0.003827193,0]
+scale = [0.964695470,0.964695470,0.964695470]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/vendor/quaternius/OathmereAdultModular.gltf'
+index = 45
+[entities.material]
+base_color = [1, 1, 1, 1]
+albedo = 'project://assets/vendor/quaternius/Q_846ef2170b04.png'
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+[entities.skinned]
+clip = 0
+looping = true
+speed = 1.0
+time = 0.0
+
+[[entities]]
+name = 'FemaleHair1'
+parent = 0
+position = [0,0.003827193,0]
+scale = [0.964695470,0.964695470,0.964695470]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/vendor/quaternius/OathmereAdultModular.gltf'
+index = 46
+[entities.material]
+base_color = [0.12, 0.085, 0.06, 1]
+albedo = 'project://assets/vendor/quaternius/Q_bc7aa863bd22_gray.png'
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+[entities.skinned]
+clip = 0
+looping = true
+speed = 1.0
+time = 0.0
+
+[[entities]]
+name = 'FemaleHair2'
+parent = 0
+position = [0,0.003827193,0]
+scale = [0.964695470,0.964695470,0.964695470]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/vendor/quaternius/OathmereAdultModular.gltf'
+index = 47
+[entities.material]
+base_color = [0.12, 0.085, 0.06, 1]
+albedo = 'project://assets/vendor/quaternius/Q_bc7aa863bd22_gray.png'
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+[entities.skinned]
+clip = 0
+looping = true
+speed = 1.0
+time = 0.0
+
+[[entities]]
+name = 'FemaleHair3'
+parent = 0
+position = [0,0.003827193,0]
+scale = [0.964695470,0.964695470,0.964695470]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/vendor/quaternius/OathmereAdultModular.gltf'
+index = 48
+[entities.material]
+base_color = [0.12, 0.085, 0.06, 1]
+albedo = 'project://assets/vendor/quaternius/Q_f9f4f2fb3eee_gray.png'
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+[entities.skinned]
+clip = 0
+looping = true
+speed = 1.0
+time = 0.0
+
+[[entities]]
+name = 'FemaleHair4'
+parent = 0
+position = [0,0.003827193,0]
+scale = [0.964695470,0.964695470,0.964695470]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/vendor/quaternius/OathmereAdultModular.gltf'
+index = 49
+[entities.material]
+base_color = [0.12, 0.085, 0.06, 1]
+albedo = 'project://assets/vendor/quaternius/Q_f9f4f2fb3eee_gray.png'
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+[entities.skinned]
+clip = 0
+looping = true
+speed = 1.0
+time = 0.0
+
+[[entities]]
+name = 'FemaleHair5'
+parent = 0
+position = [0,0.003827193,0]
+scale = [0.964695470,0.964695470,0.964695470]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/vendor/quaternius/OathmereAdultModular.gltf'
+index = 50
+[entities.material]
+base_color = [0.12, 0.085, 0.06, 1]
+albedo = 'project://assets/vendor/quaternius/Q_bc7aa863bd22_gray.png'
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+[entities.skinned]
+clip = 0
+looping = true
+speed = 1.0
+time = 0.0
+
+[[entities]]
+name = 'FemaleBeard'
+parent = 0
+position = [0,0.003827193,0]
+scale = [0.964695470,0.964695470,0.964695470]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/vendor/quaternius/OathmereAdultModular.gltf'
+index = 51
+[entities.material]
+base_color = [0.12, 0.085, 0.06, 1]
+albedo = 'project://assets/vendor/quaternius/Q_bc7aa863bd22_gray.png'
 roughness = 0.88
 metallic = 0
 receive_shadows = true

@@ -1,0 +1,662 @@
+{
+  "license": "CC0-1.0",
+  "creator": "Kay Lousberg / KayKit",
+  "characters": [
+    {
+      "name": "TravellerAnimated",
+      "runtimeModel": "KayKitTravellerAnimated.gltf",
+      "source": "Rogue.glb",
+      "sourceBodyHeight": 2.1870048671953555,
+      "prefabScale": 0.8230434357964389,
+      "height": 1.8,
+      "bodyVertices": 3567,
+      "joints": 41,
+      "clips": [
+        "Idle",
+        "Walk",
+        "Run",
+        "Chop",
+        "Mine",
+        "Attack",
+        "Hit",
+        "Work",
+        "Hammer",
+        "Death"
+      ]
+    },
+    {
+      "name": "GuideAnimated",
+      "runtimeModel": "KayKitGuideAnimated.gltf",
+      "source": "Rogue_Hooded.glb",
+      "sourceBodyHeight": 2.251267018913495,
+      "prefabScale": 0.7995497579264119,
+      "height": 1.8,
+      "bodyVertices": 3252,
+      "joints": 41,
+      "clips": [
+        "Idle",
+        "Walk",
+        "Run",
+        "Chop",
+        "Mine",
+        "Attack",
+        "Hit",
+        "Work",
+        "Hammer",
+        "Death"
+      ]
+    }
+  ],
+  "environmentBounds": [
+    {
+      "model": "barrel.gltf",
+      "projectUri": "project://assets/vendor/kaykit/environment/barrel.gltf",
+      "min": [
+        -0.10073928534984589,
+        -1.0430813546236095e-08,
+        -0.10073825716972351
+      ],
+      "max": [
+        0.1007370799779892,
+        0.2117120623588562,
+        0.10073811560869217
+      ],
+      "size": [
+        0.20147636532783508,
+        0.21171207278966975,
+        0.20147637277841568
+      ]
+    },
+    {
+      "model": "building_blacksmith_green.gltf",
+      "projectUri": "project://assets/vendor/kaykit/environment/building_blacksmith_green.gltf",
+      "min": [
+        -0.6300048232078552,
+        -0.005102336406707764,
+        -0.5599995255470276
+      ],
+      "max": [
+        0.6575961709022522,
+        0.9800021648406982,
+        0.6851505041122437
+      ],
+      "size": [
+        1.2876009941101074,
+        0.985104501247406,
+        1.2451500296592712
+      ]
+    },
+    {
+      "model": "building_home_A_green.gltf",
+      "projectUri": "project://assets/vendor/kaykit/environment/building_home_A_green.gltf",
+      "min": [
+        -0.39597994089126587,
+        -2.086162709247219e-08,
+        -0.46865156292915344
+      ],
+      "max": [
+        0.3959798812866211,
+        0.9300001263618469,
+        0.385000079870224
+      ],
+      "size": [
+        0.791959822177887,
+        0.930000147223474,
+        0.8536516427993774
+      ]
+    },
+    {
+      "model": "building_home_B_green.gltf",
+      "projectUri": "project://assets/vendor/kaykit/environment/building_home_B_green.gltf",
+      "min": [
+        -0.43875277042388916,
+        -2.086162709247219e-08,
+        -0.5386515855789185
+      ],
+      "max": [
+        0.43617546558380127,
+        1.2800002098083496,
+        0.559999942779541
+      ],
+      "size": [
+        0.8749282360076904,
+        1.2800002306699767,
+        1.0986515283584595
+      ]
+    },
+    {
+      "model": "building_lumbermill_green.gltf",
+      "projectUri": "project://assets/vendor/kaykit/environment/building_lumbermill_green.gltf",
+      "min": [
+        -0.6861284375190735,
+        -0.0035033971071243286,
+        -0.4592732787132263
+      ],
+      "max": [
+        0.6808386445045471,
+        1.704322099685669,
+        0.7299593687057495
+      ],
+      "size": [
+        1.3669670820236206,
+        1.7078254967927933,
+        1.1892326474189758
+      ]
+    },
+    {
+      "model": "building_market_green.gltf",
+      "projectUri": "project://assets/vendor/kaykit/environment/building_market_green.gltf",
+      "min": [
+        -0.9013807773590088,
+        -0.005638472735881805,
+        -0.7149999737739563
+      ],
+      "max": [
+        0.8980000615119934,
+        0.9760011434555054,
+        0.6006025075912476
+      ],
+      "size": [
+        1.7993808388710022,
+        0.9816396161913872,
+        1.3156024813652039
+      ]
+    },
+    {
+      "model": "building_tavern_green.gltf",
+      "projectUri": "project://assets/vendor/kaykit/environment/building_tavern_green.gltf",
+      "min": [
+        -0.5949788689613342,
+        -3.0875205538904993e-06,
+        -0.7023168802261353
+      ],
+      "max": [
+        0.5767492055892944,
+        1.3966469764709473,
+        0.6300007104873657
+      ],
+      "size": [
+        1.1717280745506287,
+        1.3966500639915012,
+        1.332317590713501
+      ]
+    },
+    {
+      "model": "building_well_green.gltf",
+      "projectUri": "project://assets/vendor/kaykit/environment/building_well_green.gltf",
+      "min": [
+        -0.31495729088783264,
+        -1.611560833225667e-06,
+        -0.3753618001937866
+      ],
+      "max": [
+        0.3368363678455353,
+        0.8260108828544617,
+        0.3753618001937866
+      ],
+      "size": [
+        0.6517936587333679,
+        0.8260124944152949,
+        0.7507236003875732
+      ]
+    },
+    {
+      "model": "resource_lumber.gltf",
+      "projectUri": "project://assets/vendor/kaykit/environment/resource_lumber.gltf",
+      "min": [
+        -0.3445308208465576,
+        -1.4901161193847656e-06,
+        -0.1636335700750351
+      ],
+      "max": [
+        0.3414117693901062,
+        0.20999956130981445,
+        0.1668621450662613
+      ],
+      "size": [
+        0.6859425902366638,
+        0.21000105142593384,
+        0.3304957151412964
+      ]
+    },
+    {
+      "model": "rock_single_A.gltf",
+      "projectUri": "project://assets/vendor/kaykit/environment/rock_single_A.gltf",
+      "min": [
+        -0.14910900592803955,
+        0.0,
+        -0.15678249299526215
+      ],
+      "max": [
+        0.14910902082920074,
+        0.06930101662874222,
+        0.12683971226215363
+      ],
+      "size": [
+        0.2982180267572403,
+        0.06930101662874222,
+        0.28362220525741577
+      ]
+    },
+    {
+      "model": "rock_single_B.gltf",
+      "projectUri": "project://assets/vendor/kaykit/environment/rock_single_B.gltf",
+      "min": [
+        -0.14197711646556854,
+        -9.681238033465434e-10,
+        -0.12800288200378418
+      ],
+      "max": [
+        0.14463868737220764,
+        0.13458546996116638,
+        0.12174663692712784
+      ],
+      "size": [
+        0.2866158038377762,
+        0.13458547092929019,
+        0.24974951893091202
+      ]
+    },
+    {
+      "model": "sack.gltf",
+      "projectUri": "project://assets/vendor/kaykit/environment/sack.gltf",
+      "min": [
+        -0.05325320363044739,
+        -0.0024502743035554886,
+        -0.08567576110363007
+      ],
+      "max": [
+        0.053271085023880005,
+        0.06223053112626076,
+        0.07387223839759827
+      ],
+      "size": [
+        0.10652428865432739,
+        0.06468080542981625,
+        0.15954799950122833
+      ]
+    },
+    {
+      "model": "tree_single_A.gltf",
+      "projectUri": "project://assets/vendor/kaykit/environment/tree_single_A.gltf",
+      "min": [
+        -0.28753381967544556,
+        -0.10260728746652603,
+        -0.30171626806259155
+      ],
+      "max": [
+        0.28644031286239624,
+        1.0938414335250854,
+        0.2452930510044098
+      ],
+      "size": [
+        0.5739741325378418,
+        1.1964487209916115,
+        0.5470093190670013
+      ]
+    },
+    {
+      "model": "tree_single_A_cut.gltf",
+      "projectUri": "project://assets/vendor/kaykit/environment/tree_single_A_cut.gltf",
+      "min": [
+        -0.08489087969064713,
+        -0.10260728746652603,
+        -0.08909786492586136
+      ],
+      "max": [
+        0.08478540927171707,
+        0.22763319313526154,
+        0.07260715961456299
+      ],
+      "size": [
+        0.1696762889623642,
+        0.33024048060178757,
+        0.16170502454042435
+      ]
+    },
+    {
+      "model": "tree_single_B.gltf",
+      "projectUri": "project://assets/vendor/kaykit/environment/tree_single_B.gltf",
+      "min": [
+        -0.34244003891944885,
+        -0.09999983757734299,
+        -0.3600638508796692
+      ],
+      "max": [
+        0.34244194626808167,
+        1.1126774549484253,
+        0.360063761472702
+      ],
+      "size": [
+        0.6848819851875305,
+        1.2126772925257683,
+        0.7201276123523712
+      ]
+    },
+    {
+      "model": "waterlily_A.gltf",
+      "projectUri": "project://assets/vendor/kaykit/environment/waterlily_A.gltf",
+      "min": [
+        -0.07257223129272461,
+        0.0,
+        -0.0725722461938858
+      ],
+      "max": [
+        0.07257223129272461,
+        0.017148621380329132,
+        0.07205497473478317
+      ],
+      "size": [
+        0.14514446258544922,
+        0.017148621380329132,
+        0.14462722092866898
+      ]
+    },
+    {
+      "model": "waterplant_A.gltf",
+      "projectUri": "project://assets/vendor/kaykit/environment/waterplant_A.gltf",
+      "min": [
+        -0.12204422056674957,
+        -0.019585534930229187,
+        -0.12295514345169067
+      ],
+      "max": [
+        0.07622702419757843,
+        0.11272629350423813,
+        0.0927375853061676
+      ],
+      "size": [
+        0.198271244764328,
+        0.13231182843446732,
+        0.21569272875785828
+      ]
+    },
+    {
+      "model": "wheelbarrow.gltf",
+      "projectUri": "project://assets/vendor/kaykit/environment/wheelbarrow.gltf",
+      "min": [
+        -0.11899968236684799,
+        -2.9802322387695312e-08,
+        -0.2128005474805832
+      ],
+      "max": [
+        0.11900032311677933,
+        0.18841521441936493,
+        0.2928791046142578
+      ],
+      "size": [
+        0.23800000548362732,
+        0.18841524422168732,
+        0.505679652094841
+      ]
+    }
+  ],
+  "sourceManifestSha256": "8ba88934a2f84f5eba554aefd871958e30da555b6c995574f189be22e5fa202e",
+  "outputs": [
+    {
+      "path": "assets/vendor/kaykit/characters/GuideAnimated_atlas.png",
+      "sha256": "a4032e877c3b91939f5cdbb630349c1998fdbc3211bbd587c111125500fe4cc5",
+      "bytes": 16670
+    },
+    {
+      "path": "assets/vendor/kaykit/characters/KayKitGuideAnimated.bin",
+      "sha256": "5582a509608e86f4fe2d408e7070fc5136d10fdcf24d2b8767ab8aca2a48c209",
+      "bytes": 548804
+    },
+    {
+      "path": "assets/vendor/kaykit/characters/KayKitGuideAnimated.gltf",
+      "sha256": "a030845eb123557ffad5108f6e5b2c9adae140f6a367a8a611467e8d3bcedb88",
+      "bytes": 370334
+    },
+    {
+      "path": "assets/vendor/kaykit/characters/KayKitTravellerAnimated.bin",
+      "sha256": "fc36572af4d90f2fbf87a087782ea7f4027943f91a2dd2c176e2f7bd88a961e4",
+      "bytes": 570548
+    },
+    {
+      "path": "assets/vendor/kaykit/characters/KayKitTravellerAnimated.gltf",
+      "sha256": "ae804d62c72c9e221578c9b0be33a4b27d66411c74b7cb96046f02d3543d8542",
+      "bytes": 370354
+    },
+    {
+      "path": "assets/vendor/kaykit/characters/knight_texture.png",
+      "sha256": "5d250ccc5da020e6126bfa3839f83bd9a465a951ed223e4d13c08b1925e154d4",
+      "bytes": 14172
+    },
+    {
+      "path": "assets/vendor/kaykit/characters/tools_bits_texture.png",
+      "sha256": "e0663527c0c0a8e9f4dba0bb15261c367de31981cb3e3ec80f84bf6a5e47fc60",
+      "bytes": 28269
+    },
+    {
+      "path": "assets/vendor/kaykit/characters/TravellerAnimated_atlas.png",
+      "sha256": "a4032e877c3b91939f5cdbb630349c1998fdbc3211bbd587c111125500fe4cc5",
+      "bytes": 16670
+    },
+    {
+      "path": "assets/vendor/kaykit/CREDITS.txt",
+      "sha256": "a83896a90ac34a77444776b2f1f3bde09cf81a36d96b6eea62ce6d5a606dbc58",
+      "bytes": 373
+    },
+    {
+      "path": "assets/vendor/kaykit/environment/barrel.bin",
+      "sha256": "ff1b034f1ac95b063a2baa3d72a0ad0b33f25337f776e7a25fbc811d9c77dee8",
+      "bytes": 15552
+    },
+    {
+      "path": "assets/vendor/kaykit/environment/barrel.gltf",
+      "sha256": "bd5bef5164aa0e1e02f1cc943dd4c5b40511338c0ff10459342746f5fbf0930a",
+      "bytes": 1358
+    },
+    {
+      "path": "assets/vendor/kaykit/environment/building_blacksmith_green.bin",
+      "sha256": "3ed1427c327fcfb7e51bb6933827d54a4343c6ed900dd2a21b262a0d610ae5bc",
+      "bytes": 123036
+    },
+    {
+      "path": "assets/vendor/kaykit/environment/building_blacksmith_green.gltf",
+      "sha256": "168c23e777a00d15b7ef9e8b1fc7295a37280b68b31ecf3c62e18aacec840be6",
+      "bytes": 1441
+    },
+    {
+      "path": "assets/vendor/kaykit/environment/building_home_A_green.bin",
+      "sha256": "cd4992c75bf0c3ea3f21de2f0cf14f7783b158aa6b94cc3d433848cece0bfc04",
+      "bytes": 55348
+    },
+    {
+      "path": "assets/vendor/kaykit/environment/building_home_A_green.gltf",
+      "sha256": "6b54dd8e4b9e6f4649045123763cba8a246e5170fbfa51e91acab821c035949e",
+      "bytes": 1424
+    },
+    {
+      "path": "assets/vendor/kaykit/environment/building_home_B_green.bin",
+      "sha256": "b9802b0ffb9692475264566ad76ee23f99c331093cf2670b3a8a1b0f72202373",
+      "bytes": 82120
+    },
+    {
+      "path": "assets/vendor/kaykit/environment/building_home_B_green.gltf",
+      "sha256": "a5fa34e2cd468af906c54496a4adc5e785a2c01afad34150d28a9027afe26092",
+      "bytes": 1424
+    },
+    {
+      "path": "assets/vendor/kaykit/environment/building_lumbermill_green.bin",
+      "sha256": "94153bb2bef6a9d72ebdd311e0e47d01a00703722c0717c6eb1fc463e5604b0c",
+      "bytes": 166284
+    },
+    {
+      "path": "assets/vendor/kaykit/environment/building_lumbermill_green.gltf",
+      "sha256": "a1c61ad3aadc27442c6a160216beb5c641addc08b5f3295c1969c2c6be6ab2ba",
+      "bytes": 3288
+    },
+    {
+      "path": "assets/vendor/kaykit/environment/building_market_green.bin",
+      "sha256": "1f432aaf7f203d8f2a4804115a9a70e010d5a62f2efe81667a6bb132bb4b3c92",
+      "bytes": 152160
+    },
+    {
+      "path": "assets/vendor/kaykit/environment/building_market_green.gltf",
+      "sha256": "95a67f620d11f6a7b242f778dd6b9647e387856c8c45221e55fdf8923d01a6e9",
+      "bytes": 1425
+    },
+    {
+      "path": "assets/vendor/kaykit/environment/building_tavern_green.bin",
+      "sha256": "6c5efd723218f11285837ba740bab0d246f649589860a67c590db6b6c6cb2647",
+      "bytes": 170848
+    },
+    {
+      "path": "assets/vendor/kaykit/environment/building_tavern_green.gltf",
+      "sha256": "cc57ae5dd37f2793741d7fdc3bd68c594ef3f783f4578bd452c0fd3a7a751d07",
+      "bytes": 1427
+    },
+    {
+      "path": "assets/vendor/kaykit/environment/building_well_green.bin",
+      "sha256": "3fd2b9f0d8196aeb653d837020673a72521e2ecfa40bc46363f75010eeb0b488",
+      "bytes": 42340
+    },
+    {
+      "path": "assets/vendor/kaykit/environment/building_well_green.gltf",
+      "sha256": "f3e613cf6a0259283899e55409c6e9bf0eac82b7a6a440d50cbdf979b5a3151e",
+      "bytes": 1415
+    },
+    {
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "sha256": "5301a06866ba3be68dcc14cc429bd6d0f69004b72884283715d7e233f2e9782e",
+      "bytes": 15783
+    },
+    {
+      "path": "assets/vendor/kaykit/environment/resource_lumber.bin",
+      "sha256": "90bb1e1f23dbc3de372059b45ae289ec414b1fb50b49852ce0a3b30dc370db8b",
+      "bytes": 11880
+    },
+    {
+      "path": "assets/vendor/kaykit/environment/resource_lumber.gltf",
+      "sha256": "6bdc33218d38f9cef4edfe15740d2ee56eb1957b4713ff1302fb6535bd367311",
+      "bytes": 1385
+    },
+    {
+      "path": "assets/vendor/kaykit/environment/rock_single_A.bin",
+      "sha256": "0f038d45b8df2c9efa034e5d3c3635a475a2683e2e741aa9a0cd197c5689e2ce",
+      "bytes": 1228
+    },
+    {
+      "path": "assets/vendor/kaykit/environment/rock_single_A.gltf",
+      "sha256": "4aab7c31da3b01ebb4417f23d830b9b5717302c92440700cb27299e8286e4214",
+      "bytes": 1354
+    },
+    {
+      "path": "assets/vendor/kaykit/environment/rock_single_B.bin",
+      "sha256": "fcc0d8a45e7f6ad0eb674de934b0fa54be8f3dd61fa389446dd6b7be2cd2e2c1",
+      "bytes": 1628
+    },
+    {
+      "path": "assets/vendor/kaykit/environment/rock_single_B.gltf",
+      "sha256": "de5708c9f14c6d66e36e1243f31bf3d8cf24557e5542df57308792db83c382de",
+      "bytes": 1375
+    },
+    {
+      "path": "assets/vendor/kaykit/environment/sack.bin",
+      "sha256": "5c3e6f5c63f8c4420ed3dfb2027beffc981740b5af9c89be148b56c19b993e02",
+      "bytes": 3240
+    },
+    {
+      "path": "assets/vendor/kaykit/environment/sack.gltf",
+      "sha256": "5c9aea7099886f5eec90313de5357811833b1131a453d1357504a9634af5be13",
+      "bytes": 1345
+    },
+    {
+      "path": "assets/vendor/kaykit/environment/tree_single_A.bin",
+      "sha256": "437deac68f35338bb309b01e4d346dd4be37557d7a2f033d04765f63e1b88825",
+      "bytes": 3340
+    },
+    {
+      "path": "assets/vendor/kaykit/environment/tree_single_A.gltf",
+      "sha256": "e863b13af2a59fd7e4dc9f590c046a3b2cb640baaa176ebcd529cbb01c1aa619",
+      "bytes": 1376
+    },
+    {
+      "path": "assets/vendor/kaykit/environment/tree_single_A_cut.bin",
+      "sha256": "ce55d40343e9eaaddf693604157a6d5ef2e4e311530b5d3c09bceb13a80564ce",
+      "bytes": 1056
+    },
+    {
+      "path": "assets/vendor/kaykit/environment/tree_single_A_cut.gltf",
+      "sha256": "5fa9b98fa0107ac42c8c890b3b8db9a5185dc32bbd553ce0014db0b2cd9711dc",
+      "bytes": 1387
+    },
+    {
+      "path": "assets/vendor/kaykit/environment/tree_single_B.bin",
+      "sha256": "c6a7423ce62f61216f7d8c77e1bd1d8665cbbee59718e59e0e42485f9acfca36",
+      "bytes": 7368
+    },
+    {
+      "path": "assets/vendor/kaykit/environment/tree_single_B.gltf",
+      "sha256": "e701262da2179c2cd05fcf1ed1e291817164d5a2dd16e0ea61fe8994a50d3808",
+      "bytes": 1379
+    },
+    {
+      "path": "assets/vendor/kaykit/environment/waterlily_A.bin",
+      "sha256": "d5566117df906426f5ccb1f1385b31e931334eb141e8c4b6d1901181423f3b5a",
+      "bytes": 2616
+    },
+    {
+      "path": "assets/vendor/kaykit/environment/waterlily_A.gltf",
+      "sha256": "156fc07bd000944c7358698eef9fd5995608a815904e5b6c8206c3206b50477a",
+      "bytes": 1348
+    },
+    {
+      "path": "assets/vendor/kaykit/environment/waterplant_A.bin",
+      "sha256": "03022fac7dbab3ddff3f3ea87d682f4085494f69f43b2229eab651e00cbffec1",
+      "bytes": 2988
+    },
+    {
+      "path": "assets/vendor/kaykit/environment/waterplant_A.gltf",
+      "sha256": "911036e9b62dc5b7b4cd27e56fe16381c32690ee813d413c00735582cd24f8dc",
+      "bytes": 1371
+    },
+    {
+      "path": "assets/vendor/kaykit/environment/wheelbarrow.bin",
+      "sha256": "72ca612b0dc940c856ed5abbbb9df9562c09bff52cfb2258375b16cbaad29e12",
+      "bytes": 19016
+    },
+    {
+      "path": "assets/vendor/kaykit/environment/wheelbarrow.gltf",
+      "sha256": "7dac085517145054f64a0ecd0cd5683f681b13d5c72141ee8bdae41d2c60baac",
+      "bytes": 1380
+    },
+    {
+      "path": "assets/vendor/kaykit/licenses/adventurers-License.txt",
+      "sha256": "ae322141814056dda0deea7540d74c41d87aee1da319977cd1bd84ee5a923629",
+      "bytes": 891
+    },
+    {
+      "path": "assets/vendor/kaykit/licenses/animations-License.txt",
+      "sha256": "373b159044d1a886ed15f57ca5a7673ba14e2623c460283452705f2056912ed9",
+      "bytes": 1548
+    },
+    {
+      "path": "assets/vendor/kaykit/licenses/environment-License.txt",
+      "sha256": "881e50d3629fba90629bedc65e9e6f47cfab3609598c296dcb7f70ea83174360",
+      "bytes": 1027
+    },
+    {
+      "path": "assets/vendor/kaykit/licenses/tools-License.txt",
+      "sha256": "a0d34adb9fddc83036bd28cef791b05edf2108ebcce7f75539d16ad1f01d76ee",
+      "bytes": 1542
+    },
+    {
+      "path": "assets/vendor/kaykit/provenance.json",
+      "sha256": "8ba88934a2f84f5eba554aefd871958e30da555b6c995574f189be22e5fa202e",
+      "bytes": 20961
+    },
+    {
+      "path": "assets/prefabs/TravellerAnimated.prefab.toml",
+      "sha256": "33500c575d226466bd722fe225d958cd0d83cfd8a9a6f95db9462a8a4f582f70",
+      "bytes": 2743
+    },
+    {
+      "path": "assets/prefabs/GuideAnimated.prefab.toml",
+      "sha256": "a3bb30d1036e5da0b23b932f557d06e9ece2453880d9c9d3bc7b2706115c1efb",
+      "bytes": 2715
+    }
+  ]
+}

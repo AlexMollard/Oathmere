@@ -1,5 +1,19 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable></PropertyGroup>
+  <ItemGroup><Compile Remove="inventory-dispatch/**/*.cs" /></ItemGroup>
+  <ItemGroup><Compile Remove="hud-skins/**/*.cs" /></ItemGroup>
+  <ItemGroup><Compile Remove="connection-recovery/**/*.cs" /></ItemGroup>
+  <ItemGroup><Compile Remove="avatar-adapter/**/*.cs" /></ItemGroup>
   <ItemGroup><Compile Include="../game/scripts/VillageMath.cs" Link="VillageMath.cs" /><Compile Include="../game/scripts/VillageProtocol.cs" Link="VillageProtocol.cs" /><Compile Include="../game/scripts/VillageHudLayout.cs" Link="VillageHudLayout.cs" /><Compile Include="../game/scripts/PerspectiveCameraMath.cs" Link="PerspectiveCameraMath.cs" /><Compile Include="../game/scripts/InventoryUiLogic.cs" Link="InventoryUiLogic.cs" /><Compile Include="../game/scripts/UiTextureAssignmentCache.cs" Link="UiTextureAssignmentCache.cs" /><Compile Include="../game/scripts/UiWidgetOwnership.cs" Link="UiWidgetOwnership.cs" /></ItemGroup>
   <ItemGroup><Compile Include="../game/scripts/CharacterAnimationState.cs" Link="CharacterAnimationState.cs" /></ItemGroup>
+  <ItemGroup><Compile Include="../game/scripts/AuthoritativeMotion.cs" Link="AuthoritativeMotion.cs" /><Compile Include="../game/scripts/VillagePresentation.cs" Link="VillagePresentation.cs" /></ItemGroup>
+  <ItemGroup><Compile Include="../game/scripts/AdventureUiLogic.cs" Link="AdventureUiLogic.cs" /></ItemGroup>
+  <ItemGroup><Compile Include="../game/scripts/SkillUiLogic.cs" Link="SkillUiLogic.cs" /></ItemGroup>
+  <ItemGroup><Compile Include="../game/scripts/InventoryGesture.cs" Link="InventoryGesture.cs" /></ItemGroup>
+  <ItemGroup><Compile Include="../game/scripts/HudLayout.cs" Link="HudLayout.cs" /></ItemGroup>
+  <ItemGroup><Compile Include="../game/scripts/HudTheme.cs" Link="HudTheme.cs" /></ItemGroup>
+  <ItemGroup><Compile Include="../game/scripts/VillageMapLayout.cs" Link="VillageMapLayout.cs" /></ItemGroup>
+  <ItemGroup><Compile Include="../game/scripts/ActivityUiLogic.cs" Link="ActivityUiLogic.cs" /><Compile Include="../game/scripts/SkillPanelLayout.cs" Link="SkillPanelLayout.cs" /></ItemGroup>
+  <ItemGroup><Compile Include="../game/scripts/AvatarRules.cs" Link="AvatarRules.cs" /></ItemGroup>
+<ItemGroup><Compile Include="../game/scripts/WardrobeUiLogic.cs" Link="WardrobeUiLogic.cs" /></ItemGroup>
 </Project>

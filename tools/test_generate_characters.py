@@ -135,7 +135,9 @@ class CharacterContract(unittest.TestCase):
         out = self.generate('source')
         for name in ['TravellerAnimated','GuideAnimated']:
             generated_prefab = (out / 'prefabs' / (name+'.prefab.toml')).read_bytes()
-            self.assertEqual(generated_prefab, (ROOT / 'game/assets/prefabs' / (name+'.prefab.toml')).read_bytes())
+            # This generator remains a legacy/reference fixture. Production
+            # prefabs now come from the separately verified KayKit importer.
+            self.assertEqual(generated_prefab, (self.generate('source-repeat') / 'prefabs' / (name+'.prefab.toml')).read_bytes())
             prefab = tomllib.loads(generated_prefab.decode('utf-8'))
             self.assertEqual(prefab['scene']['features'],['meshes_3d','lighting_3d'])
             self.assertEqual([e['name'] for e in prefab['entities'][1:]], ['Model','ToolAxe','ToolPickaxe','ToolSword'])
@@ -185,6 +187,54 @@ class CharacterContract(unittest.TestCase):
             if clip['name'] in ['Chop','Mine','Attack','Hit']:
                 self.assertEqual(foot_samples[0],foot_samples[1])
                 self.assertEqual(foot_samples[0],foot_samples[2])
+
+    def test_readable_human_proportions_and_forward_action_contacts(self):
+        out=self.generate('silhouette')
+        for name in ['TravellerAnimated','GuideAnimated']:
+            g=json.loads((out/(name+'.gltf')).read_text());skin=g['skins'][0]
+            body=g['meshes'][0]['primitives'][0]
+            points=accessor(g,out,body['attributes']['POSITION'])
+            js=accessor(g,out,body['attributes']['JOINTS_0']);ws=accessor(g,out,body['attributes']['WEIGHTS_0'])
+            joint_names=[g['nodes'][i]['name'].removeprefix('mixamorig_') for i in skin['joints']]
+            def region(names):
+                return [p for p,j,w in zip(points,js,ws) if sum(v for i,v in zip(j,w) if joint_names[i] in names)>.95]
+            head=region({'Head'});chest=region({'Spine1','Spine2'})
+            head_width=max(p[0] for p in head)-min(p[0] for p in head)
+            chest_width=max(p[0] for p in chest)-min(p[0] for p in chest)
+            self.assertTrue(26<=head_width<=34,head_width)
+            self.assertTrue(48<=chest_width<=62,chest_width)
+            self.assertLessEqual(len(accessor(g,out,body['indices']))//3,2200)
+            hand=next(i for i,n in enumerate(g['nodes']) if n['name']=='mixamorig_RightHand')
+            for clip in g['animations'][2:]:
+                nodes=copy.deepcopy(g['nodes'])
+                for ch in clip['channels']:
+                    values=accessor(g,out,clip['samplers'][ch['sampler']]['output'])
+                    self.assertEqual(values[0],values[-1],clip['name'])
+                    nodes[ch['target']['node']][ch['target']['path']]=values[2]
+                pos=world_matrices(nodes,g['scenes'][0]['nodes'])[hand][12:15]
+                if clip['name'] in ['Chop','Mine','Attack']:
+                    self.assertGreater(pos[2],20,(clip['name'],pos))
+                    self.assertTrue(85<pos[1]<140,(clip['name'],pos))
+
+    def test_held_tool_solids_face_outwards_for_backface_culling(self):
+        out=self.generate('tool-culling')
+        g=json.loads((out/'TravellerAnimated.gltf').read_text())
+        for primitive in g['meshes'][0]['primitives'][1:]:
+            points=accessor(g,out,primitive['attributes']['POSITION'])
+            triangles=list(zip(points[::3],points[1::3],points[2::3]))
+            remaining=set(range(len(triangles)))
+            while remaining:
+                group={remaining.pop()};vertices=set(triangles[next(iter(group))])
+                while True:
+                    neighbours={i for i in remaining if vertices.intersection(triangles[i])}
+                    if not neighbours:break
+                    group.update(neighbours);remaining.difference_update(neighbours)
+                    for i in neighbours:vertices.update(triangles[i])
+                volume=0
+                for i in group:
+                    a,b,c=triangles[i]
+                    volume+=sum(a[k]*(b[(k+1)%3]*c[(k+2)%3]-b[(k+2)%3]*c[(k+1)%3]) for k in range(3))/6
+                self.assertGreater(volume,.1,'Every closed held-tool solid must have outward winding')
 
 
 if __name__ == '__main__':

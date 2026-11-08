@@ -18,7 +18,18 @@ gateway configuration must match. Routing tokens are public configuration.
 
 ## Backpack and context menus
 
-The journal contains 28 physical backpack slots with original textured item icons,
+**Gear** opens five worn slots (weapon, head, body, legs and feet). Drag a piece
+to its matching worn slot, or drag worn gear into an empty backpack slot to remove
+it. Elowen's supplies sell four Ranger pieces for earned coins. Appearance previews
+body, hair, skin, hair colour, clothing and beard locally; Apply saves the choices
+on the server, while Cancel sends no appearance command.
+
+Willowmere's houses are part of this map. Walk through their open doorways; the
+current roof hides and returns when you leave. Furniture blocks movement, the inn
+contains Mara and its bakery counter, and the forge houses the furnace and anvil.
+Disconnecting inside preserves your position and gear.
+
+The Bag tab contains 28 physical backpack slots with original textured item icons,
 quantities, tooltips and descriptions. Logs, ore and tools occupy one slot per
 item; coins share a stack. Old over-capacity profiles retain their items and show
 additional pages. Paging renders at most 28 slots even for very large legacy
@@ -37,8 +48,8 @@ water, props, ground and dropped items. They offer implemented actions (Chop,
 Mine, Talk-to, Attack, Walk here or Take), Examine and Cancel. Menus clamp to the
 canvas; outside clicks and Escape close them and consume the click. A viewport
 resize closes an open menu and consumes that frame's input. Camera and
-underlying HUD input are blocked while a menu is open. No trade, bank, crafting
-or fishing systems are implied by scenery.
+underlying HUD input are blocked while a menu is open. The named stations and
+Elowen's supplies provide their listed actions; decorative props offer Examine.
 
 All equipment, dropping and picking up goes through sequenced server commands.
 Drops are shared persistent ground items with IDs allocated by the server;
@@ -50,10 +61,17 @@ remain visible until backpack space permits collection.
 ## Camera and interaction
 
 Middle mouse drag or arrow keys orbit the local traveller; wheel zooms; Home
-restores yaw 35 degrees, downward pitch 55 degrees and distance 30. Pitch is
-limited to 30–70 degrees, distance to 12–40, with a 50-degree vertical FOV.
-The focus follows the displayed local player smoothly at height 0.8. A free
-perspective camera is script driven through the public SDK.
+restores yaw 45 degrees, downward pitch 42 degrees and distance 18. Pitch is
+limited to 15–70 degrees, distance to 10–40, with a 45-degree vertical FOV.
+Lower the camera to see the blue daylight sky, clouds and distant landscape.
+Orbit and zoom targets ease into place; the focus follows the displayed traveller
+directly, without a second layer of positional lag.
+
+Characters play back a bounded history of server positions with a 150 ms buffer.
+Clicks send intents and never predict movement. Walking uses eight directions at
+2.6 metres per second, with clearance around buildings, water, solid props and
+resource cores. Diagonal paths cannot cut obstacle corners. Leaf canopies hide
+when they obstruct the traveller; trunks and collision remain present.
 
 Arrows control the camera until the player enters UI navigation with Tab or a
 HUD click. Focused UI and nickname editing capture keyboard controls. Clicking the
@@ -62,12 +80,36 @@ Ground picking intersects an analytic perspective ray with the ground plane;
 nonfinite input, empty canvases, parallel rays and intersections behind the camera
 are rejected. Entity targeting uses `Camera.WorldToScreen` in actual canvas pixels.
 
-The earth-colored square panels respond to `Ui.GetRect(canvas)`. The bottom panel
-occupies at most 46% of canvas width. Below 900 pixels wide or 500 pixels tall the
-layout compacts. Guide labels stay clear; resources and enemies label on hover or
-within five world units, and the local health label appears when damaged.
+The stone, bronze and parchment HUD responds to `Ui.GetRect(canvas)`. Its sidebar
+has Bag, Skills and Journal tabs, square backpack slots, equipment and a health
+bar. Press K or J to toggle Skills or Journal; these shortcuts stay captured by
+nickname editing. Clicking the compact objective opens the full Journal locally.
+A north-up village map shows paths, water, buildings and activity locations.
+The bottom panel occupies at most 45% of canvas width. The layout compacts with
+canvas height, retaining square slots. Resources, props, stations and the guide
+label on hover; combat health remains visible when appropriate.
 Resources, guide and enemy positions come from `game/assets/world/world.json`.
 Water is visible geometry and an authoritative server obstacle.
+
+The **Skills** tab presents four icon cards with current levels and XP bars.
+Click a card to browse its level-by-level unlock guide; the arrow controls cover
+all 20 levels, including levels without new abilities. Selecting and paging
+skills stays local and never sends a world command.
+
+The activity card above the message panel identifies chopping, mining and station
+work, with an approach state, a server-timed progress strip and earned item/XP
+receipts. Joining or reconnecting does not replay old rewards. The **Run** button
+enables running at 1.6 times walking speed. Energy drains only during actual
+running and recovers while walking or idle; exhaustion falls back to walking.
+The server persists your run preference and energy with your character.
+
+Click the minimap to request travel. Press **M** or click its header to open the
+larger world map; numbered markers match the landmark key. Click its map area to
+travel, and press M/Escape or Close to return. M stays captured by nickname editing.
+Map travel follows the same server pathfinding and collision rules as world clicks.
+Backpack drags released over the world drop one physical item (the whole stack
+for coins) at your feet. Escape/right-click, invalid HUD destinations and releases
+outside the canvas cancel the drag. Equipment returns to the bag before dropping.
 
 ## Verification and observations
 
@@ -80,12 +122,10 @@ python tools/qualify_native.py --ctl <engine-build>/tools/control-client/Debug/a
 node tools/qualify_browser.mjs
 ```
 
-The pure suite includes 296 assertions: 3 context text geometry,
-3 explicit widget ownership,
-6 icon texture lifetime/call-count,
-132 backpack/context, 65 perspective/input,
-17 equipment/ground-item protocol and the existing 70 protocol, feedback, legacy
-math and responsive-layout assertions. Independent
+The pure suites cover buffered playback at normal and low frame rates, jitter,
+stalls, camera smoothing and horizon limits, canopy visibility, compact layout,
+context geometry and lifetime, backpack actions, protocol validation and feedback.
+Independent
 view/projection matrices round-trip ground points at different camera angles,
 distances and canvas sizes. A compiled client alone is not gameplay qualification.
 The root integration run supplies a running native Editor/server and browser
@@ -129,3 +169,11 @@ connections on rejected commands. Rejection feedback remains visible for four
 seconds. Detach disposes the connection, destroys all owned entity hierarchies and
 restores prior camera/cursor state. No offline game simulation or account
 authentication is provided.
+
+## Starter adventure
+
+Follow the on-screen journal through [A Light in the Mire](docs/gameplay/a-light-in-the-mire.md):
+repair the village, forge a copper sword, prepare bread, defeat the Mire Warden and
+return to Elowen. The supply board then offers repeatable resource contracts.
+Click stations for one crafting/trade action, click bread to eat, or right-click
+for options. Food can be queued during combat without cancelling your attack.

@@ -1,0 +1,94 @@
+[scene]
+version = 16
+kind = '3d'
+features = ['meshes_3d','lighting_3d']
+[[entities]]
+name = 'VillageAnvil'
+position = [0,0,0]
+
+[[entities]]
+name = 'VillageAnvil wood'
+position = [0,0,0]
+scale = [1,1,1]
+parent = 0
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/VillageAnvil.gltf'
+index = 0
+[entities.material]
+base_color = [0.63,0.59,0.51,1]
+roughness = 0.93
+metallic = 0
+albedo = 'project://assets/vendor/polyhaven/weathered_brown_planks.png'
+
+[[entities]]
+name = 'VillageAnvil iron'
+position = [0,0,0]
+scale = [1,1,1]
+parent = 0
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/VillageAnvil.gltf'
+index = 1
+[entities.material]
+base_color = [0.22,0.24,0.23,1]
+roughness = 0.93
+metallic = 0
+
+[[entities]]
+name = 'VillageAnvil blue'
+position = [0,0,0]
+scale = [1,1,1]
+parent = 0
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/VillageAnvil.gltf'
+index = 2
+[entities.material]
+base_color = [0.24,0.35,0.44,1]
+roughness = 0.93
+metallic = 0
+
+[[entities]]
+name = 'VillageAnvil stonelight'
+position = [0,0,0]
+scale = [1,1,1]
+parent = 0
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/VillageAnvil.gltf'
+index = 3
+[entities.material]
+base_color = [1.08,1.08,1.02,1]
+roughness = 0.93
+metallic = 0
+albedo = 'project://assets/vendor/polyhaven/medieval_blocks_03.png'
+
+[[entities]]
+name = 'VillageAnvil woodlight'
+position = [0,0,0]
+scale = [1,1,1]
+parent = 0
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/VillageAnvil.gltf'
+index = 4
+[entities.material]
+base_color = [1,1,1,1]
+roughness = 0.93
+metallic = 0
+albedo = 'project://assets/vendor/polyhaven/weathered_brown_planks.png'
+
+[[entities]]
+name = 'VillageAnvil ore'
+position = [0,0,0]
+scale = [1,1,1]
+parent = 0
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/VillageAnvil.gltf'
+index = 5
+[entities.material]
+base_color = [0.62,0.36,0.2,1]
+roughness = 0.93
+metallic = 0

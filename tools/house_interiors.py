@@ -1,0 +1,147 @@
+"""Metric same-map rooms. Roof_ children are the complete removable roof set."""
+import math
+from pathlib import Path
+
+if __package__:
+ from . import generate_art as art
+else:
+ import generate_art as art
+
+# Stable world-space obstacles, shared verbatim with dedicated-world navigation.
+FURNITURE=(
+ (7001,301,'Inn table',-14.1,-13.1,-1.8,-1.0),
+ (7002,301,'Inn chair',-13.825,-13.375,-2.325,-1.875),
+ (7003,301,'Inn chair',-13.025,-12.575,-1.625,-1.175),
+ (7004,301,'Inn hearth',-14.76,-14.30,-5.3,-4.1),
+ (7005,301,'Bakery counter',-13,-11,-4.55,-3.45),
+ (7006,302,'Cottage bed',-2.15,-1.05,13.4,15.4),
+ (7007,302,'Cottage cupboard',1.35,2.25,15,15.6),
+ (7008,302,'Cottage writing table',1.35,2.15,12.35,13.05),
+ (7009,302,'Cottage stool',1.5,1.9,11.6,12),
+ (7010,303,'Forge anvil and bench',9.91,12.175,-4.875,-4.125),
+ (7011,303,'Village furnace',12.29,14.115,-5.13,-3.94),
+ (7012,303,'Forge lumber rack',13.2,14.4,-1.25,-.75),
+ (7013,303,'Forge tool table',10.3,11.7,-1.35,-.65),
+)
+
+def furniture_records():
+ return [dict(id=identifier,kind='prop',name=name,examine={
+  7001:'A worn inn table.',7002:'A sturdy wooden chair.',7003:'A sturdy wooden chair.',
+  7004:'A small stone hearth warms the inn.',7005:'Mara sells bread from this counter.',
+  7006:'A full-sized bed with a worn wool blanket.',7007:'A tall cupboard for clothes and linen.',
+  7008:'A small writing table.',7009:'A low wooden stool.',7010:'A working anvil and a smith\u0027s bench.',
+  7011:'The village furnace stands against the forge wall.',7012:'Seasoned wood waits on a rack.',
+  7013:'A work table holds the smith\u0027s tools.'}[identifier],
+  x=(x0+x1)/2,z=(z0+z1)/2,radius=math.hypot(x1-x0,z1-z0)/2,
+  minX=x0,maxX=x1,minZ=z0,maxZ=z1,blocksMovement=True)
+  for identifier,house,name,x0,x1,z0,z1 in FURNITURE]
+
+def meshes(building):
+ """Shell is authored facing +Z then rotated. Furniture uses world orientation."""
+ structure=art.Mesh();roof=art.Mesh();identifier=building['id']
+ height={301:2.55,302:2.45,303:2.60}[identifier];peak=height+1.35
+ # Navigation stays at y=0. The visual floor clears grass(0), earth(.012) and
+ # path(.024) by at least16mm, including shoulders just inside the doorway.
+ structure.box((0,.03,0),(5.52,.02,5.52),'woodlight')
+ structure.box((0,height/2,-2.88),(6,height,.24),'plaster')
+ for x in (-2.88,2.88):structure.box((x,height/2,0),(.24,height,5.52),'plaster')
+ for x in (-1.85,1.85):structure.box((x,height/2,2.88),(2.30,height,.24),'plaster')
+ structure.box((0,(height+2.10)/2,2.88),(1.40,height-2.10,.24),'plaster')
+ # Low stone skirting follows the actual wall segments, never spans the door.
+ for x in (-2.88,2.88):structure.box((x,.14,0),(.255,.28,5.52),'stonedark')
+ structure.box((0,.14,-2.88),(6,.28,.255),'stonedark')
+ for x in (-1.85,1.85):structure.box((x,.14,2.88),(2.30,.28,.255),'stonedark')
+ for x in (-2.77,2.77):
+  for z in (-2.77,2.77):structure.box((x,height/2,z),(.15,height,.15),'wood')
+ for z in (-2.74,2.74):structure.box((0,height-.12,z),(5.52,.18,.13),'wood')
+ # Door is folded flat onto the outer wall, leaving the entire passage clear.
+ structure.box((1.38,1.025,3.055),(1.30,2.05,.085),'woodlight')
+ for y in (.45,1.55):structure.box((1.38,y,3.11),(1.12,.055,.035),'iron')
+ structure.box((1.93,1.02,3.14),(.045,.09,.035),'iron')
+ # Lantern placed clear of both doorway and open door leaf.
+ structure.box((-.95,1.85,3.10),(.18,.25,.12),'ember')
+ for y in (1.67,2.03):structure.box((-.95,y,3.10),(.25,.08,.21),'iron')
+ for x in (-1.055,-.845):structure.box((x,1.85,3.185),(.035,.32,.035),'iron')
+ # Distinct windows on both sides; worn inset frames, no opaque centre box.
+ for sign in (-1,1):
+  structure.box((sign*3.006,1.48,0),(.012,.88,1.02),'wood')
+  structure.box((sign*3.018,1.48,0),(.012,.65,.79),'eye')
+  structure.box((sign*3.030,1.48,0),(.016,.65,.045),'woodlight')
+  structure.box((sign*3.030,1.48,0),(.016,.045,.79),'woodlight')
+ # Both gables belong to Roof_: hidden ceilings must not leave opaque wedges.
+ for z in (-3,3):
+  points=[(-3,height,z),(3,height,z),(0,peak,z)]
+  if z<0:points.reverse()
+  roof.triangle(*points,'plaster');roof.triangle(*reversed(points),'plaster')
+ for sign in (-1,1):
+  points=[(0,peak,-3.25),(0,peak,3.25),(sign*3.25,height,3.25),(sign*3.25,height,-3.25)]
+  if sign<0:points.reverse()
+  roof.quad(*points,'roofdark');roof.quad(*reversed(points),'roofdark')
+  for row in range(5):
+   t0=row/5;t1=(row+1)/5-.007
+   for column in range(8):
+    z0=-3.25+column*6.5/8;z1=z0+6.5/8-.018
+    a=(sign*3.25*t0,peak-(peak-height)*t0+.018,z0)
+    b=(a[0],a[1],z1);c=(sign*3.25*t1,peak-(peak-height)*t1+.018,z1);d=(c[0],c[1],z0)
+    points=[a,b,c,d]
+    if sign<0:points.reverse()
+    roof.quad(*points,'rooflight' if (row+column)%5==0 else 'roof')
+ roof.beam((0,peak+.03,-3.3),(0,peak+.03,3.3),.09,'roofdark',6)
+ turn={'north':0,'east':1,'south':2,'west':3}[building.get('facing','north')]
+ def rotate(p):
+  x,y,z=p;return ((x,y,z),(z,y,-x),(-x,y,-z),(-z,y,x))[turn]
+ structure.transform_positions(rotate);roof.transform_positions(rotate)
+ cx=(building['minX']+building['maxX'])/2;cz=(building['minZ']+building['maxZ'])/2
+ for record in FURNITURE:
+  number,house,name,x0,x1,z0,z1=record
+  if house!=identifier or number in (7005,7010,7011):continue # Runtime station prefabs.
+  x=(x0+x1)/2-cx;z=(z0+z1)/2-cz;w=x1-x0;d=z1-z0
+  if number in (7001,7008,7013):
+   structure.box((x,.72,z),(w,.08,d),'woodlight')
+   for dx in (-w/2+.07,w/2-.07):
+    for dz in (-d/2+.07,d/2-.07):structure.box((x+dx,.34,z+dz),(.09,.68,.09),'wood')
+  elif number in (7002,7003,7009):
+   structure.box((x,.43,z),(w,.08,d),'woodlight')
+   for dx in (-w/2+.05,w/2-.05):
+    for dz in (-d/2+.05,d/2-.05):structure.box((x+dx,.20,z+dz),(.07,.40,.07),'wood')
+   if number!=7009:structure.box((x,.73,z+d/2-.045),(w,.60,.07),'wood')
+  elif number==7006:
+   structure.box((x,.24,z),(w,.40,d),'wood');structure.box((x,.49,z),(w-.07,.16,d-.08),'cream')
+   structure.box((x,.59,z+.30),(w-.06,.06,d-.65),'blue')
+   structure.box((x,.61,z-.71),(w-.20,.16,.40),'cream')
+   for zz in (-d/2+.04,d/2-.04):structure.box((x,.45,z+zz),(w,.8,.08),'wood')
+  elif number==7007:
+   structure.box((x,.89,z),(w,1.78,d),'wood')
+   for dx in (-w/4,w/4):structure.box((x+dx,.90,z-d/2-.012),(w/2-.025,1.56,.035),'woodlight')
+  elif number==7004:
+   structure.box((x,.16,z),(w,.32,d),'stonedark')
+   for dz in (-d/2+.10,d/2-.10):structure.box((x,.62,z+dz),(w,1.0,.2),'stone')
+   structure.box((x,1.18,z),(w,.16,d),'stone')
+   structure.box((x+.12,.40,z),(.10,.14,d-.50),'ember')
+  elif number==7012:
+   for dx in (-w/2+.07,w/2-.07):structure.box((x+dx,.85,z),(.10,1.7,d),'wood')
+   for y in (.35,.90,1.45):structure.box((x,y,z),(w,.09,d),'woodlight')
+ return structure,roof
+
+def generate(assets,world):
+ original=art.ASSETS
+ try:
+  art.ASSETS=Path(assets);folder=art.ASSETS/'prefabs';folder.mkdir(parents=True,exist_ok=True)
+  for building in world['buildings']:
+   identifier=building['id'];structure,roof=meshes(building)
+   text="[scene]\nversion = 16\nkind = '3d'\nfeatures = ['meshes_3d','lighting_3d']\n[[entities]]\nname = 'House_"+str(identifier)+"'\nposition = [0,0,0]\n"
+   for prefix,mesh in (('Structure',structure),('Roof',roof)):
+    model=f'WillowmereHouse{identifier}{prefix}';colors=mesh.save(model)
+    entities=art.mesh_entities(model,colors,0)
+    # Native meshes draw implicitly without this component, but the gameplay SDK
+    # cannot toggle their visibility. Roof hiding needs an explicit renderer.
+    entities=entities.replace('parent = 0\n','parent = 0\nmesh_renderer = true\n')
+    entities=entities.replace("name = '"+model+' ',"name = '"+prefix+'_')
+    if 'ember' in colors:
+     # Only the lantern/hearth material emits; ordinary surfaces stay readable.
+     target='name = \'Structure_ember\''
+     chunks=entities.split('[[entities]]')
+     entities='[[entities]]'.join(chunk+'emissive = [1.4,0.48,0.08]\n' if target in chunk else chunk for chunk in chunks)
+    text+=entities
+   (folder/f'WillowmereHouse{identifier}.prefab.toml').write_text(text,encoding='utf-8')
+ finally:art.ASSETS=original

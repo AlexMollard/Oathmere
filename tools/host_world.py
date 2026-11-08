@@ -18,6 +18,7 @@ import signal
 import socket
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 import urllib.error
@@ -29,6 +30,32 @@ PROJECT = REPOSITORY / "game"
 ENGINE = REPOSITORY / "engine/AetherCore"
 ENGINE_PRESET = "vs2026-msvc" if os.name == "nt" else "linux-clang"
 SERVER_PRESET = "server-win" if os.name == "nt" else "server-linux"
+
+
+def oathmere_shell_source(source):
+    """Adapt only the served wrapper; preserve export bytes and runtime scripts.
+
+    The downloadable standalone engine ZIP deliberately retains its generic shell.
+    This theme belongs to Oathmere's self-hosted response, not the engine template.
+    """
+    html = source.decode("utf-8")
+    if 'id="canvas"' not in html or 'id="oathmere-host-theme"' in html or "</head>" not in html:
+        return source
+    # All changes precede the runtime scripts. IDs, event wiring, loading/error
+    # nodes, accessibility attributes and technical disclosure remain intact.
+    markup, separator, scripts = html.partition("<script")
+    markup = re.sub(r"<title>[^<]*</title>", "<title>Oathmere · Willowmere</title>", markup, count=1)
+    markup = re.sub(r'(<div class="brand">.*?</div>)',
+                    lambda match: match.group(0).replace("AetherCore</div>", "Oathmere</div>"),
+                    markup, count=1, flags=re.DOTALL)
+    markup = markup.replace("AetherCore · Browser player", "Willowmere")
+    markup = re.sub(r'(<p\b[^>]*\bid="instructions"[^>]*>.*?</p>)',
+                    lambda match: '<details class="oathmere-controls"><summary>Controls &amp; help</summary>' + match.group(0) + '</details>',
+                    markup, count=1, flags=re.DOTALL)
+    markup = markup.replace('<pre id="diagnostics">', '<p class="oathmere-attribution">Powered by AetherCore</p><pre id="diagnostics">', 1)
+    css = (REPOSITORY / "tools/web/oathmere-shell.css").read_text(encoding="utf-8")
+    markup = markup.replace("</head>", '<style id="oathmere-host-theme">\n' + css + "\n</style>\n</head>", 1)
+    return (markup + separator + scripts).encode("utf-8")
 
 
 def public_urls(web, gateway, allow_lan):
@@ -129,9 +156,22 @@ class StaticHandler(http.server.SimpleHTTPRequestHandler):
             self.end_headers()
             return io.BytesIO(self.project_source)
         resolved = Path(self.translate_path(self.path)).resolve()
-        if not resolved.is_relative_to(Path(self.directory).resolve()):
+        root = Path(self.directory).resolve()
+        if not resolved.is_relative_to(root):
             self.send_error(403, "Path leaves the published root")
             return None
+        index = (root / "index.html").resolve()
+        if (resolved == root or resolved == index) and index.is_file():
+            if not index.is_relative_to(root):
+                self.send_error(403, "Path leaves the published root")
+                return None
+            source = oathmere_shell_source(index.read_bytes())
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(source)))
+            self.send_header("Last-Modified", self.date_time_string(index.stat().st_mtime))
+            self.end_headers()
+            return io.BytesIO(source)
         return super().send_head()
 
     def list_directory(self, path):
@@ -154,13 +194,43 @@ def runtime_project_source(web_root, gateway_url, token, server_port):
     return (prefix + json.dumps(config, ensure_ascii=True) + ";\n").encode("utf-8")
 
 
+RECEIPT_IO_ATTEMPTS = 10
+
+
+def receipt_io(operation):
+    # Windows can briefly deny opening/replacing a receipt while another process
+    # reads it or its replaced directory entry is pending deletion. Retry only
+    # that sharing/permission failure, for at most 775ms; real denial still fails.
+    for attempt in range(RECEIPT_IO_ATTEMPTS):
+        try:
+            return operation()
+        except PermissionError:
+            if attempt == RECEIPT_IO_ATTEMPTS-1:
+                raise
+            time.sleep(min(.025 * 2**attempt, .1))
+
+
+def read_runtime_record(path):
+    try:
+        source = receipt_io(lambda: path.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return None
+    return json.loads(source)
+
+
 def atomic_json(path, value):
-    temporary = path.with_suffix(".tmp")
-    with temporary.open("w", encoding="utf-8") as file:
-        json.dump(value, file, indent=2)
-        file.flush()
-        os.fsync(file.fileno())
-    os.replace(temporary, path)
+    # Each writer owns a same-filesystem staging file; no caller can truncate or
+    # replace a second writer's staged receipt. Only complete, fsynced JSON wins.
+    fd, name = tempfile.mkstemp(prefix=f".{path.name}.{os.getpid()}.", suffix=".tmp", dir=path.parent)
+    temporary = Path(name)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as file:
+            json.dump(value, file, indent=2)
+            file.flush()
+            os.fsync(file.fileno())
+        receipt_io(lambda: os.replace(temporary, path))
+    finally:
+        temporary.unlink(missing_ok=True)
 
 
 def private_directory(path):
@@ -383,8 +453,8 @@ def start(args, argv):
     private_directory(args.state_dir)
     args.log_dir.mkdir(parents=True, exist_ok=True)
     state_path = args.state_dir / "runtime.json"
-    if state_path.exists():
-        previous = json.loads(state_path.read_text())
+    previous = read_runtime_record(state_path)
+    if previous is not None:
         if matches_process(previous):
             raise ValueError("This host is already running; use stop before changing its configuration")
     logfile = (args.log_dir / "supervisor.log").open("ab", buffering=0)
@@ -397,8 +467,8 @@ def start(args, argv):
     while time.monotonic() < deadline:
         if process.poll() is not None:
             raise RuntimeError(f"Host startup failed; inspect {args.log_dir / 'supervisor.log'}")
-        if state_path.exists():
-            state = json.loads(state_path.read_text())
+        state = read_runtime_record(state_path)
+        if state is not None:
             if state.get("ready") and state.get("pid") == process.pid and matches_process(state):
                 print(json.dumps({key: state[key] for key in ("webUrl", "gatewayUrl", "nativeHost", "nativePort", "webRoot", "dataDirectory", "logDirectory")}, indent=2))
                 return
@@ -408,10 +478,10 @@ def start(args, argv):
 
 def stop(args):
     state_path = Path(args.state_dir).resolve() / "runtime.json"
-    if not state_path.exists():
+    state = read_runtime_record(state_path)
+    if state is None:
         print("Oathmere host is already stopped")
         return
-    state = json.loads(state_path.read_text())
     if not matches_process(state):
         raise RuntimeError("Recorded supervisor identity is stale; no process was signalled. Inspect the private runtime record.")
     request = urllib.request.Request(f"http://127.0.0.1:{int(state['controlPort'])}/stop", data=b"",

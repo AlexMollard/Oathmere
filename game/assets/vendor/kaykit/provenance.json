@@ -1,0 +1,358 @@
+{
+  "schemaVersion": 1,
+  "license": "CC0-1.0",
+  "packs": [
+    {
+      "name": "KayKit-Character-Pack-Adventures-1.0",
+      "source": "https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0",
+      "commit": "672074b73ba276876a19e8816ecdc5241817ab47",
+      "license": "CC0-1.0"
+    },
+    {
+      "name": "KayKit-Medieval-Hexagon-Pack-1.0",
+      "source": "https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0",
+      "commit": "84fa4e91af6a88989be7c99e0891cede11f2ca38",
+      "license": "CC0-1.0"
+    },
+    {
+      "source": "https://kaylousberg.itch.io/kaykit-character-animations",
+      "uploadId": "15799903",
+      "license": "CC0-1.0",
+      "sha256": "65882f31f905ad2e953819648a59287cdeab8f623908d5ef701971d3758be20f",
+      "bytes": 14858957
+    },
+    {
+      "source": "https://kaylousberg.itch.io/rpg-tools-bits",
+      "uploadId": "15653196",
+      "license": "CC0-1.0",
+      "sha256": "a17c2a54df93d525e90d960baf3c68638defb4f424e204ceead6ea1f89e9c7dd",
+      "bytes": 3885168
+    }
+  ],
+  "files": [
+    {
+      "path": "adventurers/License.txt",
+      "url": "https://raw.githubusercontent.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0/672074b73ba276876a19e8816ecdc5241817ab47/LICENSE.txt",
+      "sha256": "ae322141814056dda0deea7540d74c41d87aee1da319977cd1bd84ee5a923629",
+      "bytes": 891
+    },
+    {
+      "path": "adventurers/Rogue.glb",
+      "url": "https://raw.githubusercontent.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0/672074b73ba276876a19e8816ecdc5241817ab47/addons/kaykit_character_pack_adventures/Characters/gltf/Rogue.glb",
+      "sha256": "e825437cd4d2ee9c1960b517a74a69101e33eb409ae7fa8cedc7134a998fbb7d",
+      "bytes": 3616284
+    },
+    {
+      "path": "adventurers/Rogue_Hooded.glb",
+      "url": "https://raw.githubusercontent.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0/672074b73ba276876a19e8816ecdc5241817ab47/addons/kaykit_character_pack_adventures/Characters/gltf/Rogue_Hooded.glb",
+      "sha256": "93e6e25213009952276d9cf34f5d96a243767334c66f280db0433ddfabb91545",
+      "bytes": 3597652
+    },
+    {
+      "path": "adventurers/knight_texture.png",
+      "url": "https://raw.githubusercontent.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0/672074b73ba276876a19e8816ecdc5241817ab47/addons/kaykit_character_pack_adventures/Assets/gltf/knight_texture.png",
+      "sha256": "5d250ccc5da020e6126bfa3839f83bd9a465a951ed223e4d13c08b1925e154d4",
+      "bytes": 14172
+    },
+    {
+      "path": "adventurers/sword_1handed.bin",
+      "url": "https://raw.githubusercontent.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0/672074b73ba276876a19e8816ecdc5241817ab47/addons/kaykit_character_pack_adventures/Assets/gltf/sword_1handed.bin",
+      "sha256": "780ebfd002cd181fd5b1626f5a6ae8dda0ff2df58c3ff1fd6e7584f53a969d8a",
+      "bytes": 13256
+    },
+    {
+      "path": "adventurers/sword_1handed.gltf",
+      "url": "https://raw.githubusercontent.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0/672074b73ba276876a19e8816ecdc5241817ab47/addons/kaykit_character_pack_adventures/Assets/gltf/sword_1handed.gltf",
+      "sha256": "f88345d0c89d52710ddb00555964fe7a6f4024874d7ee902ee4c742c048a1958",
+      "bytes": 3080
+    },
+    {
+      "path": "animations/License.txt",
+      "url": "https://kaylousberg.itch.io/kaykit-character-animations#upload-15799903",
+      "sha256": "373b159044d1a886ed15f57ca5a7673ba14e2623c460283452705f2056912ed9",
+      "bytes": 1548
+    },
+    {
+      "path": "animations/Rig_Medium_Tools.glb",
+      "url": "https://kaylousberg.itch.io/kaykit-character-animations#upload-15799903",
+      "sha256": "e3b62dc122c5073373376a846e354137add2088ddcce8731c389fc5c20734aad",
+      "bytes": 1461204
+    },
+    {
+      "path": "environment/License.txt",
+      "url": "https://raw.githubusercontent.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0/84fa4e91af6a88989be7c99e0891cede11f2ca38/LICENSE.txt",
+      "sha256": "881e50d3629fba90629bedc65e9e6f47cfab3609598c296dcb7f70ea83174360",
+      "bytes": 1027
+    },
+    {
+      "path": "environment/barrel.bin",
+      "url": "https://raw.githubusercontent.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0/84fa4e91af6a88989be7c99e0891cede11f2ca38/addons/kaykit_medieval_hexagon_pack/Assets/gltf/decoration/props/barrel.bin",
+      "sha256": "ff1b034f1ac95b063a2baa3d72a0ad0b33f25337f776e7a25fbc811d9c77dee8",
+      "bytes": 15552
+    },
+    {
+      "path": "environment/barrel.gltf",
+      "url": "https://raw.githubusercontent.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0/84fa4e91af6a88989be7c99e0891cede11f2ca38/addons/kaykit_medieval_hexagon_pack/Assets/gltf/decoration/props/barrel.gltf",
+      "sha256": "24673663eb53ffab6c8db612654856f051c4877bfc02ea25fee89cd95ee4d100",
+      "bytes": 3042
+    },
+    {
+      "path": "environment/building_blacksmith_green.bin",
+      "url": "https://raw.githubusercontent.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0/84fa4e91af6a88989be7c99e0891cede11f2ca38/addons/kaykit_medieval_hexagon_pack/Assets/gltf/buildings/green/building_blacksmith_green.bin",
+      "sha256": "3ed1427c327fcfb7e51bb6933827d54a4343c6ed900dd2a21b262a0d610ae5bc",
+      "bytes": 123036
+    },
+    {
+      "path": "environment/building_blacksmith_green.gltf",
+      "url": "https://raw.githubusercontent.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0/84fa4e91af6a88989be7c99e0891cede11f2ca38/addons/kaykit_medieval_hexagon_pack/Assets/gltf/buildings/green/building_blacksmith_green.gltf",
+      "sha256": "7328601cdb99a756bdf59974562a106cbdb4aa266081a74795532ca0549c4792",
+      "bytes": 3106
+    },
+    {
+      "path": "environment/building_home_A_green.bin",
+      "url": "https://raw.githubusercontent.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0/84fa4e91af6a88989be7c99e0891cede11f2ca38/addons/kaykit_medieval_hexagon_pack/Assets/gltf/buildings/green/building_home_A_green.bin",
+      "sha256": "cd4992c75bf0c3ea3f21de2f0cf14f7783b158aa6b94cc3d433848cece0bfc04",
+      "bytes": 55348
+    },
+    {
+      "path": "environment/building_home_A_green.gltf",
+      "url": "https://raw.githubusercontent.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0/84fa4e91af6a88989be7c99e0891cede11f2ca38/addons/kaykit_medieval_hexagon_pack/Assets/gltf/buildings/green/building_home_A_green.gltf",
+      "sha256": "43eec5e22564befc0ad5d283d92a577e0271682501c348ae3b22067e5b43a59e",
+      "bytes": 3093
+    },
+    {
+      "path": "environment/building_home_B_green.bin",
+      "url": "https://raw.githubusercontent.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0/84fa4e91af6a88989be7c99e0891cede11f2ca38/addons/kaykit_medieval_hexagon_pack/Assets/gltf/buildings/green/building_home_B_green.bin",
+      "sha256": "b9802b0ffb9692475264566ad76ee23f99c331093cf2670b3a8a1b0f72202373",
+      "bytes": 82120
+    },
+    {
+      "path": "environment/building_home_B_green.gltf",
+      "url": "https://raw.githubusercontent.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0/84fa4e91af6a88989be7c99e0891cede11f2ca38/addons/kaykit_medieval_hexagon_pack/Assets/gltf/buildings/green/building_home_B_green.gltf",
+      "sha256": "228e13e5ad7f78ad03407d4a2d7496d566b4657a0ec6736591dca9328427cafc",
+      "bytes": 3093
+    },
+    {
+      "path": "environment/building_lumbermill_green.bin",
+      "url": "https://raw.githubusercontent.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0/84fa4e91af6a88989be7c99e0891cede11f2ca38/addons/kaykit_medieval_hexagon_pack/Assets/gltf/buildings/green/building_lumbermill_green.bin",
+      "sha256": "94153bb2bef6a9d72ebdd311e0e47d01a00703722c0717c6eb1fc463e5604b0c",
+      "bytes": 166284
+    },
+    {
+      "path": "environment/building_lumbermill_green.gltf",
+      "url": "https://raw.githubusercontent.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0/84fa4e91af6a88989be7c99e0891cede11f2ca38/addons/kaykit_medieval_hexagon_pack/Assets/gltf/buildings/green/building_lumbermill_green.gltf",
+      "sha256": "fbbfa52b3a53cf3aa0df0f18f7a21709e7ae0c04d24862ec0e4b710f47debc7a",
+      "bytes": 7365
+    },
+    {
+      "path": "environment/building_market_green.bin",
+      "url": "https://raw.githubusercontent.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0/84fa4e91af6a88989be7c99e0891cede11f2ca38/addons/kaykit_medieval_hexagon_pack/Assets/gltf/buildings/green/building_market_green.bin",
+      "sha256": "1f432aaf7f203d8f2a4804115a9a70e010d5a62f2efe81667a6bb132bb4b3c92",
+      "bytes": 152160
+    },
+    {
+      "path": "environment/building_market_green.gltf",
+      "url": "https://raw.githubusercontent.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0/84fa4e91af6a88989be7c99e0891cede11f2ca38/addons/kaykit_medieval_hexagon_pack/Assets/gltf/buildings/green/building_market_green.gltf",
+      "sha256": "c573569fbdce0634fab7fe2260c58c436b2904a71ff789d63f2f6b9297f60994",
+      "bytes": 3094
+    },
+    {
+      "path": "environment/building_tavern_green.bin",
+      "url": "https://raw.githubusercontent.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0/84fa4e91af6a88989be7c99e0891cede11f2ca38/addons/kaykit_medieval_hexagon_pack/Assets/gltf/buildings/green/building_tavern_green.bin",
+      "sha256": "6c5efd723218f11285837ba740bab0d246f649589860a67c590db6b6c6cb2647",
+      "bytes": 170848
+    },
+    {
+      "path": "environment/building_tavern_green.gltf",
+      "url": "https://raw.githubusercontent.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0/84fa4e91af6a88989be7c99e0891cede11f2ca38/addons/kaykit_medieval_hexagon_pack/Assets/gltf/buildings/green/building_tavern_green.gltf",
+      "sha256": "ed40d681c06989e9bffb440526ddbd133e805dd92601bfaf4a77f7347c59252f",
+      "bytes": 3096
+    },
+    {
+      "path": "environment/building_well_green.bin",
+      "url": "https://raw.githubusercontent.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0/84fa4e91af6a88989be7c99e0891cede11f2ca38/addons/kaykit_medieval_hexagon_pack/Assets/gltf/buildings/green/building_well_green.bin",
+      "sha256": "3fd2b9f0d8196aeb653d837020673a72521e2ecfa40bc46363f75010eeb0b488",
+      "bytes": 42340
+    },
+    {
+      "path": "environment/building_well_green.gltf",
+      "url": "https://raw.githubusercontent.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0/84fa4e91af6a88989be7c99e0891cede11f2ca38/addons/kaykit_medieval_hexagon_pack/Assets/gltf/buildings/green/building_well_green.gltf",
+      "sha256": "845605b6030ad56f186f509a268fc9da01c1f6672bf1dda4996fbba264404dcb",
+      "bytes": 3086
+    },
+    {
+      "path": "environment/hexagons_medieval.png",
+      "url": "https://raw.githubusercontent.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0/84fa4e91af6a88989be7c99e0891cede11f2ca38/addons/kaykit_medieval_hexagon_pack/Assets/gltf/buildings/green/hexagons_medieval.png",
+      "sha256": "5301a06866ba3be68dcc14cc429bd6d0f69004b72884283715d7e233f2e9782e",
+      "bytes": 15783
+    },
+    {
+      "path": "environment/resource_lumber.bin",
+      "url": "https://raw.githubusercontent.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0/84fa4e91af6a88989be7c99e0891cede11f2ca38/addons/kaykit_medieval_hexagon_pack/Assets/gltf/decoration/props/resource_lumber.bin",
+      "sha256": "90bb1e1f23dbc3de372059b45ae289ec414b1fb50b49852ce0a3b30dc370db8b",
+      "bytes": 11880
+    },
+    {
+      "path": "environment/resource_lumber.gltf",
+      "url": "https://raw.githubusercontent.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0/84fa4e91af6a88989be7c99e0891cede11f2ca38/addons/kaykit_medieval_hexagon_pack/Assets/gltf/decoration/props/resource_lumber.gltf",
+      "sha256": "601a69f44f0c4a9b5070a80bd4a20887960e01f1523a6125c1edc8ba19168f1f",
+      "bytes": 3060
+    },
+    {
+      "path": "environment/rock_single_A.bin",
+      "url": "https://raw.githubusercontent.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0/84fa4e91af6a88989be7c99e0891cede11f2ca38/addons/kaykit_medieval_hexagon_pack/Assets/gltf/decoration/nature/rock_single_A.bin",
+      "sha256": "0f038d45b8df2c9efa034e5d3c3635a475a2683e2e741aa9a0cd197c5689e2ce",
+      "bytes": 1228
+    },
+    {
+      "path": "environment/rock_single_A.gltf",
+      "url": "https://raw.githubusercontent.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0/84fa4e91af6a88989be7c99e0891cede11f2ca38/addons/kaykit_medieval_hexagon_pack/Assets/gltf/decoration/nature/rock_single_A.gltf",
+      "sha256": "ddf307987fb18aa8e7594bb399de3943e497b50bc01aae0e7292a38418944915",
+      "bytes": 3031
+    },
+    {
+      "path": "environment/rock_single_B.bin",
+      "url": "https://raw.githubusercontent.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0/84fa4e91af6a88989be7c99e0891cede11f2ca38/addons/kaykit_medieval_hexagon_pack/Assets/gltf/decoration/nature/rock_single_B.bin",
+      "sha256": "fcc0d8a45e7f6ad0eb674de934b0fa54be8f3dd61fa389446dd6b7be2cd2e2c1",
+      "bytes": 1628
+    },
+    {
+      "path": "environment/rock_single_B.gltf",
+      "url": "https://raw.githubusercontent.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0/84fa4e91af6a88989be7c99e0891cede11f2ca38/addons/kaykit_medieval_hexagon_pack/Assets/gltf/decoration/nature/rock_single_B.gltf",
+      "sha256": "2014965b7131e6f9a804be7a90ba3800b6035e8af2ff6f0bf67c5e72cac1bf15",
+      "bytes": 3052
+    },
+    {
+      "path": "environment/sack.bin",
+      "url": "https://raw.githubusercontent.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0/84fa4e91af6a88989be7c99e0891cede11f2ca38/addons/kaykit_medieval_hexagon_pack/Assets/gltf/decoration/props/sack.bin",
+      "sha256": "5c3e6f5c63f8c4420ed3dfb2027beffc981740b5af9c89be148b56c19b993e02",
+      "bytes": 3240
+    },
+    {
+      "path": "environment/sack.gltf",
+      "url": "https://raw.githubusercontent.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0/84fa4e91af6a88989be7c99e0891cede11f2ca38/addons/kaykit_medieval_hexagon_pack/Assets/gltf/decoration/props/sack.gltf",
+      "sha256": "b61929d6161907aff4f1fd211cd0a8300d002d1a686ba43d07c4aff171fbd9f0",
+      "bytes": 3031
+    },
+    {
+      "path": "environment/tree_single_A.bin",
+      "url": "https://raw.githubusercontent.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0/84fa4e91af6a88989be7c99e0891cede11f2ca38/addons/kaykit_medieval_hexagon_pack/Assets/gltf/decoration/nature/tree_single_A.bin",
+      "sha256": "437deac68f35338bb309b01e4d346dd4be37557d7a2f033d04765f63e1b88825",
+      "bytes": 3340
+    },
+    {
+      "path": "environment/tree_single_A.gltf",
+      "url": "https://raw.githubusercontent.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0/84fa4e91af6a88989be7c99e0891cede11f2ca38/addons/kaykit_medieval_hexagon_pack/Assets/gltf/decoration/nature/tree_single_A.gltf",
+      "sha256": "ac913af6eaed6f15d26a2b75a877aa8dd10de90f26298f3f953abad86a4b4606",
+      "bytes": 3053
+    },
+    {
+      "path": "environment/tree_single_A_cut.bin",
+      "url": "https://raw.githubusercontent.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0/84fa4e91af6a88989be7c99e0891cede11f2ca38/addons/kaykit_medieval_hexagon_pack/Assets/gltf/decoration/nature/tree_single_A_cut.bin",
+      "sha256": "ce55d40343e9eaaddf693604157a6d5ef2e4e311530b5d3c09bceb13a80564ce",
+      "bytes": 1056
+    },
+    {
+      "path": "environment/tree_single_A_cut.gltf",
+      "url": "https://raw.githubusercontent.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0/84fa4e91af6a88989be7c99e0891cede11f2ca38/addons/kaykit_medieval_hexagon_pack/Assets/gltf/decoration/nature/tree_single_A_cut.gltf",
+      "sha256": "203a2a60e03d4e5dd16fd06571c81e9f7e3dd39e276bb59e0e004e839fc30f28",
+      "bytes": 3060
+    },
+    {
+      "path": "environment/tree_single_B.bin",
+      "url": "https://raw.githubusercontent.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0/84fa4e91af6a88989be7c99e0891cede11f2ca38/addons/kaykit_medieval_hexagon_pack/Assets/gltf/decoration/nature/tree_single_B.bin",
+      "sha256": "c6a7423ce62f61216f7d8c77e1bd1d8665cbbee59718e59e0e42485f9acfca36",
+      "bytes": 7368
+    },
+    {
+      "path": "environment/tree_single_B.gltf",
+      "url": "https://raw.githubusercontent.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0/84fa4e91af6a88989be7c99e0891cede11f2ca38/addons/kaykit_medieval_hexagon_pack/Assets/gltf/decoration/nature/tree_single_B.gltf",
+      "sha256": "1c038591301947c485937e9fdbab182c813ef32df48c02fad3daeb2f1f0421e0",
+      "bytes": 3056
+    },
+    {
+      "path": "environment/waterlily_A.bin",
+      "url": "https://raw.githubusercontent.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0/84fa4e91af6a88989be7c99e0891cede11f2ca38/addons/kaykit_medieval_hexagon_pack/Assets/gltf/decoration/nature/waterlily_A.bin",
+      "sha256": "d5566117df906426f5ccb1f1385b31e931334eb141e8c4b6d1901181423f3b5a",
+      "bytes": 2616
+    },
+    {
+      "path": "environment/waterlily_A.gltf",
+      "url": "https://raw.githubusercontent.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0/84fa4e91af6a88989be7c99e0891cede11f2ca38/addons/kaykit_medieval_hexagon_pack/Assets/gltf/decoration/nature/waterlily_A.gltf",
+      "sha256": "037a145b2e75f8dc35b0712456469dd99697046b112194843deac454589474b8",
+      "bytes": 3027
+    },
+    {
+      "path": "environment/waterplant_A.bin",
+      "url": "https://raw.githubusercontent.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0/84fa4e91af6a88989be7c99e0891cede11f2ca38/addons/kaykit_medieval_hexagon_pack/Assets/gltf/decoration/nature/waterplant_A.bin",
+      "sha256": "03022fac7dbab3ddff3f3ea87d682f4085494f69f43b2229eab651e00cbffec1",
+      "bytes": 2988
+    },
+    {
+      "path": "environment/waterplant_A.gltf",
+      "url": "https://raw.githubusercontent.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0/84fa4e91af6a88989be7c99e0891cede11f2ca38/addons/kaykit_medieval_hexagon_pack/Assets/gltf/decoration/nature/waterplant_A.gltf",
+      "sha256": "a4b1c359cc60eb24e702d60777f65795cc490e79ac3ce2699458909a470a7abd",
+      "bytes": 3049
+    },
+    {
+      "path": "environment/wheelbarrow.bin",
+      "url": "https://raw.githubusercontent.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0/84fa4e91af6a88989be7c99e0891cede11f2ca38/addons/kaykit_medieval_hexagon_pack/Assets/gltf/decoration/props/wheelbarrow.bin",
+      "sha256": "72ca612b0dc940c856ed5abbbb9df9562c09bff52cfb2258375b16cbaad29e12",
+      "bytes": 19016
+    },
+    {
+      "path": "environment/wheelbarrow.gltf",
+      "url": "https://raw.githubusercontent.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0/84fa4e91af6a88989be7c99e0891cede11f2ca38/addons/kaykit_medieval_hexagon_pack/Assets/gltf/decoration/props/wheelbarrow.gltf",
+      "sha256": "bb037662a3e5be1f4fe597ffc4927d2a6ad88d307da10388cfb178ca5fdae63d",
+      "bytes": 3059
+    },
+    {
+      "path": "tools/License.txt",
+      "url": "https://kaylousberg.itch.io/rpg-tools-bits#upload-15653196",
+      "sha256": "a0d34adb9fddc83036bd28cef791b05edf2108ebcce7f75539d16ad1f01d76ee",
+      "bytes": 1542
+    },
+    {
+      "path": "tools/axe.bin",
+      "url": "https://kaylousberg.itch.io/rpg-tools-bits#upload-15653196",
+      "sha256": "af3b83ef8ab49fe0272382310115c5daacc37cf350aecc064812a3c2a2deb086",
+      "bytes": 22056
+    },
+    {
+      "path": "tools/axe.gltf",
+      "url": "https://kaylousberg.itch.io/rpg-tools-bits#upload-15653196",
+      "sha256": "5761ddb06283a0075e5fdfe8665784488e6bc00aabcca2134851c8ebac1831e7",
+      "bytes": 3023
+    },
+    {
+      "path": "tools/hammer.bin",
+      "url": "https://kaylousberg.itch.io/rpg-tools-bits#upload-15653196",
+      "sha256": "74133dc5be0278e6310db3427b60325540d2214fb7faa9ac339ac284bb709cd2",
+      "bytes": 14600
+    },
+    {
+      "path": "tools/hammer.gltf",
+      "url": "https://kaylousberg.itch.io/rpg-tools-bits#upload-15653196",
+      "sha256": "c5d203d2c0e00e1d69b033943c01e7bc9c2a0f6a2fbbb4de1d240ca1e23fe225",
+      "bytes": 3029
+    },
+    {
+      "path": "tools/pickaxe.bin",
+      "url": "https://kaylousberg.itch.io/rpg-tools-bits#upload-15653196",
+      "sha256": "9466b3b3c20eb0b555288af934800c39d9ff36568f2e8c7af2a9c2bf9b73ebc2",
+      "bytes": 20968
+    },
+    {
+      "path": "tools/pickaxe.gltf",
+      "url": "https://kaylousberg.itch.io/rpg-tools-bits#upload-15653196",
+      "sha256": "4f3777249fdb9551a546ba66b997f948992787e4b5394ebe13cc1d7bf344a98b",
+      "bytes": 3032
+    },
+    {
+      "path": "tools/tools_bits_texture.png",
+      "url": "https://kaylousberg.itch.io/rpg-tools-bits#upload-15653196",
+      "sha256": "e0663527c0c0a8e9f4dba0bb15261c367de31981cb3e3ec80f84bf6a5e47fc60",
+      "bytes": 28269
+    }
+  ]
+}

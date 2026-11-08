@@ -72,108 +72,239 @@
       "tool": "",
       "value": 15,
       "weight": 1.3
+    },
+    {
+      "id": "copper_bar",
+      "name": "Copper bar",
+      "description": "A warm copper bar smelted from two ore with a willow log. Forge two bars into a sword.",
+      "value": 6,
+      "equipmentSlot": "",
+      "attackDamage": 0,
+      "icon": "project://assets/ui/items/copper_bar.png",
+      "stackable": false,
+      "tool": "",
+      "weight": 0.5
+    },
+    {
+      "id": "copper_sword",
+      "name": "Copper sword",
+      "description": "A freshly forged village blade. Equip it before challenging the Mire Warden.",
+      "value": 25,
+      "equipmentSlot": "weapon",
+      "attackDamage": 10,
+      "icon": "project://assets/ui/items/copper_sword.png",
+      "stackable": false,
+      "tool": "",
+      "weight": 0.5
+    },
+    {
+      "id": "bread",
+      "name": "Fresh bread",
+      "description": "A crusty loaf from the Copper Kettle. Eat to restore 25 health.",
+      "value": 2,
+      "equipmentSlot": "",
+      "attackDamage": 0,
+      "icon": "project://assets/ui/items/bread.png",
+      "stackable": false,
+      "tool": "",
+      "weight": 0.5
+    },
+    {
+      "id": "tempered_sword",
+      "name": "Tempered sword",
+      "description": "A carefully tempered village blade. Requires Combat level 2 to wield.",
+      "icon": "project://assets/ui/items/tempered_sword.png",
+      "stackable": false,
+      "equipmentSlot": "weapon",
+      "attackDamage": 14,
+      "requiredCombatLevel": 2,
+      "tool": "",
+      "value": 40,
+      "weight": 1.4
+    },
+    {
+      "id": "warden_blade",
+      "name": "Warden blade",
+      "description": "A blade forged to keep the mire at bay. Requires Combat level 5 to wield.",
+      "icon": "project://assets/ui/items/warden_blade.png",
+      "stackable": false,
+      "equipmentSlot": "weapon",
+      "attackDamage": 18,
+      "requiredCombatLevel": 5,
+      "tool": "",
+      "value": 100,
+      "weight": 1.6
+    },
+    {
+      "id": "ranger_hood",
+      "name": "Ranger hood",
+      "description": "Weathered ranger leather. Provides 1 defense.",
+      "icon": "project://assets/ui/items/ranger_hood.png",
+      "stackable": false,
+      "equipmentSlot": "head",
+      "attackDamage": 0,
+      "defense": 1,
+      "tool": "",
+      "value": 8,
+      "weight": 1.0
+    },
+    {
+      "id": "ranger_body",
+      "name": "Ranger body",
+      "description": "Weathered ranger leather. Provides 2 defense.",
+      "icon": "project://assets/ui/items/ranger_body.png",
+      "stackable": false,
+      "equipmentSlot": "body",
+      "attackDamage": 0,
+      "defense": 2,
+      "tool": "",
+      "value": 14,
+      "weight": 1.0
+    },
+    {
+      "id": "ranger_legs",
+      "name": "Ranger legs",
+      "description": "Weathered ranger leather. Provides 1 defense.",
+      "icon": "project://assets/ui/items/ranger_legs.png",
+      "stackable": false,
+      "equipmentSlot": "legs",
+      "attackDamage": 0,
+      "defense": 1,
+      "tool": "",
+      "value": 10,
+      "weight": 1.0
+    },
+    {
+      "id": "ranger_boots",
+      "name": "Ranger boots",
+      "description": "Weathered ranger leather. Provides 1 defense.",
+      "icon": "project://assets/ui/items/ranger_boots.png",
+      "stackable": false,
+      "equipmentSlot": "feet",
+      "attackDamage": 0,
+      "defense": 1,
+      "tool": "",
+      "value": 6,
+      "weight": 1.0
     }
   ],
   "bounds": {
-    "minX": -24,
-    "maxX": 24,
-    "minZ": -24,
-    "maxZ": 24,
+    "minX": -40,
+    "maxX": 40,
+    "minZ": -40,
+    "maxZ": 40,
     "cellSize": 1
   },
   "spawn": {
     "x": 0.5,
-    "z": 0.5
+    "z": -9.5
   },
   "buildings": [
     {
       "id": 301,
       "name": "Copper Kettle",
-      "minX": -12,
-      "maxX": -6,
-      "minZ": -10,
-      "maxZ": -4
+      "minX": -15,
+      "maxX": -9,
+      "minZ": -6,
+      "maxZ": 0,
+      "facing": "east",
+      "enterable": true,
+      "doorWidth": 1.4,
+      "wallThickness": 0.24
     },
     {
       "id": 302,
       "name": "Willow Cottage",
-      "minX": 5,
-      "maxX": 11,
-      "minZ": -10,
-      "maxZ": -4
+      "minX": -3,
+      "maxX": 3,
+      "minZ": 10,
+      "maxZ": 16,
+      "facing": "south",
+      "enterable": true,
+      "doorWidth": 1.4,
+      "wallThickness": 0.24
     },
     {
       "id": 303,
       "name": "Village Store",
-      "minX": -12,
-      "maxX": -6,
-      "minZ": 5,
-      "maxZ": 11
+      "minX": 9,
+      "maxX": 15,
+      "minZ": -6,
+      "maxZ": 0,
+      "facing": "west",
+      "enterable": true,
+      "doorWidth": 1.4,
+      "wallThickness": 0.24
     }
   ],
   "water": [
     {
       "id": 401,
       "name": "Willow Mere",
-      "minX": -7,
-      "maxX": 3,
-      "minZ": 12,
-      "maxZ": 20
+      "minX": -25,
+      "maxX": -13,
+      "minZ": 10,
+      "maxZ": 22
     }
   ],
   "resources": [
     {
       "id": 1,
       "kind": "tree",
-      "x": -5.5,
-      "z": 11.5,
+      "x": -23.5,
+      "z": 9.5,
       "capacity": 5,
-      "respawnSeconds": 12
+      "respawnSeconds": 12,
+      "collisionRadius": 0.5
     },
     {
       "id": 2,
       "kind": "tree",
-      "x": -1.5,
-      "z": 11.5,
+      "x": -18.5,
+      "z": 9.5,
       "capacity": 5,
-      "respawnSeconds": 12
+      "respawnSeconds": 12,
+      "collisionRadius": 0.5
     },
     {
       "id": 3,
       "kind": "tree",
-      "x": 3.5,
-      "z": 15.5,
+      "x": -12.5,
+      "z": 17.5,
       "capacity": 5,
-      "respawnSeconds": 12
+      "respawnSeconds": 12,
+      "collisionRadius": 0.5
     },
     {
       "id": 4,
       "kind": "ore",
-      "x": 9.5,
-      "z": 3.5,
+      "x": 23.5,
+      "z": 14.5,
       "capacity": 4,
-      "respawnSeconds": 15
+      "respawnSeconds": 15,
+      "collisionRadius": 0.5
     },
     {
       "id": 5,
       "kind": "ore",
-      "x": 11.5,
-      "z": 6.5,
+      "x": 27.5,
+      "z": 18.5,
       "capacity": 4,
-      "respawnSeconds": 15
+      "respawnSeconds": 15,
+      "collisionRadius": 0.5
     }
   ],
   "guide": {
     "id": 101,
     "name": "Guide Elowen",
     "x": 2.5,
-    "z": 2.5
+    "z": 1.5
   },
   "slime": {
     "id": 201,
     "name": "Meadow Slime",
-    "x": 14.5,
-    "z": 12.5,
+    "x": 24.5,
+    "z": -16.5,
     "hp": 30,
     "respawnSeconds": 15
   },
@@ -182,101 +313,104 @@
       "id": 5000,
       "kind": "ground",
       "name": "Willowmere meadow",
-      "examine": "Short grass grows between the old village lanes. Willowmere is a quiet place to begin a journey.",
+      "examine": "A market green, old lanes and quiet willow banks beneath an open summer sky.",
       "x": 0,
       "z": 0,
       "radius": 0.6,
-      "minX": -24,
-      "maxX": 24,
-      "minZ": -24,
-      "maxZ": 24
+      "minX": -40,
+      "maxX": 40,
+      "minZ": -40,
+      "maxZ": 40
     },
     {
       "id": 301,
       "kind": "building",
       "name": "Copper Kettle",
-      "examine": "A timber-framed village tavern with a copper kettle on its sign. The door is closed.",
-      "x": -9.0,
-      "z": -7.0,
+      "examine": "A weathered timber inn. The open doorway leads to tables, a hearth and Mara's bakery counter.",
+      "x": -12.0,
+      "z": -3.0,
       "radius": 0.6,
-      "minX": -12,
-      "maxX": -6,
-      "minZ": -10,
-      "maxZ": -4
+      "minX": -15.0,
+      "maxX": -9.0,
+      "minZ": -6.0,
+      "maxZ": 0.0
     },
     {
       "id": 5002,
       "kind": "prop",
       "name": "Barrel",
       "examine": "A weathered oak barrel, tightly bound with iron hoops.",
-      "x": -11.15,
-      "z": -3.42,
-      "radius": 0.4
+      "x": -8.42,
+      "z": -0.8500000000000001,
+      "radius": 0.4,
+      "blocksMovement": true
     },
     {
       "id": 302,
       "kind": "building",
       "name": "Willow Cottage",
-      "examine": "A snug stone-and-timber cottage with flowers beneath the window. The door is closed.",
-      "x": 8.0,
-      "z": -7.0,
+      "examine": "A small lived-in cottage. Its open doorway leads to a bed, cupboard and writing table.",
+      "x": 0.0,
+      "z": 13.0,
       "radius": 0.6,
-      "minX": 5,
-      "maxX": 11,
-      "minZ": -10,
-      "maxZ": -4
+      "minX": -3.0,
+      "maxX": 3.0,
+      "minZ": 10.0,
+      "maxZ": 16.0
     },
     {
       "id": 303,
       "kind": "building",
       "name": "Village Store",
-      "examine": "The village store, its awning sheltering a closed door. No shopkeeper is trading here yet.",
-      "x": -9.0,
-      "z": 8.0,
+      "examine": "A stone-and-timber village forge. The open doorway leads to the furnace, anvil and tool benches.",
+      "x": 12.0,
+      "z": -3.0,
       "radius": 0.6,
-      "minX": -12,
-      "maxX": -6,
-      "minZ": 5,
-      "maxZ": 11
+      "minX": 9.0,
+      "maxX": 15.0,
+      "minZ": -6.0,
+      "maxZ": 0.0
     },
     {
       "id": 5005,
       "kind": "prop",
       "name": "Crate",
       "examine": "A stout wooden shipping crate. It is firmly closed.",
-      "x": -6.85,
-      "z": 11.58,
-      "radius": 0.54
+      "x": 8.42,
+      "z": -0.8500000000000001,
+      "radius": 0.54,
+      "blocksMovement": true
     },
     {
       "id": 5006,
       "kind": "prop",
       "name": "Barrel",
       "examine": "A weathered oak barrel, tightly bound with iron hoops.",
-      "x": -6.8,
-      "z": 5.3,
-      "radius": 0.4
+      "x": 14.7,
+      "z": -0.7999999999999998,
+      "radius": 0.4,
+      "blocksMovement": true
     },
     {
       "id": 401,
       "kind": "water",
       "name": "Willow Mere",
       "examine": "Still blue-green water, edged with reeds and drooping willows. Too deep to walk through.",
-      "x": -2.0,
+      "x": -19.0,
       "z": 16.0,
       "radius": 0.6,
-      "minX": -7,
-      "maxX": 3,
-      "minZ": 12,
-      "maxZ": 20
+      "minX": -25,
+      "maxX": -13,
+      "minZ": 10,
+      "maxZ": 22
     },
     {
       "id": 5008,
       "kind": "prop",
       "name": "Reeds",
       "examine": "Brown seed heads sway above the damp bank.",
-      "x": -6.8,
-      "z": 13.1,
+      "x": -24.75,
+      "z": 11,
       "radius": 0.4
     },
     {
@@ -284,8 +418,8 @@
       "kind": "prop",
       "name": "Reeds",
       "examine": "Brown seed heads sway above the damp bank.",
-      "x": -6.8,
-      "z": 15.8,
+      "x": -24.75,
+      "z": 14,
       "radius": 0.4
     },
     {
@@ -293,8 +427,8 @@
       "kind": "prop",
       "name": "Reeds",
       "examine": "Brown seed heads sway above the damp bank.",
-      "x": -6.3,
-      "z": 19.7,
+      "x": -24.3,
+      "z": 21.7,
       "radius": 0.4
     },
     {
@@ -302,8 +436,8 @@
       "kind": "prop",
       "name": "Reeds",
       "examine": "Brown seed heads sway above the damp bank.",
-      "x": -3.1,
-      "z": 19.7,
+      "x": -21,
+      "z": 21.7,
       "radius": 0.4
     },
     {
@@ -311,8 +445,8 @@
       "kind": "prop",
       "name": "Reeds",
       "examine": "Brown seed heads sway above the damp bank.",
-      "x": 1.1,
-      "z": 19.7,
+      "x": -15,
+      "z": 21.7,
       "radius": 0.4
     },
     {
@@ -320,8 +454,8 @@
       "kind": "prop",
       "name": "Reeds",
       "examine": "Brown seed heads sway above the damp bank.",
-      "x": 2.7,
-      "z": 18.7,
+      "x": -13.25,
+      "z": 20,
       "radius": 0.4
     },
     {
@@ -329,8 +463,8 @@
       "kind": "prop",
       "name": "Reeds",
       "examine": "Brown seed heads sway above the damp bank.",
-      "x": 2.7,
-      "z": 13.2,
+      "x": -13.25,
+      "z": 12,
       "radius": 0.4
     },
     {
@@ -338,8 +472,8 @@
       "kind": "prop",
       "name": "Reeds",
       "examine": "Brown seed heads sway above the damp bank.",
-      "x": -3.2,
-      "z": 12.2,
+      "x": -21,
+      "z": 10.25,
       "radius": 0.4
     },
     {
@@ -347,8 +481,8 @@
       "kind": "prop",
       "name": "Reeds",
       "examine": "Brown seed heads sway above the damp bank.",
-      "x": 0.6,
-      "z": 12.2,
+      "x": -15,
+      "z": 10.25,
       "radius": 0.4
     },
     {
@@ -356,8 +490,8 @@
       "kind": "prop",
       "name": "Bank stone",
       "examine": "A smooth gray stone at the water edge.",
-      "x": -7.25,
-      "z": 14.4,
+      "x": -25.25,
+      "z": 13,
       "radius": 0.5
     },
     {
@@ -365,8 +499,8 @@
       "kind": "prop",
       "name": "Bank stone",
       "examine": "A smooth gray stone at the water edge.",
-      "x": -6.7,
-      "z": 20.25,
+      "x": -24.7,
+      "z": 22.25,
       "radius": 0.5
     },
     {
@@ -374,8 +508,8 @@
       "kind": "prop",
       "name": "Bank stone",
       "examine": "A smooth gray stone at the water edge.",
-      "x": 2.8,
-      "z": 20.2,
+      "x": -13.2,
+      "z": 22.2,
       "radius": 0.5
     },
     {
@@ -383,8 +517,8 @@
       "kind": "prop",
       "name": "Bank stone",
       "examine": "A smooth gray stone at the water edge.",
-      "x": 3.25,
-      "z": 18,
+      "x": -12.75,
+      "z": 20,
       "radius": 0.5
     },
     {
@@ -392,8 +526,8 @@
       "kind": "prop",
       "name": "Bank stone",
       "examine": "A smooth gray stone at the water edge.",
-      "x": -4.4,
-      "z": 11.8,
+      "x": -22,
+      "z": 9.8,
       "radius": 0.5
     },
     {
@@ -401,196 +535,1200 @@
       "kind": "prop",
       "name": "Old jetty",
       "examine": "A few weathered planks over deep water. It is unsafe to walk on; there is no fishing spot here.",
-      "x": -0.5,
-      "z": 19.7,
+      "x": -19.0,
+      "z": 21.7,
       "radius": 0.6,
-      "minX": -1.25,
-      "maxX": 0.25,
-      "minZ": 19,
-      "maxZ": 20.45
+      "minX": -19.75,
+      "maxX": -18.25,
+      "minZ": 21,
+      "maxZ": 22.45
     },
     {
       "id": 5023,
       "kind": "prop",
       "name": "Village well",
       "examine": "A stone well with a timber roof and a hanging rope. Cool water glints far below.",
-      "x": 4.0,
-      "z": -1.3,
-      "radius": 1.2
+      "x": -2.5,
+      "z": 0.5,
+      "radius": 1.2,
+      "blocksMovement": true
     },
     {
       "id": 5024,
       "kind": "prop",
-      "name": "Market table",
-      "examine": "A few vegetables left on a timber table. The stall is not trading.",
-      "x": -3.5,
-      "z": -1,
-      "radius": 0.95
+      "name": "Market stall",
+      "examine": "Vegetables and sacks wait beneath a canvas shade. Trading is not open yet.",
+      "x": 4,
+      "z": 0.5,
+      "radius": 1.35,
+      "minX": 3,
+      "maxX": 5,
+      "minZ": 0,
+      "maxZ": 1,
+      "blocksMovement": true
     },
     {
       "id": 5025,
       "kind": "prop",
       "name": "Barrel",
       "examine": "A weathered oak barrel, tightly bound with iron hoops.",
-      "x": -4.7,
-      "z": -1.8,
-      "radius": 0.4
+      "x": 5.8,
+      "z": 1.2,
+      "radius": 0.4,
+      "blocksMovement": true
     },
     {
       "id": 5026,
       "kind": "prop",
       "name": "Crate",
       "examine": "A stout wooden shipping crate. It is firmly closed.",
-      "x": -4.2,
-      "z": -2.7,
-      "radius": 0.44999999999999996
+      "x": 5.8,
+      "z": 2.2,
+      "radius": 0.48750000000000004,
+      "blocksMovement": true
     },
     {
       "id": 5027,
       "kind": "prop",
-      "name": "Garden fence",
-      "examine": "A low timber fence borders the cottage garden.",
-      "x": 8.2,
-      "z": -12,
+      "name": "Boundary wall",
+      "examine": "Low dry-stone walls frame the old lanes and the fields beyond.",
+      "x": -5.5,
+      "z": -14.0,
       "radius": 0.6,
-      "minX": 5.2,
-      "maxX": 11.2,
-      "minZ": -12.2,
-      "maxZ": -11.8
+      "minX": -8.5,
+      "maxX": -2.5,
+      "minZ": -14.5,
+      "maxZ": -13.5,
+      "blocksMovement": true
     },
     {
       "id": 5028,
       "kind": "prop",
-      "name": "Vegetable bed",
-      "examine": "Orderly rows of leafy vegetables, tended by the cottage owner.",
-      "x": 8.2,
-      "z": -13.0,
+      "name": "Boundary wall",
+      "examine": "Low dry-stone walls frame the old lanes and the fields beyond.",
+      "x": 5.5,
+      "z": -14.0,
       "radius": 0.6,
-      "minX": 5.4,
-      "maxX": 11,
-      "minZ": -13.4,
-      "maxZ": -12.6
+      "minX": 2.5,
+      "maxX": 8.5,
+      "minZ": -14.5,
+      "maxZ": -13.5,
+      "blocksMovement": true
     },
     {
       "id": 5029,
       "kind": "prop",
-      "name": "Vegetable bed",
-      "examine": "Orderly rows of leafy vegetables, tended by the cottage owner.",
-      "x": 8.2,
-      "z": -14.0,
+      "name": "Boundary wall",
+      "examine": "Low dry-stone walls frame the old lanes and the fields beyond.",
+      "x": -8.0,
+      "z": -12.0,
       "radius": 0.6,
-      "minX": 5.4,
-      "maxX": 11,
-      "minZ": -14.4,
-      "maxZ": -13.6
+      "minX": -8.5,
+      "maxX": -7.5,
+      "minZ": -14.5,
+      "maxZ": -9.5,
+      "blocksMovement": true
     },
     {
       "id": 5030,
       "kind": "prop",
-      "name": "Oak tree",
-      "examine": "A broad-crowned village oak. These old trees are scenery; the willows by the mere can be cut.",
-      "x": -20,
-      "z": -11,
-      "radius": 1.56
+      "name": "Boundary wall",
+      "examine": "Low dry-stone walls frame the old lanes and the fields beyond.",
+      "x": 8.0,
+      "z": -12.0,
+      "radius": 0.6,
+      "minX": 7.5,
+      "maxX": 8.5,
+      "minZ": -14.5,
+      "maxZ": -9.5,
+      "blocksMovement": true
     },
     {
       "id": 5031,
       "kind": "prop",
-      "name": "Oak tree",
-      "examine": "A broad-crowned village oak. These old trees are scenery; the willows by the mere can be cut.",
-      "x": -20,
-      "z": 1,
-      "radius": 1.2349999999999999
+      "name": "Boundary wall",
+      "examine": "Low dry-stone walls frame the old lanes and the fields beyond.",
+      "x": -5.0,
+      "z": 18.0,
+      "radius": 0.6,
+      "minX": -7.5,
+      "maxX": -2.5,
+      "minZ": 17.5,
+      "maxZ": 18.5,
+      "blocksMovement": true
     },
     {
       "id": 5032,
       "kind": "prop",
-      "name": "Oak tree",
-      "examine": "A broad-crowned village oak. These old trees are scenery; the willows by the mere can be cut.",
-      "x": -18,
-      "z": 16,
-      "radius": 1.4300000000000002
+      "name": "Boundary wall",
+      "examine": "Low dry-stone walls frame the old lanes and the fields beyond.",
+      "x": -7.0,
+      "z": 20.5,
+      "radius": 0.6,
+      "minX": -7.5,
+      "maxX": -6.5,
+      "minZ": 17.5,
+      "maxZ": 23.5,
+      "blocksMovement": true
     },
     {
       "id": 5033,
       "kind": "prop",
-      "name": "Oak tree",
-      "examine": "A broad-crowned village oak. These old trees are scenery; the willows by the mere can be cut.",
-      "x": -13,
-      "z": 20,
-      "radius": 1.3
+      "name": "Boundary wall",
+      "examine": "Low dry-stone walls frame the old lanes and the fields beyond.",
+      "x": 5.0,
+      "z": 23.0,
+      "radius": 0.6,
+      "minX": 2.5,
+      "maxX": 7.5,
+      "minZ": 22.5,
+      "maxZ": 23.5,
+      "blocksMovement": true
     },
     {
       "id": 5034,
       "kind": "prop",
-      "name": "Oak tree",
-      "examine": "A broad-crowned village oak. These old trees are scenery; the willows by the mere can be cut.",
-      "x": 8,
-      "z": 21,
-      "radius": 1.4300000000000002
+      "name": "Boundary wall",
+      "examine": "Low dry-stone walls frame the old lanes and the fields beyond.",
+      "x": -31.5,
+      "z": 28.0,
+      "radius": 0.6,
+      "minX": -34.5,
+      "maxX": -28.5,
+      "minZ": 27.5,
+      "maxZ": 28.5,
+      "blocksMovement": true
     },
     {
       "id": 5035,
       "kind": "prop",
-      "name": "Oak tree",
-      "examine": "A broad-crowned village oak. These old trees are scenery; the willows by the mere can be cut.",
-      "x": 20,
-      "z": 17,
-      "radius": 1.56
+      "name": "Boundary wall",
+      "examine": "Low dry-stone walls frame the old lanes and the fields beyond.",
+      "x": 31.5,
+      "z": -25.0,
+      "radius": 0.6,
+      "minX": 28.5,
+      "maxX": 34.5,
+      "minZ": -25.5,
+      "maxZ": -24.5,
+      "blocksMovement": true
     },
     {
       "id": 5036,
       "kind": "prop",
-      "name": "Oak tree",
-      "examine": "A broad-crowned village oak. These old trees are scenery; the willows by the mere can be cut.",
-      "x": 21,
-      "z": 4,
-      "radius": 1.3
+      "name": "Trail sign",
+      "examine": "Willowmere green lies north. The willow bank is west; the quarry and meadows are east.",
+      "x": 3,
+      "z": -11,
+      "radius": 0.3,
+      "blocksMovement": true
     },
     {
       "id": 5037,
       "kind": "prop",
-      "name": "Oak tree",
-      "examine": "A broad-crowned village oak. These old trees are scenery; the willows by the mere can be cut.",
-      "x": 19,
-      "z": -15,
-      "radius": 1.4949999999999999
+      "name": "Trail sign",
+      "examine": "The northern spur leads to copper. The southern lane leads to the meadow.",
+      "x": 14,
+      "z": 6.8,
+      "radius": 0.3,
+      "blocksMovement": true
     },
     {
       "id": 5038,
       "kind": "prop",
-      "name": "Oak tree",
-      "examine": "A broad-crowned village oak. These old trees are scenery; the willows by the mere can be cut.",
-      "x": -18,
-      "z": -18,
-      "radius": 1.1700000000000002
+      "name": "Trail sign",
+      "examine": "Willow Mere. Keep to the bank walk; the old jetty is unsafe.",
+      "x": -9,
+      "z": 6.2,
+      "radius": 0.3,
+      "blocksMovement": true
     },
     {
       "id": 5039,
       "kind": "prop",
-      "name": "Stone",
-      "examine": "An ordinary piece of meadow stone. The copper-bearing rocks are darker.",
-      "x": 13.4,
-      "z": 2.6,
-      "radius": 0.65
+      "name": "Oak tree",
+      "examine": "A broad-crowned village oak. These old trees are scenery; the willows by the mere can be cut.",
+      "x": -7,
+      "z": -18,
+      "radius": 1.3,
+      "blocksMovement": true
     },
     {
       "id": 5040,
       "kind": "prop",
-      "name": "Stone",
-      "examine": "An ordinary piece of meadow stone. The copper-bearing rocks are darker.",
-      "x": 14.1,
-      "z": 4.6,
-      "radius": 0.65
+      "name": "Oak tree",
+      "examine": "A broad-crowned village oak. These old trees are scenery; the willows by the mere can be cut.",
+      "x": -12,
+      "z": -23,
+      "radius": 1.625,
+      "blocksMovement": true
     },
     {
       "id": 5041,
       "kind": "prop",
-      "name": "Stone",
-      "examine": "An ordinary piece of meadow stone. The copper-bearing rocks are darker.",
-      "x": 15.5,
-      "z": 8.1,
-      "radius": 0.65
+      "name": "Oak tree",
+      "examine": "A broad-crowned village oak. These old trees are scenery; the willows by the mere can be cut.",
+      "x": 10,
+      "z": -23,
+      "radius": 1.4300000000000002,
+      "blocksMovement": true
+    },
+    {
+      "id": 5042,
+      "kind": "prop",
+      "name": "Oak tree",
+      "examine": "A broad-crowned village oak. These old trees are scenery; the willows by the mere can be cut.",
+      "x": -22,
+      "z": -10,
+      "radius": 1.4949999999999999,
+      "blocksMovement": true
+    },
+    {
+      "id": 5043,
+      "kind": "prop",
+      "name": "Oak tree",
+      "examine": "A broad-crowned village oak. These old trees are scenery; the willows by the mere can be cut.",
+      "x": -27,
+      "z": -3,
+      "radius": 1.3,
+      "blocksMovement": true
+    },
+    {
+      "id": 5044,
+      "kind": "prop",
+      "name": "Oak tree",
+      "examine": "A broad-crowned village oak. These old trees are scenery; the willows by the mere can be cut.",
+      "x": -32,
+      "z": 7,
+      "radius": 1.4949999999999999,
+      "blocksMovement": true
+    },
+    {
+      "id": 5045,
+      "kind": "prop",
+      "name": "Oak tree",
+      "examine": "A broad-crowned village oak. These old trees are scenery; the willows by the mere can be cut.",
+      "x": -31,
+      "z": 25,
+      "radius": 1.56,
+      "blocksMovement": true
+    },
+    {
+      "id": 5046,
+      "kind": "prop",
+      "name": "Oak tree",
+      "examine": "A broad-crowned village oak. These old trees are scenery; the willows by the mere can be cut.",
+      "x": -20,
+      "z": 29,
+      "radius": 1.3650000000000002,
+      "blocksMovement": true
+    },
+    {
+      "id": 5047,
+      "kind": "prop",
+      "name": "Oak tree",
+      "examine": "A broad-crowned village oak. These old trees are scenery; the willows by the mere can be cut.",
+      "x": -9,
+      "z": 29,
+      "radius": 1.4949999999999999,
+      "blocksMovement": true
+    },
+    {
+      "id": 5048,
+      "kind": "prop",
+      "name": "Oak tree",
+      "examine": "A broad-crowned village oak. These old trees are scenery; the willows by the mere can be cut.",
+      "x": 10,
+      "z": 24,
+      "radius": 1.4300000000000002,
+      "blocksMovement": true
+    },
+    {
+      "id": 5049,
+      "kind": "prop",
+      "name": "Oak tree",
+      "examine": "A broad-crowned village oak. These old trees are scenery; the willows by the mere can be cut.",
+      "x": 11,
+      "z": 31,
+      "radius": 1.6900000000000002,
+      "blocksMovement": true
+    },
+    {
+      "id": 5050,
+      "kind": "prop",
+      "name": "Oak tree",
+      "examine": "A broad-crowned village oak. These old trees are scenery; the willows by the mere can be cut.",
+      "x": 32,
+      "z": 27,
+      "radius": 1.4300000000000002,
+      "blocksMovement": true
+    },
+    {
+      "id": 5051,
+      "kind": "prop",
+      "name": "Oak tree",
+      "examine": "A broad-crowned village oak. These old trees are scenery; the willows by the mere can be cut.",
+      "x": 34,
+      "z": 3,
+      "radius": 1.4949999999999999,
+      "blocksMovement": true
+    },
+    {
+      "id": 5052,
+      "kind": "prop",
+      "name": "Oak tree",
+      "examine": "A broad-crowned village oak. These old trees are scenery; the willows by the mere can be cut.",
+      "x": 31,
+      "z": -9,
+      "radius": 1.3,
+      "blocksMovement": true
+    },
+    {
+      "id": 5053,
+      "kind": "prop",
+      "name": "Oak tree",
+      "examine": "A broad-crowned village oak. These old trees are scenery; the willows by the mere can be cut.",
+      "x": 32,
+      "z": -23,
+      "radius": 1.56,
+      "blocksMovement": true
+    },
+    {
+      "id": 5054,
+      "kind": "prop",
+      "name": "Oak tree",
+      "examine": "A broad-crowned village oak. These old trees are scenery; the willows by the mere can be cut.",
+      "x": 18,
+      "z": -26,
+      "radius": 1.4300000000000002,
+      "blocksMovement": true
+    },
+    {
+      "id": 5055,
+      "kind": "prop",
+      "name": "Oak tree",
+      "examine": "A broad-crowned village oak. These old trees are scenery; the willows by the mere can be cut.",
+      "x": -34,
+      "z": -28,
+      "radius": 1.6900000000000002,
+      "blocksMovement": true
+    },
+    {
+      "id": 5056,
+      "kind": "prop",
+      "name": "Oak tree",
+      "examine": "A broad-crowned village oak. These old trees are scenery; the willows by the mere can be cut.",
+      "x": 35,
+      "z": 35,
+      "radius": 1.56,
+      "blocksMovement": true
+    },
+    {
+      "id": 5057,
+      "kind": "prop",
+      "name": "Oak tree",
+      "examine": "A broad-crowned village oak. These old trees are scenery; the willows by the mere can be cut.",
+      "x": -35,
+      "z": 35,
+      "radius": 1.56,
+      "blocksMovement": true
+    },
+    {
+      "id": 5058,
+      "kind": "prop",
+      "name": "Oak tree",
+      "examine": "A broad-crowned village oak. These old trees are scenery; the willows by the mere can be cut.",
+      "x": -35,
+      "z": -35,
+      "radius": 1.4300000000000002,
+      "blocksMovement": true
+    },
+    {
+      "id": 5059,
+      "kind": "prop",
+      "name": "Quarry boulder",
+      "examine": "Pale weathered stone surrounds the exposed copper veins.",
+      "x": 21,
+      "z": 20,
+      "radius": 1.14,
+      "blocksMovement": true
+    },
+    {
+      "id": 5060,
+      "kind": "prop",
+      "name": "Quarry boulder",
+      "examine": "Pale weathered stone surrounds the exposed copper veins.",
+      "x": 24,
+      "z": 23,
+      "radius": 1.52,
+      "blocksMovement": true
+    },
+    {
+      "id": 5061,
+      "kind": "prop",
+      "name": "Quarry boulder",
+      "examine": "Pale weathered stone surrounds the exposed copper veins.",
+      "x": 29,
+      "z": 23,
+      "radius": 1.2349999999999999,
+      "blocksMovement": true
+    },
+    {
+      "id": 5062,
+      "kind": "prop",
+      "name": "Quarry boulder",
+      "examine": "Pale weathered stone surrounds the exposed copper veins.",
+      "x": 32,
+      "z": 18,
+      "radius": 1.3299999999999998,
+      "blocksMovement": true
+    },
+    {
+      "id": 5063,
+      "kind": "prop",
+      "name": "Quarry boulder",
+      "examine": "Pale weathered stone surrounds the exposed copper veins.",
+      "x": 32,
+      "z": 13,
+      "radius": 0.95,
+      "blocksMovement": true
+    },
+    {
+      "id": 7001,
+      "kind": "prop",
+      "name": "Inn table",
+      "examine": "A worn inn table.",
+      "x": -13.6,
+      "z": -1.4,
+      "radius": 0.6403124237432849,
+      "minX": -14.1,
+      "maxX": -13.1,
+      "minZ": -1.8,
+      "maxZ": -1.0,
+      "blocksMovement": true
+    },
+    {
+      "id": 7002,
+      "kind": "prop",
+      "name": "Inn chair",
+      "examine": "A sturdy wooden chair.",
+      "x": -13.6,
+      "z": -2.1,
+      "radius": 0.3181980515339462,
+      "minX": -13.825,
+      "maxX": -13.375,
+      "minZ": -2.325,
+      "maxZ": -1.875,
+      "blocksMovement": true
+    },
+    {
+      "id": 7003,
+      "kind": "prop",
+      "name": "Inn chair",
+      "examine": "A sturdy wooden chair.",
+      "x": -12.8,
+      "z": -1.4,
+      "radius": 0.31819805153394676,
+      "minX": -13.025,
+      "maxX": -12.575,
+      "minZ": -1.625,
+      "maxZ": -1.175,
+      "blocksMovement": true
+    },
+    {
+      "id": 7004,
+      "kind": "prop",
+      "name": "Inn hearth",
+      "examine": "A small stone hearth warms the inn.",
+      "x": -14.530000000000001,
+      "z": -4.699999999999999,
+      "radius": 0.6425729530566937,
+      "minX": -14.76,
+      "maxX": -14.3,
+      "minZ": -5.3,
+      "maxZ": -4.1,
+      "blocksMovement": true
+    },
+    {
+      "id": 7005,
+      "kind": "prop",
+      "name": "Bakery counter",
+      "examine": "Mara sells bread from this counter.",
+      "x": -12.0,
+      "z": -4.0,
+      "radius": 1.1412712210513327,
+      "minX": -13,
+      "maxX": -11,
+      "minZ": -4.55,
+      "maxZ": -3.45,
+      "blocksMovement": true
+    },
+    {
+      "id": 7006,
+      "kind": "prop",
+      "name": "Cottage bed",
+      "examine": "A full-sized bed with a worn wool blanket.",
+      "x": -1.6,
+      "z": 14.4,
+      "radius": 1.1412712210513327,
+      "minX": -2.15,
+      "maxX": -1.05,
+      "minZ": 13.4,
+      "maxZ": 15.4,
+      "blocksMovement": true
+    },
+    {
+      "id": 7007,
+      "kind": "prop",
+      "name": "Cottage cupboard",
+      "examine": "A tall cupboard for clothes and linen.",
+      "x": 1.8,
+      "z": 15.3,
+      "radius": 0.5408326913195982,
+      "minX": 1.35,
+      "maxX": 2.25,
+      "minZ": 15,
+      "maxZ": 15.6,
+      "blocksMovement": true
+    },
+    {
+      "id": 7008,
+      "kind": "prop",
+      "name": "Cottage writing table",
+      "examine": "A small writing table.",
+      "x": 1.75,
+      "z": 12.7,
+      "radius": 0.5315072906367327,
+      "minX": 1.35,
+      "maxX": 2.15,
+      "minZ": 12.35,
+      "maxZ": 13.05,
+      "blocksMovement": true
+    },
+    {
+      "id": 7009,
+      "kind": "prop",
+      "name": "Cottage stool",
+      "examine": "A low wooden stool.",
+      "x": 1.7,
+      "z": 11.8,
+      "radius": 0.2828427124746191,
+      "minX": 1.5,
+      "maxX": 1.9,
+      "minZ": 11.6,
+      "maxZ": 12,
+      "blocksMovement": true
+    },
+    {
+      "id": 7010,
+      "kind": "prop",
+      "name": "Forge anvil and bench",
+      "examine": "A working anvil and a smith's bench.",
+      "x": 11.0425,
+      "z": -4.5,
+      "radius": 1.1929716048590597,
+      "minX": 9.91,
+      "maxX": 12.175,
+      "minZ": -4.875,
+      "maxZ": -4.125,
+      "blocksMovement": true
+    },
+    {
+      "id": 7011,
+      "kind": "prop",
+      "name": "Village furnace",
+      "examine": "The village furnace stands against the forge wall.",
+      "x": 13.2025,
+      "z": -4.535,
+      "radius": 1.0893490028452777,
+      "minX": 12.29,
+      "maxX": 14.115,
+      "minZ": -5.13,
+      "maxZ": -3.94,
+      "blocksMovement": true
+    },
+    {
+      "id": 7012,
+      "kind": "prop",
+      "name": "Forge lumber rack",
+      "examine": "Seasoned wood waits on a rack.",
+      "x": 13.8,
+      "z": -1.0,
+      "radius": 0.6500000000000005,
+      "minX": 13.2,
+      "maxX": 14.4,
+      "minZ": -1.25,
+      "maxZ": -0.75,
+      "blocksMovement": true
+    },
+    {
+      "id": 7013,
+      "kind": "prop",
+      "name": "Forge tool table",
+      "examine": "A work table holds the smith's tools.",
+      "x": 11.0,
+      "z": -1.0,
+      "radius": 0.7826237921249257,
+      "minX": 10.3,
+      "maxX": 11.7,
+      "minZ": -1.35,
+      "maxZ": -0.65,
+      "blocksMovement": true
+    }
+  ],
+  "landscapeBounds": {
+    "minX": -512,
+    "maxX": 512,
+    "minZ": -512,
+    "maxZ": 512
+  },
+  "paths": [
+    {
+      "name": "South arrival",
+      "surface": "earth",
+      "minX": -1.8,
+      "minZ": -39,
+      "maxX": 1.8,
+      "maxZ": -4
+    },
+    {
+      "name": "Market green",
+      "surface": "earth",
+      "minX": -6,
+      "minZ": -5,
+      "maxX": 7,
+      "maxZ": 6
+    },
+    {
+      "name": "Market cross lane",
+      "surface": "stone",
+      "minX": -9,
+      "minZ": -4.5,
+      "maxX": 9,
+      "maxZ": -1.5
+    },
+    {
+      "name": "Cottage walk",
+      "surface": "stone",
+      "minX": -1.5,
+      "minZ": -4,
+      "maxX": 1.5,
+      "maxZ": 10
+    },
+    {
+      "name": "Well apron",
+      "surface": "stone",
+      "minX": -4,
+      "minZ": -1.5,
+      "maxX": -1,
+      "maxZ": 2.5
+    },
+    {
+      "name": "Willow lane",
+      "surface": "earth",
+      "minX": -11,
+      "minZ": 2,
+      "maxX": -4,
+      "maxZ": 4.5
+    },
+    {
+      "name": "Willow lane turn",
+      "surface": "earth",
+      "minX": -12,
+      "minZ": 2,
+      "maxX": -9,
+      "maxZ": 9
+    },
+    {
+      "name": "South bank walk",
+      "surface": "earth",
+      "minX": -28,
+      "minZ": 7,
+      "maxX": -10,
+      "maxZ": 9.5
+    },
+    {
+      "name": "East bank walk",
+      "surface": "earth",
+      "minX": -12.5,
+      "minZ": 8,
+      "maxX": -10,
+      "maxZ": 25
+    },
+    {
+      "name": "West bank walk",
+      "surface": "earth",
+      "minX": -28,
+      "minZ": 8,
+      "maxX": -25.5,
+      "maxZ": 25
+    },
+    {
+      "name": "North bank walk",
+      "surface": "earth",
+      "minX": -28,
+      "minZ": 22.5,
+      "maxX": -10,
+      "maxZ": 25
+    },
+    {
+      "name": "Quarry road",
+      "surface": "earth",
+      "minX": 6,
+      "minZ": 3,
+      "maxX": 18,
+      "maxZ": 6
+    },
+    {
+      "name": "Quarry road bend",
+      "surface": "earth",
+      "minX": 15,
+      "minZ": 3,
+      "maxX": 18,
+      "maxZ": 15
+    },
+    {
+      "name": "Quarry spur",
+      "surface": "earth",
+      "minX": 15,
+      "minZ": 12,
+      "maxX": 29,
+      "maxZ": 15
+    },
+    {
+      "name": "Quarry working ground",
+      "surface": "earth",
+      "minX": 20,
+      "minZ": 11,
+      "maxX": 31,
+      "maxZ": 22
+    },
+    {
+      "name": "Meadow lane",
+      "surface": "earth",
+      "minX": 6,
+      "minZ": -5,
+      "maxX": 20,
+      "maxZ": -2
+    },
+    {
+      "name": "Meadow lane bend",
+      "surface": "earth",
+      "minX": 17,
+      "minZ": -17,
+      "maxX": 20,
+      "maxZ": -3
+    },
+    {
+      "name": "Meadow clearing",
+      "surface": "earth",
+      "minX": 20,
+      "minZ": -19,
+      "maxX": 28,
+      "maxZ": -14
+    },
+    {
+      "name": "North lane approach",
+      "surface": "earth",
+      "minX": 3,
+      "minZ": 6,
+      "maxX": 17,
+      "maxZ": 8.5
+    },
+    {
+      "name": "Cottage garden lane",
+      "surface": "earth",
+      "minX": 4,
+      "minZ": 7,
+      "maxX": 6,
+      "maxZ": 20
+    },
+    {
+      "name": "North lane bend",
+      "surface": "earth",
+      "minX": -1.6,
+      "minZ": 18,
+      "maxX": 6,
+      "maxZ": 20
+    },
+    {
+      "name": "North exit",
+      "surface": "earth",
+      "minX": -1.6,
+      "minZ": 18,
+      "maxX": 1.6,
+      "maxZ": 39
+    }
+  ],
+  "landmarks": [
+    {
+      "name": "Arrival",
+      "x": 0.5,
+      "z": -9.5,
+      "radius": 3
+    },
+    {
+      "name": "Market green",
+      "x": 0.5,
+      "z": 0.5,
+      "radius": 6
+    },
+    {
+      "name": "Willow bank",
+      "x": -18.5,
+      "z": 8.5,
+      "radius": 4
+    },
+    {
+      "name": "Quarry",
+      "x": 25.5,
+      "z": 16.5,
+      "radius": 6
+    },
+    {
+      "name": "Slime meadow",
+      "x": 24.5,
+      "z": -16.5,
+      "radius": 6
+    },
+    {
+      "name": "North gate",
+      "x": 0.5,
+      "z": 34.5,
+      "radius": 3
+    }
+  ],
+  "stations": [
+    {
+      "id": 601,
+      "kind": "furnace",
+      "name": "Village furnace",
+      "x": 13,
+      "z": -4.5,
+      "prefab": "VillageFurnace",
+      "description": "Smelt 2 copper ore and 1 willow log into a copper bar. Two seconds, 20 XP."
+    },
+    {
+      "id": 602,
+      "kind": "anvil",
+      "name": "Village anvil",
+      "x": 10.8,
+      "z": -4.5,
+      "prefab": "VillageAnvil",
+      "description": "Forge 2 copper bars into a copper sword. Two seconds, 30 XP."
+    },
+    {
+      "id": 603,
+      "kind": "baker",
+      "name": "Copper Kettle bakery",
+      "x": -12,
+      "z": -4,
+      "prefab": "VillageBaker",
+      "description": "Buy fresh bread for 2 coins. Eat a loaf to restore 25 health."
+    },
+    {
+      "id": 604,
+      "kind": "contract",
+      "name": "Village contracts",
+      "x": 0.5,
+      "z": -5.5,
+      "prefab": "ContractBoard",
+      "description": "Village protectors can deliver 3 willow logs and 2 copper ore for 10 coins and 40 XP."
+    }
+  ],
+  "warden": {
+    "id": 202,
+    "name": "Mire Warden",
+    "x": 31.5,
+    "z": -26.5,
+    "hp": 80,
+    "respawnSeconds": 30
+  },
+  "progression": {
+    "maxLevel": 20,
+    "xpThresholds": [
+      0,
+      50,
+      150,
+      300,
+      500,
+      750,
+      1050,
+      1400,
+      1800,
+      2250,
+      2750,
+      3300,
+      3900,
+      4550,
+      5250,
+      6000,
+      6800,
+      7650,
+      8550,
+      9500
+    ],
+    "combatBonusEveryLevels": 2,
+    "skills": [
+      {
+        "id": "woodcutting",
+        "name": "Woodcutting",
+        "xpPerUnit": 10,
+        "unlocks": [
+          {
+            "level": 1,
+            "label": "Cut willow logs"
+          },
+          {
+            "level": 2,
+            "label": "Faster chopping"
+          },
+          {
+            "level": 5,
+            "label": "Two logs per charge"
+          },
+          {
+            "level": 10,
+            "label": "Expert chopping speed"
+          }
+        ],
+        "gatherPerks": [
+          {
+            "level": 1,
+            "intervalTicks": 20,
+            "yield": 1
+          },
+          {
+            "level": 2,
+            "intervalTicks": 16,
+            "yield": 1
+          },
+          {
+            "level": 5,
+            "intervalTicks": 16,
+            "yield": 2
+          },
+          {
+            "level": 10,
+            "intervalTicks": 12,
+            "yield": 2
+          }
+        ]
+      },
+      {
+        "id": "mining",
+        "name": "Mining",
+        "xpPerUnit": 15,
+        "unlocks": [
+          {
+            "level": 1,
+            "label": "Mine copper ore"
+          },
+          {
+            "level": 2,
+            "label": "Faster mining"
+          },
+          {
+            "level": 5,
+            "label": "Two ore per charge"
+          },
+          {
+            "level": 10,
+            "label": "Expert mining speed"
+          }
+        ],
+        "gatherPerks": [
+          {
+            "level": 1,
+            "intervalTicks": 20,
+            "yield": 1
+          },
+          {
+            "level": 2,
+            "intervalTicks": 16,
+            "yield": 1
+          },
+          {
+            "level": 5,
+            "intervalTicks": 16,
+            "yield": 2
+          },
+          {
+            "level": 10,
+            "intervalTicks": 12,
+            "yield": 2
+          }
+        ]
+      },
+      {
+        "id": "smithing",
+        "name": "Smithing",
+        "xpPerUnit": 0,
+        "unlocks": [
+          {
+            "level": 1,
+            "label": "Smelt copper and forge copper swords"
+          },
+          {
+            "level": 2,
+            "label": "Forge tempered swords"
+          },
+          {
+            "level": 3,
+            "label": "Artisan orders after protecting Willowmere"
+          },
+          {
+            "level": 5,
+            "label": "Forge warden blades"
+          }
+        ]
+      },
+      {
+        "id": "combat",
+        "name": "Combat",
+        "xpPerUnit": 0,
+        "unlocks": [
+          {
+            "level": 1,
+            "label": "Wield bronze and copper weapons"
+          },
+          {
+            "level": 2,
+            "label": "Wield tempered swords; +1 melee damage"
+          },
+          {
+            "level": 4,
+            "label": "+2 melee damage"
+          },
+          {
+            "level": 5,
+            "label": "Wield warden blades"
+          },
+          {
+            "level": 6,
+            "label": "+3 melee damage"
+          },
+          {
+            "level": 8,
+            "label": "+4 melee damage"
+          },
+          {
+            "level": 10,
+            "label": "+5 melee damage"
+          },
+          {
+            "level": 12,
+            "label": "+6 melee damage"
+          },
+          {
+            "level": 14,
+            "label": "+7 melee damage"
+          },
+          {
+            "level": 16,
+            "label": "+8 melee damage"
+          },
+          {
+            "level": 18,
+            "label": "+9 melee damage"
+          }
+        ]
+      }
+    ]
+  },
+  "recipes": [
+    {
+      "id": "tempered_sword",
+      "target": 602,
+      "name": "Forge tempered sword",
+      "requiredSkill": "smithing",
+      "requiredLevel": 2,
+      "requiredAdventureStage": 0,
+      "inputs": {
+        "copper_bar": 2,
+        "coin": 5
+      },
+      "output": {
+        "item": "tempered_sword",
+        "count": 1
+      },
+      "xp": 45,
+      "seconds": 2
+    },
+    {
+      "id": "warden_blade",
+      "target": 602,
+      "name": "Forge warden blade",
+      "requiredSkill": "smithing",
+      "requiredLevel": 5,
+      "requiredAdventureStage": 0,
+      "inputs": {
+        "copper_bar": 3,
+        "coin": 20
+      },
+      "output": {
+        "item": "warden_blade",
+        "count": 1
+      },
+      "xp": 75,
+      "seconds": 2
+    },
+    {
+      "id": "artisan_contract",
+      "target": 604,
+      "name": "Fulfil artisan order",
+      "requiredSkill": "smithing",
+      "requiredLevel": 3,
+      "requiredAdventureStage": 4,
+      "inputs": {
+        "copper_bar": 2,
+        "log": 2
+      },
+      "output": {
+        "item": "coin",
+        "count": 20
+      },
+      "xp": 80,
+      "seconds": 1
+    }
+  ],
+  "shop": {
+    "npc": 101,
+    "stock": [
+      {
+        "item": "ranger_hood",
+        "price": 8
+      },
+      {
+        "item": "ranger_body",
+        "price": 14
+      },
+      {
+        "item": "ranger_legs",
+        "price": 10
+      },
+      {
+        "item": "ranger_boots",
+        "price": 6
+      }
+    ]
+  },
+  "residents": [
+    {
+      "id": 102,
+      "name": "Mara",
+      "x": -12,
+      "z": -1.3,
+      "role": "innkeeper",
+      "dialogue": "The fire stays lit. Leave the mire at the threshold.",
+      "appearance": {
+        "bodyType": 1,
+        "hair": 3,
+        "skin": 1,
+        "hairColor": 0,
+        "clothing": 1,
+        "beard": false
+      }
     }
   ]
 }

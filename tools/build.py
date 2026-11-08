@@ -49,7 +49,11 @@ def make_plan(args):
         plan["commands"] = [["ctest", "--test-dir", str(server_build), "-C", args.server_config, "--output-on-failure"],
                             ["dotnet", "run", "--project", str(ROOT / "client-tests"), "--configuration", "Release"],
                             ["dotnet", "run", "--project", str(ROOT / "animation-tests"), "--configuration", "Release"],
-                            [sys.executable, "-m", "unittest", "tools.tests.test_terrain", "tools.test_generate_characters"]]
+                            ["dotnet", "run", "--project", str(ROOT / "client-tests/avatar-adapter"), "--configuration", "Release"],
+                            ["dotnet", "run", "--project", str(ROOT / "client-tests/inventory-dispatch/InventoryDispatchTests.csproj")],
+                            ["dotnet", "run", "--project", str(ROOT / "client-tests/hud-skins/HudSkinTests.csproj")],
+                            ["dotnet", "run", "--project", str(ROOT / "client-tests/connection-recovery/ConnectionRecoveryTests.csproj")],
+                            [sys.executable, "-m", "unittest", "tools.tests.test_world", "tools.tests.test_terrain", "tools.test_generate_characters", "tools.tests.test_adventure_art", "tools.tests.test_progression_art", "tools.tests.test_import_kaykit", "tools.tests.test_import_modular_characters", "tools.tests.test_world_textures", "tools.tests.test_metric_world", "tools.tests.test_house_interiors", "tools.tests.test_qualification_navigation", "tools.tests.test_presentation", "tools.tests.test_shore_presentation", "tools.tests.test_adventure_animation_evidence"]]
     elif args.action == "editor":
         plan["cwd"] = str(engine_build)
         plan["commands"] = [[str(executable(engine_build, "src/app", "Editor", args.engine_config)), "--project", str(ROOT / "game")]]

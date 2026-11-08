@@ -62,6 +62,50 @@ class TerrainTests(unittest.TestCase):
                    'Land needs one smooth grass substrate and two feathered surface layers')
   return parts
 
+ def test_landscape_palette_is_muted_with_readable_paths_and_landmarks(self):
+  def luminance(rgb):return sum(c*w for c,w in zip(rgb,(.2126,.7152,.0722)))
+  palette=art.PALETTE
+  self.assertTrue(.21<luminance(palette['grass'])<.34,
+                  'Grass must read as a deep natural green, not pale daylight lime')
+  self.assertTrue(.24<luminance(palette['terrain_path'])<.43)
+  self.assertGreater(luminance(palette['terrain_path']),luminance(palette['terrain_earth'])+.05)
+  self.assertGreater(luminance(palette['plaster']),luminance(palette['leaf'])+.25,
+                     'Buildings must remain identifiable against the darker trees')
+  self.assertTrue(.15<luminance(palette['water'])<.30)
+  self.assertGreater(luminance(palette['waterlight']),luminance(palette['water'])+.06)
+
+ def test_wet_bank_and_paths_have_continuous_nonuniform_color(self):
+  earth={(v[0],v[2]):v[8:11] for v in self.terrain()['terrain_earth']}
+  path={(v[0],v[2]):v[8:11] for v in self.terrain()['terrain_path']}
+  self.assertGreater(len(set(earth.values())),100)
+  self.assertGreater(len(set(path.values())),100)
+  # Compare the same earth layer on the actual willow bank and dry village lane.
+  self.assertLess(sum(earth[(-23.5,9.5)]),sum(earth[(0,-9.5)])*.88,
+                  'Damp banks should be visibly darker than the dry brown lanes')
+  for vertices in self.terrain().values():
+   for a,b,c in zip(vertices[::3],vertices[1::3],vertices[2::3]):
+    for left,right in ((a,b),(b,c),(c,a)):
+     self.assertLess(max(abs(left[i]-right[i]) for i in range(8,11)),.10)
+
+ def test_water_and_atmosphere_preserve_color_and_shadow_readability(self):
+  water=art.Mesh(); art.pond(water,self.world['water'][0])
+  self.assertTrue(all(len(v)==12 for v in water.parts['water']))
+  self.assertGreater(len({v[8:11] for v in water.parts['water']}),1)
+  for v in water.parts['water']:
+   self.assertTrue(all(.55<=c<=1.05 for c in v[8:11]))
+   self.assertEqual(v[11],1)
+  scene=tomllib.loads((ROOT/'game/scenes/Willowmere.scene.toml').read_text())
+  environment=scene['environment']
+  self.assertTrue(1.5<environment['sun_intensity']<2.7,
+                  'Strong midday sunlight washes out the landscape even with fixed exposure')
+  self.assertTrue(all(.08<c<.25 for c in environment['ambient']))
+  self.assertGreater(environment['ambient'][2],environment['ambient'][0])
+  sky=next(e['sky'] for e in scene['entities'] if 'sky' in e)
+  self.assertEqual(sky['ambient_color'],environment['ambient'])
+  self.assertEqual(sky['horizon_color'],environment['sky_horizon'])
+  graphics=tomllib.loads((ROOT/'game/ProjectSettings.toml').read_text())['graphics']
+  self.assertFalse(graphics['autoExposure']); self.assertTrue(0<=graphics['bloomStrength']<=.12)
+
  def test_shared_land_vertices_have_identical_tint_and_continuous_world_uvs(self):
   parts = self.terrain()
   self.assertFalse({'grasslight', 'grassdark', 'grassdry'} & self.mesh.parts.keys())
@@ -83,13 +127,16 @@ class TerrainTests(unittest.TestCase):
   for a,b,c in zip(vertices[::3],vertices[1::3],vertices[2::3]):
    area += abs((b[0]-a[0])*(c[2]-a[2])-(c[0]-a[0])*(b[2]-a[2]))/2
    x,z = (sum(p[i] for p in (a,b,c))/3 for i in (0,2))
-   self.assertFalse(-7<x<3 and 12<z<20)
+   water=self.world['water'][0]
+   self.assertFalse(water['minX']<x<water['maxX'] and water['minZ']<z<water['maxZ'])
    self.assertTrue(all(v[1] == 0 and v[4] == 1 for v in (a,b,c)))
-  self.assertAlmostEqual(area, 48*48-10*8)
+  bounds=self.world['bounds']; water=self.world['water'][0]
+  self.assertAlmostEqual(area,(bounds['maxX']-bounds['minX'])*(bounds['maxZ']-bounds['minZ'])-
+                             (water['maxX']-water['minX'])*(water['maxZ']-water['minZ']))
 
  def test_feather_alpha_has_shared_edges_and_a_visible_transition_band(self):
   parts = self.terrain()
-  for name,scale in (('terrain_earth',3),('terrain_path',2)):
+  for name,scale in (('terrain_earth',2),('terrain_path',2)):
    samples = {}
    for v in parts[name]:
     self.assertEqual(len(v),12)
@@ -103,11 +150,11 @@ class TerrainTests(unittest.TestCase):
    self.assertIn(0,{v[3] for v in samples.values()})
    self.assertIn(1,{v[3] for v in samples.values()})
   path={(v[0],v[2]):v[11] for v in parts['terrain_path']}
-  self.assertEqual(path[(0,-12)],1)
-  self.assertGreater(path[(1.5,-12)],.2)
-  self.assertLess(path[(1.5,-12)],.9)
-  self.assertEqual(path[(2.5,-12)],0)
-  self.assertLess(sum(len(p)//3 for p in self.mesh.parts.values()),70000)
+  self.assertEqual(path[(8,-3)],1)
+  self.assertGreater(path[(9,-3)],.2)
+  self.assertLess(path[(9,-3)],.9)
+  self.assertEqual(path[(10,-3)],0)
+  self.assertLess(sum(len(p)//3 for p in self.mesh.parts.values()),120000)
 
  def test_terrain_regeneration_is_deterministic_and_preserves_world_and_images(self):
   self.terrain()
@@ -124,8 +171,13 @@ class TerrainTests(unittest.TestCase):
     second={p.relative_to(directory).as_posix():p.read_bytes() for p in Path(directory).rglob('*') if p.is_file()}
     self.assertEqual(first,second)
     self.assertEqual((art.ASSETS/'world/world.json').read_bytes(),world_bytes)
-    self.assertEqual(set(first),{'assets/world/world.json','assets/models/Village.gltf',
-                                 'assets/models/Village.bin','scenes/Willowmere.scene.toml'})
+    expected={'assets/world/world.json','assets/models/Village.gltf',
+              'assets/models/Village.bin','scenes/Willowmere.scene.toml'}
+    for identifier in (301,302,303):
+     expected.add(f'assets/prefabs/WillowmereHouse{identifier}.prefab.toml')
+     for part in ('Structure','Roof'):
+      for extension in ('gltf','bin'):expected.add(f'assets/models/WillowmereHouse{identifier}{part}.{extension}')
+    self.assertEqual(set(first),expected)
     doc=json.loads(first['assets/models/Village.gltf'])
     blob=first['assets/models/Village.bin']
     scene=tomllib.loads(first['scenes/Willowmere.scene.toml'].decode())
@@ -170,17 +222,24 @@ class TerrainTests(unittest.TestCase):
     self.assertAlmostEqual(area,width*height)
    # Side rails must join the corner posts, whose centres sit 2 cm beyond the
    # front/back wall. Check actual beam coverage, not its generator expression.
+   cx=(building['minX']+building['maxX'])/2; cz=(building['minZ']+building['maxZ'])/2
+   def unrotate(x,z):
+    return {'north':(x,z),'east':(-z,x),'south':(-x,-z),'west':(z,-x)}[building.get('facing','north')]
+   local=[]
+   for v in mesh.parts['wood']:
+    x,z=unrotate(v[0]-cx,v[2]-cz); nx,nz=unrotate(v[3],v[5])
+    local.append((x,v[1],z,nx,v[4],nz,*v[6:]))
    for y in (.60,height-.12):
-    side=[]; vertices=mesh.parts['wood']
+    side=[]; vertices=local
     for i in range(0,len(vertices),3):
      triangle=vertices[i:i+3]
-     if (all(abs(v[0]-(building['maxX']+.115))<1e-8 for v in triangle) and
+     if (all(abs(v[0]-3.115)<1e-8 for v in triangle) and
          abs(min(v[1] for v in triangle)-(y-.095))<1e-8 and
          abs(max(v[1] for v in triangle)-(y+.095))<1e-8):side.extend(triangle)
     self.assertTrue(side)
-    self.assertLess(min(v[2] for v in side),building['minZ']-.005,
+    self.assertLess(min(v[2] for v in side),-3.005,
                     'Side rail must penetrate the rear corner post')
-    self.assertGreater(max(v[2] for v in side),building['maxZ']+.005,
+    self.assertGreater(max(v[2] for v in side),3.005,
                        'Side rail must penetrate the front corner post')
 
 

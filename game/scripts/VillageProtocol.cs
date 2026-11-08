@@ -18,6 +18,9 @@ public sealed class VillageNotice
 // Reflection-free validation shared by the native and trimmed browser client.
 public static class VillageProtocol
 {
+	// Drain a complete bounded SDK batch before the next transport poll can refill it.
+	// ServerConnections bounds queued messages and transport events per poll at 64.
+	public const int ReceiveBudgetPerPoll=64;
 	public static float SnapshotAgeAfterPoll(float age,float elapsed,bool receivedSnapshot) =>
 		receivedSnapshot ? 0 : age+elapsed;
 
@@ -84,9 +87,12 @@ public static class VillageProtocol
 		JsonElement array=Array(root,"players",256);
 		foreach (JsonElement player in array.EnumerateArray())
 		{
+			if(player.TryGetProperty("movement",out _) || player.TryGetProperty("bagSlots",out _) || player.TryGetProperty("skills",out _) || player.TryGetProperty("legacyXp",out _) || player.TryGetProperty("adventureStage",out _) || player.TryGetProperty("contractsCompleted",out _)) throw new JsonException("Progression must be private top-level fields.");
 			int id=Positive(player,"id");
 			if (!players.Add(id)) throw new JsonException("Duplicate player ID.");
 			Text(player,"name",128,true); Coordinates(player); Health(player); Text(player,"action",64);
+			if(player.TryGetProperty("appearance",out JsonElement appearance))AvatarRules.ReadStyle(appearance);
+			if(player.TryGetProperty("equipment",out JsonElement visibleEquipment))AvatarRules.ReadEquipment(visibleEquipment);
 			if (id == localPlayer)
 			{
 				Nonnegative(player,"xp"); HashSet<string> items=new();
@@ -98,15 +104,43 @@ public static class VillageProtocol
 				if (player.TryGetProperty("inventorySlots",out _) && Int(player,"inventorySlots")!=28) throw new JsonException("Invalid backpack capacity.");
 				if (player.TryGetProperty("slotsUsed",out _)) Nonnegative(player,"slotsUsed");
 				if (player.TryGetProperty("pendingCoins",out _)) Nonnegative(player,"pendingCoins");
-				if (player.TryGetProperty("equipment",out _))
-				{
-					foreach(JsonElement equipment in Array(player,"equipment",1).EnumerateArray())
-						if (Text(equipment,"slot",32)!="weapon" || !InventoryUiLogic.IsWeapon(Text(equipment,"item",32,true))) throw new JsonException("Invalid equipment.");
-				}
 			}
-			else if (player.TryGetProperty("inventory",out _) || player.TryGetProperty("xp",out _) || player.TryGetProperty("equipment",out _) || player.TryGetProperty("inventorySlots",out _) || player.TryGetProperty("slotsUsed",out _) || player.TryGetProperty("pendingCoins",out _)) throw new JsonException("Unexpected private player progression.");
+			else if (player.TryGetProperty("inventory",out _) || player.TryGetProperty("xp",out _) || player.TryGetProperty("inventorySlots",out _) || player.TryGetProperty("slotsUsed",out _) || player.TryGetProperty("pendingCoins",out _)) throw new JsonException("Unexpected private player progression.");
 		}
 		if (!players.Contains(localPlayer)) throw new JsonException("Snapshot is missing the local player.");
+		if(root.TryGetProperty("movement",out JsonElement movement))
+		{
+			ExactFields(movement,"runEnabled","energy","running");
+			bool enabled=movement.GetProperty("runEnabled").GetBoolean(),running=movement.GetProperty("running").GetBoolean();
+			int energy=Nonnegative(movement,"energy");
+			if(energy>100 || running && (!enabled || energy==0)) throw new JsonException("Invalid movement energy/state.");
+		}
+		if(root.TryGetProperty("action",out JsonElement action))
+		{
+			ExactFields(action,"target","name","phase","progressTicks","totalTicks");
+			Nonnegative(action,"target");Text(action,"name",128);
+			string phase=Text(action,"phase",16);int progress=Nonnegative(action,"progressTicks"),total=Nonnegative(action,"totalTicks");
+			if(phase is not ("idle" or "approaching" or "active") || total>100000 || progress>total || phase=="active" && total==0 || phase=="idle" && total!=0 || phase=="approaching" && progress!=0) throw new JsonException("Invalid authoritative action progress.");
+		}
+		if(root.TryGetProperty("bagSlots",out JsonElement bagSlots))
+		{
+			if(bagSlots.ValueKind!=JsonValueKind.Array || bagSlots.GetArrayLength()!=28) throw new JsonException("Invalid backpack placement.");
+			foreach(JsonElement slot in bagSlots.EnumerateArray())
+				if(slot.ValueKind!=JsonValueKind.String || (slot.GetString() is string item && item.Length>0 && !InventoryUiLogic.IsKnown(item))) throw new JsonException("Invalid backpack slot.");
+		}
+		bool hasSkills=root.TryGetProperty("skills",out JsonElement skills),hasLegacy=root.TryGetProperty("legacyXp",out _);
+		if(hasSkills!=hasLegacy) throw new JsonException("Skill progression fields must be paired.");
+		if(hasSkills)
+		{
+			int legacy=Nonnegative(root,"legacyXp");
+			if(legacy>int.MaxValue-100) throw new JsonException("Invalid legacy XP.");
+			foreach(JsonElement player in array.EnumerateArray()) if(Int(player,"id")==localPlayer && legacy>Int(player,"xp")) throw new JsonException("Legacy XP exceeds total XP.");
+			if(skills.ValueKind!=JsonValueKind.Object) throw new JsonException("Invalid skills object.");
+			HashSet<string> seen=new();
+			foreach(JsonProperty skill in skills.EnumerateObject())
+				if(System.Array.IndexOf(SkillUiLogic.Ids,skill.Name)<0 || !seen.Add(skill.Name) || !skill.Value.TryGetInt32(out int xp) || xp<0 || xp>9500) throw new JsonException("Invalid private skill XP.");
+			if(seen.Count!=4) throw new JsonException("Missing private skill XP.");
+		}
 		HashSet<int> resources=new();
 		foreach (JsonElement resource in Array(root,"resources",256).EnumerateArray())
 		{
@@ -120,6 +154,8 @@ public static class VillageProtocol
 			Coordinates(enemy); Health(enemy); enemy.GetProperty("alive").GetBoolean();
 		}
 		Text(root,"message",2048); root.GetProperty("questComplete").GetBoolean();
+		if(root.TryGetProperty("adventureStage",out _) && Nonnegative(root,"adventureStage")>4) throw new JsonException("Invalid adventure stage.");
+		if(root.TryGetProperty("contractsCompleted",out _) && Nonnegative(root,"contractsCompleted")>1000000) throw new JsonException("Invalid contract count.");
 		if (root.TryGetProperty("groundItems",out _))
 		{
 			HashSet<int> ground=new();
@@ -131,6 +167,13 @@ public static class VillageProtocol
 			}
 		}
 		return type;
+	}
+	private static void ExactFields(JsonElement value,params string[] names)
+	{
+		if(value.ValueKind!=JsonValueKind.Object) throw new JsonException("Expected snapshot object.");
+		HashSet<string> seen=new();foreach(JsonProperty property in value.EnumerateObject())
+			if(System.Array.IndexOf(names,property.Name)<0 || !seen.Add(property.Name)) throw new JsonException("Unexpected or duplicate snapshot field.");
+		if(seen.Count!=names.Length) throw new JsonException("Incomplete snapshot object.");
 	}
 	private static JsonElement Array(JsonElement e,string key,int maximum)
 	{

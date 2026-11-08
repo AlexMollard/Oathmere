@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <array>
 #include <filesystem>
 #include <functional>
 #include <map>
@@ -8,6 +9,8 @@
 #include <string_view>
 #include <vector>
 #include <nlohmann/json.hpp>
+#include "Skills.hpp"
+#include "AvatarRules.hpp"
 
 namespace willowmere
 {
@@ -41,18 +44,38 @@ namespace willowmere
 		static constexpr std::uint64_t kRate = 20;
 
 	private:
+		struct NavigationObstacle
+		{
+			int id = 0;
+			Point minimum;
+			Point maximum;
+			double radius = 0;
+		};
+		bool IsClear(Point point, int ignoredResource = 0) const;
+		bool IsSegmentClear(Point from, Point to) const;
+		std::vector<NavigationObstacle> m_obstacles;
+		bool m_has_interiors = false;
 		struct Profile
 		{
 			std::uint64_t id = 0;
 			std::string name;
 			Point position;
 			int hp = 100;
+			bool runEnabled = false;
+			// Fixed-point twentieths keep drain/regeneration deterministic at 20 Hz.
+			int runEnergyUnits = 2000;
 			int xp = 0;
+			std::map<std::string, int> skillXp = EmptySkills();
+			int legacyXp = 0;
 			std::map<std::string, int> inventory;
+			std::array<std::string, 28> bagSlots;
 			std::map<std::string, std::string> equipment;
+			Json appearance = DefaultAppearance();
 			bool starterGranted = false;
 			int pendingCoins = 0;
 			bool questComplete = false;
+			int adventureStage = 0;
+			int contractsCompleted = 0;
 			std::uint64_t nextAction = 0;
 		};
 		struct Session
@@ -64,8 +87,17 @@ namespace willowmere
 			std::string action = "idle";
 			std::string message = "Welcome to Willowmere. Ask Guide Elowen about helping the village.";
 			int target = 0;
+			std::uint64_t stationReadyAt = 0;
+			std::string recipe;
+			bool eatPending = false;
+			int foodSlot = -1;
+			int useSlot = -1;
 			std::vector<Point> path;
 			std::size_t waypoint = 0;
+			bool running = false;
+			bool runExhausted = false;
+			std::uint64_t gatherStartedAt = 0;
+			int gatherInterval = 0;
 		};
 		struct Resource
 		{
@@ -92,6 +124,8 @@ namespace willowmere
 			bool stackable = false;
 			std::string equipmentSlot;
 			int attackDamage = 0;
+			int defense = 0;
+			int requiredCombatLevel = 1;
 			std::string tool;
 		};
 		struct GroundItem
@@ -102,25 +136,54 @@ namespace willowmere
 			Point position;
 		};
 		int SlotsUsed(const Profile& profile) const;
+		std::array<std::string, 28> ReconciledBag(const Profile& profile) const;
+		void ReconcileBag(Profile& profile) const;
+		void RemoveBagItems(Profile& profile, const std::string& item, int count, int preferred = -1) const;
 		bool CanAdd(const Profile& profile, const std::string& item, int count) const;
 		bool HasTool(const Profile& profile, const std::string& tool) const;
 		void GrantStarter(Profile& profile) const;
 		bool RewardCoins(Profile& profile, int count) const;
 		void ClaimCoins(Profile& profile) const;
 		void GrantExperience(Profile& profile, int amount) const;
+		void GrantSkillExperience(Profile& profile, const std::string& skill, int amount) const;
+		struct Recipe
+		{
+			int target = 0;
+			std::string name;
+			std::string skill;
+			int level = 1;
+			int adventureStage = 0;
+			std::map<std::string, int> inputs;
+			std::string output;
+			int count = 1;
+			int xp = 0;
+			int seconds = 1;
+		};
+		std::map<std::string, Recipe> m_recipes;
+		bool RecipeUnlocked(const Profile& profile, const Recipe& recipe, std::string& message) const;
+		bool RecipeExchange(Profile& profile, const Recipe& recipe, std::string& message) const;
 		Reply Hello(PeerId peer, const Json& packet);
 		std::vector<Point> FindPath(Point from, Point to, double reach) const;
 		void Interact(Profile& profile, Session& session);
 		void Stop(Session& session);
+		Json ActionFeedback(const Profile& profile, const Session& session) const;
 		Json m_definition;
 		TokenFactory m_token_factory;
 		std::map<std::string, Profile> m_profiles;
 		std::map<PeerId, Session> m_sessions;
 		std::vector<Resource> m_resources;
 		std::map<std::string, Item> m_items;
+		std::map<std::string, int> m_shop_stock;
+		struct Resident { Point position; std::string name; std::string dialogue; };
+		std::map<int, Resident> m_residents;
 		std::map<int, GroundItem> m_ground_items;
 		std::uint64_t m_next_ground = 1000000;
 		Enemy m_enemy;
+		Enemy m_warden;
+		bool m_has_warden = false;
+		std::map<int, Point> m_stations;
+		bool StationExchange(Profile& profile, int target, std::string& message) const;
+		bool CanFightWarden(const Profile& profile) const;
 		Point m_spawn;
 		Point m_guide;
 		int m_guide_id = 101;

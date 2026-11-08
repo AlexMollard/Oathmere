@@ -1,0 +1,82 @@
+{
+  "license": "https://polyhaven.com/license",
+  "pipeline": "512px RGB; 45% chroma; 65% local contrast; normalized material means",
+  "pillowVersion": "12.3.0",
+  "assets": [
+    {
+      "asset": "dirt",
+      "page": "https://polyhaven.com/a/dirt",
+      "license": "CC0-1.0",
+      "download": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/dirt/dirt_diff_1k.jpg",
+      "sourceSha256": "6ce6ca7e28ed046f7f93fa60dcb29f8cf42cd5a539adc5676675acccfa34efd3",
+      "sourceMd5": "cb37e24797597b1dd1ae3819fa80f076",
+      "runtime": "dirt.png",
+      "runtimeSha256": "ec0e80de51a6315198b59ca66630e56b9258772ab19c864130aca5eae0566b9b",
+      "dimensions": [
+        512,
+        512
+      ],
+      "repeatMetres": 2
+    },
+    {
+      "asset": "mossy_rock",
+      "page": "https://polyhaven.com/a/mossy_rock",
+      "license": "CC0-1.0",
+      "download": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/mossy_rock/mossy_rock_diff_1k.jpg",
+      "sourceSha256": "4dbf37f1b0465c9c8914213163923be159716f5b97fb6946437b6c5e143ef540",
+      "sourceMd5": "a57fbbf55269eb64f8d40708fe3af26c",
+      "runtime": "mossy_rock.png",
+      "runtimeSha256": "fe38f8d35a764473b1fef923750cbef2f99e8c4c092a9c631c65ca80b1dc5f08",
+      "dimensions": [
+        512,
+        512
+      ],
+      "repeatMetres": 3
+    },
+    {
+      "asset": "weathered_brown_planks",
+      "page": "https://polyhaven.com/a/weathered_brown_planks",
+      "license": "CC0-1.0",
+      "download": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/weathered_brown_planks/weathered_brown_planks_diff_1k.jpg",
+      "sourceSha256": "94833feda44e025a9139f7b5723ea84e4f0258d3b54939a79e1013c133085e29",
+      "sourceMd5": "e2fbdf7ed402e272e33e3f7ba707cf69",
+      "runtime": "weathered_brown_planks.png",
+      "runtimeSha256": "ccb3402592f0a39b1e469d78d7438279a9d1168c280b693bb8c10066008f3fa7",
+      "dimensions": [
+        512,
+        512
+      ],
+      "repeatMetres": 1.8
+    },
+    {
+      "asset": "medieval_blocks_03",
+      "page": "https://polyhaven.com/a/medieval_blocks_03",
+      "license": "CC0-1.0",
+      "download": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/medieval_blocks_03/medieval_blocks_03_diff_1k.jpg",
+      "sourceSha256": "3852b4a60e0f62d2914c895f884df8d58d8d12d788851d814859dae05b7620cf",
+      "sourceMd5": "05e4e5292463b7edbde4b4a16bce1b3d",
+      "runtime": "medieval_blocks_03.png",
+      "runtimeSha256": "a69e29e368855bb5eea99e6dd97318abb66eef4da18c6438e7bb2c0a58a0d988",
+      "dimensions": [
+        512,
+        512
+      ],
+      "repeatMetres": 2
+    },
+    {
+      "asset": "rough_plaster_03",
+      "page": "https://polyhaven.com/a/rough_plaster_03",
+      "license": "CC0-1.0",
+      "download": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rough_plaster_03/rough_plaster_03_diff_1k.jpg",
+      "sourceSha256": "0d4eb2248bbef9637e6a9e6a636e93e3d533f5c434103eaa35f023f51444b81f",
+      "sourceMd5": "4c711d88787062d59a0d9a5243a0392f",
+      "runtime": "rough_plaster_03.png",
+      "runtimeSha256": "6363c9b45e11f48e8e2ebfe11ba8b04ea34d56a840e43d237c3954a917aeaeeb",
+      "dimensions": [
+        512,
+        512
+      ],
+      "repeatMetres": 1.5
+    }
+  ]
+}

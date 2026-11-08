@@ -3,6 +3,26 @@
 [app]
 startupscene = 'Willowmere'
 
+# Authored weathered village look; camera movement must not change world brightness.
+[graphics]
+autoExposure = false
+exposure = 0.9
+bloomStrength = 0.08
+bloomRadius = 0.8
+gradeContrast = 1.05
+gradeSaturation = 0.95
+gradeTemperature = 0.02
+vignetteIntensity = 0.10
+sharpness = 0.12
+gtao = true
+gtaoRadius = 0.8
+gtaoStrength = 1.2
+contactShadows = true
+reflections = true
+reflectionMaxRoughness = 0.35
+reflectionIntensity = 0.55
+volumetrics = true
+
 [paths]
 assets = 'assets'
 prefabs = 'assets/prefabs'
@@ -28,16 +48,35 @@ web.additional_assets = [
     'project://assets/prefabs/GuideAnimated.prefab.toml',
     'project://assets/prefabs/MeadowSlime.prefab.toml',
     'project://assets/prefabs/ClickMarker.prefab.toml',
+    'project://assets/prefabs/VillageFurnace.prefab.toml',
+    'project://assets/prefabs/VillageAnvil.prefab.toml',
+    'project://assets/prefabs/VillageBaker.prefab.toml',
+    'project://assets/prefabs/ContractBoard.prefab.toml',
+    'project://assets/prefabs/MireWarden.prefab.toml',
     'project://assets/ui/items/willow_logs.png',
     'project://assets/ui/items/copper_ore.png',
     'project://assets/ui/items/coins.png',
     'project://assets/ui/items/bronze_axe.png',
     'project://assets/ui/items/bronze_pickaxe.png',
-    'project://assets/ui/items/bronze_sword.png'
+    'project://assets/ui/items/bronze_sword.png',
+    'project://assets/ui/items/copper_bar.png',
+    'project://assets/ui/items/copper_sword.png',
+    'project://assets/ui/items/bread.png',
+    'project://assets/ui/items/tempered_sword.png',
+    'project://assets/ui/items/warden_blade.png',
+    'project://assets/ui/items/ranger_hood.png',
+    'project://assets/ui/items/ranger_body.png',
+    'project://assets/ui/items/ranger_legs.png',
+    'project://assets/ui/items/ranger_boots.png',
+    'project://assets/vendor/quaternius/import-manifest.json',
+    'project://assets/vendor/quaternius/Q_a43635628d95.png',
+    'project://assets/vendor/quaternius/Q_0019ae4ae3f1.png',
+    'project://assets/vendor/quaternius/Q_846ef2170b04.png',
+    'project://assets/vendor/quaternius/Q_018b93098e40.png'
 ]
 web.capabilities = [ 'meshes_3d', 'lighting_3d', 'animation', 'ui', 'input', 'saves', 'prefabs', 'network' ]
 web.id = 'aethercore.willowmere.prototype'
-web.instructions = 'Explore Willowmere. Click to walk, gather, talk or fight; right-click objects and items for actions. Equip tools or a sword from your backpack. Middle-drag or arrows orbit; wheel zooms; Home resets. Bring Elowen five logs.'
+web.instructions = 'Train Woodcutting, Mining, Smithing and Combat to unlock faster gathering, better yields and stronger swords. Bag, Skills and Journal share the sidebar. K opens the skill icon grid and level-by-level unlock guide; J opens Journal; M opens the world map. Click the minimap to travel. The Run button toggles running while energy allows. A Light in the Mire: repair Willowmere, smelt copper bars, forge a sword, eat bread and defeat the Mire Warden. Follow the journal; return to Elowen for rewards and supply contracts. Click to move or act; right-click objects and items for options. Drag backpack items to swap slots or equip weapons; drag equipment into an empty slot to remove it. Item clicks act on release; dragging from the backpack into the world drops the item. Escape or right-click cancels a drag. Activity bars show real gathering and smelting progress; receipts show earned items and XP. Middle-drag or arrows orbit; wheel zooms; Home resets.'
 web.network.authtoken = 'oathmere-local'
 web.network.gatewayurl = 'ws://127.0.0.1:8789/net'
 web.network.targetalias = 'oathmere'

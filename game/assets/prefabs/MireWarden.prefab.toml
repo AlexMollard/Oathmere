@@ -1,0 +1,108 @@
+[scene]
+version = 16
+kind = '3d'
+features = ['meshes_3d','lighting_3d']
+[[entities]]
+name = 'MireWarden'
+position = [0,0,0]
+
+[[entities]]
+name = 'MireWarden stonedark'
+position = [0,0,0]
+scale = [1,1,1]
+parent = 0
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/MireWarden.gltf'
+index = 0
+[entities.material]
+base_color = [0.62,0.65,0.6,1]
+roughness = 0.93
+metallic = 0
+albedo = 'project://assets/vendor/polyhaven/medieval_blocks_03.png'
+
+[[entities]]
+name = 'MireWarden wood'
+position = [0,0,0]
+scale = [1,1,1]
+parent = 0
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/MireWarden.gltf'
+index = 1
+[entities.material]
+base_color = [0.63,0.59,0.51,1]
+roughness = 0.93
+metallic = 0
+albedo = 'project://assets/vendor/polyhaven/weathered_brown_planks.png'
+
+[[entities]]
+name = 'MireWarden stone'
+position = [0,0,0]
+scale = [1,1,1]
+parent = 0
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/MireWarden.gltf'
+index = 2
+[entities.material]
+base_color = [1,1,1,1]
+roughness = 0.93
+metallic = 0
+albedo = 'project://assets/vendor/polyhaven/medieval_blocks_03.png'
+
+[[entities]]
+name = 'MireWarden leafdark'
+position = [0,0,0]
+scale = [1,1,1]
+parent = 0
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/MireWarden.gltf'
+index = 3
+[entities.material]
+base_color = [0.14,0.23,0.1,1]
+roughness = 0.93
+metallic = 0
+
+[[entities]]
+name = 'MireWarden reed'
+position = [0,0,0]
+scale = [1,1,1]
+parent = 0
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/MireWarden.gltf'
+index = 4
+[entities.material]
+base_color = [0.35,0.4,0.21,1]
+roughness = 0.93
+metallic = 0
+
+[[entities]]
+name = 'MireWarden eye'
+position = [0,0,0]
+scale = [1,1,1]
+parent = 0
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/MireWarden.gltf'
+index = 5
+[entities.material]
+base_color = [0.09,0.11,0.1,1]
+roughness = 0.93
+metallic = 0
+
+[[entities]]
+name = 'MireWarden gold'
+position = [0,0,0]
+scale = [1,1,1]
+parent = 0
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/MireWarden.gltf'
+index = 6
+[entities.material]
+base_color = [0.73,0.54,0.24,1]
+roughness = 0.93
+metallic = 0

@@ -1,0 +1,108 @@
+[scene]
+version = 16
+kind = '3d'
+features = ['meshes_3d','lighting_3d']
+[[entities]]
+name = 'ContractBoard'
+position = [0,0,0]
+
+[[entities]]
+name = 'ContractBoard wood'
+position = [0,0,0]
+scale = [1,1,1]
+parent = 0
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/ContractBoard.gltf'
+index = 0
+[entities.material]
+base_color = [0.63,0.59,0.51,1]
+roughness = 0.93
+metallic = 0
+albedo = 'project://assets/vendor/polyhaven/weathered_brown_planks.png'
+
+[[entities]]
+name = 'ContractBoard stone'
+position = [0,0,0]
+scale = [1,1,1]
+parent = 0
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/ContractBoard.gltf'
+index = 1
+[entities.material]
+base_color = [1,1,1,1]
+roughness = 0.93
+metallic = 0
+albedo = 'project://assets/vendor/polyhaven/medieval_blocks_03.png'
+
+[[entities]]
+name = 'ContractBoard woodlight'
+position = [0,0,0]
+scale = [1,1,1]
+parent = 0
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/ContractBoard.gltf'
+index = 2
+[entities.material]
+base_color = [1,1,1,1]
+roughness = 0.93
+metallic = 0
+albedo = 'project://assets/vendor/polyhaven/weathered_brown_planks.png'
+
+[[entities]]
+name = 'ContractBoard cream'
+position = [0,0,0]
+scale = [1,1,1]
+parent = 0
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/ContractBoard.gltf'
+index = 3
+[entities.material]
+base_color = [0.9,0.84,0.67,1]
+roughness = 0.93
+metallic = 0
+
+[[entities]]
+name = 'ContractBoard iron'
+position = [0,0,0]
+scale = [1,1,1]
+parent = 0
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/ContractBoard.gltf'
+index = 4
+[entities.material]
+base_color = [0.22,0.24,0.23,1]
+roughness = 0.93
+metallic = 0
+
+[[entities]]
+name = 'ContractBoard roof'
+position = [0,0,0]
+scale = [1,1,1]
+parent = 0
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/ContractBoard.gltf'
+index = 5
+[entities.material]
+base_color = [0.26,0.28,0.27,1]
+roughness = 0.93
+metallic = 0
+
+[[entities]]
+name = 'ContractBoard roofdark'
+position = [0,0,0]
+scale = [1,1,1]
+parent = 0
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/ContractBoard.gltf'
+index = 6
+[entities.material]
+base_color = [0.18,0.2,0.19,1]
+roughness = 0.93
+metallic = 0

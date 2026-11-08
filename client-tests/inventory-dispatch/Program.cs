@@ -1,0 +1,231 @@
+using System.Numerics;
+using System.Text.Json;
+using AetherCore;
+
+var client=new OathmereClient();
+client.CheckDispatch();
+new OathmereClient().CheckWardrobeDispatch();
+client.CheckBackpackGestures();
+new OathmereClient().CheckWorldDrops();
+new OathmereClient().CheckActivityInputs();
+Console.WriteLine("Actual inventory input/menu command dispatch checks passed.");
+
+public sealed partial class OathmereClient
+{
+	public void CheckActivityInputs()
+	{
+		static void Check(bool ok,string why) {if(!ok) throw new Exception(why);}
+		Connected=itemHudReady=true;HudWidth=1136;HudHeight=639;connection=new();
+		BuildSkillsHud();BuildActivityHud();LayoutSkillsHud();
+		Ui.Activated=runToggle.Id;Check(HandleActivityInput(),"actual Run button consumes input");Ui.Activated=null;
+		Check(connection.Sent.Count==1 && !RunEnabled,"Run toggle dispatches one intent without prediction");
+		using(var packet=JsonDocument.Parse(connection.Sent[0])) {var p=packet.RootElement;Check(p.GetProperty("type").GetString()=="run" && p.GetProperty("enabled").GetBoolean() && p.EnumerateObject().Count()==4,"actual Run button emits exact boolean command");}
+		using(var snapshot=JsonDocument.Parse("{\"movement\":{\"runEnabled\":true,\"energy\":80,\"running\":false},\"action\":{\"target\":1,\"name\":\"Willow tree\",\"phase\":\"active\",\"progressTicks\":10,\"totalTicks\":20}}")) ReadActivitySnapshot(snapshot.RootElement);
+		CurrentAction="gather";UpdateActivityHud();Check(RunEnabled && RunEnergy==80 && ActivityProgress==.5f && ActivityFeedback.Contains("WOODCUTTING"),"activity presents accepted server state and real progress");
+		SetSkillsOpen(true);int commands=connection.Sent.Count;
+		Vector4 smith=SkillPanelLayout.Calculate(HudLayout.Calculate(HudWidth,HudHeight)).Tile(2);Input.MousePosition=new(smith.X+4,smith.Y+4);Input.Left=true;HandleItemInput();Input.Left=false;UpdateSkillsHud();
+		Check(SelectedSkill=="smithing" && SkillGuideText.Contains("Copper swords"),"actual skill tile opens its level guide");
+		for(int i=1;i<SkillGuidePages;i++) {Ui.Activated=skillGuideNext.Id;HandleItemInput();Ui.Activated=null;UpdateSkillsHud();}
+		Check(SkillGuideText.Contains("L20") && SkillGuideText.Contains("No new unlock") && connection.Sent.Count==commands,"actual guide controls reach level20 without world intents");
+		ResetActivityHud();Check(!RunEnabled && EarnedFeedback=="" && ActivityProgress==0,"reconnect resets receipt and activity state");
+		Console.WriteLine("Actual run button, authoritative activity and icon-grid level-guide dispatch passed.");
+	}
+	public void CheckWorldDrops()
+	{
+		static void Check(bool ok,string why) {if(!ok) throw new Exception(why);}
+		Connected=itemHudReady=true;HudWidth=2560;HudHeight=1421;connection=new();
+		inventory["log"]=2;inventory["coin"]=42;authoritativeBagSlots=Enumerable.Repeat("",28).ToArray();
+		authoritativeBagSlots[0]="log";authoritativeBagSlots[1]="coin";authoritativeBagSlots[2]="log";
+		RefreshDisplayedSlots();LayoutItemHud();BuildInventoryGestureHud();
+		void Drag(int source,Vector2 destination,bool cancel=false)
+		{
+			Vector4 rect=backpackLayout.Slot(source);Input.MousePosition=new(rect.X+rect.Z/2,rect.Y+rect.W/2);
+			Input.Left=Input.Held=true;HandleItemInput();Input.Left=false;
+			Input.MousePosition=destination;HandleItemInput();
+			if(cancel) {Input.Escape=true;HandleItemInput();Input.Escape=false;}
+			Input.Held=false;Input.Released=true;Check(HandleItemInput(),"world release consumed so it cannot also walk");Input.Released=false;
+		}
+		Drag(0,new(200,400));Check(connection.Sent.Count==1,"world release drops one item exactly once");
+		using(var packet=JsonDocument.Parse(connection.Sent[^1])) {var p=packet.RootElement;Check(p.GetProperty("type").GetString()=="drop" && p.GetProperty("item").GetString()=="log" && p.GetProperty("count").GetInt32()==1 && p.GetProperty("slot").GetInt32()==0,"drop includes exact item quantity and authoritative source hint");}
+		Check(inventory["log"]==2 && displayedSlots[0].Item=="log","drop never predicts economic or placement mutation");
+		Drag(1,new(200,400));using(var packet=JsonDocument.Parse(connection.Sent[^1])) Check(packet.RootElement.GetProperty("count").GetInt32()==42,"coin slot drops its whole physical stack");
+		int count=connection.Sent.Count;
+		Drag(0,new(200,400),true);Check(connection.Sent.Count==count,"Escape cancels world drop");
+		Drag(0,new(-1,400));Check(connection.Sent.Count==count,"release outside canvas does not drop");
+		Vector4 sidebar=backpackLayout.Panel;Drag(0,new(sidebar.X+2,sidebar.Y+2));Check(connection.Sent.Count==count,"release over invalid HUD area cancels instead of dropping");
+		Input.Released=true;HandleItemInput();Input.Released=false;Check(connection.Sent.Count==count,"repeated release never duplicates a drop");
+		Console.WriteLine("Actual world drag-drop source/count dispatch and cancellation guards passed.");
+	}
+	public void CheckBackpackGestures()
+	{
+		static void Check(bool ok,string why) {if(!ok) throw new Exception(why);}
+		Input.Left=Input.Right=Input.K=Input.Held=Input.Released=Input.Escape=false;Connected=true;SkillsOpen=false;CloseContext();CancelInventoryGesture(false);suppressItemRelease=false;
+		inventory.Clear();inventory["bronze_axe"]=1;inventory["bronze_pickaxe"]=1;inventory["bronze_sword"]=1;inventory["coin"]=42;
+		authoritativeBagSlots=Enumerable.Repeat("",28).ToArray();authoritativeBagSlots[0]="bronze_axe";authoritativeBagSlots[1]="bronze_pickaxe";authoritativeBagSlots[2]="bronze_sword";authoritativeBagSlots[3]="coin";EquippedWeapon="";
+		RefreshDisplayedSlots();LayoutItemHud();BuildInventoryGestureHud();connection!.Sent.Clear();
+		Vector2 Center(int i) {Vector4 rect=backpackLayout.Slot(i);return new(rect.X+rect.Z/2,rect.Y+rect.W/2);}
+		void Press(Vector2 at) {Input.MousePosition=at;Input.Left=true;Input.Held=true;Check(HandleItemInput(),"bag/equipment press consumed");Input.Left=false;}
+		void Hold(Vector2 at) {Input.MousePosition=at;Input.Held=true;Check(HandleItemInput(),"held pointer consumed");}
+		void Release(Vector2 at) {Input.MousePosition=at;Input.Held=false;Input.Released=true;Check(HandleItemInput(),"release consumed");Input.Released=false;}
+		void Packet(string type,int count) {Check(connection.Sent.Count==count,"one packet per completed gesture");using var packet=JsonDocument.Parse(connection.Sent[^1]);Check(packet.RootElement.GetProperty("type").GetString()==type,"gesture command "+type);}
+		Press(Center(0));Hold(Center(0)+new Vector2(5,0));Check(!InventoryDragging && connection.Sent.Count==0,"subthreshold hold stays pending");
+		Hold(Center(0)+new Vector2(6,0));Check(InventoryDragging && connection.Sent.Count==0,"exact6pixel threshold starts drag without click");Hold(Center(1));Check(DragTargetSlot==1,"occupied swap target highlights");Release(Center(1));Packet("reorder",1);
+		using(var p=JsonDocument.Parse(connection.Sent[^1])) Check(p.RootElement.EnumerateObject().Count()==5 && p.RootElement.GetProperty("from").GetInt32()==0 && p.RootElement.GetProperty("to").GetInt32()==1,"exact reorder fields");
+		Check(displayedSlots[0].Item=="bronze_axe","no predicted placement changes");
+		Press(Center(0));Hold(Center(10));Check(DragTargetSlot==10,"empty move target highlights");Release(Center(10));Packet("reorder",2);
+		Vector2 invalidHud=new(backpackLayout.Panel.X+2,backpackLayout.Panel.Y+2);Press(Center(0));Hold(invalidHud);Release(invalidHud);Check(connection.Sent.Count==2 && !InventoryDragging,"invalid HUD release cancels without item/world packet");
+		Press(Center(0));Hold(Center(1));Input.Escape=true;Check(HandleItemInput(),"Escape cancel consumed");Input.Escape=false;Release(Center(1));Check(connection.Sent.Count==2 && !InventoryDragging,"Escape cancels pending release");
+		Press(Center(0));Hold(Center(1));Input.Right=true;HandleItemInput();Input.Right=false;Release(Center(1));Check(connection.Sent.Count==2 && !ContextOpen,"rightclick cancels drag rather than opening item menu");
+		Press(Center(0));Hold(Center(1));SetSkillsOpen(true);Release(Center(1));Check(connection.Sent.Count==2 && !InventoryDragging,"tab cancels ghost/release");SetSkillsOpen(false);
+		Press(Center(0));Hold(Center(1));HudWidth-=20;LayoutItemHud();Release(Center(1));Check(connection.Sent.Count==2 && !InventoryDragging,"actual bag layout resize cancels gesture");
+		Press(Center(0));Hold(Center(1));Connected=false;HandleItemInput();Release(Center(1));Connected=true;Check(connection.Sent.Count==2 && !InventoryDragging,"disconnect cancels pending gesture");
+		Press(Center(0));Hold(Center(1));authoritativeBagSlots[0]="";RefreshDisplayedSlots();HandleItemInput();Release(Center(1));Check(connection.Sent.Count==2 && !InventoryDragging,"authoritative source change cancels");authoritativeBagSlots[0]="bronze_axe";RefreshDisplayedSlots();
+		Press(Center(0));Release(Center(0));Packet("equip",3);using(var p=JsonDocument.Parse(connection.Sent[^1])) Check(p.RootElement.GetProperty("slot").GetInt32()==0,"release click has authoritative source hint");
+		Press(Center(0));Hold(new(WeaponX,WeaponY));Check(DragTargetSlot==-2,"weapon target highlights");Release(new(WeaponX,WeaponY));Packet("equip",4);
+		EquippedWeapon="bronze_sword";Press(new(WeaponX,WeaponY));Hold(Center(5));Check(DragFromEquipment && DragTargetSlot==5,"equipment drag onto empty bag slot");Release(Center(5));Packet("unequip",5);
+		using(var p=JsonDocument.Parse(connection.Sent[^1])) Check(p.RootElement.GetProperty("slot").GetInt32()==5 && p.RootElement.EnumerateObject().Count()==4,"unequip uses exact numeric empty destination hint");
+		Press(new(WeaponX,WeaponY));Hold(Center(0));Check(DragTargetSlot==-1,"equipment cannot target occupied slot");Release(Center(0));Check(connection.Sent.Count==5,"invalid equipment target cancels");
+		Press(Center(0));Hold(Center(1));EquippedWeapon="";CancelInventoryGesture();Release(Center(1));
+		inventory["log"]=60;BackpackPage=1;RefreshDisplayedSlots();Check(displayedSlots[0].Item=="log","legacy overflow remains accessible");Press(Center(0));Hold(Center(1));Check(!InventoryDragging,"overflow dragging disabled");Release(Center(1));Check(connection.Sent.Count==5,"overflow cannot reorder");
+		BackpackPage=0;RefreshDisplayedSlots();inventoryUiClock=0;Input.MousePosition=Center(0);UpdateTooltip();Check(InventoryActionHint.StartsWith("Equip"),"hover gives immediate action hint");
+		int beforeFastClick=connection.Sent.Count;Input.MousePosition=Center(0);Input.Left=Input.Released=true;Input.Held=false;HandleItemInput();Input.Left=Input.Released=false;
+		Check(connection.Sent.Count==beforeFastClick+1 && !inventoryGesture.Active,"same-frame pressed+released click dispatches once and completes");
+		inventory["log"]=1;authoritativeBagSlots[4]="log";RefreshDisplayedSlots();SelectedItem="log";selectedItemSlot=4;
+		Press(Center(4));Hold(Center(4)+new Vector2(5,0));Check(SelectedItem=="log" && selectedItemSlot==4,"potential gesture keeps pending Use below drag threshold");
+		Hold(Center(10));Check(SelectedItem=="" && selectedItemSlot==-1,"real drag clears pending Use and stale source hint");Release(Center(10));
+		Check(connection.Sent.Count==beforeFastClick+2,"selected log drag sends only reorder, never use/combine");
+		using(var packet=JsonDocument.Parse(connection.Sent[^1])) Check(packet.RootElement.GetProperty("type").GetString()=="reorder","selected log drag only reorders");
+		SelectedItem="log";selectedItemSlot=4;var changedSlots=(string[])authoritativeBagSlots.Clone();changedSlots[4]="";changedSlots[10]="log";
+		using(var snapshot=JsonDocument.Parse("{\"bagSlots\":"+JsonSerializer.Serialize(changedSlots)+"}")) ReadBagSnapshot(snapshot.RootElement);
+		Check(SelectedItem=="" && selectedItemSlot==-1,"accepted placement change cancels stale pending Use selection");
+		SelectedItem="log";selectedItemSlot=-1;inventory["log"]=0;
+		using(var snapshot=JsonDocument.Parse("{}")) ReadBagSnapshot(snapshot.RootElement);
+		Check(SelectedItem=="" && selectedItemSlot==-1,"older snapshot inventory loss also clears pending Use");
+		int beforeTabs=connection.Sent.Count;Input.MousePosition=new(JournalToggleX,JournalToggleY);Input.Left=true;HandleItemInput();Input.Left=false;
+		Check(JournalOpen && !SkillsOpen && SlotUnderPointer()==-1,"actual Journal tab hides Bag targets");
+		Input.MousePosition=Center(0);Input.Left=true;HandleItemInput();Input.Left=false;Input.Released=true;HandleItemInput();Input.Released=false;
+		Check(connection.Sent.Count==beforeTabs,"hidden Journal slot sends no packet");
+		Ui.Editing=true;Input.J=Input.K=true;HandleItemInput();Input.J=Input.K=false;Check(JournalOpen && !SkillsOpen,"text focus captures both J and K");Ui.Editing=false;
+		Input.K=true;HandleItemInput();Input.K=false;Check(SkillsOpen && !JournalOpen,"K selects Skills exclusively");
+		Input.J=true;HandleItemInput();Input.J=false;Check(JournalOpen && !SkillsOpen,"J selects Journal exclusively");
+		SetSkillsOpen(false);Vector4 objective=HudLayout.Calculate(HudWidth,HudHeight).Objective;Input.MousePosition=new(objective.X+5,objective.Y+5);Input.Left=true;HandleItemInput();Input.Left=false;
+		Check(JournalOpen && connection.Sent.Count==beforeTabs,"objective click opens Journal locally");SetSkillsOpen(false);
+		Console.WriteLine("Actual held/released backpack threshold, swap/holes, cancellation, equipment hints, overflow and hover checks passed.");
+	}
+	public void CheckDispatch()
+	{
+		static void Check(bool ok,string what) {if(!ok) throw new Exception(what);}
+		Connected=true;connection=new();itemHudReady=true;HudWidth=2560;HudHeight=1421;
+		backpackLayout=InventoryUiLogic.Layout(HudWidth,HudHeight);
+		foreach(string item in new[]{"bronze_pickaxe","bronze_sword","log","coin","copper_sword","bread","bread","bread"}) displayedSlots.Add(new(item,1));
+		Vector4 bread=backpackLayout.Slot(5);Input.MousePosition=new(bread.X+bread.Z/2,bread.Y+bread.W/2);Input.Left=true;
+		Check(HandleItemInput(),"backpack click consumed");
+		Check(connection.Sent.Count==0,"press and held item never dispatch before release");
+		Input.Left=false;Input.Held=true;HandleItemInput();Check(connection.Sent.Count==0,"held without a new press is not a release");
+		Input.Held=false;Input.Released=true;HandleItemInput();Input.Released=false;
+		Check(CommandSequence==1 && connection.Sent.Count==1,"left food click sends once");
+		using(var packet=JsonDocument.Parse(connection.Sent[0]))
+		{
+			var root=packet.RootElement;Check(root.GetProperty("type").GetString()=="eat" && root.GetProperty("item").GetString()=="bread","actual leftclick encodes eat bread");
+			Check(root.EnumerateObject().Count()==4,"eat packet has exactly v,type,seq,item");
+		}
+		Input.Left=false;Input.Right=true;HandleItemInput();Input.Right=false;
+		Check(ContextOpen && contextActions[0].Label=="Eat","right-click food offers Eat first");
+		Input.MousePosition=new(ContextX+30,ContextY+37);Input.Left=true;HandleItemInput();
+		Check(!ContextOpen && CommandSequence==2 && connection.Sent.Count==2,"actual Eat menu selection dispatches one command");
+		Check(SelectedItem=="","eating leaves no use selection");
+		Input.Left=false;BuildSkillsHud();LayoutSkillsHud();
+		int sent=connection.Sent.Count;
+		Input.MousePosition=new(SkillsToggleX,SkillsToggleY);Input.Left=true;
+		Check(HandleItemInput() && SkillsOpen,"actual skills tab opens");Input.Left=false;
+		Check(connection.Sent.Count==sent,"tab switch sends no world packet");
+		Vector4 hidden=backpackLayout.Slot(0);Input.MousePosition=new(hidden.X+5,hidden.Y+5);Input.Left=true;HandleItemInput();Input.Left=false;
+		Check(connection.Sent.Count==sent && SlotUnderPointer()==-1,"hidden bag slot cannot equip");
+		Input.Right=true;HandleItemInput();Input.Right=false;
+		Check(!contextActions.Any(a=>a.Command=="equip" || a.Command=="drop"),"hidden slots cannot open item action menu");CloseContext();
+		Vector4 mining=SkillRowRect(1);Input.MousePosition=new(mining.X+5,mining.Y+5);Input.Left=true;
+		Check(HandleItemInput() && SelectedSkill=="mining" && connection.Sent.Count==sent,"real row selection is local only");Input.Left=false;
+		Ui.Editing=true;Input.K=true;HandleItemInput();Check(SkillsOpen,"K captured while editing leaves tab unchanged");Ui.Editing=false;
+		HandleItemInput();Input.K=false;Check(!SkillsOpen && connection.Sent.Count==sent,"uncaptured K toggles without world packet");
+		Ui.Editing=true;Input.K=true;HandleItemInput();Check(!SkillsOpen,"K does not open from bag during text capture");Ui.Editing=false;Input.K=false;
+		stations.Add(new(){Id=602,Name="Anvil"});hoverTarget=602;
+		using(var world=JsonDocument.Parse("{\"recipes\":[{\"id\":\"tempered_sword\",\"target\":602,\"name\":\"Tempered sword\",\"requiredSkill\":\"smithing\",\"requiredLevel\":2,\"requiredAdventureStage\":0},{\"id\":\"warden_blade\",\"target\":602,\"name\":\"Warden blade\",\"requiredSkill\":\"smithing\",\"requiredLevel\":5,\"requiredAdventureStage\":0}]}")) ReadSkillsWorld(world.RootElement);
+		OpenWorldMenu();Check(contextActions[1].Label.Contains("Smithing 2") && contextActions[2].Label.Contains("Smithing 5"),"locked specialty recipes are inspectable after primary action");
+		Input.MousePosition=new(ContextX+30,ContextY+25+24+12);Input.Left=true;HandleItemInput();Input.Left=false;
+		Check(connection.Sent.Count==sent+1,"real specialty row sends exactly once");
+		using(var work=JsonDocument.Parse(connection.Sent[^1])) {var root=work.RootElement;Check(root.EnumerateObject().Count()==5 && root.GetProperty("type").GetString()=="work" && root.GetProperty("target").GetInt32()==602 && root.GetProperty("recipe").GetString()=="tempered_sword","actual specialty dispatch has exact authoritative work contract");}
+		groundAvailable=true;hoverTarget=-1;minBounds=new(-40,-40);maxBounds=new(40,40);
+		scenery.Add(new(){Name="Bank stone",Kind="scenery",Bounds=new(-1,-1,1,1)});
+		OpenWorldMenu();Check(ContextTitle=="Bank stone" && contextActions.Count(a=>a.Command=="move")==1,"scenery menu keeps one explicit ground walk action");
+		CloseContext();groundAvailable=false;
+	}
+	private sealed class Actor {public string Name="";public Vector3 Target;public Entity Entity;}
+	private bool TryResident(int id,[System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out Actor? resident){resident=null;return false;}
+	private sealed class Resource {public int Id;public string Kind="";public bool Available;}
+	private sealed class Station {public int Id;public string Name="",Description="";}
+	private readonly List<Resource> resources=new();private readonly List<Station> stations=new();private readonly Dictionary<int,Actor> actors=new();
+	private Actor guide=new(),slime=new();private Actor? warden;private int guideId,slimeId,wardenId,hoverTarget,PlayerId,sequence;
+	private bool slimeAlive,WardenAlive,CameraDragging,Connected,AutoReconnectPending;
+	public int CommandSequence,Experience,Coins;
+	private int HudWidth,HudHeight;
+	private Vector2 minBounds,maxBounds;
+	private Entity canvas,statsPanel,journalText,healthText,questText,inventoryText,hoverText,nameBox,coinsText,levelUpPanel;
+	private string JournalObjective="",CurrentAction="idle";
+	private static void BuildPlayerHeader(){}
+	private static void LayoutPlayerHeader(){}
+	private static void StyleTab(Entity entity,bool selected){}
+	private static void UpdateHudSkins(){}
+	private static void SetHudActive(Entity entity,bool active)=>entity.SetActive(active);
+	private static Entity FramedPanel(Vector2 a,float x,float y,float w,float h)=>new();
+	private static readonly Vector4 Gold=Vector4.One,Cream=Vector4.One,Ink=Vector4.One;
+	private ServerConnection? connection;
+	private readonly Notice commandNotice=new();private sealed class Notice {public void Show(string text){}}
+	private static string Text(JsonElement e,string key)=>e.GetProperty(key).GetString()!;
+	private static int Integer(JsonElement e,string key)=>e.GetProperty(key).GetInt32();
+	private static float Number(JsonElement e,string key)=>e.GetProperty(key).GetSingle();
+	private static Vector3 Position(JsonElement e)=>new(Number(e,"x"),0,Number(e,"z"));
+	private static string Quote(string value)=>JsonSerializer.Serialize(value);
+	private static void Place(Entity e,Vector2 a,float x,float y,float w,float h){}
+	private static Entity TextElement(Vector2 a,float x,float y,float w,float h,string t,float size,Vector4 color)=>new();
+	private static Entity Button(string t,Vector2 a,float x,float y,float w,float h)=>new(Ui.NextId++);
+	private static Entity Panel(Vector2 a,float x,float y,float w,float h)=>new();
+	private static WorldLabel Label(float size)=>new();
+	private static void DestroyOwned(Entity e){}
+	private static bool ShowTarget(int id,Vector3 p)=>false;
+	private bool PointerOnHud() {HudLayout l=HudLayout.Calculate(HudWidth,HudHeight);return PointerOnWardrobe() || ActivityContainsPointer() || new[]{l.Sidebar,l.Map,l.Region,l.Objective,l.Bottom}.Any(r=>Contains(r,Input.MousePosition));}
+	private static bool groundAvailable;
+	private static bool TryGround(Vector2 p,out Vector2 ground) {ground=default;return groundAvailable;}
+	private static void Pick(){}
+	private static void SendCommand(string t,int target=0,Vector2 ground=default){}
+	private void Leave(string reason)=>throw new Exception(reason);
+	private void LoseConnection(string reason)=>Leave(reason);
+}
+
+namespace AetherCore
+{
+	public record struct Entity(uint Id) {public string Name {get;set;}=""; public Vector3 Position {get;set;} public void SetActive(bool b){}}
+	public enum Key {Escape,K,J}
+	public enum MouseButton {Left,Right}
+	public static class Input
+	{
+		public static Vector2 MousePosition;public static bool Left,Right,K,J,Held,Released,Escape;
+		public static bool IsKeyPressed(Key key)=>key==Key.K ? K : key==Key.J ? J : Escape;
+		public static bool IsMousePressed(MouseButton button)=>button==MouseButton.Left ? Left : Right;
+		public static bool IsMouseDown(MouseButton button)=>button==MouseButton.Left && (Held || Left);
+		public static bool IsMouseReleased(MouseButton button)=>button==MouseButton.Left && Released;
+	}
+	public sealed class ServerConnection {public readonly List<string> Sent=new();public string LastError="";public bool Send(string packet){Sent.Add(packet);return true;}}
+	public sealed class WorldLabel {public void Track(Vector3 p,string text){}public void Destroy(){}}
+	public static class Camera {public static Vector2 WorldToScreen(Vector3 p)=>default;}
+	public static class Ui
+	{
+		public static bool Editing;public static bool IsEditing(Entity entity)=>Editing;
+		public static Entity CreateImage(Entity parent)=>new();public static Entity CreateText(Entity parent,string text)=>new();
+		public static uint NextId=1;public static uint? Activated;
+		public static bool WasActivated(Entity entity)=>Activated.HasValue && entity.Id==Activated.Value;
+		public static void SetImageColor(Entity e,Vector4 c){}public static void SetImagePixelArt(Entity e,bool b){}
+		public static void SetFontSize(Entity e,float size){}public static void SetText(Entity e,string text){}
+		public static void SetImageTexture(Entity e,string text){}public static void SetTextColor(Entity e,Vector4 c){}
+		public static void SetImageCornerRadius(Entity e,float radius){}
+	}
+}

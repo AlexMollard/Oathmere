@@ -1,0 +1,56 @@
+using System;
+using System.Collections.Generic;
+using System.Numerics;
+using System.Text.Json;
+using AetherCore;
+public sealed partial class OathmereClient
+{
+	private AvatarStyle localAppearance;
+	private readonly Dictionary<string,string> localEquipment=new();
+	private string EquipmentAt(string slot)=>slot=="weapon" ? EquippedWeapon : localEquipment.GetValueOrDefault(slot,"");
+	private sealed class HudSkin {public Entity Label;}
+	private readonly Dictionary<Entity,HudSkin> hudSkins=new();
+	public void CheckWardrobeDispatch()
+	{
+		static void Check(bool ok,string why){if(!ok)throw new Exception(why);}
+		HudWidth=574;HudHeight=323;Connected=true;connection=new();BuildItemHud();BuildWardrobeHud();
+		Ui.Activated=gearToggle.Id;Check(HandleWardrobeInput() && GearOpen,"Gear opens");Ui.Activated=null;
+		localEquipment["head"]="ranger_hood";UpdateWardrobeHud();
+		Input.MousePosition=new(HeadSlotX,HeadSlotY);Input.Left=true;HandleWardrobeInput();Input.Left=false;Input.Released=true;HandleItemInput();Input.Released=false;
+		Check(connection.Sent.Count==1,"head click sends one unequip");
+		using(var packet=JsonDocument.Parse(connection.Sent[^1]))Check(packet.RootElement.GetProperty("equipment").GetString()=="head" && !packet.RootElement.TryGetProperty("slot",out _),"head click addresses head slot without invalid legacy destination");
+		Ui.Activated=appearanceToggle.Id;HandleWardrobeInput();Ui.Activated=null;
+		Check(AppearanceOpen && appearancePreviewActive,"preview opens");
+		Ui.Activated=appearanceButtons[0].Id;HandleWardrobeInput();Ui.Activated=null;
+		Check(appearancePreview.BodyType==1 && localAppearance.BodyType==0 && connection.Sent.Count==1,"preview is local before Apply");
+		Ui.Activated=appearanceApply.Id;HandleWardrobeInput();Ui.Activated=null;
+		Check(AppearanceSaving && connection.Sent.Count==2,"Apply sends exactly once");
+		using(var packet=JsonDocument.Parse(connection.Sent[^1]))Check(packet.RootElement.GetProperty("appearance").EnumerateObject().Count()==6,"exact six appearance fields");
+		OnWardrobeSnapshot(default);Check(AppearanceSaving,"unrelated snapshots cannot acknowledge preview");OnWardrobeSnapshot(appearancePreview);Check(!AppearanceSaving && !appearancePreviewActive,"matching authority acknowledges preview");
+		GearOpen=true;Ui.Activated=appearanceToggle.Id;HandleWardrobeInput();Ui.Activated=appearanceButtons[1].Id;HandleWardrobeInput();Ui.Activated=appearanceCancel.Id;HandleWardrobeInput();Ui.Activated=null;Check(connection.Sent.Count==2 && !appearancePreviewActive,"Cancel restores authority without intent");
+		using(var world=JsonDocument.Parse("{\"shop\":{\"npc\":101,\"stock\":[{\"item\":\"ranger_hood\",\"price\":8},{\"item\":\"ranger_body\",\"price\":14},{\"item\":\"ranger_legs\",\"price\":10},{\"item\":\"ranger_boots\",\"price\":6}]}}"))ReadWardrobeWorld(world.RootElement);
+		OpenSupplies();Input.MousePosition=new(400,220);Check(PointerOnWardrobe() && HandleWardrobeInput(),"shop blocks world input outside panel");
+		Ui.Activated=shopButtons[0].Id;HandleWardrobeInput();Check(connection.Sent.Count==2 && ShopFeedback.Contains("2m"),"distant purchase sends no intent and explains distance");
+		actors[PlayerId]=new(){Target=guide.Target};Coins=40;HandleWardrobeInput();Ui.Activated=null;Check(connection.Sent.Count==3 && Coins==40,"nearby purchase sends one intent without predicted coins");
+		using(var packet=JsonDocument.Parse(connection.Sent[^1]))Check(packet.RootElement.GetProperty("type").GetString()=="trade" && packet.RootElement.GetProperty("target").GetInt32()==101 && packet.RootElement.GetProperty("item").GetString()=="ranger_hood","shop uses exact configured stock and authoritative target");
+		ResetWardrobe();Check(!GearOpen && !AppearanceOpen && !SuppliesOpen,"reset hides all panels");
+		Console.WriteLine("Actual wardrobe click, packet, preview acknowledgement/cancel and modal dispatch checks passed.");
+		CheckArmorDrags();
+	}
+	private void CheckArmorDrags()
+	{
+		static void Check(bool ok,string why){if(!ok)throw new Exception(why);}
+		GearOpen=true;SkillsOpen=JournalOpen=false;connection!.Sent.Clear();inventory.Clear();inventory["ranger_hood"]=1;authoritativeBagSlots=Enumerable.Repeat("",28).ToArray();authoritativeBagSlots[0]="ranger_hood";RefreshDisplayedSlots();suppressItemRelease=false;
+		Vector2 Bag(int index){Vector4 r=backpackLayout.Slot(index);return new(r.X+r.Z/2,r.Y+r.W/2);}
+		bool Step(){return HandleWardrobeInput() || HandleItemInput();}
+		void Drag(Vector2 from,Vector2 to){Input.MousePosition=from;Input.Left=Input.Held=true;Step();Input.Left=false;Input.MousePosition=to;Step();Input.Held=false;Input.Released=true;Step();Input.Released=false;}
+		Drag(Bag(0),new(BodySlotX,BodySlotY));Check(connection.Sent.Count==0,"armor cannot equip into wrong gear slot");
+		Drag(Bag(0),new(HeadSlotX,HeadSlotY));Check(connection.Sent.Count==1,"armor matching gear target dispatches once");
+		using(var packet=JsonDocument.Parse(connection.Sent[^1]))Check(packet.RootElement.GetProperty("type").GetString()=="equip" && packet.RootElement.GetProperty("slot").GetInt32()==0,"equip preserves physical bag source");
+		Drag(new(HeadSlotX,HeadSlotY),Bag(0));Check(connection.Sent.Count==1,"armor unequip cannot overwrite occupied bag slot");
+		Drag(new(HeadSlotX,HeadSlotY),Bag(5));Check(connection.Sent.Count==2,"armor drags into empty bag");
+		using(var packet=JsonDocument.Parse(connection.Sent[^1]))Check(packet.RootElement.GetProperty("equipment").GetString()=="head" && packet.RootElement.GetProperty("slot").GetInt32()==5,"armor unequip preserves gear source and bag destination");
+		Input.MousePosition=new(HeadSlotX,HeadSlotY);Input.Right=true;HandleWardrobeInput();Input.Right=false;Check(ContextOpen && contextActions[0].Equipment=="head","head menu addresses head equipment");CloseContext();
+		ResetWardrobe();Console.WriteLine("Actual armor drag matching, occupied/empty bag and context slot checks passed.");
+	}
+}

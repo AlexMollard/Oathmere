@@ -1,0 +1,37 @@
+import hashlib
+import json
+from pathlib import Path
+import tomllib
+import unittest
+
+from tools.presentation_scene import atmosphere, placements, scene_preamble, scene_additions
+
+ROOT=Path(__file__).resolve().parents[2]
+
+class PresentationChecks(unittest.TestCase):
+ def test_imported_dressing_leaves_metric_buildings_to_authored_geometry(self):
+  world_path=ROOT/'game/assets/world/world.json';before=hashlib.sha256(world_path.read_bytes()).digest()
+  world=json.loads(world_path.read_text());assets=ROOT/'game/assets';models=placements(assets,world)
+  buildings=[m for m in models if m.get('plot')]
+  self.assertEqual(len(buildings),0)
+  self.assertFalse(any(m['model'].startswith('building_') for m in models))
+  self.assertEqual(before,hashlib.sha256(world_path.read_bytes()).digest())
+ def test_atmosphere_has_warm_key_cool_fill_and_bounded_depth(self):
+  a=atmosphere();self.assertGreater(a['sun_color'][0],a['sun_color'][2]*1.3)
+  self.assertGreater(a['ambient'][2],a['ambient'][0]);self.assertLess(max(a['ambient']),.3)
+  self.assertTrue(.002<=a['fog_density']<=.01 and 0<a['fog_max_opacity']<.7)
+  self.assertTrue(a['volumetric_fog'] and 0<a['volumetric_intensity']<=4)
+  self.assertTrue(0<a['cloud_coverage']<.8)
+ def test_scene_uses_portable_textures_and_finite_sparse_lights(self):
+  assets=ROOT/'game/assets';world=json.loads((assets/'world/world.json').read_text())
+  scene=tomllib.loads(scene_preamble()+scene_additions(assets,world))
+  lights=[e for e in scene['entities'] if 'point_light' in e];self.assertTrue(2<=len(lights)<=8)
+  for e in scene['entities']:
+   if 'mesh' in e:
+    self.assertTrue(e['mesh']['path'].startswith('project://assets/vendor/kaykit/'))
+    material=e['material'];self.assertIn('albedo',material);self.assertNotIn('vertex_color',material)
+    self.assertTrue((ROOT/'game'/material['albedo'].removeprefix('project://')).is_file())
+   if 'point_light' in e:
+    self.assertTrue(0<e['point_light']['radius']<=8 and not e['point_light']['shadow'])
+
+if __name__=='__main__':unittest.main()

@@ -10,13 +10,16 @@ public sealed class CharacterAnimationVisual
 		public required Entity Entity;
 		public string Name="";
 		public readonly CharacterClipSelection Selection=new();
-		public readonly int[] Clips={-1,-1,-1,-1,-1,-1};
+		public readonly int[] Clips={-1,-1,-1,-1,-1,-1,-1,-1,-1,-1};
 		public int Count;
 		public bool Active=true;
 		public float Speed=-1;
+		public float Cadence=1;
 	}
-	private static readonly string[] Names={"Idle","Walk","Chop","Mine","Attack","Hit"};
+	private static readonly string[] Names={"Idle","Walk","Chop","Mine","Attack","Hit","Run","Work","Hammer","Death"};
 	private readonly Entity root;
+	private readonly IReadOnlySet<string>? bodyParts;
+	private readonly Func<string,bool>? partVisible;
 	private readonly List<Animator> animators=new();
 	private float retry;
 	private Animator? model;
@@ -24,12 +27,13 @@ public sealed class CharacterAnimationVisual
 	public int Clip => model==null || model.Count<=0 ? -1 : Animation.CurrentClip(model.Entity);
 	public int ClipCount => model?.Count ?? 0;
 	public float Time => model==null || model.Count<=0 ? -1 : Animation.GetTime(model.Entity);
-	public float Speed => model?.Speed ?? 0;
+	public float Speed => model?.Cadence ?? 0;
 	public uint ModelId => model?.Entity.Id ?? 0;
 
-	public CharacterAnimationVisual(Entity entity)
+	public CharacterAnimationVisual(Entity entity,IReadOnlySet<string>? bodyParts=null,Func<string,bool>? partVisible=null)
 	{
 		root=entity;
+		this.bodyParts=bodyParts;this.partVisible=partVisible;
 		Discover(root);
 	}
 
@@ -37,18 +41,19 @@ public sealed class CharacterAnimationVisual
 	{
 		if(animators.Count>=128) return;
 		string name=entity.Name;
-		if(name=="Model" || name.StartsWith("Tool",StringComparison.Ordinal))
+		if(name=="Model" || bodyParts?.Contains(name)==true || name.StartsWith("Tool",StringComparison.Ordinal))
 		{
 			Animator item=new() {Entity=entity,Name=name};
 			animators.Add(item);
 			if(name=="Model") model=item;
-			else { MeshRenderer.SetVisible(entity,false); item.Active=false; }
+			else if(name.StartsWith("Tool",StringComparison.Ordinal)) { MeshRenderer.SetVisible(entity,false); item.Active=false; }
 		}
 		for(int i=0;i<entity.ChildCount;i++) Discover(entity.GetChild(i));
 	}
 
-	public void Step(float deltaTime,CharacterPose pose,float movementSpeed,string heldTool)
+	public void Step(float deltaTime,CharacterPose pose,float movementSpeed,string heldTool,float simulationDeltaTime=-1)
 	{
+		float multiplier=PresentationFrameClock.AnimationMultiplier(deltaTime,simulationDeltaTime);
 		retry-=MathF.Max(0,deltaTime);
 		if(retry<=0)
 		{
@@ -56,7 +61,7 @@ public sealed class CharacterAnimationVisual
 			foreach(Animator animator in animators)
 			{
 				int count=Animation.ClipCount(animator.Entity);
-				if(count<=0 || count==animator.Count) continue;
+				if(count<=0 || count==animator.Count && animator.Clips[(int)pose]>=0 && animator.Clips[(int)CharacterPose.Idle]>=0) continue;
 				animator.Count=count;
 				for(int i=0;i<Names.Length;i++) animator.Clips[i]=Animation.Find(animator.Entity,Names[i]);
 			}
@@ -64,18 +69,21 @@ public sealed class CharacterAnimationVisual
 		}
 		foreach(Animator animator in animators)
 		{
-			bool visible=animator==model || animator.Name==heldTool;
+			bool body=animator==model || bodyParts?.Contains(animator.Name)==true;
+			bool visible=body ? partVisible?.Invoke(animator.Name) ?? true : animator.Name==heldTool;
 			if(animator.Active!=visible) {MeshRenderer.SetVisible(animator.Entity,visible);animator.Active=visible;}
 			if(animator.Count<=0) continue;
 			int Find(string name) => animator.Clips[Array.IndexOf(Names,name)];
 			int clip=animator.Selection.Transition(pose,Find);
 			if(clip>=0)
 			{
-				Animation.CrossFade(animator.Entity,clip,pose==CharacterPose.Hit ? .07f : .18f);
+				float duration=pose==CharacterPose.Hit ? .07f : .18f;
+				Animation.CrossFade(animator.Entity,clip,multiplier>0 ? duration/multiplier : duration);
 				if(animator==model) Transitions++;
 			}
 			// Hidden tools keep ticking, including both sides of an in-flight crossfade.
-			float speed=pose==CharacterPose.Walk ? CharacterAnimationState.WalkSpeed(movementSpeed) : 1;
+			animator.Cadence=pose==CharacterPose.Run ? CharacterAnimationState.RunSpeed(movementSpeed) : pose==CharacterPose.Walk ? CharacterAnimationState.WalkSpeed(movementSpeed) : 1;
+			float speed=animator.Cadence*multiplier;
 			if(MathF.Abs(animator.Speed-speed)>.025f)
 			{
 				Animation.SetPlaybackSpeed(animator.Entity,speed);animator.Speed=speed;

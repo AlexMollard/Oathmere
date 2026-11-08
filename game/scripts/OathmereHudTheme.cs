@@ -1,0 +1,74 @@
+using System;
+using System.Collections.Generic;
+using System.Numerics;
+using AetherCore;
+
+public sealed partial class OathmereClient
+{
+	private sealed class HudSkin {public Entity Body,Label,Trim;public bool Button;}
+	private readonly Dictionary<Entity,HudSkin> hudSkins=new();
+	private Entity healthTrack,healthFill,weaponSocket,coinsText,levelUpPanel;
+	private void Skin(Entity entity,bool button=false,string label="")
+	{
+		Entity trim=hudWidgets.Own(Ui.CreateImage(canvas)),body=hudWidgets.Own(Ui.CreateImage(canvas));
+		Ui.SetImageColor(trim,HudTheme.Trim);Ui.SetImageColor(body,HudTheme.Body);
+		Ui.SetImageCornerRadius(trim,6);Ui.SetImageCornerRadius(body,5);
+		Entity text=default;
+		if(button) {Ui.SetButtonLabel(entity,"");text=hudWidgets.Own(Ui.CreateText(canvas,label));Ui.SetTextColor(text,HudTheme.Text);Ui.SetTextAlign(text,UiHAlign.Center,UiVAlign.Middle);Ui.SetFontSize(text,11);}
+		else Ui.SetImageColor(entity,Vector4.Zero);
+		hudSkins[entity]=new(){Body=body,Label=text,Trim=trim,Button=button};
+	}
+	private Entity FramedPanel(Vector2 anchor,float x,float y,float w,float h)
+	{
+		Entity entity=Panel(anchor,x,y,w,h);Skin(entity);Place(entity,anchor,x,y,w,h);return entity;
+	}
+	private void PlaceSkin(Entity entity,Vector2 anchor,float x,float y,float width,float height)
+	{
+		if(!hudSkins.TryGetValue(entity,out HudSkin? skin)) return;
+		void Child(Entity child,float inset) {Ui.SetAnchors(child,anchor,anchor);Ui.SetPivot(child,Vector2.Zero);Ui.SetRect(child,x+inset,y+inset,MathF.Max(0,width-inset*2),MathF.Max(0,height-inset*2));}
+		Child(skin.Trim,skin.Button ? 0 : 1);Child(skin.Body,skin.Button ? 1 : 2);
+		if(skin.Button) {Child(skin.Label,3);Ui.SetFontSize(skin.Label,width<70 ? 10 : 11);}
+	}
+	private void SetHudActive(Entity entity,bool active)
+	{
+		entity.SetActive(active);
+		if(!hudSkins.TryGetValue(entity,out HudSkin? skin)) return;
+		skin.Trim.SetActive(active);skin.Body.SetActive(active);if(skin.Button) skin.Label.SetActive(active);
+	}
+	private void StyleTab(Entity entity,bool selected)
+	{
+		if(hudSkins.TryGetValue(entity,out HudSkin? skin))
+		{
+			bool hover=Ui.IsHovered(entity),focus=Ui.IsFocused(entity);
+			Ui.SetImageColor(skin.Trim,selected || hover || focus ? HudTheme.Accent : HudTheme.Trim);
+			Ui.SetImageColor(skin.Body,hover && Input.IsMouseDown(MouseButton.Left) ? HudTheme.Pressed : selected || hover || focus ? HudTheme.Hover : HudTheme.Inset);
+			if(skin.Button) Ui.SetTextColor(skin.Label,selected ? HudTheme.Accent : hover || focus ? HudTheme.Text : HudTheme.Muted);
+		}
+	}
+	private void UpdateHudSkins()
+	{
+		foreach(var pair in hudSkins)
+		{
+			HudSkin skin=pair.Value;bool active=pair.Key.ActiveInHierarchy;skin.Trim.SetActive(active);skin.Body.SetActive(active);if(skin.Button) skin.Label.SetActive(active);
+			if(!skin.Button || pair.Key==bagToggle || pair.Key==skillsToggle || pair.Key==journalToggle || pair.Key==runToggle) continue;
+			bool enabled=pair.Key!=disconnectButton && pair.Key!=stopButton || Connected;
+			bool hover=Ui.IsHovered(pair.Key),focus=Ui.IsFocused(pair.Key),pressed=hover && Input.IsMouseDown(MouseButton.Left);
+			Ui.SetImageColor(skin.Body,!enabled ? HudTheme.Inset : pressed ? HudTheme.Pressed : hover || focus ? HudTheme.Hover : HudTheme.Body);
+			Ui.SetImageColor(skin.Trim,focus || hover ? HudTheme.Accent : HudTheme.Trim);Ui.SetTextColor(skin.Label,enabled ? HudTheme.Text : HudTheme.Muted);
+		}
+	}
+	private void BuildPlayerHeader()
+	{
+		healthTrack=Panel(Vector2.Zero,0,0,1,1);Ui.SetImageColor(healthTrack,HudTheme.Inset);
+		healthFill=Panel(Vector2.Zero,0,0,1,1);Ui.SetImageColor(healthFill,HudTheme.Health);
+		weaponSocket=FramedPanel(Vector2.Zero,0,0,1,1);coinsText=TextElement(Vector2.Zero,0,0,1,1,"",11,Gold);
+	}
+	private void LayoutPlayerHeader()
+	{
+		HudLayout layout=HudLayout.Calculate(HudWidth,HudHeight);Vector4 panel=layout.Sidebar,bar=layout.HealthBar,socket=layout.Equipment;
+		Place(healthTrack,Vector2.Zero,bar.X,bar.Y,bar.Z,bar.W);Place(healthFill,Vector2.Zero,bar.X,bar.Y,bar.Z*HudLayout.HealthFill(Health,MaxHealth),bar.W);
+		Place(weaponSocket,Vector2.Zero,socket.X-2,socket.Y-2,socket.Z+4,socket.W+4);
+		Place(coinsText,Vector2.Zero,panel.X+panel.Z/2,panel.Y+panel.W-(layout.Small ? 13 : 18),panel.Z/2-12,layout.Small ? 11 : 14);
+		Ui.SetText(coinsText,PendingCoins>0 ? $"{CompactCount(Coins)} +{CompactCount(PendingCoins)} held" : $"Coins {CompactCount(Coins)}");Ui.SetFontSize(coinsText,layout.Small ? 9 : 11);
+	}
+}

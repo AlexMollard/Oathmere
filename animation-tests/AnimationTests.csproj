@@ -3,5 +3,6 @@
   <ItemGroup>
     <Compile Include="../game/scripts/CharacterAnimationVisual.cs" Link="CharacterAnimationVisual.cs" />
     <Compile Include="../game/scripts/CharacterAnimationState.cs" Link="CharacterAnimationState.cs" />
+    <Compile Include="../game/scripts/AuthoritativeMotion.cs" Link="AuthoritativeMotion.cs" />
   </ItemGroup>
 </Project>

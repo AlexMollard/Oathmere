@@ -19,6 +19,8 @@ namespace
 		std::string resume;
 		std::uint64_t id = 0, sequence = 0, firstTick = 0, lastTick = 0, snapshots = 0;
 		Json state;
+		willowmere::Point movementOrigin;
+		bool hasMovementOrigin = false;
 	};
 	void Send(Client& client, Json packet)
 	{
@@ -125,6 +127,11 @@ int main(int argc, char** argv)
 						peakVisible = std::max(peakVisible, value.at("players").size());
 						for (const auto& player : value.at("players"))
 						{
+							if (client.welcomed && player.at("id") == client.id && !client.hasMovementOrigin)
+							{
+								client.movementOrigin = {player.at("x"), player.at("z")};
+								client.hasMovementOrigin = true;
+							}
 							if (player.at("id") != value.at("you") && (player.contains("inventory") || player.contains("xp") || player.contains("equipment") || player.contains("pendingCoins") || player.contains("slotsUsed"))) { throw std::runtime_error("Server leaked private progression"); }
 						}
 						if (indexes.at(event.peer) != 0)
@@ -146,7 +153,14 @@ int main(int argc, char** argv)
 			}
 			if (!exercise && Clock::now() >= nextMove)
 			{
-				for (int i = 0; i < count; ++i) { if (clients[i].welcomed && !(flood && i == count - 1)) { Send(clients[i], {{"type", "move"}, {"x", .5 + i % 4}, {"z", .5 + i / 4 % 4}}); } }
+				for (int i = 0; i < count; ++i)
+				{
+					const auto& client = clients[i];
+					if (client.welcomed && client.hasMovementOrigin && !(flood && i == count - 1))
+					{
+						Send(clients[i], {{"type", "move"}, {"x", client.movementOrigin.x + i % 4}, {"z", client.movementOrigin.z + i / 4 % 4}});
+					}
+				}
 				nextMove = Clock::now() + std::chrono::milliseconds(500);
 			}
 			if (flood && !floodSent && clients.back().welcomed)

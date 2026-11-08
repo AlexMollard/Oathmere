@@ -30,7 +30,7 @@ kind = 'model'
 path = 'project://assets/models/MeadowSlime.gltf'
 index = 1
 [entities.material]
-base_color = [0.38,0.47,0.18,1]
+base_color = [0.29,0.4,0.18,1]
 roughness = 0.93
 metallic = 0
 
@@ -49,7 +49,7 @@ roughness = 0.93
 metallic = 0
 
 [[entities]]
-name = 'MeadowSlime leafdark'
+name = 'MeadowSlime cream'
 position = [0,0,0]
 scale = [1,1,1]
 parent = 0
@@ -58,6 +58,20 @@ kind = 'model'
 path = 'project://assets/models/MeadowSlime.gltf'
 index = 3
 [entities.material]
-base_color = [0.18,0.29,0.12,1]
+base_color = [0.9,0.84,0.67,1]
+roughness = 0.93
+metallic = 0
+
+[[entities]]
+name = 'MeadowSlime leafdark'
+position = [0,0,0]
+scale = [1,1,1]
+parent = 0
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/MeadowSlime.gltf'
+index = 4
+[entities.material]
+base_color = [0.14,0.23,0.1,1]
 roughness = 0.93
 metallic = 0

@@ -1,5 +1,10 @@
 # Oathmere skinned character provenance
 
+This records the earlier generated reference avatars. Playable characters now use
+the [curated KayKit import](../kaykit-import.md), including all action clips and
+held tools. The commands below reproduce legacy fixtures and can overwrite the
+current prefabs if directed at the live game assets.
+
 ## Original geometry and actions
 
 `tools/generate_characters.py` authors the TravellerAnimated and GuideAnimated
@@ -9,10 +14,23 @@ The guide has a green palette, grey hair/beard and a pendant. No stock Beta
 robot mesh, image texture, downloaded model, or newly downloaded animation is
 included. Flat normals and vertex colors carry the existing village style.
 
+The classic-village overhaul replaces the first narrow tube-like silhouettes
+with a 54 cm chest and a roughly 30 cm head silhouette (ears/hair included).
+The original geometry now has shoulder caps and short sleeves, tapered forearms,
+leather cuffs, mitten palms/thumbs, a faceted jaw/cheeks/brow/nose, a swept fringe,
+folded collar, shirt fastenings, flared tunic hem, belt/buckle, shoulder straps,
+tapered travel pack and shaped boots with thick soles. The silhouettes borrow
+the broad, readable proportions of classic low-poly role-playing games; no
+RuneScape character mesh, texture or other game asset was copied.
+
 Chop, Mine, Attack and Hit are original authored skeletal clips. Each has ready,
 anticipation, impact/recoil, recovery and ready keys. These clips are not Mixamo
 downloads. Lower-body channels stay fixed at the first source idle pose during
 these actions. The clips never move the gameplay actor or apply damage.
+Chop/Mine/Attack now use original two-bone arm poses with explicit forward (+Z)
+hand contacts, replacing Euler-only swings that put impact poses behind the
+actor. Bone lengths, lower-body stance and first/last relaxed keys stay fixed;
+the existing source Idle/Walk samples are unchanged by this pose revision.
 
 ## Existing rig and motion
 
@@ -51,7 +69,7 @@ Adobe references for future compatible motion acquisition:
 | Hit | 0.5 | Original skeletal keyframes |
 
 There is no Death clip or death event integration. Actors face +Z. Bind-pose
-body height is 183 cm, rendered at 0.01 visual scale for approximately 1.83 m.
+body height is 184 cm, rendered at 0.01 visual scale for approximately 1.84 m.
 The root prefab entity remains scale one. Scene positions are world-space.
 
 Both prefabs contain four children of their root, all at visual scale 0.01:
@@ -69,6 +87,17 @@ four animation controllers synchronized even when tools are hidden. Prefabs
 use no unsupported serialized visibility field. Tools need no bone-socket API.
 The material names are globally distinct per model and use white factors to
 preserve the authored vertex-color palette.
+Every body/tool prefab material explicitly enables `vertex_color = true`.
+
+Current geometry budget (unindexed flat-shaded triangle vertices):
+
+| Model | Body triangles | Axe / Pickaxe / Sword triangles | Body vertices | glTF + binary |
+| --- | ---: | --- | ---: | ---: |
+| TravellerAnimated | 1,522 | 32 / 36 / 38 | 4,566 | 2,086,633 bytes |
+| GuideAnimated | 1,570 | 32 / 36 / 38 | 4,710 | 2,096,411 bytes |
+
+Both models retain one body primitive and three tool primitives. No new image
+textures, materials, rig joints or runtime allocations per entity are introduced.
 
 The parent publication task must publish mesh/animation dependencies and the
 runtime feature/capability configuration. This generator owns no project settings.
@@ -102,3 +131,6 @@ bind correctness, root lock, clip changes, source sample fidelity, primitive/pre
 indices and hand-driven deformed tool movement. Action foot joint transforms
 remain identical across keyframes. Runtime Vulkan/WebGPU appearance and animation
 transitions are separately qualified by the parent integration task.
+Additional overhaul regressions check readable head/chest proportions, forward
+action contacts and loop seams, a bounded body triangle budget, and outward
+winding of every closed held-tool solid (including mirrored pickaxe tips).

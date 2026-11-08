@@ -1,0 +1,124 @@
+[scene]
+version = 16
+kind = '3d'
+features = ['meshes_3d','lighting_3d']
+[[entities]]
+name = 'VillageFurnace'
+position = [0,0,0]
+
+[[entities]]
+name = 'VillageFurnace stonedark'
+position = [0,0,0]
+scale = [1,1,1]
+parent = 0
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/VillageFurnace.gltf'
+index = 0
+[entities.material]
+base_color = [0.62,0.65,0.6,1]
+roughness = 0.93
+metallic = 0
+albedo = 'project://assets/vendor/polyhaven/medieval_blocks_03.png'
+
+[[entities]]
+name = 'VillageFurnace stone'
+position = [0,0,0]
+scale = [1,1,1]
+parent = 0
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/VillageFurnace.gltf'
+index = 1
+[entities.material]
+base_color = [1,1,1,1]
+roughness = 0.93
+metallic = 0
+albedo = 'project://assets/vendor/polyhaven/medieval_blocks_03.png'
+
+[[entities]]
+name = 'VillageFurnace stonelight'
+position = [0,0,0]
+scale = [1,1,1]
+parent = 0
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/VillageFurnace.gltf'
+index = 2
+[entities.material]
+base_color = [1.08,1.08,1.02,1]
+roughness = 0.93
+metallic = 0
+albedo = 'project://assets/vendor/polyhaven/medieval_blocks_03.png'
+
+[[entities]]
+name = 'VillageFurnace eye'
+position = [0,0,0]
+scale = [1,1,1]
+parent = 0
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/VillageFurnace.gltf'
+index = 3
+[entities.material]
+base_color = [0.09,0.11,0.1,1]
+roughness = 0.93
+metallic = 0
+
+[[entities]]
+name = 'VillageFurnace gold'
+position = [0,0,0]
+scale = [1,1,1]
+parent = 0
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/VillageFurnace.gltf'
+index = 4
+[entities.material]
+base_color = [0.73,0.54,0.24,1]
+roughness = 0.93
+metallic = 0
+emissive = [2.2,0.65,0.14]
+
+[[entities]]
+name = 'VillageFurnace ore'
+position = [0,0,0]
+scale = [1,1,1]
+parent = 0
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/VillageFurnace.gltf'
+index = 5
+[entities.material]
+base_color = [0.62,0.36,0.2,1]
+roughness = 0.93
+metallic = 0
+
+[[entities]]
+name = 'VillageFurnace iron'
+position = [0,0,0]
+scale = [1,1,1]
+parent = 0
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/VillageFurnace.gltf'
+index = 6
+[entities.material]
+base_color = [0.22,0.24,0.23,1]
+roughness = 0.93
+metallic = 0
+
+[[entities]]
+name = 'VillageFurnace woodlight'
+position = [0,0,0]
+scale = [1,1,1]
+parent = 0
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/VillageFurnace.gltf'
+index = 7
+[entities.material]
+base_color = [1,1,1,1]
+roughness = 0.93
+metallic = 0
+albedo = 'project://assets/vendor/polyhaven/weathered_brown_planks.png'

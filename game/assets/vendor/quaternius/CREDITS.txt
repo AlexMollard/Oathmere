@@ -1,0 +1,1 @@
+Adult models, textures and UAL motion: Quaternius, CC0-1.0. Tools and Pickaxing/Working_A/Hammering: Kay Lousberg / KayKit, CC0-1.0. Adapted offline with rest-aware retargeting; originals outside assets in third_party.

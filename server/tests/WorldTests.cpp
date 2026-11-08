@@ -1,4 +1,5 @@
 #include "World.hpp"
+#include "NavigationChecks.hpp"
 
 #include <cmath>
 #include <fstream>
@@ -37,7 +38,18 @@ namespace
 	{
 		for (int i = 0; i < count; ++i) { world.Tick(); }
 	}
+	template<class Predicate>
+	void AdvanceUntil(World& world, Predicate complete, const char* message, int maximumTicks = 1200)
+	{
+		for (int tick = 0; tick < maximumTicks && !complete(); ++tick) { world.Tick(); }
+		Check(complete(), message);
+	}
 	Json Self(World& world, PeerId peer = 1) { return world.Snapshot(peer)["players"][0]; }
+	bool At(World& world, Point destination, PeerId peer = 1)
+	{
+		const auto player = Self(world, peer);
+		return std::hypot(player["x"].get<double>() - destination.x, player["z"].get<double>() - destination.z) < .01;
+	}
 	int Items(World& world, const std::string& item)
 	{
 		for (const auto& entry : Self(world)["inventory"]) { if (entry["item"] == item) { return entry["count"].get<int>(); } }
@@ -47,22 +59,25 @@ namespace
 	{
 		auto world = MakeWorld();
 		Hello(world);
+		const auto building = Definition()["buildings"][0];
+		const double blockedX = building["minX"].get<double>() + .12;
+		const double blockedZ = building["minZ"].get<double>() + .12;
 		Check(!Command(world, {{"type", "inventory"}, {"seq", 1}, {"item", "coin"}, {"count", 9999}}), "items cannot be injected");
-		Check(!Command(world, {{"type", "move"}, {"seq", 1}, {"x", -8.5}, {"z", -7.5}}), "house destination rejected");
+		Check(!Command(world, {{"type", "move"}, {"seq", 1}, {"x", blockedX}, {"z", blockedZ}}), "house destination rejected");
 		Check(!Command(world, {{"type", "move"}, {"seq", 1}, {"x", 1e100}, {"z", 0}}), "out-of-bounds movement rejected");
-		Check(Command(world, {{"type", "move"}, {"seq", 1}, {"x", -15.5}, {"z", -13.5}}), "valid move accepted");
-		Point previous{.5, .5};
-		for (int i = 0; i < 300; ++i)
+		const Point destination{-18.5, -3.5};
+		Check(Command(world, {{"type", "move"}, {"seq", 1}, {"x", destination.x}, {"z", destination.z}}), "valid move accepted");
+		Point previous{Self(world)["x"], Self(world)["z"]};
+		for (int i = 0; i < 1200 && !At(world, destination); ++i)
 		{
 			world.Tick();
 			auto player = Self(world);
 			Check(world.IsWalkable({player["x"], player["z"]}), "every movement step must avoid buildings");
 			Point current{player["x"], player["z"]};
-			Check(std::hypot(current.x - previous.x, current.z - previous.z) <= .200001, "movement speed is server bounded");
+			Check(std::hypot(current.x - previous.x, current.z - previous.z) <= 2.6 / World::kRate + .000001, "movement speed is server bounded");
 			previous = current;
 		}
-		auto player = Self(world);
-		Check(std::abs(player["x"].get<double>() + 15.5) < .01, "path reaches destination around house");
+		Check(At(world, destination), "path reaches destination around house within bounded travel time");
 		Check(!Command(world, {{"type", "move"}, {"seq", 1}, {"x", 2}, {"z", 2}}), "stale sequence rejected");
 		Check(!world.Handle(1, "{bad}").accepted, "malformed JSON rejected");
 		Check(!world.Handle(1, std::string(3000, 'x')).accepted, "oversized packet rejected");
@@ -77,11 +92,11 @@ namespace
 		Check(Command(world, {{"type", "gather"}, {"seq", 1}, {"target", 1}}), "gather intent accepted");
 		world.Tick();
 		Check(Items(world, "log") == 0, "remote gather cannot grant items");
-		Advance(world, 160);
+		AdvanceUntil(world, [&] { return Items(world, "log") == 5; }, "bounded travel and gathering deplete the tree");
 		Check(Items(world, "log") == 5, "resource grants only its capacity");
 		Check(world.Snapshot(1)["resources"][0]["remaining"] == 0, "shared resource depleted");
 		Check(Command(world, {{"type", "talk"}, {"seq", 2}, {"target", 101}}), "talk accepted");
-		Advance(world, 80);
+		AdvanceUntil(world, [&] { return Items(world, "coin") == 5; }, "bounded return trip completes guide exchange");
 		Check(Items(world, "coin") == 5 && Items(world, "log") == 0, "guide exchanges five logs for five coins");
 		Check(Command(world, {{"type", "talk"}, {"seq", 3}, {"target", 101}}), "repeated talk accepted");
 		Advance(world, 50);
@@ -116,11 +131,11 @@ namespace
 		Check(Command(world, {{"type", "attack"}, {"seq", 2}, {"target", 201}}), "attack accepted");
 		world.Tick();
 		Check(world.Snapshot(1)["enemies"][0]["hp"] == 30, "remote attack cannot damage");
-		Advance(world, 110);
+		AdvanceUntil(world, [&] { return world.Snapshot(1)["enemies"][0]["hp"].get<int>() < 30; }, "bounded travel reaches enemy and applies first hit");
 		auto before = world.Snapshot(1)["enemies"][0]["hp"].get<int>();
 		world.Tick();
 		Check(world.Snapshot(1)["enemies"][0]["hp"] == before, "combat has cooldown");
-		Advance(world, 150);
+		AdvanceUntil(world, [&] { return Items(world, "coin") == 2; }, "bounded fight rewards a slime kill");
 		Check(Items(world, "coin") == 2, "slime kill rewards once");
 		Check(world.Snapshot(1)["enemies"][0]["alive"] == false, "slime dies");
 		Advance(world, 300);
@@ -136,7 +151,7 @@ namespace
 		auto world = MakeWorld();
 		const auto welcome = Hello(world);
 		Check(Command(world, {{"type", "gather"}, {"seq", 1}, {"target", 1}}), "initial gather accepted");
-		for (int i = 0; i < 100 && Items(world, "log") == 0; ++i) { world.Tick(); }
+		AdvanceUntil(world, [&] { return Items(world, "log") > 0; }, "first gather reaches the canonical tree");
 		Check(Items(world, "log") == 1, "first gather completed");
 		world.Disconnect(1);
 		Hello(world, 1, welcome["resume"]);
@@ -165,7 +180,8 @@ namespace
 		}
 		Check(died && belongings > 0, "slime retaliation eventually defeats a player");
 		const auto player = Self(world);
-		Check(player["hp"] == 100 && player["x"] == .5 && player["z"] == .5, "death respawns at village with full health");
+		const auto spawn = Definition()["spawn"];
+		Check(player["hp"] == 100 && player["x"] == spawn["x"] && player["z"] == spawn["z"], "death respawns at canonical village arrival with full health");
 		Check(Items(world, "coin") == belongings, "death preserves prototype belongings");
 	}
 	void PersistenceErrorsAreVisible()
@@ -192,12 +208,12 @@ namespace
 		auto world = MakeWorld();
 		const auto welcome = Hello(world);
 		Hello(world, 2);
-		Check(Command(world, {{"type", "move"}, {"seq", 1}, {"x", 23.5}, {"z", 23.5}}, 2), "distant player movement accepted");
-		Advance(world, 300);
+		Check(Command(world, {{"type", "move"}, {"seq", 1}, {"x", 35.5}, {"z", -35.5}}, 2), "distant player movement accepted");
+		AdvanceUntil(world, [&] { return At(world, {35.5, -35.5}, 2); }, "distant player finishes bounded travel");
 		Check(world.Snapshot(1, 5)["players"].size() == 1, "distant actors are excluded from proximity snapshots");
 		Check(world.Snapshot(1, 5)["enemies"].empty(), "distant enemy excluded from proximity snapshot");
 		Check(Command(world, {{"type", "gather"}, {"seq", 1}, {"target", 1}}), "gather before restart accepted");
-		for (int i = 0; i < 100 && Items(world, "log") == 0; ++i) { world.Tick(); }
+		AdvanceUntil(world, [&] { return Items(world, "log") > 0; }, "gather before restart reaches the canonical tree");
 		const auto path = std::filesystem::temp_directory_path() / "willowmere-restart-cooldown";
 		std::filesystem::remove_all(path);
 		world.Save(path);
@@ -242,9 +258,12 @@ namespace
 	{
 		auto world = MakeWorld();
 		Hello(world);
+		const auto building = Definition()["buildings"][0];
+		const double blockedX = building["minX"].get<double>() + .12;
+		const double blockedZ = building["minZ"].get<double>() + .12;
 		for (int sequence = 1; sequence <= 12; ++sequence)
 		{
-			const auto reply = world.Handle(1, Json{{"v", 1}, {"type", "move"}, {"seq", sequence}, {"x", -8.5}, {"z", -7.5}}.dump());
+			const auto reply = world.Handle(1, Json{{"v", 1}, {"type", "move"}, {"seq", sequence}, {"x", blockedX}, {"z", blockedZ}}.dump());
 			Check(!reply.accepted && !reply.violation, "blocked house is ordinary gameplay feedback");
 		}
 		const auto malformed = world.Handle(1, "{malformed}");
@@ -254,6 +273,8 @@ namespace
 	Json PondDefinition()
 	{
 		auto definition = Definition();
+		definition["buildings"] = Json::array();
+		definition["scenery"] = Json::array();
 		definition["water"] = Json::array({{{"id", 401}, {"name", "Willow Mere"}, {"minX", -7}, {"maxX", 3}, {"minZ", 12}, {"maxZ", 20}}});
 		return definition;
 	}
@@ -262,23 +283,24 @@ namespace
 		World world(PondDefinition());
 		Hello(world);
 		Check(!world.IsWalkable({-7, 12}) && !world.IsWalkable({2.999, 19.999}), "pond includes its minimum and interior");
-		Check(world.IsWalkable({3, 15}) && world.IsWalkable({-2, 20}), "pond excludes its maximum banks");
+		Check(!world.IsWalkable({3, 15}) && !world.IsWalkable({-2, 20}), "actor clearance blocks positions on the maximum shoreline");
+		Check(world.IsWalkable({3.25, 15}) && world.IsWalkable({-2, 20.25}), "banks beyond actor clearance remain walkable");
 		Check(!Command(world, {{"type", "move"}, {"seq", 1}, {"x", -2.5}, {"z", 15.5}}), "water destination rejected by authority");
 		Check(Command(world, {{"type", "move"}, {"seq", 1}, {"x", -2.5}, {"z", 21.5}}), "north-bank destination remains reachable");
-		for (int tick = 0; tick < 350; ++tick)
+		for (int tick = 0; tick < 1200 && !At(world, {-2.5, 21.5}); ++tick)
 		{
 			world.Tick();
 			const auto player = Self(world);
 			Check(world.IsWalkable({player["x"], player["z"]}), "route and interpolation never cross water");
 		}
-		Check(std::abs(Self(world)["z"].get<double>() - 21.5) < .01, "path reaches bank around pond");
+		Check(At(world, {-2.5, 21.5}), "path reaches bank around pond within bounded travel time");
 	}
 	void InvalidWaterFailsClosed()
 	{
 		std::vector<Json> invalid;
 		auto value = PondDefinition(); value["water"] = Json::object(); invalid.push_back(value);
 		value = PondDefinition(); value["water"][0]["maxX"] = -7; invalid.push_back(value);
-		value = PondDefinition(); value["water"][0]["minX"] = -25; invalid.push_back(value);
+		value = PondDefinition(); value["water"][0]["minX"] = value["bounds"]["minX"].get<double>() - 1; invalid.push_back(value);
 		value = PondDefinition(); value["water"][0]["minX"] = -7.25; invalid.push_back(value);
 		value = PondDefinition(); value["water"][0]["maxZ"] = "20"; invalid.push_back(value);
 		value = PondDefinition(); value["water"][0]["name"] = ""; invalid.push_back(value);
@@ -296,6 +318,7 @@ namespace
 	{
 		auto oldDefinition = PondDefinition(); oldDefinition.erase("water");
 		World previous(oldDefinition);
+		Check(previous.IsWalkable({-2.5, 15.5}), "migration fixture starts on formerly safe ground");
 		const auto welcome = Hello(previous);
 		const auto path = std::filesystem::temp_directory_path() / "oathmere-water-migration";
 		std::filesystem::remove_all(path);
@@ -305,14 +328,16 @@ namespace
 		auto& profile = saved["profiles"][0];
 		profile["x"] = -2.5; profile["z"] = 15.5;
 		profile["inventory"] = {{"log", 4}, {"ore", 2}, {"coin", 7}};
-		profile["xp"] = 130; profile["questComplete"] = true; profile["nextAction"] = 20;
+		profile.erase("bagSlots");
+		profile["xp"] = 130; profile["questComplete"] = true; profile["adventureStage"] = 1; profile["nextAction"] = 20;
 		{ std::ofstream output(path / "world.json"); output << saved.dump(); }
 		World restored(PondDefinition());
 		restored.Load(path);
 		const auto resumed = Hello(restored, 1, welcome["resume"]);
 		Check(resumed["player"] == welcome["player"] && resumed["resume"] == welcome["resume"], "water migration preserves anonymous identity");
 		const auto player = Self(restored);
-		Check(player["x"] == .5 && player["z"] == .5, "newly blocked saved position relocates to spawn");
+		const auto spawn = PondDefinition()["spawn"];
+		Check(player["x"] == spawn["x"] && player["z"] == spawn["z"], "newly blocked saved position relocates to canonical spawn");
 		Check(Items(restored, "log") == 4 && Items(restored, "ore") == 2 && Items(restored, "coin") == 7 && player["xp"] == 130 && restored.Snapshot(1)["questComplete"] == true, "relocation preserves belongings and progression");
 		restored.Save(path);
 		{ std::ifstream input(path / "world.json"); input >> saved; }
@@ -321,10 +346,22 @@ namespace
 	}
 }
 
+#include "AdventureChecks.hpp"
+#include "SkillChecks.hpp"
+#include "BackpackChecks.hpp"
+#include "FeedbackChecks.hpp"
+#include "InteriorChecks.hpp"
+
 int main()
 {
 	try
 	{
+		FeedbackChecks();
+		BackpackChecks();
+		SkillChecks();
+		AdventureChecks();
+		NavigationChecks();
+		InteriorChecks();
 		AuthorityAndPath();
 		WaterAuthorityAndPaths();
 		InvalidWaterFailsClosed();

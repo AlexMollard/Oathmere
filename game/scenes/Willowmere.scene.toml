@@ -3,12 +3,13 @@ version = 16
 kind = '3d'
 features = ['meshes_3d','lighting_3d']
 [environment]
-ambient = [0.34,0.35,0.29]
-sun_direction = [-0.4,0.8,0.3]
-sun_color = [1.0,0.93,0.80]
-sun_intensity = 1.8
-sky_horizon = [0.64,0.70,0.65]
-sky_zenith = [0.30,0.43,0.52]
+ambient = [0.13, 0.16, 0.2]
+sun_direction = [-0.6, 0.45, -0.65]
+sun_color = [1.0, 0.87, 0.7]
+sun_intensity = 1.85
+sky_horizon = [0.31, 0.33, 0.36]
+sky_zenith = [0.09, 0.15, 0.23]
+sky_void = [0.1, 0.13, 0.11]
 
 [[entities]]
 name = 'Oathmere Client'
@@ -17,18 +18,23 @@ position = [0,0,0]
 type = 'OathmereClient'
 
 [[entities]]
-name = 'Village soil'
-position = [0,0,0]
-scale = [1,1,1]
-[entities.mesh]
-kind = 'model'
-path = 'project://assets/models/Village.gltf'
-index = 0
-[entities.material]
-base_color = [0.7,0.65,0.58,1]
-roughness = 0.93
-metallic = 0
-albedo = 'project://assets/textures/earth.png'
+name = 'Willowmere cold sky and warm hearths'
+[entities.sky]
+horizon_color = [0.31, 0.33, 0.36]
+zenith_color = [0.09, 0.15, 0.23]
+ground_color = [0.1, 0.13, 0.11]
+ambient_color = [0.13, 0.16, 0.2]
+physical_sky = false
+turbidity = 2.3
+fog_density = 0.0025
+fog_height_falloff = 0.11
+fog_sun_scatter = 0.45
+fog_max_opacity = 0.55
+cloud_coverage = 0.48
+cloud_speed = 0.003
+volumetric_fog = true
+volumetric_intensity = 0.8
+volumetric_anisotropy = 0.3
 
 [[entities]]
 name = 'Village grass'
@@ -37,12 +43,11 @@ scale = [1,1,1]
 [entities.mesh]
 kind = 'model'
 path = 'project://assets/models/Village.gltf'
-index = 1
+index = 0
 [entities.material]
-base_color = [0.95,1,0.88,1]
+base_color = [0.24,0.36,0.17,1]
 roughness = 0.93
 metallic = 0
-albedo = 'project://assets/textures/grass.png'
 vertex_color = true
 
 [[entities]]
@@ -54,12 +59,12 @@ mesh_renderer_cast_shadows = false
 [entities.mesh]
 kind = 'model'
 path = 'project://assets/models/Village.gltf'
-index = 2
+index = 1
 [entities.material]
-base_color = [1,1,0.95,1]
+base_color = [1,1,1,1]
 roughness = 0.93
 metallic = 0
-albedo = 'project://assets/textures/earth.png'
+albedo = 'project://assets/vendor/polyhaven/dirt.png'
 vertex_color = true
 alpha_blend = true
 receive_shadows = true
@@ -73,70 +78,29 @@ mesh_renderer_cast_shadows = false
 [entities.mesh]
 kind = 'model'
 path = 'project://assets/models/Village.gltf'
-index = 3
+index = 2
 [entities.material]
-base_color = [0.91,0.87,0.75,1]
+base_color = [1,1,1,1]
 roughness = 0.93
 metallic = 0
-albedo = 'project://assets/textures/stone.png'
+albedo = 'project://assets/vendor/polyhaven/medieval_blocks_03.png'
 vertex_color = true
 alpha_blend = true
 receive_shadows = true
 
 [[entities]]
-name = 'Village plaster'
+name = 'Village landscape'
 position = [0,0,0]
 scale = [1,1,1]
 [entities.mesh]
 kind = 'model'
 path = 'project://assets/models/Village.gltf'
-index = 4
+index = 3
 [entities.material]
-base_color = [0.73,0.67,0.49,1]
+base_color = [0.24,0.36,0.17,1]
 roughness = 0.93
 metallic = 0
-
-[[entities]]
-name = 'Village stonedark'
-position = [0,0,0]
-scale = [1,1,1]
-[entities.mesh]
-kind = 'model'
-path = 'project://assets/models/Village.gltf'
-index = 5
-[entities.material]
-base_color = [0.68,0.74,0.69,1]
-roughness = 0.93
-metallic = 0
-albedo = 'project://assets/textures/stone.png'
-
-[[entities]]
-name = 'Village stonelight'
-position = [0,0,0]
-scale = [1,1,1]
-[entities.mesh]
-kind = 'model'
-path = 'project://assets/models/Village.gltf'
-index = 6
-[entities.material]
-base_color = [1,1,0.96,1]
-roughness = 0.93
-metallic = 0
-albedo = 'project://assets/textures/stone.png'
-
-[[entities]]
-name = 'Village stone'
-position = [0,0,0]
-scale = [1,1,1]
-[entities.mesh]
-kind = 'model'
-path = 'project://assets/models/Village.gltf'
-index = 7
-[entities.material]
-base_color = [0.95,0.97,0.93,1]
-roughness = 0.93
-metallic = 0
-albedo = 'project://assets/textures/stone.png'
+vertex_color = true
 
 [[entities]]
 name = 'Village wood'
@@ -145,131 +109,23 @@ scale = [1,1,1]
 [entities.mesh]
 kind = 'model'
 path = 'project://assets/models/Village.gltf'
-index = 8
+index = 4
 [entities.material]
-base_color = [0.7,0.64,0.52,1]
+base_color = [0.63,0.59,0.51,1]
 roughness = 0.93
 metallic = 0
-albedo = 'project://assets/textures/timber.png'
+albedo = 'project://assets/vendor/polyhaven/weathered_brown_planks.png'
 
 [[entities]]
-name = 'Village eye'
+name = 'Village leafdark'
 position = [0,0,0]
 scale = [1,1,1]
 [entities.mesh]
 kind = 'model'
 path = 'project://assets/models/Village.gltf'
-index = 9
+index = 5
 [entities.material]
-base_color = [0.09,0.11,0.1,1]
-roughness = 0.93
-metallic = 0
-
-[[entities]]
-name = 'Village gold'
-position = [0,0,0]
-scale = [1,1,1]
-[entities.mesh]
-kind = 'model'
-path = 'project://assets/models/Village.gltf'
-index = 10
-[entities.material]
-base_color = [0.73,0.54,0.24,1]
-roughness = 0.93
-metallic = 0
-
-[[entities]]
-name = 'Village woodlight'
-position = [0,0,0]
-scale = [1,1,1]
-[entities.mesh]
-kind = 'model'
-path = 'project://assets/models/Village.gltf'
-index = 11
-[entities.material]
-base_color = [1,0.95,0.83,1]
-roughness = 0.93
-metallic = 0
-albedo = 'project://assets/textures/timber.png'
-
-[[entities]]
-name = 'Village iron'
-position = [0,0,0]
-scale = [1,1,1]
-[entities.mesh]
-kind = 'model'
-path = 'project://assets/models/Village.gltf'
-index = 12
-[entities.material]
-base_color = [0.26,0.29,0.27,1]
-roughness = 0.93
-metallic = 0
-
-[[entities]]
-name = 'Village roofdark'
-position = [0,0,0]
-scale = [1,1,1]
-[entities.mesh]
-kind = 'model'
-path = 'project://assets/models/Village.gltf'
-index = 13
-[entities.material]
-base_color = [0.6,0.63,0.65,1]
-roughness = 0.93
-metallic = 0
-albedo = 'project://assets/textures/roof.png'
-
-[[entities]]
-name = 'Village rooflight'
-position = [0,0,0]
-scale = [1,1,1]
-[entities.mesh]
-kind = 'model'
-path = 'project://assets/models/Village.gltf'
-index = 14
-[entities.material]
-base_color = [1,1,0.95,1]
-roughness = 0.93
-metallic = 0
-albedo = 'project://assets/textures/roof.png'
-
-[[entities]]
-name = 'Village roof'
-position = [0,0,0]
-scale = [1,1,1]
-[entities.mesh]
-kind = 'model'
-path = 'project://assets/models/Village.gltf'
-index = 15
-[entities.material]
-base_color = [0.8,0.83,0.86,1]
-roughness = 0.93
-metallic = 0
-albedo = 'project://assets/textures/roof.png'
-
-[[entities]]
-name = 'Village cream'
-position = [0,0,0]
-scale = [1,1,1]
-[entities.mesh]
-kind = 'model'
-path = 'project://assets/models/Village.gltf'
-index = 16
-[entities.material]
-base_color = [0.85,0.79,0.58,1]
-roughness = 0.93
-metallic = 0
-
-[[entities]]
-name = 'Village ore'
-position = [0,0,0]
-scale = [1,1,1]
-[entities.mesh]
-kind = 'model'
-path = 'project://assets/models/Village.gltf'
-index = 17
-[entities.material]
-base_color = [0.62,0.36,0.2,1]
+base_color = [0.14,0.23,0.1,1]
 roughness = 0.93
 metallic = 0
 
@@ -280,35 +136,36 @@ scale = [1,1,1]
 [entities.mesh]
 kind = 'model'
 path = 'project://assets/models/Village.gltf'
-index = 18
+index = 6
 [entities.material]
-base_color = [0.25,0.37,0.13,1]
+base_color = [0.19,0.3,0.13,1]
 roughness = 0.93
 metallic = 0
 
 [[entities]]
-name = 'Village flower'
+name = 'Village woodlight'
 position = [0,0,0]
 scale = [1,1,1]
 [entities.mesh]
 kind = 'model'
 path = 'project://assets/models/Village.gltf'
-index = 19
+index = 7
 [entities.material]
-base_color = [0.63,0.42,0.43,1]
+base_color = [1,1,1,1]
 roughness = 0.93
 metallic = 0
+albedo = 'project://assets/vendor/polyhaven/weathered_brown_planks.png'
 
 [[entities]]
-name = 'Village blue'
+name = 'Village iron'
 position = [0,0,0]
 scale = [1,1,1]
 [entities.mesh]
 kind = 'model'
 path = 'project://assets/models/Village.gltf'
-index = 20
+index = 8
 [entities.material]
-base_color = [0.24,0.35,0.44,1]
+base_color = [0.22,0.24,0.23,1]
 roughness = 0.93
 metallic = 0
 
@@ -319,11 +176,12 @@ scale = [1,1,1]
 [entities.mesh]
 kind = 'model'
 path = 'project://assets/models/Village.gltf'
-index = 21
+index = 9
 [entities.material]
-base_color = [0.16,0.37,0.37,1]
-roughness = 0.93
+base_color = [0.12,0.255,0.27,1]
+roughness = 0.16
 metallic = 0
+vertex_color = true
 
 [[entities]]
 name = 'Village earth'
@@ -332,12 +190,26 @@ scale = [1,1,1]
 [entities.mesh]
 kind = 'model'
 path = 'project://assets/models/Village.gltf'
-index = 22
+index = 10
 [entities.material]
-base_color = [1,1,0.95,1]
+base_color = [1,1,1,1]
 roughness = 0.93
 metallic = 0
-albedo = 'project://assets/textures/earth.png'
+albedo = 'project://assets/vendor/polyhaven/dirt.png'
+
+[[entities]]
+name = 'Village soil'
+position = [0,0,0]
+scale = [1,1,1]
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/Village.gltf'
+index = 11
+[entities.material]
+base_color = [0.7,0.68,0.61,1]
+roughness = 0.93
+metallic = 0
+albedo = 'project://assets/vendor/polyhaven/dirt.png'
 
 [[entities]]
 name = 'Village waterlight'
@@ -346,9 +218,9 @@ scale = [1,1,1]
 [entities.mesh]
 kind = 'model'
 path = 'project://assets/models/Village.gltf'
-index = 23
+index = 12
 [entities.material]
-base_color = [0.3,0.48,0.44,1]
+base_color = [0.25,0.39,0.39,1]
 roughness = 0.93
 metallic = 0
 
@@ -359,11 +231,119 @@ scale = [1,1,1]
 [entities.mesh]
 kind = 'model'
 path = 'project://assets/models/Village.gltf'
-index = 24
+index = 13
 [entities.material]
-base_color = [0.46,0.47,0.22,1]
+base_color = [0.35,0.4,0.21,1]
 roughness = 0.93
 metallic = 0
+
+[[entities]]
+name = 'Village stone'
+position = [0,0,0]
+scale = [1,1,1]
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/Village.gltf'
+index = 14
+[entities.material]
+base_color = [1,1,1,1]
+roughness = 0.93
+metallic = 0
+albedo = 'project://assets/vendor/polyhaven/medieval_blocks_03.png'
+
+[[entities]]
+name = 'Village stonelight'
+position = [0,0,0]
+scale = [1,1,1]
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/Village.gltf'
+index = 15
+[entities.material]
+base_color = [1.08,1.08,1.02,1]
+roughness = 0.93
+metallic = 0
+albedo = 'project://assets/vendor/polyhaven/medieval_blocks_03.png'
+
+[[entities]]
+name = 'Village cream'
+position = [0,0,0]
+scale = [1,1,1]
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/Village.gltf'
+index = 16
+[entities.material]
+base_color = [0.9,0.84,0.67,1]
+roughness = 0.93
+metallic = 0
+
+[[entities]]
+name = 'Village roof'
+position = [0,0,0]
+scale = [1,1,1]
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/Village.gltf'
+index = 17
+[entities.material]
+base_color = [0.26,0.28,0.27,1]
+roughness = 0.93
+metallic = 0
+
+[[entities]]
+name = 'Village moss'
+position = [0,0,0]
+scale = [1,1,1]
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/Village.gltf'
+index = 18
+[entities.material]
+base_color = [0.76,0.82,0.67,1]
+roughness = 0.93
+metallic = 0
+albedo = 'project://assets/vendor/polyhaven/mossy_rock.png'
+
+[[entities]]
+name = 'Village ore'
+position = [0,0,0]
+scale = [1,1,1]
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/Village.gltf'
+index = 19
+[entities.material]
+base_color = [0.62,0.36,0.2,1]
+roughness = 0.93
+metallic = 0
+
+[[entities]]
+name = 'Village gold'
+position = [0,0,0]
+scale = [1,1,1]
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/Village.gltf'
+index = 20
+[entities.material]
+base_color = [0.73,0.54,0.24,1]
+roughness = 0.93
+metallic = 0
+
+[[entities]]
+name = 'Village stonedark'
+position = [0,0,0]
+scale = [1,1,1]
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/Village.gltf'
+index = 21
+[entities.material]
+base_color = [0.62,0.65,0.6,1]
+roughness = 0.93
+metallic = 0
+albedo = 'project://assets/vendor/polyhaven/medieval_blocks_03.png'
 
 [[entities]]
 name = 'Village leaflight'
@@ -372,21 +352,546 @@ scale = [1,1,1]
 [entities.mesh]
 kind = 'model'
 path = 'project://assets/models/Village.gltf'
-index = 25
+index = 22
 [entities.material]
-base_color = [0.38,0.47,0.18,1]
+base_color = [0.29,0.4,0.18,1]
 roughness = 0.93
 metallic = 0
 
 [[entities]]
-name = 'Village leafdark'
+name = 'Village flower'
 position = [0,0,0]
 scale = [1,1,1]
 [entities.mesh]
 kind = 'model'
 path = 'project://assets/models/Village.gltf'
-index = 26
+index = 23
 [entities.material]
-base_color = [0.18,0.29,0.12,1]
+base_color = [0.49,0.35,0.35,1]
 roughness = 0.93
 metallic = 0
+
+[[prefab_instances]]
+name = "House_301"
+prefab = "WillowmereHouse301"
+position = [-12.0, 0, -3.0]
+euler = [0,0,0]
+scale = [1,1,1]
+
+[[prefab_instances]]
+name = "House_302"
+prefab = "WillowmereHouse302"
+position = [0.0, 0, 13.0]
+euler = [0,0,0]
+scale = [1,1,1]
+
+[[prefab_instances]]
+name = "House_303"
+prefab = "WillowmereHouse303"
+position = [12.0, 0, -3.0]
+euler = [0,0,0]
+scale = [1,1,1]
+
+[[entities]]
+name = "KayKit woodland 0"
+position = [-58.000004291534424, 0.44999926909804344, -27.999999798834324]
+euler = [0, 0, 0]
+scale = [4.5, 4.5, 4.5]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/tree_single_B.gltf"
+index = 0
+[entities.material]
+base_color = [0.7, 0.74, 0.63, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "KayKit woodland 1"
+position = [-58.89497225373505, 0.5130364373326302, -9.905797996880848]
+euler = [0, 47, 0]
+scale = [5.0, 5.0, 5.0]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/tree_single_A.gltf"
+index = 0
+[entities.material]
+base_color = [0.7, 0.74, 0.63, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "KayKit woodland 2"
+position = [-57.9999993888425, 0.5499991066753864, 12.00000521528071]
+euler = [0, 94, 0]
+scale = [5.5, 5.5, 5.5]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/tree_single_B.gltf"
+index = 0
+[entities.material]
+base_color = [0.7, 0.74, 0.63, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "KayKit woodland 3"
+position = [-55.89602460014073, 0.6156437247991562, 33.86638827578686]
+euler = [0, 141, 0]
+scale = [6.0, 6.0, 6.0]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/tree_single_A.gltf"
+index = 0
+[entities.material]
+base_color = [0.7, 0.74, 0.63, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "KayKit woodland 4"
+position = [-37.999995778227344, 0.44999926909804344, 57.9999992035259]
+euler = [0, 188, 0]
+scale = [4.5, 4.5, 4.5]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/tree_single_B.gltf"
+index = 0
+[entities.material]
+base_color = [0.7, 0.74, 0.63, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "KayKit woodland 5"
+position = [-18.117116008348813, 0.5130364373326302, 58.92133180143415]
+euler = [0, 235, 0]
+scale = [5.0, 5.0, 5.0]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/tree_single_A.gltf"
+index = 0
+[entities.material]
+base_color = [0.7, 0.74, 0.63, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "KayKit woodland 6"
+position = [3.9999986689634537, 0.5499991066753864, 59.999994920530725]
+euler = [0, 282, 0]
+scale = [5.5, 5.5, 5.5]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/tree_single_B.gltf"
+index = 0
+[entities.material]
+base_color = [0.7, 0.74, 0.63, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "KayKit woodland 7"
+position = [25.915631639568087, 0.6156437247991562, 58.14678200291976]
+euler = [0, 329, 0]
+scale = [6.0, 6.0, 6.0]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/tree_single_A.gltf"
+index = 0
+[entities.material]
+base_color = [0.7, 0.74, 0.63, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "KayKit woodland 8"
+position = [47.99999593016112, 0.44999926909804344, 56.00000137628006]
+euler = [0, 376, 0]
+scale = [4.5, 4.5, 4.5]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/tree_single_B.gltf"
+index = 0
+[entities.material]
+base_color = [0.7, 0.74, 0.63, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "KayKit woodland 9"
+position = [59.12692474054765, 0.5130364373326302, 31.061603207011213]
+euler = [0, 423, 0]
+scale = [5.0, 5.0, 5.0]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/tree_single_A.gltf"
+index = 0
+[entities.material]
+base_color = [0.7, 0.74, 0.63, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "KayKit woodland 10"
+position = [58.00000202500848, 0.5499991066753864, 10.000004844791743]
+euler = [0, 470, 0]
+scale = [5.5, 5.5, 5.5]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/tree_single_B.gltf"
+index = 0
+[entities.material]
+base_color = [0.7, 0.74, 0.63, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "KayKit woodland 11"
+position = [59.06311918683633, 0.6156437247991562, -12.157095336901591]
+euler = [0, 517, 0]
+scale = [6.0, 6.0, 6.0]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/tree_single_A.gltf"
+index = 0
+[entities.material]
+base_color = [0.7, 0.74, 0.63, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "KayKit woodland 12"
+position = [56.000003838690326, 0.44999926909804344, -36.00000192929829]
+euler = [0, 564, 0]
+scale = [4.5, 4.5, 4.5]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/tree_single_B.gltf"
+index = 0
+[entities.material]
+base_color = [0.7, 0.74, 0.63, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "KayKit woodland 13"
+position = [29.865736972953517, 0.5130364373326302, -58.04333917910471]
+euler = [0, 611, 0]
+scale = [5.0, 5.0, 5.0]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/tree_single_A.gltf"
+index = 0
+[entities.material]
+base_color = [0.7, 0.74, 0.63, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "KayKit woodland 14"
+position = [5.999997320434073, 0.5499991066753864, -59.00000451581585]
+euler = [0, 658, 0]
+scale = [5.5, 5.5, 5.5]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/tree_single_B.gltf"
+index = 0
+[entities.material]
+base_color = [0.7, 0.74, 0.63, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "KayKit woodland 15"
+position = [-20.04064147006599, 0.6156437247991562, -57.835649011156065]
+euler = [0, 705, 0]
+scale = [6.0, 6.0, 6.0]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/tree_single_A.gltf"
+index = 0
+[entities.material]
+base_color = [0.7, 0.74, 0.63, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "KayKit woodland 16"
+position = [-43.00000353282603, 0.44999926909804344, -54.99999755523507]
+euler = [0, 752, 0]
+scale = [4.5, 4.5, 4.5]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/tree_single_B.gltf"
+index = 0
+[entities.material]
+base_color = [0.7, 0.74, 0.63, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "KayKit water lily 0"
+position = [-22.6, -0.068, 13.000931088626384]
+euler = [0, 0, 0]
+scale = [3.6, 3.6, 3.6]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/waterlily_A.gltf"
+index = 0
+[entities.material]
+base_color = [0.85, 0.87, 0.78, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "KayKit water lily 1"
+position = [-20.79938915089987, -0.068, 12.40070270150637]
+euler = [0, 41, 0]
+scale = [3.6, 3.6, 3.6]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/waterlily_A.gltf"
+index = 0
+[entities.material]
+base_color = [0.85, 0.87, 0.78, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "KayKit water lily 2"
+position = [-16.599077972664123, -0.068, 13.000129582491402]
+euler = [0, 82, 0]
+scale = [3.6, 3.6, 3.6]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/waterlily_A.gltf"
+index = 0
+[entities.material]
+base_color = [0.85, 0.87, 0.78, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "KayKit water lily 3"
+position = [-15.399219123372902, -0.068, 16.599492892789012]
+euler = [0, 123, 0]
+scale = [3.6, 3.6, 3.6]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/waterlily_A.gltf"
+index = 0
+[entities.material]
+base_color = [0.85, 0.87, 0.78, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "KayKit water lily 4"
+position = [-17.19974335719299, -0.068, 18.99910498016793]
+euler = [0, 164, 0]
+scale = [3.6, 3.6, 3.6]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/waterlily_A.gltf"
+index = 0
+[entities.material]
+base_color = [0.85, 0.87, 0.78, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "KayKit water lily 5"
+position = [-22.00039349505681, -0.068, 18.639156147127487]
+euler = [0, 205, 0]
+scale = [3.6, 3.6, 3.6]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/waterlily_A.gltf"
+index = 0
+[entities.material]
+base_color = [0.85, 0.87, 0.78, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "KayKit water lily 6"
+position = [-19.6008505917853, -0.068, 19.839621292137696]
+euler = [0, 246, 0]
+scale = [3.6, 3.6, 3.6]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/waterlily_A.gltf"
+index = 0
+[entities.material]
+base_color = [0.85, 0.87, 0.78, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "KayKit bank plants 0"
+position = [-24.56981990635395, -0.068, 11.452880726754666]
+euler = [0, 0, 0]
+scale = [3.5, 3.5, 3.5]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/waterplant_A.gltf"
+index = 0
+[entities.material]
+base_color = [0.85, 0.87, 0.78, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "KayKit bank plants 1"
+position = [-13.275987518841607, -0.068, 20.53878422334096]
+euler = [0, 73, 0]
+scale = [3.5, 3.5, 3.5]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/waterplant_A.gltf"
+index = 0
+[entities.material]
+base_color = [0.85, 0.87, 0.78, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "KayKit bank plants 2"
+position = [-21.036901783071972, -0.068, 21.561323751289873]
+euler = [0, 146, 0]
+scale = [3.5, 3.5, 3.5]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/waterplant_A.gltf"
+index = 0
+[entities.material]
+base_color = [0.85, 0.87, 0.78, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Warm Inn doorway"
+position = [-8.8, 1.85, -2.05]
+[entities.point_light]
+color = [1.0,0.55,0.23]
+intensity = 2.2
+radius = 3
+shadow = false
+
+[[entities]]
+name = "Warm Store doorway"
+position = [8.8, 1.85, -3.95]
+[entities.point_light]
+color = [1.0,0.55,0.23]
+intensity = 2.2
+radius = 3
+shadow = false
+
+[[entities]]
+name = "Warm Cottage lantern"
+position = [0.95, 1.85, 9.8]
+[entities.point_light]
+color = [1.0,0.55,0.23]
+intensity = 1.8
+radius = 2.8
+shadow = false
+
+[[entities]]
+name = "Warm Forge hearth"
+position = [13, 0.65, -4.0]
+[entities.point_light]
+color = [1.0,0.55,0.23]
+intensity = 0.65
+radius = 2.5
+shadow = false
+
+[[entities]]
+name = "Warm Inn hearth"
+position = [-14.3, 0.7, -4.7]
+[entities.point_light]
+color = [1.0,0.55,0.23]
+intensity = 1.0
+radius = 2.2
+shadow = false

@@ -1,0 +1,1180 @@
+{
+  "schemaVersion": 1,
+  "model": "OathmereAdultModular.gltf",
+  "license": "CC0-1.0",
+  "joints": 65,
+  "heightMetres": 1.75,
+  "prefabScale": 0.964695470444296,
+  "headCollarOverlapMetres": 0.06752868293110073,
+  "maxBindIdentityError": 3.3306690738754696e-16,
+  "parts": [
+    {
+      "name": "Model",
+      "index": 0,
+      "bodyType": 0,
+      "slot": null,
+      "outfit": null,
+      "hair": null,
+      "colorRole": "skin",
+      "material": 0,
+      "albedo": "Q_df680cbc1967_gray.png",
+      "triangles": 3186,
+      "defaultVisible": {
+        "TravellerAnimated": true,
+        "GuideAnimated": false
+      }
+    },
+    {
+      "name": "ToolAxe",
+      "index": 1,
+      "bodyType": null,
+      "slot": "weapon",
+      "outfit": null,
+      "hair": null,
+      "colorRole": null,
+      "material": 2,
+      "albedo": "Q_e0663527c0c0.png",
+      "triangles": 508,
+      "defaultVisible": {
+        "TravellerAnimated": false,
+        "GuideAnimated": false
+      }
+    },
+    {
+      "name": "ToolPickaxe",
+      "index": 2,
+      "bodyType": null,
+      "slot": "weapon",
+      "outfit": null,
+      "hair": null,
+      "colorRole": null,
+      "material": 2,
+      "albedo": "Q_e0663527c0c0.png",
+      "triangles": 508,
+      "defaultVisible": {
+        "TravellerAnimated": false,
+        "GuideAnimated": false
+      }
+    },
+    {
+      "name": "ToolSword",
+      "index": 3,
+      "bodyType": null,
+      "slot": "weapon",
+      "outfit": null,
+      "hair": null,
+      "colorRole": null,
+      "material": 3,
+      "albedo": "Q_5d250ccc5da0.png",
+      "triangles": 300,
+      "defaultVisible": {
+        "TravellerAnimated": false,
+        "GuideAnimated": false
+      }
+    },
+    {
+      "name": "ToolHammer",
+      "index": 4,
+      "bodyType": null,
+      "slot": "weapon",
+      "outfit": null,
+      "hair": null,
+      "colorRole": null,
+      "material": 2,
+      "albedo": "Q_e0663527c0c0.png",
+      "triangles": 396,
+      "defaultVisible": {
+        "TravellerAnimated": false,
+        "GuideAnimated": false
+      }
+    },
+    {
+      "name": "MaleEyes",
+      "index": 5,
+      "bodyType": 0,
+      "slot": null,
+      "outfit": null,
+      "hair": null,
+      "colorRole": "eyes",
+      "material": 4,
+      "albedo": "Q_d08e3356a832.png",
+      "triangles": 768,
+      "defaultVisible": {
+        "TravellerAnimated": true,
+        "GuideAnimated": false
+      }
+    },
+    {
+      "name": "MaleBrows",
+      "index": 6,
+      "bodyType": 0,
+      "slot": null,
+      "outfit": null,
+      "hair": null,
+      "colorRole": "hair",
+      "material": 5,
+      "albedo": "Q_bc7aa863bd22_gray.png",
+      "triangles": 984,
+      "defaultVisible": {
+        "TravellerAnimated": true,
+        "GuideAnimated": false
+      }
+    },
+    {
+      "name": "FemaleHead",
+      "index": 7,
+      "bodyType": 1,
+      "slot": null,
+      "outfit": null,
+      "hair": null,
+      "colorRole": "skin",
+      "material": 1,
+      "albedo": "Q_d366843ee7d9_gray.png",
+      "triangles": 3446,
+      "defaultVisible": {
+        "TravellerAnimated": false,
+        "GuideAnimated": true
+      }
+    },
+    {
+      "name": "FemaleEyes",
+      "index": 8,
+      "bodyType": 1,
+      "slot": null,
+      "outfit": null,
+      "hair": null,
+      "colorRole": "eyes",
+      "material": 4,
+      "albedo": "Q_d08e3356a832.png",
+      "triangles": 768,
+      "defaultVisible": {
+        "TravellerAnimated": false,
+        "GuideAnimated": true
+      }
+    },
+    {
+      "name": "FemaleBrows",
+      "index": 9,
+      "bodyType": 1,
+      "slot": null,
+      "outfit": null,
+      "hair": null,
+      "colorRole": "hair",
+      "material": 6,
+      "albedo": "Q_f9f4f2fb3eee_gray.png",
+      "triangles": 1480,
+      "defaultVisible": {
+        "TravellerAnimated": false,
+        "GuideAnimated": true
+      }
+    },
+    {
+      "name": "MalePeasantArms",
+      "index": 10,
+      "bodyType": 0,
+      "slot": "body",
+      "outfit": "Peasant",
+      "hair": null,
+      "colorRole": "clothing",
+      "material": 7,
+      "albedo": "Q_a43635628d95.png",
+      "triangles": 1408,
+      "defaultVisible": {
+        "TravellerAnimated": true,
+        "GuideAnimated": false
+      }
+    },
+    {
+      "name": "MalePeasantArmsSkin",
+      "index": 11,
+      "bodyType": 0,
+      "slot": "body",
+      "outfit": "Peasant",
+      "hair": null,
+      "colorRole": "skin",
+      "material": 8,
+      "albedo": "Q_b4dcc0f4139a_gray.png",
+      "triangles": 3930,
+      "defaultVisible": {
+        "TravellerAnimated": true,
+        "GuideAnimated": false
+      }
+    },
+    {
+      "name": "MalePeasantBody",
+      "index": 12,
+      "bodyType": 0,
+      "slot": "body",
+      "outfit": "Peasant",
+      "hair": null,
+      "colorRole": "clothing",
+      "material": 7,
+      "albedo": "Q_a43635628d95.png",
+      "triangles": 3856,
+      "defaultVisible": {
+        "TravellerAnimated": true,
+        "GuideAnimated": false
+      }
+    },
+    {
+      "name": "MalePeasantFeet",
+      "index": 13,
+      "bodyType": 0,
+      "slot": "feet",
+      "outfit": "Peasant",
+      "hair": null,
+      "colorRole": "clothing",
+      "material": 7,
+      "albedo": "Q_a43635628d95.png",
+      "triangles": 2588,
+      "defaultVisible": {
+        "TravellerAnimated": true,
+        "GuideAnimated": false
+      }
+    },
+    {
+      "name": "MalePeasantLegs",
+      "index": 14,
+      "bodyType": 0,
+      "slot": "legs",
+      "outfit": "Peasant",
+      "hair": null,
+      "colorRole": "clothing",
+      "material": 7,
+      "albedo": "Q_a43635628d95.png",
+      "triangles": 1112,
+      "defaultVisible": {
+        "TravellerAnimated": true,
+        "GuideAnimated": false
+      }
+    },
+    {
+      "name": "MaleRangerAccPauldron",
+      "index": 15,
+      "bodyType": 0,
+      "slot": "body",
+      "outfit": "Ranger",
+      "hair": null,
+      "colorRole": "clothing",
+      "material": 9,
+      "albedo": "Q_846ef2170b04.png",
+      "triangles": 1376,
+      "defaultVisible": {
+        "TravellerAnimated": false,
+        "GuideAnimated": false
+      }
+    },
+    {
+      "name": "MaleRangerArms",
+      "index": 16,
+      "bodyType": 0,
+      "slot": "body",
+      "outfit": "Ranger",
+      "hair": null,
+      "colorRole": "clothing",
+      "material": 9,
+      "albedo": "Q_846ef2170b04.png",
+      "triangles": 3048,
+      "defaultVisible": {
+        "TravellerAnimated": false,
+        "GuideAnimated": false
+      }
+    },
+    {
+      "name": "MaleRangerArmsSkin",
+      "index": 17,
+      "bodyType": 0,
+      "slot": "body",
+      "outfit": "Ranger",
+      "hair": null,
+      "colorRole": "skin",
+      "material": 8,
+      "albedo": "Q_b4dcc0f4139a_gray.png",
+      "triangles": 1880,
+      "defaultVisible": {
+        "TravellerAnimated": false,
+        "GuideAnimated": false
+      }
+    },
+    {
+      "name": "MaleRangerArmsBracer",
+      "index": 18,
+      "bodyType": 0,
+      "slot": "body",
+      "outfit": "Ranger",
+      "hair": null,
+      "colorRole": "clothing",
+      "material": 9,
+      "albedo": "Q_846ef2170b04.png",
+      "triangles": 3636,
+      "defaultVisible": {
+        "TravellerAnimated": false,
+        "GuideAnimated": false
+      }
+    },
+    {
+      "name": "MaleRangerBody",
+      "index": 19,
+      "bodyType": 0,
+      "slot": "body",
+      "outfit": "Ranger",
+      "hair": null,
+      "colorRole": "clothing",
+      "material": 9,
+      "albedo": "Q_846ef2170b04.png",
+      "triangles": 2998,
+      "defaultVisible": {
+        "TravellerAnimated": false,
+        "GuideAnimated": false
+      }
+    },
+    {
+      "name": "MaleRangerBodyBelt1",
+      "index": 20,
+      "bodyType": 0,
+      "slot": "body",
+      "outfit": "Ranger",
+      "hair": null,
+      "colorRole": "clothing",
+      "material": 9,
+      "albedo": "Q_846ef2170b04.png",
+      "triangles": 804,
+      "defaultVisible": {
+        "TravellerAnimated": false,
+        "GuideAnimated": false
+      }
+    },
+    {
+      "name": "MaleRangerBodyBelt2",
+      "index": 21,
+      "bodyType": 0,
+      "slot": "body",
+      "outfit": "Ranger",
+      "hair": null,
+      "colorRole": "clothing",
+      "material": 9,
+      "albedo": "Q_846ef2170b04.png",
+      "triangles": 804,
+      "defaultVisible": {
+        "TravellerAnimated": false,
+        "GuideAnimated": false
+      }
+    },
+    {
+      "name": "MaleRangerFeetBoots",
+      "index": 22,
+      "bodyType": 0,
+      "slot": "feet",
+      "outfit": "Ranger",
+      "hair": null,
+      "colorRole": "clothing",
+      "material": 9,
+      "albedo": "Q_846ef2170b04.png",
+      "triangles": 9172,
+      "defaultVisible": {
+        "TravellerAnimated": false,
+        "GuideAnimated": false
+      }
+    },
+    {
+      "name": "MaleRangerHeadHood",
+      "index": 23,
+      "bodyType": 0,
+      "slot": "head",
+      "outfit": "Ranger",
+      "hair": null,
+      "colorRole": "clothing",
+      "material": 9,
+      "albedo": "Q_846ef2170b04.png",
+      "triangles": 2136,
+      "defaultVisible": {
+        "TravellerAnimated": false,
+        "GuideAnimated": false
+      }
+    },
+    {
+      "name": "MaleRangerLegs",
+      "index": 24,
+      "bodyType": 0,
+      "slot": "legs",
+      "outfit": "Ranger",
+      "hair": null,
+      "colorRole": "clothing",
+      "material": 9,
+      "albedo": "Q_846ef2170b04.png",
+      "triangles": 1128,
+      "defaultVisible": {
+        "TravellerAnimated": false,
+        "GuideAnimated": false
+      }
+    },
+    {
+      "name": "MaleHair1",
+      "index": 25,
+      "bodyType": 0,
+      "slot": null,
+      "outfit": null,
+      "hair": 1,
+      "colorRole": "hair",
+      "material": 5,
+      "albedo": "Q_bc7aa863bd22_gray.png",
+      "triangles": 830,
+      "defaultVisible": {
+        "TravellerAnimated": false,
+        "GuideAnimated": false
+      }
+    },
+    {
+      "name": "MaleHair2",
+      "index": 26,
+      "bodyType": 0,
+      "slot": null,
+      "outfit": null,
+      "hair": 2,
+      "colorRole": "hair",
+      "material": 5,
+      "albedo": "Q_bc7aa863bd22_gray.png",
+      "triangles": 1301,
+      "defaultVisible": {
+        "TravellerAnimated": true,
+        "GuideAnimated": false
+      }
+    },
+    {
+      "name": "MaleHair3",
+      "index": 27,
+      "bodyType": 0,
+      "slot": null,
+      "outfit": null,
+      "hair": 3,
+      "colorRole": "hair",
+      "material": 6,
+      "albedo": "Q_f9f4f2fb3eee_gray.png",
+      "triangles": 3284,
+      "defaultVisible": {
+        "TravellerAnimated": false,
+        "GuideAnimated": false
+      }
+    },
+    {
+      "name": "MaleHair4",
+      "index": 28,
+      "bodyType": 0,
+      "slot": null,
+      "outfit": null,
+      "hair": 4,
+      "colorRole": "hair",
+      "material": 6,
+      "albedo": "Q_f9f4f2fb3eee_gray.png",
+      "triangles": 2906,
+      "defaultVisible": {
+        "TravellerAnimated": false,
+        "GuideAnimated": false
+      }
+    },
+    {
+      "name": "MaleHair5",
+      "index": 29,
+      "bodyType": 0,
+      "slot": null,
+      "outfit": null,
+      "hair": 5,
+      "colorRole": "hair",
+      "material": 5,
+      "albedo": "Q_bc7aa863bd22_gray.png",
+      "triangles": 830,
+      "defaultVisible": {
+        "TravellerAnimated": false,
+        "GuideAnimated": false
+      }
+    },
+    {
+      "name": "MaleBeard",
+      "index": 30,
+      "bodyType": 0,
+      "slot": null,
+      "outfit": null,
+      "hair": null,
+      "colorRole": "hair",
+      "material": 5,
+      "albedo": "Q_bc7aa863bd22_gray.png",
+      "triangles": 1034,
+      "defaultVisible": {
+        "TravellerAnimated": false,
+        "GuideAnimated": false
+      }
+    },
+    {
+      "name": "FemalePeasantArms",
+      "index": 31,
+      "bodyType": 1,
+      "slot": "body",
+      "outfit": "Peasant",
+      "hair": null,
+      "colorRole": "clothing",
+      "material": 7,
+      "albedo": "Q_a43635628d95.png",
+      "triangles": 2652,
+      "defaultVisible": {
+        "TravellerAnimated": false,
+        "GuideAnimated": true
+      }
+    },
+    {
+      "name": "FemalePeasantArmsSkin",
+      "index": 32,
+      "bodyType": 1,
+      "slot": "body",
+      "outfit": "Peasant",
+      "hair": null,
+      "colorRole": "skin",
+      "material": 1,
+      "albedo": "Q_d366843ee7d9_gray.png",
+      "triangles": 4196,
+      "defaultVisible": {
+        "TravellerAnimated": false,
+        "GuideAnimated": true
+      }
+    },
+    {
+      "name": "FemalePeasantBody",
+      "index": 33,
+      "bodyType": 1,
+      "slot": "body",
+      "outfit": "Peasant",
+      "hair": null,
+      "colorRole": "clothing",
+      "material": 7,
+      "albedo": "Q_a43635628d95.png",
+      "triangles": 2188,
+      "defaultVisible": {
+        "TravellerAnimated": false,
+        "GuideAnimated": true
+      }
+    },
+    {
+      "name": "FemalePeasantFeet",
+      "index": 34,
+      "bodyType": 1,
+      "slot": "feet",
+      "outfit": "Peasant",
+      "hair": null,
+      "colorRole": "clothing",
+      "material": 7,
+      "albedo": "Q_a43635628d95.png",
+      "triangles": 2588,
+      "defaultVisible": {
+        "TravellerAnimated": false,
+        "GuideAnimated": true
+      }
+    },
+    {
+      "name": "FemalePeasantLegs",
+      "index": 35,
+      "bodyType": 1,
+      "slot": "legs",
+      "outfit": "Peasant",
+      "hair": null,
+      "colorRole": "clothing",
+      "material": 7,
+      "albedo": "Q_a43635628d95.png",
+      "triangles": 1944,
+      "defaultVisible": {
+        "TravellerAnimated": false,
+        "GuideAnimated": true
+      }
+    },
+    {
+      "name": "FemaleRangerAccPauldrons",
+      "index": 36,
+      "bodyType": 1,
+      "slot": "body",
+      "outfit": "Ranger",
+      "hair": null,
+      "colorRole": "clothing",
+      "material": 9,
+      "albedo": "Q_846ef2170b04.png",
+      "triangles": 1376,
+      "defaultVisible": {
+        "TravellerAnimated": false,
+        "GuideAnimated": false
+      }
+    },
+    {
+      "name": "FemaleRangerArms",
+      "index": 37,
+      "bodyType": 1,
+      "slot": "body",
+      "outfit": "Ranger",
+      "hair": null,
+      "colorRole": "clothing",
+      "material": 9,
+      "albedo": "Q_846ef2170b04.png",
+      "triangles": 3000,
+      "defaultVisible": {
+        "TravellerAnimated": false,
+        "GuideAnimated": false
+      }
+    },
+    {
+      "name": "FemaleRangerArmsSkin",
+      "index": 38,
+      "bodyType": 1,
+      "slot": "body",
+      "outfit": "Ranger",
+      "hair": null,
+      "colorRole": "skin",
+      "material": 10,
+      "albedo": "Q_3b6ab973f9f3_gray.png",
+      "triangles": 1872,
+      "defaultVisible": {
+        "TravellerAnimated": false,
+        "GuideAnimated": false
+      }
+    },
+    {
+      "name": "FemaleRangerArmsBracer",
+      "index": 39,
+      "bodyType": 1,
+      "slot": "body",
+      "outfit": "Ranger",
+      "hair": null,
+      "colorRole": "clothing",
+      "material": 9,
+      "albedo": "Q_846ef2170b04.png",
+      "triangles": 3636,
+      "defaultVisible": {
+        "TravellerAnimated": false,
+        "GuideAnimated": false
+      }
+    },
+    {
+      "name": "FemaleRangerBody",
+      "index": 40,
+      "bodyType": 1,
+      "slot": "body",
+      "outfit": "Ranger",
+      "hair": null,
+      "colorRole": "clothing",
+      "material": 9,
+      "albedo": "Q_846ef2170b04.png",
+      "triangles": 2962,
+      "defaultVisible": {
+        "TravellerAnimated": false,
+        "GuideAnimated": false
+      }
+    },
+    {
+      "name": "FemaleRangerBodyBelt1",
+      "index": 41,
+      "bodyType": 1,
+      "slot": "body",
+      "outfit": "Ranger",
+      "hair": null,
+      "colorRole": "clothing",
+      "material": 9,
+      "albedo": "Q_846ef2170b04.png",
+      "triangles": 804,
+      "defaultVisible": {
+        "TravellerAnimated": false,
+        "GuideAnimated": false
+      }
+    },
+    {
+      "name": "FemaleRangerBodyBelt2",
+      "index": 42,
+      "bodyType": 1,
+      "slot": "body",
+      "outfit": "Ranger",
+      "hair": null,
+      "colorRole": "clothing",
+      "material": 9,
+      "albedo": "Q_846ef2170b04.png",
+      "triangles": 804,
+      "defaultVisible": {
+        "TravellerAnimated": false,
+        "GuideAnimated": false
+      }
+    },
+    {
+      "name": "FemaleRangerFeet",
+      "index": 43,
+      "bodyType": 1,
+      "slot": "feet",
+      "outfit": "Ranger",
+      "hair": null,
+      "colorRole": "clothing",
+      "material": 9,
+      "albedo": "Q_846ef2170b04.png",
+      "triangles": 9172,
+      "defaultVisible": {
+        "TravellerAnimated": false,
+        "GuideAnimated": false
+      }
+    },
+    {
+      "name": "FemaleRangerHeadHood",
+      "index": 44,
+      "bodyType": 1,
+      "slot": "head",
+      "outfit": "Ranger",
+      "hair": null,
+      "colorRole": "clothing",
+      "material": 9,
+      "albedo": "Q_846ef2170b04.png",
+      "triangles": 2136,
+      "defaultVisible": {
+        "TravellerAnimated": false,
+        "GuideAnimated": false
+      }
+    },
+    {
+      "name": "FemaleRangerLegs",
+      "index": 45,
+      "bodyType": 1,
+      "slot": "legs",
+      "outfit": "Ranger",
+      "hair": null,
+      "colorRole": "clothing",
+      "material": 9,
+      "albedo": "Q_846ef2170b04.png",
+      "triangles": 1204,
+      "defaultVisible": {
+        "TravellerAnimated": false,
+        "GuideAnimated": false
+      }
+    },
+    {
+      "name": "FemaleHair1",
+      "index": 46,
+      "bodyType": 1,
+      "slot": null,
+      "outfit": null,
+      "hair": 1,
+      "colorRole": "hair",
+      "material": 5,
+      "albedo": "Q_bc7aa863bd22_gray.png",
+      "triangles": 830,
+      "defaultVisible": {
+        "TravellerAnimated": false,
+        "GuideAnimated": false
+      }
+    },
+    {
+      "name": "FemaleHair2",
+      "index": 47,
+      "bodyType": 1,
+      "slot": null,
+      "outfit": null,
+      "hair": 2,
+      "colorRole": "hair",
+      "material": 5,
+      "albedo": "Q_bc7aa863bd22_gray.png",
+      "triangles": 1301,
+      "defaultVisible": {
+        "TravellerAnimated": false,
+        "GuideAnimated": true
+      }
+    },
+    {
+      "name": "FemaleHair3",
+      "index": 48,
+      "bodyType": 1,
+      "slot": null,
+      "outfit": null,
+      "hair": 3,
+      "colorRole": "hair",
+      "material": 6,
+      "albedo": "Q_f9f4f2fb3eee_gray.png",
+      "triangles": 3284,
+      "defaultVisible": {
+        "TravellerAnimated": false,
+        "GuideAnimated": false
+      }
+    },
+    {
+      "name": "FemaleHair4",
+      "index": 49,
+      "bodyType": 1,
+      "slot": null,
+      "outfit": null,
+      "hair": 4,
+      "colorRole": "hair",
+      "material": 6,
+      "albedo": "Q_f9f4f2fb3eee_gray.png",
+      "triangles": 2906,
+      "defaultVisible": {
+        "TravellerAnimated": false,
+        "GuideAnimated": false
+      }
+    },
+    {
+      "name": "FemaleHair5",
+      "index": 50,
+      "bodyType": 1,
+      "slot": null,
+      "outfit": null,
+      "hair": 5,
+      "colorRole": "hair",
+      "material": 5,
+      "albedo": "Q_bc7aa863bd22_gray.png",
+      "triangles": 830,
+      "defaultVisible": {
+        "TravellerAnimated": false,
+        "GuideAnimated": false
+      }
+    },
+    {
+      "name": "FemaleBeard",
+      "index": 51,
+      "bodyType": 1,
+      "slot": null,
+      "outfit": null,
+      "hair": null,
+      "colorRole": "hair",
+      "material": 5,
+      "albedo": "Q_bc7aa863bd22_gray.png",
+      "triangles": 1034,
+      "defaultVisible": {
+        "TravellerAnimated": false,
+        "GuideAnimated": false
+      }
+    }
+  ],
+  "clips": [
+    "Idle",
+    "Walk",
+    "Run",
+    "Chop",
+    "Mine",
+    "Attack",
+    "Hit",
+    "Work",
+    "Hammer",
+    "Death"
+  ],
+  "motionChecks": [
+    {
+      "name": "Idle",
+      "sourceClip": "Idle_Loop",
+      "duration": 2.5,
+      "maxHandTravelMetres": 0.0496156263332443,
+      "maxRootPlanarTravel": 0.0
+    },
+    {
+      "name": "Walk",
+      "sourceClip": "Walk_Loop",
+      "duration": 1.3333333730697632,
+      "maxHandTravelMetres": 0.3385864847554558,
+      "maxRootPlanarTravel": 0.0
+    },
+    {
+      "name": "Run",
+      "sourceClip": "Jog_Fwd_Loop",
+      "duration": 0.9333333373069763,
+      "maxHandTravelMetres": 0.7854296972290069,
+      "maxRootPlanarTravel": 0.0
+    },
+    {
+      "name": "Chop",
+      "sourceClip": "TreeChopping_Loop",
+      "duration": 0.9666666388511658,
+      "maxHandTravelMetres": 1.1180076667567422,
+      "maxRootPlanarTravel": 0.0
+    },
+    {
+      "name": "Mine",
+      "sourceClip": "Pickaxing",
+      "duration": 3.7333333492279053,
+      "maxHandTravelMetres": 0.5969154164781232,
+      "maxRootPlanarTravel": 0.0
+    },
+    {
+      "name": "Attack",
+      "sourceClip": "Sword_Attack",
+      "duration": 1.5333333015441895,
+      "maxHandTravelMetres": 1.379713491299006,
+      "maxRootPlanarTravel": 0.0
+    },
+    {
+      "name": "Hit",
+      "sourceClip": "Hit_Chest",
+      "duration": 0.3333333432674408,
+      "maxHandTravelMetres": 0.09737766350964859,
+      "maxRootPlanarTravel": 0.0
+    },
+    {
+      "name": "Work",
+      "sourceClip": "Working_A",
+      "duration": 1.5,
+      "maxHandTravelMetres": 0.19394829920686366,
+      "maxRootPlanarTravel": 0.0
+    },
+    {
+      "name": "Hammer",
+      "sourceClip": "Hammering",
+      "duration": 2.6666667461395264,
+      "maxHandTravelMetres": 0.322254515867356,
+      "maxRootPlanarTravel": 0.0
+    },
+    {
+      "name": "Death",
+      "sourceClip": "Death01",
+      "duration": 2.4000000953674316,
+      "maxHandTravelMetres": 1.2040247811051024,
+      "maxRootPlanarTravel": 0.0
+    }
+  ],
+  "skinColors": [
+    [
+      0.86,
+      0.67,
+      0.5,
+      1
+    ],
+    [
+      0.64,
+      0.43,
+      0.29,
+      1
+    ],
+    [
+      0.39,
+      0.24,
+      0.16,
+      1
+    ],
+    [
+      0.22,
+      0.13,
+      0.09,
+      1
+    ]
+  ],
+  "hairColors": [
+    [
+      0.12,
+      0.085,
+      0.06,
+      1
+    ],
+    [
+      0.28,
+      0.14,
+      0.065,
+      1
+    ],
+    [
+      0.53,
+      0.39,
+      0.18,
+      1
+    ],
+    [
+      0.3,
+      0.31,
+      0.3,
+      1
+    ]
+  ],
+  "colorways": {
+    "Peasant": [
+      "Q_a43635628d95.png",
+      "Q_0019ae4ae3f1.png"
+    ],
+    "Ranger": [
+      "Q_846ef2170b04.png",
+      "Q_018b93098e40.png"
+    ]
+  },
+  "femaleSkinSplits": [
+    {
+      "skinTriangles": 4196,
+      "clothTriangles": 2652
+    }
+  ],
+  "sourceManifestSha256": "dbea0ad8b3dc8cad381a137f989218dc44cd44b20ac599ef2aa15d458daf363e",
+  "kaykitManifestSha256": "8ba88934a2f84f5eba554aefd871958e30da555b6c995574f189be22e5fa202e",
+  "outputs": [
+    {
+      "path": "assets/vendor/quaternius/CREDITS.txt",
+      "sha256": "83cb200825de8c2968d24e082021bef0daca54e51e1106a83dd5dace150f0fea",
+      "bytes": 220
+    },
+    {
+      "path": "assets/vendor/quaternius/licenses/base-License_Standard.txt",
+      "sha256": "0f4beaf0fe360a7732e58bbe3dbf60a2422367fbea60cb9ea4add968f383268e",
+      "bytes": 806
+    },
+    {
+      "path": "assets/vendor/quaternius/licenses/kaykit-adventurers-License.txt",
+      "sha256": "ae322141814056dda0deea7540d74c41d87aee1da319977cd1bd84ee5a923629",
+      "bytes": 891
+    },
+    {
+      "path": "assets/vendor/quaternius/licenses/kaykit-animations-License.txt",
+      "sha256": "373b159044d1a886ed15f57ca5a7673ba14e2623c460283452705f2056912ed9",
+      "bytes": 1548
+    },
+    {
+      "path": "assets/vendor/quaternius/licenses/kaykit-tools-License.txt",
+      "sha256": "a0d34adb9fddc83036bd28cef791b05edf2108ebcce7f75539d16ad1f01d76ee",
+      "bytes": 1542
+    },
+    {
+      "path": "assets/vendor/quaternius/licenses/outfits-License_Standard.txt",
+      "sha256": "2202cc2f608c4210790b112e5f121bc2e7f8dced7b5b1c7f4be6203461bdebbb",
+      "bytes": 728
+    },
+    {
+      "path": "assets/vendor/quaternius/licenses/ual1-License.txt",
+      "sha256": "6d01f55c6e4c49a2c9963e147e561945ae2c83958c8ca667d90a6bffdbfac061",
+      "bytes": 332
+    },
+    {
+      "path": "assets/vendor/quaternius/licenses/ual2-License.txt",
+      "sha256": "6d01f55c6e4c49a2c9963e147e561945ae2c83958c8ca667d90a6bffdbfac061",
+      "bytes": 332
+    },
+    {
+      "path": "assets/vendor/quaternius/OathmereAdultModular.bin",
+      "sha256": "ac52e0f4077d7452e62c337f99a0525dc7403aca0088ba5179bf279748c59226",
+      "bytes": 7250164
+    },
+    {
+      "path": "assets/vendor/quaternius/OathmereAdultModular.gltf",
+      "sha256": "d80ca8e927dbbaef75b43bb4d846a80fa5a11b6f61b7a53064a11b3b57c2e84b",
+      "bytes": 221036
+    },
+    {
+      "path": "assets/vendor/quaternius/Q_0019ae4ae3f1.png",
+      "sha256": "835fb81ee4956950e29a0d60cc680350de449539ff1fd43f784188d1759519c3",
+      "bytes": 256735
+    },
+    {
+      "path": "assets/vendor/quaternius/Q_018b93098e40.png",
+      "sha256": "71eadfb30669aeb8cd43b595ce71a35af0ccca2b5a8e40a002f9e8fdcbcafd71",
+      "bytes": 303125
+    },
+    {
+      "path": "assets/vendor/quaternius/Q_10cd71e2453e.png",
+      "sha256": "b2f3af1e5823aff97fa989b2f887e5d520017d50bfad2cd771192570562a75e4",
+      "bytes": 315696
+    },
+    {
+      "path": "assets/vendor/quaternius/Q_172f230aae0d.png",
+      "sha256": "de6d648cb78399dbf5a5d16a6501b2fbd95b83c15074bf19496a73b7ffb27896",
+      "bytes": 472833
+    },
+    {
+      "path": "assets/vendor/quaternius/Q_3b6ab973f9f3_gray.png",
+      "sha256": "3f3e048103b6293d1a7b20981355444479fb426d8798408553842d97761b151e",
+      "bytes": 124193
+    },
+    {
+      "path": "assets/vendor/quaternius/Q_57fd0ad8c96a.png",
+      "sha256": "690a3286c75cb2b955d9b47b799c4b99c28316d15908ee7a029ec0b79dd9dcd5",
+      "bytes": 401153
+    },
+    {
+      "path": "assets/vendor/quaternius/Q_5d250ccc5da0.png",
+      "sha256": "05f76f75f0134eb266420847437f4a992e8a044716eda7332777611c3a2a69fc",
+      "bytes": 15172
+    },
+    {
+      "path": "assets/vendor/quaternius/Q_7598fa7b63e4.png",
+      "sha256": "fff0450f88381726c137ef0cd6f31203b2fcb4c329631def0f9e90b837bfcc89",
+      "bytes": 349696
+    },
+    {
+      "path": "assets/vendor/quaternius/Q_846ef2170b04.png",
+      "sha256": "3068ca10a6c337067e058957fb40eb0b49dc9ffc3c8adb313cb335c2dac2cdf7",
+      "bytes": 329638
+    },
+    {
+      "path": "assets/vendor/quaternius/Q_9b25cf920021.png",
+      "sha256": "4d7350aa341e0ab8cd436f9a4cfa7058818729693603592231f11a621c7aca46",
+      "bytes": 350734
+    },
+    {
+      "path": "assets/vendor/quaternius/Q_9ed61f7726a5.png",
+      "sha256": "16b82607982956c6accce96bd2d515cc9e0f29cd8f7cc4ed5a33980508b2f085",
+      "bytes": 14971
+    },
+    {
+      "path": "assets/vendor/quaternius/Q_a43635628d95.png",
+      "sha256": "6a8cd285c8a37cdc99227536b6d34bf7af56e98c2a2d406a84a9816d9db955e6",
+      "bytes": 271252
+    },
+    {
+      "path": "assets/vendor/quaternius/Q_b4dcc0f4139a_gray.png",
+      "sha256": "6fad296f5f40ed32a87b06cd98db36d93362025cc1c27176cbb1c6724af57b06",
+      "bytes": 120642
+    },
+    {
+      "path": "assets/vendor/quaternius/Q_bc7aa863bd22_gray.png",
+      "sha256": "8c5de1ee7d68f4f2937935caa5d594c0ec8d0b6f2ee621ace9e49bb2bd2aba0c",
+      "bytes": 149327
+    },
+    {
+      "path": "assets/vendor/quaternius/Q_cf922460b43c.png",
+      "sha256": "34a3fd4e89ed49fc855a5018cdc9e5641cb73f204c484440c8582a8b0c44d331",
+      "bytes": 289429
+    },
+    {
+      "path": "assets/vendor/quaternius/Q_d08e3356a832.png",
+      "sha256": "ccd551b7d625c40c79774ba8b94f3789510a86887213ebba9c36079941906513",
+      "bytes": 35632
+    },
+    {
+      "path": "assets/vendor/quaternius/Q_d366843ee7d9_gray.png",
+      "sha256": "342ff53f205d2cb0936e496a664b57ca5a7b1ae3a819792e07f44fbccce0abda",
+      "bytes": 121282
+    },
+    {
+      "path": "assets/vendor/quaternius/Q_dd64da2af318.png",
+      "sha256": "db66f5398292eb918084de357a9039bbe9e6968ad485b77c35e5c9600b031ddf",
+      "bytes": 373296
+    },
+    {
+      "path": "assets/vendor/quaternius/Q_df680cbc1967_gray.png",
+      "sha256": "6936559cab07fd6c62b656865049afe3d1a7c719f2a47003d099f341232a2a8c",
+      "bytes": 125318
+    },
+    {
+      "path": "assets/vendor/quaternius/Q_e0663527c0c0.png",
+      "sha256": "5444f75dbb19a73692c0e5005edcb2523f0db4f70de5aeb9b37ea9a0a3145ca9",
+      "bytes": 23317
+    },
+    {
+      "path": "assets/vendor/quaternius/Q_e1051d3d56df.png",
+      "sha256": "8618607665773a60bc475b94cb5088f2f5f0b5bef55d4b6783ec039492156850",
+      "bytes": 292423
+    },
+    {
+      "path": "assets/vendor/quaternius/Q_f9f4f2fb3eee_gray.png",
+      "sha256": "b0904f48af807e6dfa7957ea05cef0231d8846559083273f835ddf5d9c2b3a00",
+      "bytes": 167992
+    },
+    {
+      "path": "assets/ui/items/ranger_hood.png",
+      "sha256": "a23d3d8dcfe963e0250749b9eb274f65fdffd59b127cd02a25f2a33250ce902a",
+      "bytes": 5046
+    },
+    {
+      "path": "assets/ui/items/ranger_body.png",
+      "sha256": "09edc56a37b018d757706f2f0f4eba80a1c215ba4660bdd34315bdda9ec9cede",
+      "bytes": 5566
+    },
+    {
+      "path": "assets/ui/items/ranger_legs.png",
+      "sha256": "a80e527f965180ef0a2a91a4e2d8aafbdeec442a17e5f8a789567fe256f3ab28",
+      "bytes": 3331
+    },
+    {
+      "path": "assets/ui/items/ranger_boots.png",
+      "sha256": "8acfcbae3dff461589feb7d802b241ac9e20fd1aea62ff8c2cb43beafaa3d48a",
+      "bytes": 5788
+    }
+  ]
+}

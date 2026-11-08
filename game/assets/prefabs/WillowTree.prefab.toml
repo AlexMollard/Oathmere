@@ -16,10 +16,10 @@ kind = 'model'
 path = 'project://assets/models/WillowTree.gltf'
 index = 0
 [entities.material]
-base_color = [0.7,0.64,0.52,1]
+base_color = [0.63,0.59,0.51,1]
 roughness = 0.93
 metallic = 0
-albedo = 'project://assets/textures/timber.png'
+albedo = 'project://assets/vendor/polyhaven/weathered_brown_planks.png'
 
 [[entities]]
 name = 'WillowTree woodlight'
@@ -31,22 +31,23 @@ kind = 'model'
 path = 'project://assets/models/WillowTree.gltf'
 index = 1
 [entities.material]
-base_color = [1,0.95,0.83,1]
+base_color = [1,1,1,1]
 roughness = 0.93
 metallic = 0
-albedo = 'project://assets/textures/timber.png'
+albedo = 'project://assets/vendor/polyhaven/weathered_brown_planks.png'
 
 [[entities]]
 name = 'WillowTree leaflight'
 position = [0,0,0]
 scale = [1,1,1]
+mesh_renderer = true
 parent = 0
 [entities.mesh]
 kind = 'model'
 path = 'project://assets/models/WillowTree.gltf'
 index = 2
 [entities.material]
-base_color = [0.38,0.47,0.18,1]
+base_color = [0.29,0.4,0.18,1]
 roughness = 0.93
 metallic = 0
 
@@ -54,13 +55,14 @@ metallic = 0
 name = 'WillowTree leaf'
 position = [0,0,0]
 scale = [1,1,1]
+mesh_renderer = true
 parent = 0
 [entities.mesh]
 kind = 'model'
 path = 'project://assets/models/WillowTree.gltf'
 index = 3
 [entities.material]
-base_color = [0.25,0.37,0.13,1]
+base_color = [0.19,0.3,0.13,1]
 roughness = 0.93
 metallic = 0
 
@@ -68,12 +70,13 @@ metallic = 0
 name = 'WillowTree leafdark'
 position = [0,0,0]
 scale = [1,1,1]
+mesh_renderer = true
 parent = 0
 [entities.mesh]
 kind = 'model'
 path = 'project://assets/models/WillowTree.gltf'
 index = 4
 [entities.material]
-base_color = [0.18,0.29,0.12,1]
+base_color = [0.14,0.23,0.1,1]
 roughness = 0.93
 metallic = 0

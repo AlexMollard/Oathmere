@@ -2,6 +2,124 @@ using System.Numerics;
 using System.Text.Json;
 
 static void Check(bool ok, string what) { if (!ok) throw new Exception(what); }
+AdventureChecks.Run();
+AvatarChecks.Run();
+SkillChecks.Run();
+BackpackChecks.Run();
+HudChecks.Run();
+var realFrameClock=new PresentationFrameClock();realFrameClock.Reset(10);
+Check(MathF.Abs(realFrameClock.Advance(10.2f,1f/30)-.2f)<.00001f,"real SDK clock preserves 200ms frames despite simulation dt capped to 1/30");
+Check(MathF.Abs(PresentationFrameClock.AnimationMultiplier(.2f,1f/30)-6)<.00001f,"skeletal playback compensates capped simulation time at 5FPS");
+Check(PerspectiveCameraMath.Smooth(0,1,.2f)>.93f,"camera smoothing consumes a real 200ms frame rather than silently capping it to 100ms");
+Check(PresentationFrameClock.AnimationMultiplier(.2f,0)==1,"zero simulation dt never divides by zero");
+Check(realFrameClock.Advance(9,1f/30)==0,"SDK clock reset never rewinds presentation");
+Check(MathF.Abs(realFrameClock.Advance(29,1f/30)-20)<.00001f,"real frame clock does not truncate a long stall");
+bool SurvivesReceiveBursts(int drainBudget,out List<int> received)
+{
+ const int capacity=64;
+ var queue=new Queue<int>();received=new();
+ for(int poll=0;poll<3;poll++)
+ {
+  // A paused frame's full SDK batch, then two subsequent full polls. Payloads
+  // remain below the separate byte ceiling, isolating message-count pressure.
+  for(int packet=0;packet<capacity;packet++)
+  {
+   if(queue.Count==capacity) return false;
+   queue.Enqueue(poll*capacity+packet);
+  }
+  for(int i=0;i<drainBudget && queue.Count>0;i++) received.Add(queue.Dequeue());
+ }
+ return queue.Count==0;
+}
+Check(!SurvivesReceiveBursts(16,out _),"old sixteen-message drain reproduces bounded SDK queue overflow on the next poll");
+Check(SurvivesReceiveBursts(VillageProtocol.ReceiveBudgetPerPoll,out var deliveredPackets),"client drains a full 64-message snapshot burst before the next bounded poll");
+Check(deliveredPackets.SequenceEqual(Enumerable.Range(0,192)),"bounded draining preserves every queued packet and FIFO order across successive polls");
+Check(VillageProtocol.ReceiveBudgetPerPoll==64,"client receive work stays bounded to the SDK maximum");
+var track=new AuthoritativeMotion();
+for(int t=0;t<=24;t++) track.Observe(t,new Vector3(t*.13f,0,0));
+for(float t=3;t<22;t+=.2f)
+{
+ var sample=track.Sample(t);
+ Check(MathF.Abs(sample.Position.X-t*.13f)<.0001f,"snapshot interpolation follows authoritative segments");
+ Check(MathF.Abs(sample.Velocity.X-2.6f)<.0001f,"locomotion velocity stays continuous between packets");
+}
+Check(track.Sample(100).Position.X==24*.13f && track.Sample(100).Velocity==Vector3.Zero,"snapshot exhaustion holds authoritative endpoint without prediction");
+track.Observe(20,new(999,0,0));Check(track.Sample(24).Position.X==24*.13f,"stale snapshots cannot move presentation");
+track.Observe(25,new(20,0,20));Check(track.Sample(24).Position==new Vector3(20,0,20),"authoritative teleports do not sweep through scenery");
+var timeline=new SnapshotTimeline();
+timeline.Observe(100);timeline.Advance(20);
+Check(timeline.Tick<=100 && timeline.Tick>=97,"long frame cannot extrapolate beyond latest server snapshot");
+for(int t=101;t<300;t++) {timeline.Observe(t);timeline.Advance(.05f);}
+Check(timeline.Tick<=299 && timeline.Tick>=295,"playback maintains bounded delay without falling farther behind");
+var slowTime=new SnapshotTimeline();var slowTrack=new AuthoritativeMotion();var slowMotion=new CharacterAnimationState();float previousSlowX=0;
+for(int frame=0;frame<50;frame++)
+{
+ int tick=100+frame*4;
+ for(int sample=tick-3;sample<=tick;sample++) slowTrack.Observe(sample,new(sample*.13f,0,0));
+ slowTime.Observe(tick);slowTime.Advance(.2f);
+ var sampled=slowTrack.Sample(slowTime.Tick);
+ slowMotion.ObserveSnapshot(tick,100,"move");
+ Check(MathF.Abs(sampled.Velocity.X-2.6f)<.001f,"live 5FPS snapshot playback supplies continuous locomotion velocity");
+ Check(slowMotion.Step(.2f,sampled.Velocity,"")==CharacterPose.Walk,"live 5FPS movement plays Walk rather than holding Idle at each newest endpoint");
+ if(frame>2) Check(MathF.Abs((sampled.Position.X-previousSlowX)/.2f-2.6f)<.001f,"sustained 5FPS advances authoritative movement at steady 2.6m/s without catch-up pulses");
+ Check(slowTime.Tick<=tick,"low FPS playback never predicts beyond newest snapshot");
+ previousSlowX=sampled.Position.X;
+}
+for(int tick=597;tick<=600;tick++) slowTrack.Observe(tick,new(tick*.13f,0,0));
+slowTime.Observe(600);slowTime.Advance(20);
+Check(slowTime.Tick==597,"fresh long-stall recovery establishes a delayed current-frame phase without consuming old elapsed time twice");
+Check(MathF.Abs(slowTrack.Sample(slowTime.Tick).Velocity.X-2.6f)<.001f,"recovery retains received interpolation history for locomotion");
+double previousRecovered=slowTime.Tick;
+for(int frame=1;frame<=12;frame++)
+{
+ int tick=600+frame*4;
+ for(int sample=tick-3;sample<=tick;sample++) slowTrack.Observe(sample,new(sample*.13f,0,0));
+ slowTime.Observe(tick);slowTime.Advance(.2f);
+ Check(Math.Abs(slowTime.Tick-previousRecovered-4)<.001,"low FPS resumes at real-time cadence immediately after a long stall");
+ Check(slowTime.Tick<=tick,"recovery stays within received authority");previousRecovered=slowTime.Tick;
+ var sampled=slowTrack.Sample(slowTime.Tick);
+ slowMotion.ObserveSnapshot(tick,100,"move");
+ Check(MathF.Abs(sampled.Velocity.X-2.6f)<.001f && slowMotion.Step(.2f,sampled.Velocity,"")==CharacterPose.Walk,"recovered live stream retains Walk and authoritative cadence");
+}
+slowTime.Advance(-1);Check(slowTime.Tick==previousRecovered,"negative frame time never rewinds playback");
+slowTime.Advance(10);
+var exhausted=slowTrack.Sample(slowTime.Tick);
+Check(slowTime.Tick==648 && exhausted.Position==new Vector3(648*.13f,0,0) && exhausted.Velocity==Vector3.Zero,"no-new-data stall holds the last authoritative position with zero velocity");
+Check(slowMotion.Step(.2f,exhausted.Velocity,"")==CharacterPose.Idle,"exhausted history never keeps a stale Walk alive forever");
+for(int tick=649;tick<=660;tick++)
+{
+ slowTrack.Observe(tick,exhausted.Position);slowTime.Observe(tick);slowTime.Advance(.05f);
+ slowMotion.ObserveSnapshot(tick,100,"idle");
+ var sampled=slowTrack.Sample(slowTime.Tick);
+ Check(sampled.Velocity==Vector3.Zero && slowMotion.Step(.05f,sampled.Velocity,"")==CharacterPose.Idle,"authoritative stationary snapshots stay Idle after movement ends");
+}
+Check(PerspectiveCameraMath.SmoothYaw(179,-179,.05f)>179,"camera eases across shortest yaw arc");
+Check(PerspectiveCameraMath.Smooth(18,10,.016f)>10 && PerspectiveCameraMath.Smooth(18,10,.016f)<18,"zoom target is eased without snapping");
+Check(VillagePresentation.HideCanopy(new(8,12,8),Vector3.Zero,new(1,0,1)),"near canopy reveals gatherer");
+Check(!VillagePresentation.HideCanopy(new(8,12,8),Vector3.Zero,new(-12,0,-12)),"distant tree remains visible");
+Check(VillagePresentation.IsLeaf("WillowTree leaflight") && !VillagePresentation.IsLeaf("WillowTree wood"),"canopy occlusion never hides trunk");
+var networkTrack=new AuthoritativeMotion();var networkTime=new SnapshotTimeline();int delivered=0;
+for(int frame=0;frame<240;frame++)
+{
+ while(delivered*3+(delivered%5==0 ? 2 : 0)<=frame)
+ {
+  networkTrack.Observe(delivered,new(delivered*.13f,0,0));networkTime.Observe(delivered);delivered++;
+ }
+ networkTime.Advance(1f/60);
+ if(frame>20) Check(MathF.Abs(networkTrack.Sample(networkTime.Tick).Velocity.X-2.6f)<.001f,"20Hz packets with arrival jitter produce uninterrupted 60Hz locomotion");
+}
+foreach(var size in new[]{new Vector2(640,360),new Vector2(1280,720),new Vector2(1920,1080)})
+{
+ var layout=VillagePresentation.Layout(size.X,size.Y);
+ Check(layout.Top.Z<=250 && layout.Top.W<=76,"compact branding leaves the world readable");
+ Check(layout.Bottom.W<=132 && layout.Stop.Y+layout.Stop.W<=size.Y,"compact action panel preserves controls within viewport");
+ var map=VillagePresentation.MapRect(size.X,size.Y);
+ Check(map.X>=0 && map.Y>=0 && map.X+map.Z<size.X && map.Y+map.W<layout.Bottom.Y,"minimap stays above action controls");
+ Vector2 north=VillagePresentation.MapPoint(new(0,40),new(-40,-40),new(40,40),map);
+ Vector2 south=VillagePresentation.MapPoint(new(0,-40),new(-40,-40),new(40,40),map);
+ Check(north.Y<south.Y && north.X==south.X,"north-up map preserves canonical positive-Z direction");
+}
+Console.WriteLine("Authoritative playback, jitter, camera smoothing, canopy and compact presentation assertions passed.");
 Check(VillageProtocol.SnapshotAgeAfterPoll(11,20,true)==0,"fresh snapshot received after a long frame stall remains live");
 Check(VillageProtocol.SnapshotAgeAfterPoll(11,2,false)>12,"real snapshot silence still times out");
 Check(VillageProtocol.SnapshotAgeAfterPoll(3,.5f,false)==3.5f,"ordinary silent frames accumulate elapsed time");
@@ -40,9 +158,9 @@ Check(clips.Transition(CharacterPose.Chop,FindReady)==-1,"repeated visual state 
 Check(clips.Transition(CharacterPose.Hit,name=>name=="Hit" ? 5 : FindReady(name))==5,"hit enters a distinct clip once");
 var replacement=new CharacterAnimationState();replacement.ObserveSnapshot(1,75,"idle");
 Check(replacement.Step(.1f,Vector3.Zero,"")==CharacterPose.Idle && replacement.HitCount==0,"removed actor leaves no hit or snapshot history in replacement");
-Check(CharacterAnimationState.Tool(CharacterPose.Mine,"bronze_sword",true)=="ToolSword","local visual follows actual private equipment even while gathering");
+Check(CharacterAnimationState.Tool(CharacterPose.Mine,"bronze_sword",true)=="ToolPickaxe","mining activity visibly uses pickaxe instead of unrelated equipped sword");
 Check(CharacterAnimationState.Tool(CharacterPose.Chop,"",false)=="ToolAxe" && CharacterAnimationState.Tool(CharacterPose.Mine,"",false)=="ToolPickaxe","remote public gathering activity selects tool");
-Check(CharacterAnimationState.Tool(CharacterPose.Attack,"bronze_sword",false)=="","remote attack does not reveal or invent private equipment");
+Check(CharacterAnimationState.Tool(CharacterPose.Attack,"bronze_sword",false)=="ToolSword","remote public combat uses generic sword without exposing a private weapon tier");
 Check(CharacterAnimationState.Tool(CharacterPose.Idle,"",true)=="","unarmed local player has no held weapon");
 Console.WriteLine("25 Oathmere character state/clip assertions passed.");
 var edgeMenu=new Vector4(880,290,250,145);
@@ -115,14 +233,21 @@ foreach (var size in new[] { new Vector2(1280,720), new Vector2(640,360), new Ve
   Check(Vector2.Distance(ground,new(point.X,point.Z))<.001f,"independent perspective round trip");cameraAssertions++;
  }
 }
+Vector3 villageForward=PerspectiveCameraMath.Forward(PerspectiveCameraMath.DefaultYaw,PerspectiveCameraMath.DefaultPitch);
+Check(PerspectiveCameraMath.DefaultYaw==225 && villageForward.X>0 && villageForward.Z>0,"spawn camera faces into Willowmere rather than the arrival walls");cameraAssertions++;
+Check(PerspectiveCameraMath.WrapYaw(float.NaN)==225,"invalid yaw recovers to the village-facing default");cameraAssertions++;
 Check(PerspectiveCameraMath.TryGround(new(400,300),new(800,600),new(0,10,10),0,45,50,out var center) && center.Length()<.001f,"known centre ray");cameraAssertions++;
 Check(PerspectiveCameraMath.TryGround(new(500,300),new(800,600),new(0,10,10),0,45,50,out var offset) && offset.X>0 && MathF.Abs(offset.Y)<.001f,"right screen offset follows camera right");cameraAssertions++;
 Check(!PerspectiveCameraMath.TryGround(new(float.NaN,0),new(800,600),new(0,10,10),0,45,50,out _),"nonfinite rejected");cameraAssertions++;
 Check(!PerspectiveCameraMath.TryGround(new(400,300),new(800,600),new(0,10,10),0,0,50,out _),"parallel rejected");cameraAssertions++;
 Check(!PerspectiveCameraMath.TryGround(new(400,300),new(800,600),new(0,-10,10),0,45,50,out _),"behind ray rejected");cameraAssertions++;
 Check(!PerspectiveCameraMath.TryGround(new(400,300),Vector2.Zero,new(0,10,10),0,45,50,out _),"empty canvas rejected");cameraAssertions++;
-Check(PerspectiveCameraMath.ClampPitch(-500)==30 && PerspectiveCameraMath.ClampPitch(500)==70,"pitch limits");cameraAssertions++;
-Check(PerspectiveCameraMath.ClampDistance(-500)==12 && PerspectiveCameraMath.ClampDistance(500)==40,"zoom limits");cameraAssertions++;
+Check(PerspectiveCameraMath.ClampPitch(-500)==15 && PerspectiveCameraMath.ClampPitch(500)==70,"pitch limits");cameraAssertions++;
+Vector3 lowForward=PerspectiveCameraMath.Forward(45,PerspectiveCameraMath.ClampPitch(-500));
+Vector3 lowRight=new(MathF.Cos(MathF.PI/4),0,-MathF.Sin(MathF.PI/4));
+Vector3 topRay=lowForward+Vector3.Cross(lowRight,lowForward)*MathF.Tan(PerspectiveCameraMath.DefaultFov*MathF.PI/360);
+Check(topRay.Y>0,"low orbit exposes sky above the horizon with the default field of view");cameraAssertions++;
+Check(PerspectiveCameraMath.ClampDistance(-500)==10 && PerspectiveCameraMath.ClampDistance(500)==40,"zoom limits");cameraAssertions++;
 Check(PerspectiveCameraMath.WrapYaw(725)==5 && PerspectiveCameraMath.WrapYaw(-725)==-5,"yaw remains bounded");cameraAssertions++;
 Check(!PerspectiveCameraMath.AllowWorldClick(true,false,true) && !PerspectiveCameraMath.AllowWorldClick(false,true,true) && PerspectiveCameraMath.AllowWorldClick(false,false,true),"HUD and camera drag capture world click");cameraAssertions++;
 Check(!PerspectiveCameraMath.AllowKeyboardOrbit(true) && PerspectiveCameraMath.AllowKeyboardOrbit(false),"UI focus captures camera keys");cameraAssertions++;
@@ -154,7 +279,7 @@ Reject(State(equippedPlayer.Replace("\"inventorySlots\":28","\"inventorySlots\":
 Reject(State(equippedPlayer.Replace("\"slot\":\"weapon\"","\"slot\":\"hat\"")),"unknown equipment slot");
 Reject(State(equippedPlayer.Replace("\"item\":\"bronze_sword\"","\"item\":\"log\"")),"nonweapon equipment");
 Reject(State(equippedPlayer.Replace("\"pendingCoins\":5","\"pendingCoins\":-1")),"negative pending reward");
-foreach(string privateField in new[]{"\"equipment\":[]","\"inventorySlots\":28","\"slotsUsed\":0","\"pendingCoins\":0"})
+foreach(string privateField in new[]{"\"inventorySlots\":28","\"slotsUsed\":0","\"pendingCoins\":0"})
  Reject(State(player+",{\"id\":1001,\"name\":\"Pine\",\"x\":2,\"z\":3,\"hp\":90,\"maxHp\":100,\"action\":\"idle\","+privateField+"}"),"private remote item progression");
 const string drop="{\"id\":1000000,\"item\":\"bronze_axe\",\"count\":1,\"x\":2,\"z\":3}";
 string GroundState(string records)=>State(player).Replace("\"message\":","\"groundItems\":["+records+"],\"message\":");
@@ -214,7 +339,12 @@ foreach (var size in new[] { new Vector2(1136,639), new Vector2(900,506), new Ve
   Check(rect.X >= 0 && rect.Y >= 0 && rect.X+rect.Z <= size.X && rect.Y+rect.W <= size.Y,"HUD fits "+size); layoutAssertions++;
  }
  Check(!Contains(layout.Bottom,combatPoint) && !Contains(layout.Stats,combatPoint) && !Contains(layout.Top,combatPoint),"combat target stays clickable "+size);layoutAssertions++;
- Check(layout.Bottom.X+layout.Bottom.Z < size.X*.5f,"HUD leaves lower-right world clear "+size);layoutAssertions++;
+ Check(layout.Bottom.X+layout.Bottom.Z < layout.Stats.X-8,"HUD leaves lower-right world clear "+size);layoutAssertions++;
  Check(Contains(layout.Bottom,new(layout.Disconnect.X,layout.Disconnect.Y)) && Contains(layout.Bottom,new(layout.Stop.X+layout.Stop.Z,layout.Stop.Y+layout.Stop.W)),"buttons stay within panel "+size);layoutAssertions++;
 }
 Console.WriteLine($"{layoutAssertions} Willowmere responsive layout assertions passed.");
+MapChecks.Run();
+MovementProtocolChecks.Run();
+ActivityChecks.Run();
+
+WardrobeChecks.Run();

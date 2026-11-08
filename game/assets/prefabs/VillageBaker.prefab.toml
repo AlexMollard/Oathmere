@@ -1,0 +1,79 @@
+[scene]
+version = 16
+kind = '3d'
+features = ['meshes_3d','lighting_3d']
+[[entities]]
+name = 'VillageBaker'
+position = [0,0,0]
+
+[[entities]]
+name = 'VillageBaker wood'
+position = [0,0,0]
+scale = [1,1,1]
+parent = 0
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/VillageBaker.gltf'
+index = 0
+[entities.material]
+base_color = [0.63,0.59,0.51,1]
+roughness = 0.93
+metallic = 0
+albedo = 'project://assets/vendor/polyhaven/weathered_brown_planks.png'
+
+[[entities]]
+name = 'VillageBaker woodlight'
+position = [0,0,0]
+scale = [1,1,1]
+parent = 0
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/VillageBaker.gltf'
+index = 1
+[entities.material]
+base_color = [1,1,1,1]
+roughness = 0.93
+metallic = 0
+albedo = 'project://assets/vendor/polyhaven/weathered_brown_planks.png'
+
+[[entities]]
+name = 'VillageBaker gold'
+position = [0,0,0]
+scale = [1,1,1]
+parent = 0
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/VillageBaker.gltf'
+index = 2
+[entities.material]
+base_color = [0.73,0.54,0.24,1]
+roughness = 0.93
+metallic = 0
+
+[[entities]]
+name = 'VillageBaker cream'
+position = [0,0,0]
+scale = [1,1,1]
+parent = 0
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/VillageBaker.gltf'
+index = 3
+[entities.material]
+base_color = [0.9,0.84,0.67,1]
+roughness = 0.93
+metallic = 0
+
+[[entities]]
+name = 'VillageBaker blue'
+position = [0,0,0]
+scale = [1,1,1]
+parent = 0
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/VillageBaker.gltf'
+index = 4
+[entities.material]
+base_color = [0.24,0.35,0.44,1]
+roughness = 0.93
+metallic = 0
