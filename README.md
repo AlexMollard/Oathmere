@@ -13,6 +13,7 @@ clients share the same C# gameplay project and join the same world.
 | `server/` | Headless authoritative world, persistence, probes and tests |
 | `tools/` | Builds, art generation, local hosting and qualification |
 | `client-tests/` | Pure camera, protocol and interaction tests |
+| `animation-tests/` | Character animation adapter and hidden-tool regression |
 | `engine/AetherCore/` | Pinned upstream engine submodule |
 | `docs/` | Architecture, art provenance and qualification |
 
@@ -22,7 +23,7 @@ CMake project. The root CMake project builds the dedicated server only.
 
 ## Build
 
-Use Python 3.10+; Windows Web publishing requires Python 3.12+. Install the engine's
+Use Python 3.11+ for builds and asset tests; Windows Web publishing requires Python 3.12+. Install the engine's
 documented native, .NET and Web toolchains. Append `--dry-run` to inspect commands.
 
 ```powershell
@@ -40,6 +41,11 @@ server. Linux uses `linux-clang`. Select a developer checkout/build explicitly w
 installed engine package's tool and bundled runtime. `--server-build`,
 `--server-config`, `--dependency-dir` and `--jobs` configure server builds.
 See [server/README.md](server/README.md) for prerequisites and network probes.
+
+`test` runs server, client, animation-adapter and deterministic asset tests. Character
+geometry and action clips are original; idle/walk reuse the engine's existing Mixamo
+rig and motion. See [character provenance](docs/art/2026-11-08-character-animation-provenance.md)
+for reproducible generation and compatible motion replacement.
 
 Exports go to `game/Builds/Windows/Oathmere` and `game/Builds/Web/Oathmere`.
 `python tools/build.py editor` launches detached from the engine build root.
@@ -99,5 +105,4 @@ The browser application ID and resume key retain their original Willowmere value
 to preserve credentials when the host origin is unchanged. Renaming the game does
 not reset server profiles.
 
-See [engine workflow](docs/engine-workflow.md) for engine development and the current
-unpublished migration status.
+See [engine workflow](docs/engine-workflow.md) for engine development and publication.

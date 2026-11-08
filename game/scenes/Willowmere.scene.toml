@@ -43,90 +43,45 @@ base_color = [0.95,1,0.88,1]
 roughness = 0.93
 metallic = 0
 albedo = 'project://assets/textures/grass.png'
+vertex_color = true
 
 [[entities]]
-name = 'Village grassdark'
+name = 'Village terrain_earth'
 position = [0,0,0]
 scale = [1,1,1]
+mesh_renderer = true
+mesh_renderer_cast_shadows = false
 [entities.mesh]
 kind = 'model'
 path = 'project://assets/models/Village.gltf'
 index = 2
 [entities.material]
-base_color = [0.86,0.92,0.83,1]
+base_color = [1,1,0.95,1]
 roughness = 0.93
 metallic = 0
-albedo = 'project://assets/textures/grass.png'
+albedo = 'project://assets/textures/earth.png'
+vertex_color = true
+alpha_blend = true
+receive_shadows = true
 
 [[entities]]
-name = 'Village grassdry'
+name = 'Village terrain_path'
 position = [0,0,0]
 scale = [1,1,1]
+mesh_renderer = true
+mesh_renderer_cast_shadows = false
 [entities.mesh]
 kind = 'model'
 path = 'project://assets/models/Village.gltf'
 index = 3
 [entities.material]
-base_color = [1,0.96,0.81,1]
-roughness = 0.93
-metallic = 0
-albedo = 'project://assets/textures/grass.png'
-
-[[entities]]
-name = 'Village grasslight'
-position = [0,0,0]
-scale = [1,1,1]
-[entities.mesh]
-kind = 'model'
-path = 'project://assets/models/Village.gltf'
-index = 4
-[entities.material]
-base_color = [1,1,0.94,1]
-roughness = 0.93
-metallic = 0
-albedo = 'project://assets/textures/grass.png'
-
-[[entities]]
-name = 'Village path'
-position = [0,0,0]
-scale = [1,1,1]
-[entities.mesh]
-kind = 'model'
-path = 'project://assets/models/Village.gltf'
-index = 5
-[entities.material]
 base_color = [0.91,0.87,0.75,1]
 roughness = 0.93
 metallic = 0
 albedo = 'project://assets/textures/stone.png'
-
-[[entities]]
-name = 'Village stone'
-position = [0,0,0]
-scale = [1,1,1]
-[entities.mesh]
-kind = 'model'
-path = 'project://assets/models/Village.gltf'
-index = 6
-[entities.material]
-base_color = [0.95,0.97,0.93,1]
-roughness = 0.93
-metallic = 0
-albedo = 'project://assets/textures/stone.png'
-
-[[entities]]
-name = 'Village pathlight'
-position = [0,0,0]
-scale = [1,1,1]
-[entities.mesh]
-kind = 'model'
-path = 'project://assets/models/Village.gltf'
-index = 7
-[entities.material]
-base_color = [1,0.97,0.84,1]
-roughness = 0.93
-metallic = 0
-albedo = 'project://assets/textures/stone.png'
+vertex_color = true
+alpha_blend = true
+receive_shadows = true
 
 [[entities]]
 name = 'Village plaster'
@@ -135,7 +90,7 @@ scale = [1,1,1]
 [entities.mesh]
 kind = 'model'
 path = 'project://assets/models/Village.gltf'
-index = 8
+index = 4
 [entities.material]
 base_color = [0.73,0.67,0.49,1]
 roughness = 0.93
@@ -148,7 +103,7 @@ scale = [1,1,1]
 [entities.mesh]
 kind = 'model'
 path = 'project://assets/models/Village.gltf'
-index = 9
+index = 5
 [entities.material]
 base_color = [0.68,0.74,0.69,1]
 roughness = 0.93
@@ -162,9 +117,23 @@ scale = [1,1,1]
 [entities.mesh]
 kind = 'model'
 path = 'project://assets/models/Village.gltf'
-index = 10
+index = 6
 [entities.material]
 base_color = [1,1,0.96,1]
+roughness = 0.93
+metallic = 0
+albedo = 'project://assets/textures/stone.png'
+
+[[entities]]
+name = 'Village stone'
+position = [0,0,0]
+scale = [1,1,1]
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/Village.gltf'
+index = 7
+[entities.material]
+base_color = [0.95,0.97,0.93,1]
 roughness = 0.93
 metallic = 0
 albedo = 'project://assets/textures/stone.png'
@@ -176,7 +145,7 @@ scale = [1,1,1]
 [entities.mesh]
 kind = 'model'
 path = 'project://assets/models/Village.gltf'
-index = 11
+index = 8
 [entities.material]
 base_color = [0.7,0.64,0.52,1]
 roughness = 0.93
@@ -190,7 +159,7 @@ scale = [1,1,1]
 [entities.mesh]
 kind = 'model'
 path = 'project://assets/models/Village.gltf'
-index = 12
+index = 9
 [entities.material]
 base_color = [0.09,0.11,0.1,1]
 roughness = 0.93
@@ -203,7 +172,7 @@ scale = [1,1,1]
 [entities.mesh]
 kind = 'model'
 path = 'project://assets/models/Village.gltf'
-index = 13
+index = 10
 [entities.material]
 base_color = [0.73,0.54,0.24,1]
 roughness = 0.93
@@ -216,7 +185,7 @@ scale = [1,1,1]
 [entities.mesh]
 kind = 'model'
 path = 'project://assets/models/Village.gltf'
-index = 14
+index = 11
 [entities.material]
 base_color = [1,0.95,0.83,1]
 roughness = 0.93
@@ -230,7 +199,7 @@ scale = [1,1,1]
 [entities.mesh]
 kind = 'model'
 path = 'project://assets/models/Village.gltf'
-index = 15
+index = 12
 [entities.material]
 base_color = [0.26,0.29,0.27,1]
 roughness = 0.93
@@ -243,7 +212,7 @@ scale = [1,1,1]
 [entities.mesh]
 kind = 'model'
 path = 'project://assets/models/Village.gltf'
-index = 16
+index = 13
 [entities.material]
 base_color = [0.6,0.63,0.65,1]
 roughness = 0.93
@@ -257,7 +226,7 @@ scale = [1,1,1]
 [entities.mesh]
 kind = 'model'
 path = 'project://assets/models/Village.gltf'
-index = 17
+index = 14
 [entities.material]
 base_color = [1,1,0.95,1]
 roughness = 0.93
@@ -271,7 +240,7 @@ scale = [1,1,1]
 [entities.mesh]
 kind = 'model'
 path = 'project://assets/models/Village.gltf'
-index = 18
+index = 15
 [entities.material]
 base_color = [0.8,0.83,0.86,1]
 roughness = 0.93
@@ -285,7 +254,7 @@ scale = [1,1,1]
 [entities.mesh]
 kind = 'model'
 path = 'project://assets/models/Village.gltf'
-index = 19
+index = 16
 [entities.material]
 base_color = [0.85,0.79,0.58,1]
 roughness = 0.93
@@ -298,7 +267,7 @@ scale = [1,1,1]
 [entities.mesh]
 kind = 'model'
 path = 'project://assets/models/Village.gltf'
-index = 20
+index = 17
 [entities.material]
 base_color = [0.62,0.36,0.2,1]
 roughness = 0.93
@@ -311,7 +280,7 @@ scale = [1,1,1]
 [entities.mesh]
 kind = 'model'
 path = 'project://assets/models/Village.gltf'
-index = 21
+index = 18
 [entities.material]
 base_color = [0.25,0.37,0.13,1]
 roughness = 0.93
@@ -324,7 +293,7 @@ scale = [1,1,1]
 [entities.mesh]
 kind = 'model'
 path = 'project://assets/models/Village.gltf'
-index = 22
+index = 19
 [entities.material]
 base_color = [0.63,0.42,0.43,1]
 roughness = 0.93
@@ -337,7 +306,7 @@ scale = [1,1,1]
 [entities.mesh]
 kind = 'model'
 path = 'project://assets/models/Village.gltf'
-index = 23
+index = 20
 [entities.material]
 base_color = [0.24,0.35,0.44,1]
 roughness = 0.93
@@ -350,7 +319,7 @@ scale = [1,1,1]
 [entities.mesh]
 kind = 'model'
 path = 'project://assets/models/Village.gltf'
-index = 24
+index = 21
 [entities.material]
 base_color = [0.16,0.37,0.37,1]
 roughness = 0.93
@@ -363,7 +332,7 @@ scale = [1,1,1]
 [entities.mesh]
 kind = 'model'
 path = 'project://assets/models/Village.gltf'
-index = 25
+index = 22
 [entities.material]
 base_color = [1,1,0.95,1]
 roughness = 0.93
@@ -377,7 +346,7 @@ scale = [1,1,1]
 [entities.mesh]
 kind = 'model'
 path = 'project://assets/models/Village.gltf'
-index = 26
+index = 23
 [entities.material]
 base_color = [0.3,0.48,0.44,1]
 roughness = 0.93
@@ -390,7 +359,7 @@ scale = [1,1,1]
 [entities.mesh]
 kind = 'model'
 path = 'project://assets/models/Village.gltf'
-index = 27
+index = 24
 [entities.material]
 base_color = [0.46,0.47,0.22,1]
 roughness = 0.93
@@ -403,7 +372,7 @@ scale = [1,1,1]
 [entities.mesh]
 kind = 'model'
 path = 'project://assets/models/Village.gltf'
-index = 28
+index = 25
 [entities.material]
 base_color = [0.38,0.47,0.18,1]
 roughness = 0.93
@@ -416,7 +385,7 @@ scale = [1,1,1]
 [entities.mesh]
 kind = 'model'
 path = 'project://assets/models/Village.gltf'
-index = 29
+index = 26
 [entities.material]
 base_color = [0.18,0.29,0.12,1]
 roughness = 0.93

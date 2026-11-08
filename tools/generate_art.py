@@ -1,7 +1,7 @@
 """Original Oathmere / Willowmere flat-shaded art. Python standard library only.
 
-All geometry is grouped by material. The same explicit glTF material colors and
-flat normals work in native Vulkan and WebGPU, without vertex-color assumptions.
+Geometry is grouped by material. Terrain uses standard glTF RGBA COLOR_0 with
+opaque grass and feathered earth/stone overlays in native Vulkan and WebGPU.
 The canonical world defines every building, water boundary and interactive tree.
 """
 import argparse
@@ -29,6 +29,7 @@ PALETTE = {
  'flower':(.63,.42,.43),'iron':(.26,.29,.27),
 }
 TEXTURES = {
+ 'terrain_earth':'earth','terrain_path':'stone',
  **{name:'grass' for name in ('grass','grasslight','grassdark','grassdry')},
  **{name:'earth' for name in ('soil','earth')},
  **{name:'stone' for name in ('stone','stonelight','stonedark','path','pathlight')},
@@ -36,6 +37,7 @@ TEXTURES = {
  **{name:'roof' for name in ('roof','rooflight','roofdark')},
 }
 TEXTURE_TINTS = {
+ 'terrain_earth':(1,1,.95),'terrain_path':(.91,.87,.75),
  'grass':(.95,1,.88),'grasslight':(1,1,.94),'grassdark':(.86,.92,.83),'grassdry':(1,.96,.81),
  'soil':(.70,.65,.58),'earth':(1,1,.95),'path':(.91,.87,.75),'pathlight':(1,.97,.84),
  'stone':(.95,.97,.93),'stonelight':(1,1,.96),'stonedark':(.68,.74,.69),
@@ -44,7 +46,7 @@ TEXTURE_TINTS = {
 
 
 def material_color(color):
- return TEXTURE_TINTS.get(color,PALETTE[color])
+ return TEXTURE_TINTS[color] if color in TEXTURE_TINTS else PALETTE[color]
 
 
 class Mesh:
@@ -56,7 +58,7 @@ class Mesh:
   self.scenery.append({'id':5000+len(self.scenery),'kind':kind,'name':name,
                        'examine':examine,'x':x,'z':z,'radius':radius,**extra})
 
- def triangle(self,a,b,c,color):
+ def triangle(self,a,b,c,color,vertex_colors=None):
   u=[b[i]-a[i] for i in range(3)]; v=[c[i]-a[i] for i in range(3)]
   n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]]
   length=math.sqrt(sum(x*x for x in n))
@@ -67,7 +69,10 @@ class Mesh:
   scale={'grass':4,'earth':3,'timber':2,'stone':2,'roof':3}.get(TEXTURES.get(color),2)
   def uv(p):
    return ((p[2],-p[1]) if dominant==0 else (p[0],p[2]) if dominant==1 else (p[0],-p[1]))
-  self.parts.setdefault(color,[]).extend([(*p,*normal,*(v/scale for v in uv(p))) for p in (a,b,c)])
+  for i,p in enumerate((a,b,c)):
+   vertex=(*p,*normal,*(v/scale for v in uv(p)))
+   if vertex_colors is not None:vertex+=tuple(vertex_colors[i])
+   self.parts.setdefault(color,[]).append(vertex)
 
  def quad(self,a,b,c,d,color):
   self.triangle(a,b,c,color); self.triangle(a,c,d,color)
@@ -75,9 +80,13 @@ class Mesh:
  def ground(self,x0,z0,x1,z1,y,color):
   self.quad((x0,y,z0),(x0,y,z1),(x1,y,z1),(x1,y,z0),color)
 
- def box(self,c,s,color):
+ def box(self,c,s,color,open_y=False,bottom=True):
   p=[tuple(c[j]+s[j]*v[j]/2 for j in range(3)) for v in [(-1,-1,-1),(1,-1,-1),(1,1,-1),(-1,1,-1),(-1,-1,1),(1,-1,1),(1,1,1),(-1,1,1)]]
-  for face in [(0,3,2,1),(4,5,6,7),(0,4,7,3),(1,2,6,5),(3,7,6,2),(0,1,5,4)]:
+  faces=[(0,3,2,1),(4,5,6,7),(0,4,7,3),(1,2,6,5)]
+  if not open_y:
+   faces.append((3,7,6,2))
+   if bottom:faces.append((0,1,5,4))
+  for face in faces:
    self.quad(*(p[i] for i in face),color)
 
  def beam(self,a,b,radius,color,sides=6,end_radius=None):
@@ -113,11 +122,16 @@ class Mesh:
  def save(self,name):
   data=bytearray(); views=[]; accessors=[]; meshes=[]; mats=[]; images=[]; textures=[]
   for color,vertices in self.parts.items():
+   colored=len(vertices[0])==12; stride=48 if colored else 32
    start=len(data)
-   for vertex in vertices:data.extend(struct.pack('<8f',*vertex))
-   view=len(views); views.append({'buffer':0,'byteOffset':start,'byteLength':len(data)-start,'byteStride':32,'target':34962})
+   for vertex in vertices:data.extend(struct.pack('<12f' if colored else '<8f',*vertex))
+   view=len(views); views.append({'buffer':0,'byteOffset':start,'byteLength':len(data)-start,'byteStride':stride,'target':34962})
    pos=len(accessors)
    accessors.extend([{'bufferView':view,'byteOffset':0,'componentType':5126,'count':len(vertices),'type':'VEC3','min':[min(v[i] for v in vertices) for i in range(3)],'max':[max(v[i] for v in vertices) for i in range(3)]},{'bufferView':view,'byteOffset':12,'componentType':5126,'count':len(vertices),'type':'VEC3'},{'bufferView':view,'byteOffset':24,'componentType':5126,'count':len(vertices),'type':'VEC2'}])
+   attributes={'POSITION':pos,'NORMAL':pos+1,'TEXCOORD_0':pos+2}
+   if colored:
+    attributes['COLOR_0']=len(accessors)
+    accessors.append({'bufferView':view,'byteOffset':32,'componentType':5126,'count':len(vertices),'type':'VEC4'})
    pbr={'baseColorFactor':[*material_color(color),1],'roughnessFactor':.93,'metallicFactor':0}
    if color in TEXTURES:
     uri=f'../textures/{TEXTURES[color]}.png'
@@ -126,7 +140,8 @@ class Mesh:
    # The baker writes sibling .material assets by name. Namespace them so each
    # model has exclusive ownership even when the palette colors are shared.
    mats.append({'name':f'{name}_{color}','pbrMetallicRoughness':pbr,'doubleSided':False})
-   meshes.append({'name':color,'primitives':[{'attributes':{'POSITION':pos,'NORMAL':pos+1,'TEXCOORD_0':pos+2},'material':len(mats)-1}]})
+   if color.startswith('terrain_'):mats[-1]['alphaMode']='BLEND'
+   meshes.append({'name':color,'primitives':[{'attributes':attributes,'material':len(mats)-1}]})
   folder=ASSETS/'models'; folder.mkdir(parents=True,exist_ok=True)
   (folder/f'{name}.bin').write_bytes(data)
   doc={'asset':{'version':'2.0','generator':'Oathmere original procedural art'},'buffers':[{'uri':f'{name}.bin','byteLength':len(data)}],'bufferViews':views,'accessors':accessors,'materials':mats,'meshes':meshes,'nodes':[{'mesh':i} for i in range(len(meshes))],'scenes':[{'nodes':list(range(len(meshes)))}],'scene':0}
@@ -139,9 +154,12 @@ def mesh_entities(name,colors,parent=None):
  result=''
  for i,color in enumerate(colors):
   result+=f"\n[[entities]]\nname = '{name} {color}'\nposition = [0,0,0]\nscale = [1,1,1]\n"
+  if color.startswith('terrain_'):result+='mesh_renderer = true\nmesh_renderer_cast_shadows = false\n'
   if parent is not None:result+=f'parent = {parent}\n'
   result+=f"[entities.mesh]\nkind = 'model'\npath = 'project://assets/models/{name}.gltf'\nindex = {i}\n[entities.material]\nbase_color = [{','.join(str(v) for v in material_color(color))},1]\nroughness = 0.93\nmetallic = 0\n"
   if color in TEXTURES:result+=f"albedo = 'project://assets/textures/{TEXTURES[color]}.png'\n"
+  if name=='Village' and color in ('grass','terrain_earth','terrain_path'):result+='vertex_color = true\n'
+  if color.startswith('terrain_'):result+='alpha_blend = true\nreceive_shadows = true\n'
  return result
 
 
@@ -159,9 +177,10 @@ def barrel(m,x,z,y=0):
 
 def crate(m,x,z,size=.72):
  m.label('Crate','A stout wooden shipping crate. It is firmly closed.',x,z,size*.75)
- m.box((x,size/2,z),(size,size,size),'woodlight')
- for dx in (-size*.43,size*.43):m.box((x+dx,size/2,z+size*.51),(.07,size,.06),'wood')
- for y in (.07,size-.07):m.box((x,y,z+size*.51),(size,.09,.06),'wood')
+ m.box((x,size/2,z),(size,size,size),'woodlight',bottom=False)
+ # Inset trim endpoints into the crate rather than sharing its outer cap planes.
+ for dx in (-size*.43,size*.43):m.box((x+dx,size/2,z+size*.51),(.07,size-.04,.06),'wood')
+ for y in (.07,size-.07):m.box((x,y,z+size*.51),(size-.04,.09,.06),'wood')
  m.beam((x-size*.4,.1,z+size*.56),(x+size*.4,size-.1,z+size*.56),.045,'wood',4)
 
 
@@ -181,21 +200,28 @@ def building(m,b):
  w=b['maxX']-b['minX']; d=b['maxZ']-b['minZ']
  m.label(b['name'],{301:'A timber-framed village tavern with a copper kettle on its sign. The door is closed.',302:'A snug stone-and-timber cottage with flowers beneath the window. The door is closed.',303:'The village store, its awning sheltering a closed door. No shopkeeper is trading here yet.'}[b['id']],x,z,id=b['id'],kind='building',minX=b['minX'],maxX=b['maxX'],minZ=b['minZ'],maxZ=b['maxZ'])
  h={301:3.6,302:2.85,303:3.15}[b['id']]; peak=h+1.65
- m.box((x,h/2,z),(w,h,d),'plaster'); m.box((x,.23,z),(w,.46,d),'stonedark')
+ # Stack wall skins instead of drawing plaster behind a coplanar foundation.
+ # Ground and pitched roof close the shell; no overlapping hidden floor/ceiling.
+ m.box((x,(h+.46)/2,z),(w,h-.46,d),'plaster',open_y=True)
+ m.box((x,.23,z),(w,.46,d),'stonedark',open_y=True)
  for xx in range(int(w)):
   for yy in range(2):m.box((b['minX']+xx+.5,.16+yy*.25,b['maxZ']+.025),(.94,.22,.13),'stone' if (xx+yy)%2 else 'stonelight')
  for dx in (-w/2+.12,0,w/2-.12):
-  for zz in (-d/2-.02,d/2+.02):m.box((x+dx,h/2,z+zz),(.20,h,.15),'wood')
+  for zz in (-d/2-.02,d/2+.02):m.box((x+dx,h/2,z+zz),(.20,h,.15),'wood',bottom=False)
  for dy in (.60,h-.12):
-  m.box((x,dy,z+d/2+.06),(w,.19,.17),'wood'); m.box((x+w/2+.04,dy,z),(.15,.19,d),'wood')
- for dz in (-1.25,1.25):m.box((x+w/2+.05,h/2,z+dz),(.15,h,.16),'wood')
+  # Beam ends join inside corner posts, not in the perpendicular wall plane.
+  m.box((x,dy,z+d/2+.06),(w-.24,.19,.17),'wood')
+  # Side posts are centred 2 cm outside each wall; reach their centres so the
+  # rail joins their volume while its end caps stay off the wall planes.
+  m.box((x+w/2+.04,dy,z),(.15,.19,d+.04),'wood')
+ for dz in (-1.25,1.25):m.box((x+w/2+.05,h/2,z+dz),(.15,h,.16),'wood',bottom=False)
  for dx in (-1.65,1.65):window(m,x+dx,1.75,z+d/2)
  for dz in (-1.7,1.7):window(m,x+w/2,1.7,z+dz,True)
- m.box((x,1.05,z+d/2+.09),(1.12,2.10,.16),'wood')
+ m.box((x,1.05,z+d/2+.09),(1.12,2.10,.16),'wood',bottom=False)
  for i in range(5):m.box((x-.42+i*.21,1.04,z+d/2+.19),(.185,1.93,.06),'woodlight')
  for yy in (.45,1.55):m.box((x-.23,yy,z+d/2+.24),(.54,.07,.05),'iron')
  m.rock((x+.32,1.05,z+d/2+.25),(.06,.07,.04),'gold',6)
- m.box((x,.10,z+d/2+.28),(1.45,.20,.55),'stonelight')
+ m.box((x,.10,z+d/2+.28),(1.45,.20,.55),'stonelight',bottom=False)
  # A dark underlay closes the roof; individual tiles leave narrow mortar seams.
  half=w/2+.32; depth=d+.64; rows=6; columns=9
  for sign in (-1,1):
@@ -217,7 +243,7 @@ def building(m,b):
   p=[(x-w/2,h,zz),(x+w/2,h,zz),(x,peak-.05,zz)]
   if not front:p.reverse()
   m.triangle(*p,'cream'); m.box((x,(h+peak)/2,zz),(.15,peak-h,.17),'wood')
-  m.box((x,h+.05,zz),(w,.16,.18),'wood')
+  m.box((x,h+.05,zz),(w-.24,.16,.18),'wood')
   for dx in (-1.5,1.5):m.beam((x+dx,h+.15,zz+.04),(x,peak-.15,zz+.04),.055,'wood',4)
  cx=x+1.65; cz=z-1.45
  m.box((cx,h+.65,cz),(.62,2.3,.67),'stone')
@@ -308,24 +334,69 @@ def well(m,x,z):
   m.quad(*p,'roof')
 
 
+VILLAGE_PATHS = ((-3,-3,5,5),(-1.5,-17,1.5,11),(-15,-2,16,1),
+                 (-10,-4,-8,0),(7,-4,9,0),(-10,0,-8,5),(1,7,13,9),(-5.8,9,1,10.8))
+
+
+def terrain(m,world):
+ """Shared world-space fields: smooth RGB, stone -> earth -> opaque grass.
+
+ Alpha interpolates over a half-metre lattice; all duplicates use identical field
+ samples. Separate 12/24 mm elevations prevent z-fighting without moving gameplay.
+ Every overlay has opaque land below it and never casts an alpha-shaped shadow.
+ """
+ b=world['bounds']; water=world['water'][0]
+ def rectangle_distance(x,z,rect):
+  x0,z0,x1,z1=rect
+  dx=max(x0-x,0,x-x1); dz=max(z0-z,0,z-z1)
+  return math.hypot(dx,dz) if dx or dz else -min(x-x0,x1-x,z-z0,z1-z)
+ def fade(low,high,value):
+  t=max(0,min(1,(value-low)/(high-low)))
+  return 1-t*t*(3-2*t)
+ def sample(x,z):
+  # Analytic fields, rather than per-cell RNG, agree on every shared border.
+  lush=.5+.30*math.sin(x*.19+z*.13)+.20*math.sin(x*.43-z*.27)
+  dry=.5+.5*math.sin(x*.11-z*.16+.8)
+  grass=(.84+.15*lush,.90+.09*lush,.76+.13*lush+.08*dry,1)
+  edge=.10*math.sin(x*1.13+z*.71)+.06*math.sin(z*1.7-x*.43)
+  distance=min(rectangle_distance(x,z,rect) for rect in VILLAGE_PATHS)+edge
+  shore=rectangle_distance(x,z,(water['minX'],water['minZ'],water['maxX'],water['maxZ']))
+  earth=max(fade(.15,1.3,distance),fade(.05,1,shore))
+  stone=fade(-.4,.65,distance)
+  return grass,(1,1,1,earth),(1,1,1,stone)
+ # Integer lattice coordinates avoid float accumulation at matching borders.
+ samples={(ix,iz):sample(ix/2,iz/2)
+          for ix in range(b['minX']*2,b['maxX']*2+1)
+          for iz in range(b['minZ']*2,b['maxZ']*2+1)}
+ for ix in range(b['minX']*2,b['maxX']*2):
+  for iz in range(b['minZ']*2,b['maxZ']*2):
+   x,z=ix/2,iz/2
+   if water['minX']<=x<water['maxX'] and water['minZ']<=z<water['maxZ']:continue
+   corners=((ix,iz),(ix,iz+1),(ix+1,iz+1),(ix+1,iz))
+   for layer,(color,y) in enumerate((('grass',0),('terrain_earth',.012),('terrain_path',.024))):
+    for indices in ((0,1,2),(0,2,3)):
+     keys=[corners[i] for i in indices]; rgba=[samples[key][layer] for key in keys]
+     if max(v[3] for v in rgba)==0:continue
+     m.triangle(*[(a/2,y,c/2) for a,c in keys],color,vertex_colors=rgba)
+
+
 def village(world):
  m=Mesh(); rng=random.Random(73019); water=world['water'][0]; b=world['bounds']
  m.label('Willowmere meadow','Short grass grows between the old village lanes. Willowmere is a quiet place to begin a journey.',0,0,kind='ground',minX=b['minX'],maxX=b['maxX'],minZ=b['minZ'],maxZ=b['maxZ'])
  m.box((0,-.75,0),(48,1,48),'soil')
+ terrain(m,world)
+ # Consume the legacy random stream so scenery positions and IDs stay fixed.
  for x in range(b['minX'],b['maxX']):
   for z in range(b['minZ'],b['maxZ']):
    if water['minX']<=x<water['maxX'] and water['minZ']<=z<water['maxZ']:continue
    shade=rng.choice(('grass','grass','grasslight','grassdark','grassdry'))
-   m.triangle((x,0,z),(x,0,z+1),(x+1,0,z+1),shade)
-   m.triangle((x,0,z),(x+1,0,z+1),(x+1,0,z),rng.choice((shade,'grass')))
+   rng.choice((shade,'grass'))
  def paving(x0,z0,x1,z1):
   for x in range(math.floor(x0),math.ceil(x1)):
    for z in range(math.floor(z0),math.ceil(z1)):
     a=max(x+.04,x0); b=min(x+.96,x1); c=max(z+.04,z0); d=min(z+.96,z1)
-    if a<b and c<d:m.ground(a,c,b,d,.018,rng.choice(('path','path','pathlight','stone')))
- paving(-3,-3,5,5); paving(-1.5,-17,1.5,11); paving(-15,-2,16,1)
- paving(-10,-4,-8,0); paving(7,-4,9,0); paving(-10,0,-8,5)
- paving(1,7,13,9); paving(-5.8,9,1,10.8)
+    if a<b and c<d:rng.choice(('path','path','pathlight','stone'))
+ for rect in VILLAGE_PATHS:paving(*rect)
  for house in world['buildings']:building(m,house)
  pond(m,water); well(m,4.0,-1.3)
  m.box((-3.5,.68,-1),(1.6,.13,.65),'woodlight')
@@ -404,8 +475,8 @@ def validate():
   for view in doc['bufferViews']:assert view.get('byteOffset',0)+view['byteLength']<=len(blob)
   for accessor in doc['accessors']:
    view=doc['bufferViews'][accessor['bufferView']]; stride=view['byteStride']; offset=view['byteOffset']+accessor.get('byteOffset',0)
-   assert accessor['componentType']==5126 and accessor['type'] in ('VEC2','VEC3')
-   components=2 if accessor['type']=='VEC2' else 3
+   assert accessor['componentType']==5126 and accessor['type'] in ('VEC2','VEC3','VEC4')
+   components={'VEC2':2,'VEC3':3,'VEC4':4}[accessor['type']]
    assert accessor.get('byteOffset',0)+(accessor['count']-1)*stride+components*4<=view['byteLength']
    vertices=[struct.unpack_from('<'+str(components)+'f',blob,offset+i*stride) for i in range(accessor['count'])]
    assert all(math.isfinite(v) for p in vertices for v in p)
@@ -420,7 +491,10 @@ def validate():
    for primitive in mesh['primitives']:
     primitives+=1; triangles+=doc['accessors'][primitive['attributes']['POSITION']]['count']//3
     model_triangles+=doc['accessors'][primitive['attributes']['POSITION']]['count']//3
-    assert 'COLOR_0' not in primitive['attributes']; assert primitive['material']<len(doc['materials'])
+    if 'COLOR_0' in primitive['attributes']:
+     colors=doc['accessors'][primitive['attributes']['COLOR_0']]
+     assert colors['type']=='VEC4' and colors['count']==doc['accessors'][primitive['attributes']['POSITION']]['count']
+    assert primitive['material']<len(doc['materials'])
     assert 'TEXCOORD_0' in primitive['attributes']
     assert doc['accessors'][primitive['attributes']['TEXCOORD_0']]['count']==doc['accessors'][primitive['attributes']['POSITION']]['count']
   for image in doc.get('images',[]):
@@ -441,7 +515,9 @@ def validate():
    mesh=entity.get('mesh',{})
    if mesh.get('kind')=='model':
     path=ROOT/'game'/mesh['path'].removeprefix('project://'); assert path.is_file(),path
-    assert mesh['index']<len(json.loads(path.read_text())['meshes'])
+    # Engine model indices flatten glTF primitives, including multi-part rigs.
+    model=json.loads(path.read_text())
+    assert 0<=mesh['index']<sum(len(part['primitives']) for part in model['meshes'])
    material=entity.get('material',{})
    if 'albedo' in material:assert (ROOT/'game'/material['albedo'].removeprefix('project://')).is_file()
  scene=tomllib.loads((SCENES/'Willowmere.scene.toml').read_text())
@@ -464,18 +540,19 @@ def validate():
          'checks':['exact water obstacle bounds','bank willows outside water within 1 metre',
                    'preserved bounds spawn buildings actors resources capacities respawn',
                    'glTF buffer views accessor lengths finite positions unit normals bounds',
-                   'explicit material indices without COLOR_0','scene/prefab asset paths and mesh indices',
+                   'explicit material indices and matching RGBA COLOR_0 counts','scene/prefab asset paths and mesh indices',
                    'OathmereClient scene script','glTF UV counts and finite coordinates','glTF repeat sampler and image texture references',
                    'TOML material albedo references','globally unique model-scoped glTF material names',
                    'six unchanged RGBA PNG item icons','unique scenery IDs and examination metadata'],'outputSha256':digest(),
          'runtimeQualification':'Not performed by art worker; root verifies native Vulkan and hardware WebGPU.'}
 
 
-def generate():
+def generate_terrain():
+ """Regenerate only the owned Village source assets and scene, preserving world bytes."""
  world_path=ASSETS/'world/world.json'; world=json.loads(world_path.read_text(encoding='utf-8'))
- art=village(world); colors=art.save('Village')
- world['scenery']=art.scenery
- world_path.write_text(json.dumps(world,indent=2)+'\n',encoding='utf-8')
+ art=village(world)
+ assert art.scenery==world['scenery'],'Terrain regeneration must preserve scenery positions and IDs'
+ colors=art.save('Village')
  scene="""[scene]
 version = 16
 kind = '3d'
@@ -495,6 +572,12 @@ position = [0,0,0]
 type = 'OathmereClient'
 """+mesh_entities('Village',colors)
  SCENES.mkdir(parents=True,exist_ok=True); (SCENES/'Willowmere.scene.toml').write_text(scene,encoding='utf-8')
+ return {'status':'generated','triangles':sum(len(part)//3 for part in art.parts.values()),
+         'materialPrimitives':len(colors),'terrainMaterials':['grass','terrain_earth','terrain_path']}
+
+
+def generate():
+ generate_terrain()
  prefab('WillowTree',willow()); rock=Mesh()
  rock.rock((0,.48,0),(.88,.60,.72),'stonedark',7,phase=.4); rock.rock((-.30,.66,.23),(.44,.44,.35),'stone',6)
  for x,y,z in [(.25,.91,.23),(-.29,.86,.44),(.48,.52,.48)]:rock.rock((x,y,z),(.19,.14,.15),'ore',5,phase=x)
@@ -517,14 +600,16 @@ def digest():
 if __name__=='__main__':
  parser=argparse.ArgumentParser(description=__doc__)
  parser.add_argument('--validate',action='store_true',help='Validate existing generated assets without writing.')
+ parser.add_argument('--terrain-only',action='store_true',help='Regenerate only Village.gltf/.bin and Willowmere scene, preserving actors and world.')
  parser.add_argument('--check-deterministic',action='store_true',help='Generate twice and compare every output byte.')
  parser.add_argument('--report',type=Path,help='Write a structured validation report to this path.')
  args=parser.parse_args()
  if args.validate:result=validate()
  else:
-  result=generate()
+  generate_selected=generate_terrain if args.terrain_only else generate
+  result=generate_selected()
   if args.check_deterministic:
-   first=digest(); result=generate(); assert first==digest(),'Generation is not deterministic'
+   first=digest(); result=generate_selected(); assert first==digest(),'Generation is not deterministic'
    result['deterministic']=True
    print('Deterministic: all generated bytes match across two runs.')
  if args.report:

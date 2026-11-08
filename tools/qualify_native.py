@@ -52,6 +52,25 @@ def wait(check, timeout=45):
     raise AssertionError(state())
 
 
+def animation_sample(pose, label):
+    deadline = time.monotonic() + 20
+    while True:
+        first = wait(lambda s: s["AnimationPose"] == pose and s["AnimationClipCount"] >= 6
+                     and s["ReadyAnimatedActorCount"] == s["AnimatedActorCount"])
+        time.sleep(.12)
+        second = state()
+        if second["AnimationPose"] == pose and second["AnimationTransitions"] == first["AnimationTransitions"]:
+            break
+        # A real HP hit can legitimately interrupt the combat clip.
+        assert time.monotonic() < deadline, ("No stable animation interval", first, second)
+    assert first["GuideAnimationClip"] >= 0 and first["GuideAnimationTime"] >= 0, first
+    assert abs(second["AnimationTime"] - first["AnimationTime"]) > .01, "Skeletal clip time did not advance"
+    call("viewport.screenshot", {"path": str(args.report_dir / ("native-animation-" + label + "-a.png"))})
+    time.sleep(.16)
+    call("viewport.screenshot", {"path": str(args.report_dir / ("native-animation-" + label + "-b.png"))})
+    report.setdefault("animation", []).append({"pose": pose, "first": first, "second": second})
+
+
 def dot(a, b):
     return sum(x*y for x, y in zip(a, b))
 
@@ -120,6 +139,22 @@ def menu_geometry():
     return {"panel": panel["rect"], "labels": [{"text": e["text"], "rect": e["rect"]} for e in labels]}
 
 
+def stable_scene_counts():
+    # Script equipment fields update before deferred UI destruction/layout. Sample
+    # both counts across frames so the baseline describes the settled backpack.
+    previous = None
+    repeats = 0
+    deadline = time.monotonic()+5
+    while time.monotonic() < deadline:
+        counts = (call("ui.layout")["count"], len(call("scene.entities")["entities"]))
+        repeats = repeats+1 if counts == previous else 0
+        if repeats >= 3:
+            return counts
+        previous = counts
+        time.sleep(.1)
+    raise AssertionError(("UI/entity counts did not settle", previous))
+
+
 def target(item, height):
     return (item["x"], height, item["z"])
 
@@ -138,8 +173,8 @@ try:
 
     record("connected", wait(lambda s: s["Connected"]))
     equip("bronze_sword")
-    baseline_ui = call("ui.layout")["count"]
-    baseline_entities = len(call("scene.entities")["entities"])
+    baseline_ui, baseline_entities = stable_scene_counts()
+    report["baselineCounts"] = {"ui": baseline_ui, "entities": baseline_entities}
     menu_cycles = []
     for cycle in range(6):
         current = state()
@@ -152,9 +187,7 @@ try:
         opened_ui = call("ui.layout")["count"]
         assert opened_ui > baseline_ui, "Menu did not create its heading/actions"
         menu_action("Cancel")
-        time.sleep(.2)  # Entity destruction is deferred until the frame boundary.
-        closed_ui = call("ui.layout")["count"]
-        closed_entities = len(call("scene.entities")["entities"])
+        closed_ui, closed_entities = stable_scene_counts()
         assert closed_ui == baseline_ui, ("Orphan menu UI after close", cycle, baseline_ui, closed_ui)
         assert closed_entities == baseline_entities, ("Entity count grew after menu close", cycle, baseline_entities, closed_entities)
         menu_cycles.append({"openedUi": opened_ui, "closedUi": closed_ui, "closedEntities": closed_entities})
@@ -212,21 +245,38 @@ try:
     tree = next(r for r in world["resources"] if r["kind"] == "tree")
     ore = next(r for r in world["resources"] if r["kind"] == "ore")
     click((-1, 0, 7))
+    animation_sample("Walk", "walk")
     record("walk-toward-mere", wait(lambda s: abs(s["PlayerX"]+1)<.3 and abs(s["PlayerZ"]-7)<.3))
     time.sleep(.9)
+    animation_sample("Idle", "idle")
     if not state()["QuestComplete"]:
         click(target(tree, 1.5))
-        record("gather-five-logs", wait(lambda s: s["Logs"] >= 5))
+        animation_sample("Chop", "chop")
+        # The self-host is persistent: another traveller may have partly harvested
+        # this tree. Re-click after depletion/regrowth instead of assuming five
+        # untouched charges, while still requiring the real earned inventory.
+        deadline = time.monotonic()+60
+        while state()["Logs"] < 5:
+            current = state()
+            assert current["Connected"], current
+            assert time.monotonic() < deadline, current
+            if current["CurrentAction"] == "idle":
+                click(target(tree, 1.5))
+            time.sleep(.5)
+        record("gather-five-logs", state())
         pixel(item_pixel("log"), "right")
         menu_action("Use")
     click(target(world["guide"], 1))
     record("guide-quest-reward", wait(lambda s: s["QuestComplete"] and s["Coins"] >= 5))
     equip("bronze_pickaxe")
     click(target(ore, .5))
+    animation_sample("Mine", "mine")
     record("mine-ore", wait(lambda s: s["Ore"] >= 1))
     coins = state()["Coins"]
     equip("bronze_sword")
     click(target(world["slime"], .5))
+    animation_sample("Attack", "attack")
+    record("hit-reaction", wait(lambda s: s["AnimationHitCount"] > 0))
     record("combat-reward", wait(lambda s: s["Coins"] >= coins+2))
     click((10.5, 0, 9.5))
     moved = wait(lambda s: abs(s["PlayerX"]-10.5) < .3 and abs(s["PlayerZ"]-9.5) < .3)

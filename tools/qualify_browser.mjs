@@ -51,6 +51,50 @@ async function open(context){
 function own(client){return client.wire.state?.players.find(p=>p.id===client.wire.state.you);}
 function count(client,item){return own(client)?.inventory?.find(i=>i.item===item)?.count || 0;}
 function record(step,client){report.steps.push({step,player:client.wire.state.you,tick:client.wire.state.tick,hp:own(client).hp,xp:own(client).xp,coins:count(client,'coin'),logs:count(client,'log'),ore:count(client,'ore'),visible:client.wire.state.players.length});}
+async function poseFrames(client,label,action){
+ // Observe the rendered body during stationary public activity. This reads pixels
+ // and the existing network stream; it adds no bridge to production gameplay.
+ const canvas=client.page.locator('#canvas');
+ const rect=await canvas.boundingBox();
+ const size=await canvas.evaluate(c=>({w:c.width,h:c.height}));
+ // Use a side view at the outer willow; its drooping canopy hides the gatherer
+ // from the default high camera. Real camera input keeps the pose proof visible.
+ await client.page.mouse.move(rect.x+rect.width*.15,rect.y+rect.height*.5);
+ if(label==='chop'){
+  await client.page.mouse.down({button:'middle'});await inputFrames(client);
+  await client.page.mouse.move(rect.x+rect.width*.15+220*rect.width/size.w,rect.y+rect.height*.5-120*rect.height/size.h,{steps:8});
+  await inputFrames(client);await client.page.mouse.up({button:'middle'});await inputFrames(client);
+ }
+ await client.page.mouse.wheel(0,-800);await inputFrames(client);
+ let previous,stableSince=Date.now();
+ await until(()=>{
+  const actor=own(client);
+  if(!actor || actor.action!==action){previous=undefined;stableSince=Date.now();return false;}
+  if(!previous || Math.hypot(actor.x-previous.x,actor.z-previous.z)>.005)stableSince=Date.now();
+  previous={x:actor.x,z:actor.z};
+  return Date.now()-stableSince>=800;
+ },'stationary animation '+label);
+ // Public gather intent starts while walking to the resource. Only compare poses
+ // once that authoritative movement and the following camera have settled.
+ const initial={x:own(client).x,z:own(client).z};await pause(700);
+ assert.equal(own(client).action,action);
+ const scale=rect.height/size.h;
+ const clip={x:rect.x+rect.width/2-48*scale,y:rect.y+rect.height/2-52*scale,width:96*scale,height:104*scale};
+ const first=await client.page.screenshot({path:path.join(logs,`webgpu-animation-${label}-a.png`),clip});
+ await pause(220);
+ const second=await client.page.screenshot({path:path.join(logs,`webgpu-animation-${label}-b.png`),clip});
+ assert.equal(own(client).action,action);
+ assert.ok(Math.hypot(own(client).x-initial.x,own(client).z-initial.z)<.03,'Skeletal proof actor remains stationary');
+ const changed=await client.page.evaluate(async ([a,b])=>{
+  async function pixels(value){const bitmap=await createImageBitmap(await (await fetch('data:image/png;base64,'+value)).blob());const surface=new OffscreenCanvas(bitmap.width,bitmap.height);const context=surface.getContext('2d');context.drawImage(bitmap,0,0);return context.getImageData(0,0,bitmap.width,bitmap.height).data;}
+  const x=await pixels(a),y=await pixels(b);let changed=0;
+  for(let i=0;i<x.length;i+=4)if(Math.max(Math.abs(x[i]-y[i]),Math.abs(x[i+1]-y[i+1]),Math.abs(x[i+2]-y[i+2]))>20)changed++;
+  return changed;
+ },[first.toString('base64'),second.toString('base64')]);
+ assert.ok(changed>=10,'Rendered actor region must change across skeletal poses: '+JSON.stringify({label,changed}));
+ (report.animationFrames??=[]).push({label,action,changedPixels:changed,clip,stationary:{...initial}});
+ await key(client,'Home',100);client.camera={yaw:35,pitch:55,distance:30,fov:50};
+}
 async function pixel(client,x,y,button='left'){
  const canvas=client.page.locator('#canvas');const rect=await canvas.boundingBox();
  const size=await canvas.evaluate(c=>({w:c.width,h:c.height}));
@@ -103,7 +147,16 @@ async function inventoryChecks(client){
  await equip(client,'bronze_sword');
  const l=await bagLayout(client),weapon={x:l.x+23,y:l.y+81,size:l.size};
  const before=client.wire.commands.length;
+ const contextEvent=client.page.evaluate(()=>new Promise((resolve,reject)=>{
+  const timer=setTimeout(()=>reject(new Error('No trusted canvas contextmenu event')),3000);
+  document.addEventListener('contextmenu',event=>{
+   clearTimeout(timer);resolve({cancelled:event.defaultPrevented,target:event.target.id,trusted:event.isTrusted});
+  },{once:true});
+ }));
  await pixel(client,weapon.x,weapon.y,'right');await pause(200);
+ const observedMenu=await contextEvent;
+ assert.deepEqual(observedMenu,{cancelled:true,target:'canvas',trusted:true},'Canvas cancels the browser context menu');
+ report.browserContextMenu=observedMenu;
  await client.page.screenshot({path:path.join(logs,'webgpu-equipped-context.png')});
  await menuRow(client,contextRect(weapon,3),1); // Equipped Examine.
  assert.equal(client.wire.commands.length,before,'Examine does not send an intent');
@@ -168,7 +221,10 @@ async function cameraChecks(client){
  const downTicks=await inputFrames(client);
  const dragStart=await client.page.evaluate(()=>({x:aetherInput.x,y:aetherInput.y,buttons:aetherInput.buttons}));
  assert.ok(dragStart.buttons&4,'Production input sees middle button held');
- await client.page.mouse.move(rect.x+rect.width*.5+80*rect.width/size.w,rect.y+rect.height*.45+40*rect.height/size.h,{steps:4});
+ // Focus/screenshot can scroll the page by a CSS pixel. Project from the actual
+ // anchored render position and current canvas rect, rather than an earlier rect.
+ const dragRect=await canvas.boundingBox();
+ await client.page.mouse.move(dragRect.x+(dragStart.x+80)*dragRect.width/size.w,dragRect.y+(dragStart.y+40)*dragRect.height/size.h,{steps:4});
  const moveTicks=await inputFrames(client);
  const dragEnd=await client.page.evaluate(()=>({x:aetherInput.x,y:aetherInput.y,buttons:aetherInput.buttons}));
  await client.page.mouse.up({button:'middle'});await inputFrames(client);
@@ -194,6 +250,25 @@ async function cameraChecks(client){
  await ground(client,-1.5,6.5); // The default projection must still match after typing arrows.
  report.cameraInput.nicknameCapture=true;
 }
+async function buildingViews(client){
+ const canvas=client.page.locator('#canvas');
+ report.buildingViews=[];
+ for(let view=0;view<4;view++){
+  await pause(250);
+  const image=path.join(logs,`webgpu-buildings-${view}.png`);
+  await canvas.screenshot({path:image});
+  report.buildingViews.push({image,yaw:35+90*view});
+  if(view===3)break;
+  const rect=await canvas.boundingBox(),size=await canvas.evaluate(c=>({w:c.width,h:c.height}));
+  await client.page.mouse.move(rect.x+rect.width*.3,rect.y+rect.height*.5);
+  await client.page.mouse.down({button:'middle'});await inputFrames(client);
+  const start=await client.page.evaluate(()=>({x:aetherInput.x,y:aetherInput.y}));
+  const current=await canvas.boundingBox();
+  await client.page.mouse.move(current.x+(start.x+360)*current.width/size.w,current.y+start.y*current.height/size.h,{steps:6});
+  await inputFrames(client);await client.page.mouse.up({button:'middle'});await inputFrames(client);
+ }
+ await key(client,'Home',100);client.camera={yaw:35,pitch:55,distance:30,fov:50};
+}
 await mkdir(logs,{recursive:true});
 try{
  browser=await chromium.launch({...(process.env.AETHER_CHROME_EXECUTABLE ? {executablePath:path.resolve(process.env.AETHER_CHROME_EXECUTABLE)} : {channel:'chrome'}),headless:true,args:['--enable-gpu']});
@@ -211,9 +286,14 @@ try{
  record('join',a);
  await inventoryChecks(a);
  await cameraChecks(a);
+ await buildingViews(a);
  await ground(a,-1,7);
- const tree=world.resources.find(r=>r.kind==='tree'),ore=world.resources.find(r=>r.kind==='ore');
+ const tree=world.resources.findLast(r=>r.kind==='tree'),ore=world.resources.find(r=>r.kind==='ore');
+ await until(()=>a.wire.state.resources.some(r=>r.id===tree.id && r.remaining>=5),'regrown qualification tree');
+ await ground(a,tree.x+3,tree.z);
  await click(a,tree.x,1.5,tree.z);
+ await until(()=>own(a)?.action==='gather' && Math.hypot(own(a).x-tree.x,own(a).z-tree.z)<=1.6,'tree arrival');
+ await poseFrames(a,'chop','gather');
  await until(()=>count(a,'log')>=5,'five logs');record('five logs',a);
  const useLog=await itemPixel(a,'log','right');await pause(150);
  await menuRow(a,contextRect(useLog,4),0);
@@ -221,6 +301,8 @@ try{
  await until(()=>a.wire.state?.questComplete && count(a,'coin')>=5,'quest reward');record('quest reward',a);
  await equip(a,'bronze_pickaxe');
  await click(a,ore.x,.5,ore.z);
+ await until(()=>own(a)?.action==='gather' && Math.hypot(own(a).x-ore.x,own(a).z-ore.z)<=1.6,'ore arrival');
+ await poseFrames(a,'mine','gather');
  await until(()=>count(a,'ore')>=1,'copper');record('copper',a);
  await equip(a,'bronze_sword');
  await click(a,world.slime.x,.5,world.slime.z);

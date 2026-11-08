@@ -19,8 +19,10 @@ game rules here; keep reusable rendering, SDK, input and export behavior upstrea
 ## Published base
 
 The submodule pins published AetherCore commit
-`fd4e9071efcb414458dbed4c615caa424775f82b` on upstream `master`. It includes the 37
-reviewed generic fixes used to qualify the initial Oathmere slice. Oathmere source
+`246c23f2eb8c13277c193b14102e54e1c20e7244` on upstream `master`. It includes the
+original dedicated-world fixes plus vertex opacity, browser hierarchy/mesh
+visibility bindings, canvas context-menu handling and demand-sized animation
+scratch storage. Oathmere source
 is published on its private repository's `master` branch.
 
 Clone with submodules initialized to obtain the matching SDK and runtime sources.
@@ -28,3 +30,5 @@ Existing qualification selected the identical developer checkout/build explicitl
 machine paths and historical provenance remain in ignored `.temp/` and `logs/`.
 See [publication](qualification/2026-11-08-publication.md) and the playable-slice
 qualification record for validation scope and toolchain prerequisites.
+The [terrain and animation record](qualification/2026-11-08-terrain-animation.md)
+covers the current visual update and its browser interaction fixes.

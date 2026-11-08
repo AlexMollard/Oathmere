@@ -2,7 +2,7 @@
 
 The playable local slice is published on private GitHub `AlexMollard/Oathmere`,
 branch `master`. The engine fixes were published first on AetherCore `master` as
-`fd4e9071efcb414458dbed4c615caa424775f82b`; the game pins that published commit.
+`246c23f2eb8c13277c193b14102e54e1c20e7244`; the game pins that published commit.
 
 The user explicitly authorized this publication on 8 November 2026. For later
 engine work, follow the same order: publish reviewed generic engine changes first,
@@ -25,3 +25,5 @@ engine checkout, restore the portable solution SDK path after any developer-engi
 editor run, and refresh provenance/docs with the published engine commit. See
 [qualification](qualification/2026-11-08-oathmere-vertical-slice.md) for results,
 limitations, evidence locations and the live self-host handoff.
+The [terrain/animation qualification](qualification/2026-11-08-terrain-animation.md)
+records the current visual update, building overlap correction and browser menu fix.

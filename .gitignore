@@ -11,6 +11,10 @@
 **/bin/
 **/obj/
 **/Builds/
+# Imported animation binaries are regenerated from the checked-in glTF sources.
+/game/animations/
+/game/assets/models/characters/*.skel
+/game/assets/models/characters/*.animset
 **/__pycache__/
 **/.aether/
 *.pyc

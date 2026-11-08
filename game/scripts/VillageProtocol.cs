@@ -18,6 +18,9 @@ public sealed class VillageNotice
 // Reflection-free validation shared by the native and trimmed browser client.
 public static class VillageProtocol
 {
+	public static float SnapshotAgeAfterPoll(float age,float elapsed,bool receivedSnapshot) =>
+		receivedSnapshot ? 0 : age+elapsed;
+
 	private static readonly UTF8Encoding Utf8 = new(false,true);
 
 	public static VillagePacket Classify(JsonElement root,int localPlayer,bool joining)

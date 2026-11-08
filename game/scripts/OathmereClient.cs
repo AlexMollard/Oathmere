@@ -21,6 +21,11 @@ public sealed partial class OathmereClient : EntityScript
 	public bool CameraDragging, KeyboardCaptured;
 	public Vector2 ReconnectPoint, DisconnectPoint;
 	public string Status = "Preparing the village...", CurrentAction = "", LastMessage = "", Feedback = "";
+	public string AnimationPose="Idle", RemoteAnimationPose="Idle", GuideAnimationPose="Idle";
+	public int AnimationState, AnimationClip=-1, AnimationClipCount, AnimationTransitions, AnimationHitCount, AnimationModelId;
+	public float AnimationTime=-1, AnimationSpeed, AnimationFacing;
+	public int AnimatedActorCount, ReadyAnimatedActorCount, RemoteAnimationClip=-1, RemoteAnimationPlayerId, GuideAnimationClip=-1;
+	public float RemoteAnimationTime=-1, GuideAnimationTime=-1;
 
 	private sealed class Actor
 	{
@@ -29,6 +34,10 @@ public sealed partial class OathmereClient : EntityScript
 		public Vector3 Target;
 		public string Name = "";
 		public int Hp, MaxHp;
+		public string Action="idle";
+		public float Facing;
+		public readonly CharacterAnimationState Motion=new();
+		public CharacterAnimationVisual? Animation;
 	}
 	private sealed class Resource
 	{
@@ -58,6 +67,7 @@ public sealed partial class OathmereClient : EntityScript
 	private string pendingName = "Traveller";
 	private readonly VillageNotice commandNotice = new();
 	private float connectAge, snapshotAge, markerLife;
+	private bool receivedSnapshotThisPoll;
 	private Vector2 minBounds, maxBounds;
 	private Vector3 cameraFocus=new(.5f,.8f,.5f);
 	private Vector2 cameraDragPointer;
@@ -123,7 +133,7 @@ public sealed partial class OathmereClient : EntityScript
 		}
 		JsonElement g = root.GetProperty("guide");
 		guideId = Integer(g,"id");
-		guide = Spawn("Guide",Position(g),Text(g,"name"));
+		guide = Spawn("GuideAnimated",Position(g),Text(g,"name"));
 		JsonElement s = root.GetProperty("slime");
 		slimeId = Integer(s,"id");
 		slime = Spawn("MeadowSlime",Position(s),Text(s,"name"));
@@ -182,13 +192,20 @@ public sealed partial class OathmereClient : EntityScript
 		}
 		PollNetwork(deltaTime);
 		bool itemInputConsumed=HandleItemInput();
-		foreach (Actor a in actors.Values)
+		AnimatedActorCount=ReadyAnimatedActorCount=0;
+		RemoteAnimationPlayerId=0;RemoteAnimationClip=-1;RemoteAnimationTime=-1;RemoteAnimationPose="Idle";
+		foreach (var actorPair in actors)
 		{
+			Actor a=actorPair.Value;
 			Vector3 old = a.Entity.Position;
 			Vector3 next = Vector3.Lerp(old, a.Target, Math.Clamp(deltaTime * 16,0,1));
 			a.Entity.Position = next;
-			Vector3 direction = next-old;
-			if (direction.LengthSquared() > .00001f) a.Entity.EulerDegrees = new(0,MathF.Atan2(direction.X,direction.Z)*180/MathF.PI,0);
+			UpdateAnimation(a,deltaTime,deltaTime>0 ? (next-old)/deltaTime : Vector3.Zero,actorPair.Key==PlayerId);
+		}
+		if(guide!=null)
+		{
+			UpdateAnimation(guide,deltaTime,Vector3.Zero,false);
+			GuideAnimationPose=guide.Motion.Pose.ToString();GuideAnimationClip=guide.Animation?.Clip ?? -1;GuideAnimationTime=guide.Animation?.Time ?? -1;
 		}
 		UpdateCamera(deltaTime);
 		Pick();
@@ -221,6 +238,48 @@ public sealed partial class OathmereClient : EntityScript
 		if (markerLife > 0 && (markerLife -= deltaTime) <= 0) marker.SetActive(false);
 		UpdateHud();
 		UpdateItemHud();
+	}
+
+	private void UpdateAnimation(Actor actor,float deltaTime,Vector3 velocity,bool local)
+	{
+		if(actor.Animation==null) return;
+		AnimatedActorCount++;
+		Resource? nearest=null;
+		float best=1.8f*1.8f;
+		foreach(Resource resource in resources)
+		{
+			float distance=Vector3.DistanceSquared(actor.Entity.Position,resource.Position);
+			if(distance<best) {best=distance;nearest=resource;}
+		}
+		CharacterPose pose=actor.Motion.Step(deltaTime,velocity,nearest?.Kind ?? "");
+		Vector3 direction=velocity;
+		if(pose!=CharacterPose.Walk)
+		{
+			if(actor.Action=="gather" && nearest!=null) direction=nearest.Position-actor.Entity.Position;
+			else if(actor.Action=="attack" && slimeAlive) direction=slime.Target-actor.Entity.Position;
+			else if(actor.Action=="talk" && guide!=null && actor!=guide) direction=guide.Target-actor.Entity.Position;
+		}
+		if(new Vector2(direction.X,direction.Z).LengthSquared()>.0001f)
+		{
+			float desired=MathF.Atan2(direction.X,direction.Z)*180/MathF.PI;
+			actor.Facing=CharacterAnimationState.Facing(actor.Facing,desired,deltaTime);
+			actor.Entity.EulerDegrees=new(0,actor.Facing,0);
+		}
+		float speed=new Vector2(velocity.X,velocity.Z).Length();
+		actor.Animation.Step(deltaTime,pose,speed,CharacterAnimationState.Tool(pose,local ? EquippedWeapon : "",local));
+		if(actor.Animation.ClipCount>0) ReadyAnimatedActorCount++;
+		if(local)
+		{
+			AnimationPose=pose.ToString();AnimationState=(int)pose;AnimationClip=actor.Animation.Clip;
+			AnimationClipCount=actor.Animation.ClipCount;AnimationTransitions=actor.Animation.Transitions;
+			AnimationHitCount=actor.Motion.HitCount;AnimationTime=actor.Animation.Time;
+			AnimationSpeed=actor.Animation.Speed;AnimationFacing=actor.Facing;AnimationModelId=unchecked((int)actor.Animation.ModelId);
+		}
+		else if(actor!=guide && RemoteAnimationPlayerId==0)
+		{
+			foreach(var pair in actors) if(pair.Value==actor) {RemoteAnimationPlayerId=pair.Key;break;}
+			RemoteAnimationPose=pose.ToString();RemoteAnimationClip=actor.Animation.Clip;RemoteAnimationTime=actor.Animation.Time;
+		}
 	}
 
 	private void UpdateCamera(float deltaTime)
@@ -276,6 +335,7 @@ public sealed partial class OathmereClient : EntityScript
 	private void PollNetwork(float deltaTime)
 	{
 		if (connection == null || (!joining && !Connected)) return;
+		receivedSnapshotThisPoll = false;
 		connection.Poll();
 		connectAge += deltaTime;
 		if (connection.IsConnected && !helloSent)
@@ -294,7 +354,7 @@ public sealed partial class OathmereClient : EntityScript
 		}
 		if (Connected)
 		{
-			snapshotAge += deltaTime;
+			snapshotAge = VillageProtocol.SnapshotAgeAfterPoll(snapshotAge,deltaTime,receivedSnapshotThisPoll);
 			if (!connection.IsConnected || snapshotAge > 12) Leave("Connection lost. Reconnect to resume your server profile.");
 		}
 		else if (joining && connectAge > 15) Leave("Join timed out. Check that the Willowmere server and browser gateway are running.");
@@ -316,7 +376,7 @@ public sealed partial class OathmereClient : EntityScript
 			catch (Exception) { saveWarning = "Reconnect credential could not be saved on this device."; }
 			Connected = true;
 			joining = false;
-			snapshotAge = 0;
+			receivedSnapshotThisPoll = true;
 			Status = "Connected to Willowmere";
 			return;
 		}
@@ -330,7 +390,7 @@ public sealed partial class OathmereClient : EntityScript
 		if (tick < ServerTick) return;
 		ServerTick = tick;
 		if (Integer(root,"you") != PlayerId) throw new JsonException("Snapshot identity mismatch.");
-		snapshotAge = 0;
+		receivedSnapshotThisPoll = true;
 		HashSet<int> live = new();
 		JsonElement players = root.GetProperty("players");
 		if (players.GetArrayLength() > 256) throw new JsonException("Too many visible players.");
@@ -340,13 +400,15 @@ public sealed partial class OathmereClient : EntityScript
 			Vector3 position = Position(p);
 			if (!actors.TryGetValue(id,out Actor? actor))
 			{
-				actor = Spawn("Traveller",position,Text(p,"name"));
+				actor = Spawn("TravellerAnimated",position,Text(p,"name"));
 				if (id == PlayerId) actor.Label.SetColor(Gold);
 				actors.Add(id,actor);
 			}
 			live.Add(id);
 			actor.Target = position;
 			actor.Hp = Integer(p,"hp"); actor.MaxHp = Integer(p,"maxHp");
+			actor.Action=Text(p,"action");
+			actor.Motion.ObserveSnapshot(tick,actor.Hp,actor.Action);
 			if (id == PlayerId)
 			{
 				Health=actor.Hp; MaxHealth=actor.MaxHp; CurrentAction=Text(p,"action"); Experience=Integer(p,"xp");
@@ -426,7 +488,7 @@ public sealed partial class OathmereClient : EntityScript
 		Entity entity=Scene.Instantiate(prefab,position);
 		if (!entity.IsValid) throw new InvalidOperationException("Missing prefab: "+prefab);
 		entity.Name=name;
-		return new Actor { Entity=entity,Target=position,Name=name,Label=Label(16) };
+		return new Actor { Entity=entity,Target=position,Name=name,Label=Label(16),Animation=prefab.EndsWith("Animated",StringComparison.Ordinal) ? new CharacterAnimationVisual(entity) : null };
 	}
 	private WorldLabel Label(float size)
 	{
@@ -438,6 +500,8 @@ public sealed partial class OathmereClient : EntityScript
 		actors.Clear(); PlayerCount=0; ServerTick=0;
 		Health=MaxHealth=Experience=Logs=Ore=Coins=0;
 		QuestComplete=false; CurrentAction="";
+		AnimationPose="Idle";AnimationState=AnimationTransitions=AnimationHitCount=AnimationClipCount=AnimationModelId=0;
+		AnimationClip=-1;AnimationTime=-1;AnimationSpeed=AnimationFacing=0;
 		inventory.Clear(); EquippedWeapon=""; InventorySlotsUsed=PendingCoins=0;
 		ClearGroundItems(); CloseContext(); SelectedItem="";
 	}

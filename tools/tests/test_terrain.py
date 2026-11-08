@@ -1,0 +1,187 @@
+"""Geometry contracts: catch seams, holes, hard edges, lost alpha and stale scenes."""
+import importlib.util
+import json
+import math
+from pathlib import Path
+import struct
+import tempfile
+import tomllib
+import unittest
+
+ROOT = Path(__file__).resolve().parents[2]
+spec = importlib.util.spec_from_file_location('generate_art', ROOT / 'tools/generate_art.py')
+art = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(art)
+
+
+def coplanar_material_overlaps(mesh):
+ """Intersect real triangles in their common plane; shared edges have zero area."""
+ planes = {}
+ for material,vertices in mesh.parts.items():
+  for i in range(0,len(vertices),3):
+   triangle=vertices[i:i+3]; normal=triangle[0][3:6]
+   distance=sum(normal[j]*triangle[0][j] for j in range(3))
+   key=tuple(round(v,6) for v in (*normal,distance))
+   dominant=max(range(3),key=lambda j:abs(normal[j]))
+   axes=[j for j in range(3) if j!=dominant]
+   polygon=[tuple(v[j] for j in axes) for v in triangle]
+   planes.setdefault(key,[]).append((material,polygon))
+ def cross(a,b,c):return (b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0])
+ def area(p):return abs(sum(a[0]*b[1]-a[1]*b[0] for a,b in zip(p,p[1:]+p[:1])))/2
+ overlaps=[]
+ for plane,triangles in planes.items():
+  for i,(left,a) in enumerate(triangles):
+   for right,b in triangles[i+1:]:
+    if left==right:continue
+    if any(min(p[j] for p in a)>=max(p[j] for p in b)-1e-8 or
+           min(p[j] for p in b)>=max(p[j] for p in a)-1e-8 for j in (0,1)):continue
+    polygon=list(a); orientation=1 if cross(*b)>0 else -1
+    for u,v in zip(b,b[1:]+b[:1]):
+     result=[]
+     for p,q in zip(polygon,polygon[1:]+polygon[:1]):
+      dp=orientation*cross(u,v,p); dq=orientation*cross(u,v,q)
+      if dp>=-1e-8:result.append(p)
+      if (dp>1e-8 and dq<-1e-8) or (dp<-1e-8 and dq>1e-8):
+       t=dp/(dp-dq); result.append(tuple(p[j]+t*(q[j]-p[j]) for j in (0,1)))
+     polygon=result
+     if not polygon:break
+    if polygon and area(polygon)>1e-7:overlaps.append((left,right,plane,area(polygon)))
+ return overlaps
+
+
+class TerrainTests(unittest.TestCase):
+ @classmethod
+ def setUpClass(cls):
+  cls.world = json.loads((ROOT / 'game/assets/world/world.json').read_text())
+  cls.mesh = art.village(cls.world)
+
+ def terrain(self):
+  parts = {name: vertices for name, vertices in self.mesh.parts.items()
+           if name in ('grass', 'terrain_earth', 'terrain_path')}
+  self.assertEqual(set(parts), {'grass', 'terrain_earth', 'terrain_path'},
+                   'Land needs one smooth grass substrate and two feathered surface layers')
+  return parts
+
+ def test_shared_land_vertices_have_identical_tint_and_continuous_world_uvs(self):
+  parts = self.terrain()
+  self.assertFalse({'grasslight', 'grassdark', 'grassdry'} & self.mesh.parts.keys())
+  samples = {}
+  for v in parts['grass']:
+   self.assertEqual(len(v), 12, 'Terrain must carry interpolated RGBA COLOR_0')
+   key = (v[0], v[2])
+   self.assertEqual(v[6:8], (v[0]/4, v[2]/4))
+   self.assertEqual(v[11], 1)
+   if key in samples:self.assertEqual(samples[key], v[8:12])
+   samples[key] = v[8:12]
+  self.assertGreater(len({v[8:11] for v in parts['grass']}), 100)
+  for a,b,c in zip(parts['grass'][::3],parts['grass'][1::3],parts['grass'][2::3]):
+   for left,right in ((a,b),(b,c),(c,a)):
+    self.assertLess(max(abs(left[i]-right[i]) for i in range(8,11)), .05)
+
+ def test_opaque_substrate_covers_all_land_without_covering_the_mere(self):
+  vertices = self.terrain()['grass']; area = 0
+  for a,b,c in zip(vertices[::3],vertices[1::3],vertices[2::3]):
+   area += abs((b[0]-a[0])*(c[2]-a[2])-(c[0]-a[0])*(b[2]-a[2]))/2
+   x,z = (sum(p[i] for p in (a,b,c))/3 for i in (0,2))
+   self.assertFalse(-7<x<3 and 12<z<20)
+   self.assertTrue(all(v[1] == 0 and v[4] == 1 for v in (a,b,c)))
+  self.assertAlmostEqual(area, 48*48-10*8)
+
+ def test_feather_alpha_has_shared_edges_and_a_visible_transition_band(self):
+  parts = self.terrain()
+  for name,scale in (('terrain_earth',3),('terrain_path',2)):
+   samples = {}
+   for v in parts[name]:
+    self.assertEqual(len(v),12)
+    self.assertGreater(v[1],0)
+    self.assertGreaterEqual(v[11],0); self.assertLessEqual(v[11],1)
+    self.assertEqual(v[6:8],(v[0]/scale,v[2]/scale))
+    key=(v[0],v[2])
+    if key in samples:self.assertEqual(samples[key],v[8:12])
+    samples[key]=v[8:12]
+   self.assertGreater(sum(0<v[3]<1 for v in samples.values()),100)
+   self.assertIn(0,{v[3] for v in samples.values()})
+   self.assertIn(1,{v[3] for v in samples.values()})
+  path={(v[0],v[2]):v[11] for v in parts['terrain_path']}
+  self.assertEqual(path[(0,-12)],1)
+  self.assertGreater(path[(1.5,-12)],.2)
+  self.assertLess(path[(1.5,-12)],.9)
+  self.assertEqual(path[(2.5,-12)],0)
+  self.assertLess(sum(len(p)//3 for p in self.mesh.parts.values()),70000)
+
+ def test_terrain_regeneration_is_deterministic_and_preserves_world_and_images(self):
+  self.terrain()
+  original_assets,original_scenes = art.ASSETS,art.SCENES
+  with tempfile.TemporaryDirectory() as directory:
+   try:
+    art.ASSETS=Path(directory)/'assets'; art.SCENES=Path(directory)/'scenes'
+    (art.ASSETS/'world').mkdir(parents=True)
+    world_bytes=(ROOT/'game/assets/world/world.json').read_bytes()
+    (art.ASSETS/'world/world.json').write_bytes(world_bytes)
+    art.generate_terrain()
+    first={p.relative_to(directory).as_posix():p.read_bytes() for p in Path(directory).rglob('*') if p.is_file()}
+    art.generate_terrain()
+    second={p.relative_to(directory).as_posix():p.read_bytes() for p in Path(directory).rglob('*') if p.is_file()}
+    self.assertEqual(first,second)
+    self.assertEqual((art.ASSETS/'world/world.json').read_bytes(),world_bytes)
+    self.assertEqual(set(first),{'assets/world/world.json','assets/models/Village.gltf',
+                                 'assets/models/Village.bin','scenes/Willowmere.scene.toml'})
+    doc=json.loads(first['assets/models/Village.gltf'])
+    blob=first['assets/models/Village.bin']
+    scene=tomllib.loads(first['scenes/Willowmere.scene.toml'].decode())
+    for name in ('grass','terrain_earth','terrain_path'):
+     mesh=next(mesh for mesh in doc['meshes'] if mesh['name']==name)
+     primitive=mesh['primitives'][0]
+     accessor=doc['accessors'][primitive['attributes']['COLOR_0']]
+     self.assertEqual(accessor['type'],'VEC4')
+     view=doc['bufferViews'][accessor['bufferView']]
+     offset=view['byteOffset']+accessor['byteOffset']
+     alphas=[struct.unpack_from('<4f',blob,offset+i*view['byteStride'])[3] for i in range(accessor['count'])]
+     material=doc['materials'][primitive['material']]
+     self.assertEqual(material.get('alphaMode','OPAQUE'),'OPAQUE' if name=='grass' else 'BLEND')
+     self.assertTrue(all(math.isfinite(a) and 0<=a<=1 for a in alphas))
+     entity=next(entity for entity in scene['entities'] if entity['name']=='Village '+name)
+     self.assertTrue(entity['material']['vertex_color'])
+     if name!='grass':
+      self.assertTrue(entity['material']['alpha_blend'])
+      self.assertFalse(entity['mesh_renderer_cast_shadows'])
+   finally:
+    art.ASSETS,art.SCENES=original_assets,original_scenes
+
+ def test_building_materials_do_not_overlap_on_the_same_outward_plane(self):
+  # A full-height plaster box behind a same-size foundation creates two skins.
+  # Check actual triangle intersection, including partial overlap, for all houses.
+  for building in self.world['buildings']:
+   mesh=art.Mesh(); art.building(mesh,building)
+   overlaps=coplanar_material_overlaps(mesh)
+   self.assertEqual(overlaps,[],f"Building {building['id']} has overlapping material faces: {overlaps[:8]}")
+   # Removing a competing skin must not leave holes in any exterior wall.
+   height={301:3.6,302:2.85,303:3.15}[building['id']]
+   for axis,plane,width in ((0,building['minX'],6),(0,building['maxX'],6),
+                            (2,building['minZ'],6),(2,building['maxZ'],6)):
+    area=0
+    for material in ('plaster','stonedark'):
+     vertices=mesh.parts[material]
+     for i in range(0,len(vertices),3):
+      a,b,c=vertices[i:i+3]
+      if all(abs(v[axis]-plane)<1e-8 for v in (a,b,c)):
+       u=[b[j]-a[j] for j in range(3)]; v=[c[j]-a[j] for j in range(3)]
+       area+=math.sqrt(sum(n*n for n in (u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0])))/2
+    self.assertAlmostEqual(area,width*height)
+   # Side rails must join the corner posts, whose centres sit 2 cm beyond the
+   # front/back wall. Check actual beam coverage, not its generator expression.
+   for y in (.60,height-.12):
+    side=[]; vertices=mesh.parts['wood']
+    for i in range(0,len(vertices),3):
+     triangle=vertices[i:i+3]
+     if (all(abs(v[0]-(building['maxX']+.115))<1e-8 for v in triangle) and
+         abs(min(v[1] for v in triangle)-(y-.095))<1e-8 and
+         abs(max(v[1] for v in triangle)-(y+.095))<1e-8):side.extend(triangle)
+    self.assertTrue(side)
+    self.assertLess(min(v[2] for v in side),building['minZ']-.005,
+                    'Side rail must penetrate the rear corner post')
+    self.assertGreater(max(v[2] for v in side),building['maxZ']+.005,
+                       'Side rail must penetrate the front corner post')
+
+
+if __name__=='__main__':unittest.main()

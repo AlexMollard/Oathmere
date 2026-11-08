@@ -1,0 +1,96 @@
+[scene]
+version = 16
+kind = '3d'
+features = ['meshes_3d','lighting_3d']
+
+[[entities]]
+name = 'TravellerAnimated'
+position = [0,0,0]
+
+[[entities]]
+name = 'Model'
+parent = 0
+position = [0,0,0]
+scale = [0.01,0.01,0.01]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/characters/TravellerAnimated.gltf'
+index = 0
+[entities.material]
+base_color = [1,1,1,1]
+vertex_color = true
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+[entities.skinned]
+clip = 0
+looping = true
+speed = 1.0
+time = 0.0
+
+[[entities]]
+name = 'ToolAxe'
+parent = 0
+position = [0,0,0]
+scale = [0.01,0.01,0.01]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/characters/TravellerAnimated.gltf'
+index = 1
+[entities.material]
+base_color = [1,1,1,1]
+vertex_color = true
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+[entities.skinned]
+clip = 0
+looping = true
+speed = 1.0
+time = 0.0
+
+[[entities]]
+name = 'ToolPickaxe'
+parent = 0
+position = [0,0,0]
+scale = [0.01,0.01,0.01]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/characters/TravellerAnimated.gltf'
+index = 2
+[entities.material]
+base_color = [1,1,1,1]
+vertex_color = true
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+[entities.skinned]
+clip = 0
+looping = true
+speed = 1.0
+time = 0.0
+
+[[entities]]
+name = 'ToolSword'
+parent = 0
+position = [0,0,0]
+scale = [0.01,0.01,0.01]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/characters/TravellerAnimated.gltf'
+index = 3
+[entities.material]
+base_color = [1,1,1,1]
+vertex_color = true
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+[entities.skinned]
+clip = 0
+looping = true
+speed = 1.0
+time = 0.0

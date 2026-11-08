@@ -47,7 +47,9 @@ def make_plan(args):
                             ["cmake", "--build", str(engine_build), "--config", args.engine_config, "--parallel", str(args.jobs), "--target", "Editor", "GameRuntime", "aether-project", "AssetPacker", "NetGateway"]]
     elif args.action == "test":
         plan["commands"] = [["ctest", "--test-dir", str(server_build), "-C", args.server_config, "--output-on-failure"],
-                            ["dotnet", "run", "--project", str(ROOT / "client-tests"), "--configuration", "Release"]]
+                            ["dotnet", "run", "--project", str(ROOT / "client-tests"), "--configuration", "Release"],
+                            ["dotnet", "run", "--project", str(ROOT / "animation-tests"), "--configuration", "Release"],
+                            [sys.executable, "-m", "unittest", "tools.tests.test_terrain", "tools.test_generate_characters"]]
     elif args.action == "editor":
         plan["cwd"] = str(engine_build)
         plan["commands"] = [[str(executable(engine_build, "src/app", "Editor", args.engine_config)), "--project", str(ROOT / "game")]]
