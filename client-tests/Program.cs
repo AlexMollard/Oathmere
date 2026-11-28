@@ -6,6 +6,7 @@ AdventureChecks.Run();
 AvatarChecks.Run();
 SkillChecks.Run();
 BackpackChecks.Run();
+ConversationChecks.Run();
 HudChecks.Run();
 var realFrameClock=new PresentationFrameClock();realFrameClock.Reset(10);
 Check(MathF.Abs(realFrameClock.Advance(10.2f,1f/30)-.2f)<.00001f,"real SDK clock preserves 200ms frames despite simulation dt capped to 1/30");

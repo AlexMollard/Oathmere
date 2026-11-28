@@ -8,10 +8,21 @@ new OathmereClient().CheckWardrobeDispatch();
 client.CheckBackpackGestures();
 new OathmereClient().CheckWorldDrops();
 new OathmereClient().CheckActivityInputs();
+new OathmereClient().CheckConversationCancellation();
 Console.WriteLine("Actual inventory input/menu command dispatch checks passed.");
 
 public sealed partial class OathmereClient
 {
+	public void CheckConversationCancellation()
+	{
+		Connected=true;connection=new();
+		SendItemCommand("use","log",target:601);
+		if(conversationCancellations!=1) throw new Exception("successful item use cancels the old Talk visual intent");
+		SendWorkCommand(602,"tempered_sword");
+		if(conversationCancellations!=2) throw new Exception("successful work dispatch cancels the old Talk visual intent");
+		Connected=false;SendItemCommand("drop","log",1);SendWorkCommand(602,"tempered_sword");
+		if(conversationCancellations!=2) throw new Exception("unsent commands do not change visual intent");
+	}
 	public void CheckActivityInputs()
 	{
 		static void Check(bool ok,string why) {if(!ok) throw new Exception(why);}
@@ -197,6 +208,8 @@ public sealed partial class OathmereClient
 	private static bool TryGround(Vector2 p,out Vector2 ground) {ground=default;return groundAvailable;}
 	private static void Pick(){}
 	private static void SendCommand(string t,int target=0,Vector2 ground=default){}
+	private int conversationCancellations;
+	private void CancelConversationFacing()=>conversationCancellations++;
 	private void Leave(string reason)=>throw new Exception(reason);
 	private void LoseConnection(string reason)=>Leave(reason);
 }

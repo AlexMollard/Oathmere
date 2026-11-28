@@ -341,6 +341,7 @@ public sealed partial class OathmereClient
 		if(type=="use") extra+=",\"target\":"+target;
 		CommandSequence=++sequence;
 		if(!connection.Send("{\"v\":1,\"type\":"+Quote(type)+",\"seq\":"+sequence+extra+"}")) LoseConnection("Send failed: "+connection.LastError);
+		else CancelConversationFacing();
 	}
 	private void ReadGroundItems(JsonElement root)
 	{

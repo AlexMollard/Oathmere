@@ -37,6 +37,7 @@ public sealed partial class OathmereClient : EntityScript
 		public int Hp, MaxHp;
 		public string Action="idle";
 		public float Facing;
+		public readonly ConversationFacing Conversation=new();
 		public readonly CharacterAnimationState Motion=new();
 		public readonly AuthoritativeMotion Positions=new();
 		public CharacterAnimationVisual? Animation;
@@ -292,19 +293,7 @@ public sealed partial class OathmereClient : EntityScript
 				if(WardenAlive && warden!=null && (enemy==null || Vector3.DistanceSquared(actor.Entity.Position,warden.Target)<Vector3.DistanceSquared(actor.Entity.Position,enemy.Target))) enemy=warden;
 				if(enemy!=null) direction=enemy.Target-actor.Entity.Position;
 			}
-			else if(actor.Action=="talk" && guide!=null && actor!=guide)
-			{
-				Vector3 destination=guide.Target;
-				if(local) destination=ResidentDestination(ActionTarget) ?? destination;
-				else
-				{
-					foreach(Actor resident in residents.Values)
-					{
-						if(Vector3.DistanceSquared(actor.Entity.Position,resident.Target)<Vector3.DistanceSquared(actor.Entity.Position,destination))destination=resident.Target;
-					}
-				}
-				direction=destination-actor.Entity.Position;
-			}
+			else direction=actor.Conversation.Direction(actor.Entity.Position,actor.Action);
 		}
 		if(new Vector2(direction.X,direction.Z).LengthSquared()>.0001f)
 		{
@@ -454,6 +443,8 @@ public sealed partial class OathmereClient : EntityScript
 			actor.Positions.Observe(tick,position);
 			actor.Hp = Integer(p,"hp"); actor.MaxHp = Integer(p,"maxHp");
 			actor.Action=Text(p,"action");
+			if(actor.Hp<=0) actor.Conversation.Clear();
+			else if(id!=PlayerId) actor.Conversation.ObserveAction(actor.Action,actor.Action=="talk" ? NearestTalkDestination(position) : null);
 			actor.Motion.ObserveSnapshot(tick,actor.Hp,actor.Action);
 			ReadActorAppearance(actor,p,id==PlayerId);
 			if (id == PlayerId)
@@ -509,6 +500,12 @@ public sealed partial class OathmereClient : EntityScript
 		CommandSequence=sequence+1;
 		string extra=type == "move" ? ",\"x\":"+ground.X.ToString("R",CultureInfo.InvariantCulture)+",\"z\":"+ground.Y.ToString("R",CultureInfo.InvariantCulture) : target != 0 ? ",\"target\":"+target : "";
 		if (!connection.Send("{\"v\":1,\"type\":"+Quote(type)+",\"seq\":"+(++sequence)+extra+"}")) {LoseConnection("Send failed: "+connection.LastError);return;}
+		CancelConversationFacing();
+		if(type=="talk" && actors.TryGetValue(PlayerId,out Actor? speaker))
+		{
+			// Talk can complete with only an idle snapshot, before the visual turn finishes.
+			speaker.Conversation.Begin(target==guideId ? guide?.Target : ResidentDestination(target));
+		}
 		if(type is "gather" or "attack" or "talk" or "interact")
 		{
 			Vector3? destination=null;
@@ -523,6 +520,21 @@ public sealed partial class OathmereClient : EntityScript
 				marker.Position=destination.Value+Vector3.UnitY*.08f;marker.SetActive(true);markerLife=1.8f;
 			}
 		}
+	}
+
+	private void CancelConversationFacing()
+	{
+		if(actors.TryGetValue(PlayerId,out Actor? actor)) actor.Conversation.Clear();
+	}
+
+	private Vector3? NearestTalkDestination(Vector3 position)
+	{
+		Vector3? destination=guide?.Target;
+		foreach(Actor resident in residents.Values)
+		{
+			if(!destination.HasValue || Vector3.DistanceSquared(position,resident.Target)<Vector3.DistanceSquared(position,destination.Value)) destination=resident.Target;
+		}
+		return destination;
 	}
 
 	private bool TryGround(Vector2 pointer,out Vector2 ground)

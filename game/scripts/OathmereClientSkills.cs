@@ -142,5 +142,6 @@ public sealed partial class OathmereClient
 	{
 		if(!Connected || connection==null) return;
 		CommandSequence=++sequence;if(!connection.Send(SkillUiLogic.WorkPacket(sequence,target,recipe))) LoseConnection("Send failed: "+connection.LastError);
+		else CancelConversationFacing();
 	}
 }
