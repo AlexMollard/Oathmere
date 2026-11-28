@@ -14,3 +14,5 @@
 - Use graph tools for indexed code discovery, then targeted reads for new files.
 - Prefix shell commands with rtk; put machine-local output in ignored folders.
 - Keep long-form documentation under docs/. Use CMake for native/server builds.
+- Use [oathmere-qualification](.agents/skills/oathmere-qualification/SKILL.md)
+  for matching Vulkan/WebGPU qualification and owned self-host updates.
