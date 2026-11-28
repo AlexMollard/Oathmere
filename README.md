@@ -1,44 +1,61 @@
 # Oathmere
 
-An original multiplayer village RPG built with AetherCore. Willowmere is the starter
-village, with willows beside the mere. One persistent dedicated server owns movement,
-gathering, inventory, equipment, quests and combat. Native Vulkan and browser WebGPU
-clients share the same C# gameplay project and join the same world.
+**Timber, iron, and a village worth defending.**
 
-Train Woodcutting, Mining, Smithing and Combat to unlock faster gathering, double
-yields, tempered swords, warden blades and artisan orders. Open Bag's **Skills**
-tab or press **K** for progress and the next unlock. See [skills and recipes](docs/skills-and-unlocks.md)
-for requirements and how earlier characters keep their XP.
+An original multiplayer village RPG built with [AetherCore](engine/AetherCore).
+Begin in Willowmere, a settlement of weathered stone, timber houses and warm
+hearths beside the mere. Gather what you need, learn a trade, forge your equipment
+and take on the Mire Warden.
 
-Backpack slots stay where you arrange them. Drag to swap slots or equip weapons;
-drag equipped gear into an empty slot to remove it. Click actions happen on release,
-and releasing a backpack drag over the world drops the item. Escape or right-click
-cancels. See [backpack controls](docs/backpack-controls.md).
+![Oathmere gameplay: three characters beside Willowmere's market stall, well and stone houses](docs/images/oathmere-hero.png)
 
-The framed HUD has **Bag**, **Skills** and **Journal** tabs, square inventory slots,
-a health bar and a compact village map. Press **K** for Skills or **J** for Journal;
-click the objective to read its details. The self-hosted browser page gives the
-game more space and keeps help in a disclosure. See [HUD qualification](docs/qualification/2026-11-08-hud-visual-polish.md).
+*Browser WebGPU gameplay: armored travellers at the village market, with the
+backpack, minimap and activity HUD visible.*
 
-Skills now use an icon grid with level badges and a selectable guide covering
-every level through 20. The activity card shows real gathering/smelting progress,
-earned items and XP, and a **Run** toggle with server-owned energy. Click the
-minimap to travel, or press **M** for the larger map and numbered landmark key.
+[Build and run](#build-and-run) · [Host a world](#host-a-world) ·
+[Controls](CLIENT.md) · [Skills and recipes](docs/skills-and-unlocks.md)
 
-The village uses adult modular Quaternius characters, weathered timber and stone,
-restrained greens, cool shadows and warm hearths. Houses occupy their real interior
-footprints: walk through the doorway on the current map and the roof hides to
-reveal furniture, indoor stations and residents. No map transition is involved.
-The Gear panel supports four Ranger armor pieces and persistent appearance choices;
-Elowen sells the pieces for earned coins. See [gear and appearance](docs/gameplay/armor-and-appearance.md)
-and [continuous interiors](docs/gameplay/continuous-interiors.md).
-Current evidence is recorded in the
-[grounded world qualification](docs/qualification/2026-11-08-grounded-world-modular-characters-and-interiors.md).
+## Life in Willowmere
 
-Idle, walking, running, gathering, crafting and combat use imported skeletal
-clips. The default camera faces into the village; **Home** restores that view.
-See [modular character sources and reproduction](docs/curated-modular-characters.md),
-[world metrics](docs/world-scale.md) and [retained KayKit sources](docs/kaykit-import.md).
+- **Work your way up.** Train Woodcutting, Mining, Smithing and Combat. Unlock
+  faster gathering, double yields, tempered swords, warden blades and artisan orders.
+- **Help the village.** Help Elowen, smelt ore, forge a blade, prepare food and
+  defeat the Mire Warden. Return for rewards and repeatable supply work. See the
+  [starter adventure](docs/gameplay/a-light-in-the-mire.md).
+- **Make your character yours.** Arrange a persistent backpack, equip weapons
+  and Ranger armor, and choose your appearance. See [backpack controls](docs/backpack-controls.md)
+  and [gear and appearance](docs/gameplay/armor-and-appearance.md).
+- **Walk straight inside.** Cross a doorway and the roof hides, revealing
+  furniture, residents and workstations without a map transition. See
+  [continuous interiors](docs/gameplay/continuous-interiors.md).
+
+Native Vulkan and browser WebGPU clients share one C# gameplay project. A persistent,
+authoritative dedicated server owns movement, gathering, inventory, equipment,
+quests and combat; both clients join the same world.
+
+This is a playable village prototype. Local qualification does not establish MMO
+scale, Internet capacity or complete platform parity.
+
+## In the village
+
+![Willowmere gameplay: a house roof hidden while the player visits its furnished interior](docs/images/willowmere-interior.png)
+
+*A continuous interior in the playable village. Screenshots show the game running,
+including its HUD.*
+
+![Oathmere gameplay: the Worn Gear panel open beside armored characters in Willowmere](docs/images/oathmere-gear.png)
+
+*The Worn Gear panel beside the village market. These captures come from the
+browser build qualified on 29 November 2026.*
+
+The [grounded-world qualification](docs/qualification/2026-11-08-grounded-world-modular-characters-and-interiors.md)
+records the modular characters, weathered materials and interiors. See
+[character sources and reproduction](docs/curated-modular-characters.md) for imported
+art and animation provenance, and [world metrics](docs/world-scale.md) for scale.
+The [adventure qualification](docs/qualification/2026-11-08-village-adventure.md)
+records the starter quest's source and runtime evidence.
+The [latest qualification](docs/qualification/2026-11-29-final-facing-and-host-update.md)
+records conversation facing, reconnect checks and the current host recovery status.
 
 ## Repository layout
 
@@ -58,10 +75,12 @@ Clone with submodules initialized. Game rules belong here; reusable SDK, rendere
 input and export changes belong in AetherCore. Build the engine as its own top-level
 CMake project. The root CMake project builds the dedicated server only.
 
-## Build
+## Build and run
 
 Use Python 3.11+ for builds and asset tests; Windows Web publishing requires Python 3.12+. Install the engine's
 documented native, .NET and Web toolchains. Append `--dry-run` to inspect commands.
+See the [engine workflow](docs/engine-workflow.md) and
+[server prerequisites](server/README.md#build).
 
 ```powershell
 python tools/build.py build-engine
@@ -84,10 +103,14 @@ characters use the curated adult modular import; original downloaded files are k
 the packable asset tree. See [current character provenance](docs/curated-modular-characters.md).
 The earlier generated avatars remain legacy reference fixtures.
 
+CI is manual-only: workflows use `workflow_dispatch` alone, with no automatic
+triggers or installed git hooks. Runtime evidence lives in
+[docs/qualification](docs/qualification).
+
 Exports go to `game/Builds/Windows/Oathmere` and `game/Builds/Web/Oathmere`.
 `python tools/build.py editor` launches detached from the engine build root.
 
-## Self-host a world
+## Host a world
 
 Build the server, engine NetGateway and Web export first, then run:
 
@@ -127,29 +150,3 @@ and suitable operator networking. Remote browser clients require HTTPS/WSS throu
 an operator-managed TLS proxy. Advertise paired `-PublicWebUrl https://your-host.example`
 and `-PublicGatewayUrl wss://your-host.example/net`. No firewall rules, router mappings,
 certificates or Internet hosting are installed automatically.
-
-Public routing token `oathmere-local` and target alias `oathmere` are client
-configuration. The gateway permits exact Web origins. The host overrides network
-configuration in served `project.js` in memory without modifying the export.
-
-## Playing and development
-
-[CLIENT.md](CLIENT.md) documents controls and gameplay. The server validates commands;
-clients cannot grant items, XP, damage or movement. Local load measurements are
-prototype qualification, not an MMO or Internet capacity guarantee.
-
-[A Light in the Mire](docs/gameplay/a-light-in-the-mire.md) is the complete starter
-adventure: help Elowen, smelt ore, forge a blade, prepare food, defeat the Mire Warden
-and return for rewards. Village protectors can then complete repeatable supply work.
-See the [adventure qualification](docs/qualification/2026-11-08-village-adventure.md)
-for current source and runtime evidence.
-
-The [classic village overhaul](docs/qualification/2026-11-08-classic-overhaul.md)
-records the current movement, character, sky and layout pass, with native Vulkan,
-browser WebGPU, low-frame-rate and local crowd qualification.
-
-The browser application ID and resume key retain their original Willowmere values
-to preserve credentials when the host origin is unchanged. Renaming the game does
-not reset server profiles.
-
-See [engine workflow](docs/engine-workflow.md) for engine development and publication.
