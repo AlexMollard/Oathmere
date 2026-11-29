@@ -21,8 +21,11 @@ public sealed partial class OathmereClient
 	}
 	private sealed class SceneryInfo
 	{
+		public int Id;
 		public string Name="",Examine="",Kind="";
 		public Vector4 Bounds;
+		public float Height=1.5f;
+		public float? BaseY;
 	}
 	private sealed class GroundDrop
 	{
@@ -61,11 +64,18 @@ public sealed partial class OathmereClient
 			if(item.TryGetProperty("defense",out JsonElement defense))itemCatalog[id].Defense=defense.GetInt32();
 			if(item.TryGetProperty("requiredCombatLevel",out JsonElement required)) itemCatalog[id].RequiredCombatLevel=required.GetInt32();
 		}
+		HashSet<int> authoredIds=new();
+		if(root.TryGetProperty("scenery",out JsonElement authored))foreach(JsonElement value in authored.EnumerateArray())
+		{
+			if(value.TryGetProperty("id",out JsonElement id))authoredIds.Add(id.GetInt32());
+		}
 		foreach(string key in new[]{"buildings","water","scenery"})
 		{
 			if (!root.TryGetProperty(key,out JsonElement values)) continue;
 			foreach(JsonElement value in values.EnumerateArray())
 			{
+				// Navigation regions are fallbacks; authored visual bounds own their identity.
+				if(key!="scenery" && value.TryGetProperty("id",out JsonElement regionId) && authoredIds.Contains(regionId.GetInt32()))continue;
 				Vector4 bounds;
 				if(value.TryGetProperty("minX",out _)) bounds=new(Number(value,"minX"),Number(value,"minZ"),Number(value,"maxX"),Number(value,"maxZ"));
 				else
@@ -73,7 +83,15 @@ public sealed partial class OathmereClient
 					float radius=value.TryGetProperty("radius",out JsonElement r) ? r.GetSingle() : 1;
 					float x=Number(value,"x"),z=Number(value,"z"); bounds=new(x-radius,z-radius,x+radius,z+radius);
 				}
-				scenery.Add(new() {Name=Text(value,"name"),Kind=value.TryGetProperty("kind",out JsonElement kind) ? kind.GetString() ?? key : key,Examine=value.TryGetProperty("examine",out JsonElement examine) ? examine.GetString() ?? "" : key=="water" ? "Willows trail their leaves over the quiet water. The mere cannot be crossed on foot." : "Stone and timber shelter the people of Willowmere.",Bounds=bounds});
+				string kind=value.TryGetProperty("kind",out JsonElement type) ? type.GetString() ?? key : key;
+				if(kind=="buildings")kind="building";
+				if(value.TryGetProperty("pickHalfX",out var halfX) && value.TryGetProperty("pickHalfZ",out var halfZ))
+				{
+					float x=Number(value,"x"),z=Number(value,"z");bounds=new(x-halfX.GetSingle(),z-halfZ.GetSingle(),x+halfX.GetSingle(),z+halfZ.GetSingle());
+				}
+				scenery.Add(new() {Id=value.TryGetProperty("id",out var id) ? id.GetInt32() : 0,Name=Text(value,"name"),Kind=kind,Examine=value.TryGetProperty("examine",out JsonElement examine) ? examine.GetString() ?? "" : key=="water" ? "Willows trail their leaves over the quiet water. The mere cannot be crossed on foot." : "Stone and timber shelter the people of Willowmere.",Bounds=bounds,
+					Height=value.TryGetProperty("pickHeight",out var height) ? height.GetSingle() : kind=="building" ? (value.TryGetProperty("wallHeight",out var wall) ? wall.GetSingle() : 2.6f)+1.35f : kind=="water" ? .04f : 1.5f,
+					BaseY=value.TryGetProperty("pickBaseY",out var baseY) ? baseY.GetSingle() : null});
 			}
 		}
 		scenery.Sort((a,b)=>
@@ -181,7 +199,6 @@ public sealed partial class OathmereClient
 		UpdateSkillsHud();
 		UpdateInventoryGestureHud();
 		LayoutPlayerHeader();
-		UpdateHudSkins();
 	}
 	private bool Contains(Vector4 rect,Vector2 point)=>point.X>=rect.X && point.Y>=rect.Y && point.X<rect.X+rect.Z && point.Y<rect.Y+rect.W;
 	private int SlotUnderPointer()
@@ -273,33 +290,55 @@ public sealed partial class OathmereClient
 	{
 		List<MenuAction> actions=new();string title="Ground",description="Grass and well-worn paths surround Willowmere.";
 		bool groundHit=TryGround(Input.MousePosition,out contextGround);
+		if(!groundHit){title="Sky";description="Clouds drift over Oathmere. Cold air and distant haze soften the horizon.";}
 		foreach(Resource resource in resources) if(resource.Id==hoverTarget)
 		{
-			title=resource.Kind=="tree" ? "Willow tree" : "Copper rock";description=resource.Kind=="tree" ? "Long leaves shelter a supply of flexible willow wood." : "Copper glints between the rock's rough edges.";
-			if(resource.Available) actions.Add(new(resource.Kind=="tree" ? "Chop" : "Mine","gather",Target:resource.Id));
+			title=resource.Name;description=resource.Description;
+			if(!resource.Depleted) actions.Add(new(resource.Kind=="tree" ? "Chop" : "Mine","gather",Target:resource.Id));
 		}
-		if(hoverTarget==guideId) {title=guide.Name;description="Elowen welcomes travellers and needs five willow logs.";actions.Add(new("Talk-to","talk",Target:guideId));actions.Add(new("Trade","shop",Target:guideId));}
+		if(hoverTarget==guideId) {title=guide.Name;description="Elowen welcomes travellers and needs five logs.";actions.Add(new("Talk-to","talk",Target:guideId));actions.Add(new("Trade","shop",Target:guideId));}
 		else if(TryResident(hoverTarget,out Actor? resident)) {title=resident.Name;description=ResidentDescription(hoverTarget);actions.Add(new("Talk-to","talk",Target:hoverTarget));}
 		else if(hoverTarget==slimeId && slimeAlive) {title=slime.Name;description="A restless creature from the meadow.";actions.Add(new("Attack","attack",Target:slimeId));}
 		else if(hoverTarget==wardenId && WardenAlive && warden!=null) {title=warden.Name;description="The Mire Warden guards the southeast mire. Speak with Elowen, then equip a copper sword or an unlocked stronger blade.";actions.Add(new("Attack","attack",Target:wardenId));}
 		else if(groundItems.TryGetValue(hoverTarget,out GroundDrop? drop)) {title=ItemName(drop.Item);description=ItemExamine(drop.Item);actions.Add(new("Take","pickup",Target:drop.Id));}
 		foreach(Station station in stations) if(hoverTarget==station.Id) {title=station.Name;description=station.Description;actions.Add(new(AdventureUiLogic.StationAction(station.Id),"interact",Target:station.Id,Hint:station.Description));AddSpecialtyActions(station.Id,actions);}
-		if(title=="Ground")
+		if(title is "Ground" or "Sky")
 		{
 			foreach(var actor in actors) if(actor.Key!=PlayerId && Vector2.Distance(Input.MousePosition,Camera.WorldToScreen(actor.Value.Entity.Position+Vector3.UnitY))<28)
 			{title=actor.Value.Name;description="A fellow traveller in Oathmere.";break;}
-			foreach(SceneryInfo prop in scenery) if(title=="Ground" && groundHit && contextGround.X>=prop.Bounds.X && contextGround.X<prop.Bounds.Z && contextGround.Y>=prop.Bounds.Y && contextGround.Y<prop.Bounds.W)
+			if(title is "Ground" or "Sky")
+			{
+				SceneryInfo? selected=PickSceneryVolume();
+				if(selected!=null){title=selected.Name;description=selected.Examine;}
+			}
+			foreach(SceneryInfo prop in scenery) if(title=="Ground" && groundHit && !resourcesById.ContainsKey(prop.Id) && contextGround.X>=prop.Bounds.X && contextGround.X<prop.Bounds.Z && contextGround.Y>=prop.Bounds.Y && contextGround.Y<prop.Bounds.W)
 			{title=prop.Name;description=prop.Examine;break;}
 		}
 		if(groundHit && contextGround.X>=minBounds.X && contextGround.X<maxBounds.X && contextGround.Y>=minBounds.Y && contextGround.Y<maxBounds.Y) actions.Add(new("Walk here","move",Ground:contextGround));
-		if(SelectedItem.Length>0) actions.Insert(0,new("Use "+ItemName(SelectedItem)+" -> "+title,"use",SelectedItem,hoverTarget));
+		if(SelectedItem.Length>0 && title!="Sky") actions.Insert(0,new("Use "+ItemName(SelectedItem)+" -> "+title,"use",SelectedItem,hoverTarget));
 		actions.Add(new("Examine","world-examine",description));actions.Add(new("Cancel","cancel"));OpenContext(title,actions);
+	}
+	private SceneryInfo? PickSceneryVolume()
+	{
+		if(!TryInteractionRay(out Vector3 origin,out Vector3 direction))return null;
+		SceneryInfo? selected=null;float nearest=float.PositiveInfinity;
+		foreach(SceneryInfo prop in scenery)
+		{
+			if(prop.Kind=="ground" || prop.Kind=="building" && prop.Id==InsideHouseId || resourcesById.ContainsKey(prop.Id))continue;
+			float y=prop.BaseY ?? InteractionGroundHeight((prop.Bounds.X+prop.Bounds.Z)/2,(prop.Bounds.Y+prop.Bounds.W)/2);
+			// Water is the rendered surface plane. Its composite bank bounds must
+			// never form an invisible lid over floating lilies and low bank plants.
+			float top=prop.Kind=="water" ? y : y+MathF.Max(.02f,prop.Height);
+			if(WorldInteractionMath.TryBounds(origin,direction,new(prop.Bounds.X,y,prop.Bounds.Y),new(prop.Bounds.Z,top,prop.Bounds.W),out float distance) && distance<nearest)
+			{nearest=distance;selected=prop;}
+		}
+		return selected;
 	}
 	private void OpenContext(string title,List<MenuAction> actions)
 	{
 		CloseContext();ContextTitle=title;contextActions.AddRange(actions);ContextActions=string.Join(" | ",actions.ConvertAll(a=>a.Label));
 		bool compact=HudLayout.Calculate(HudWidth,HudHeight).Compact;ContextHeaderHeight=compact ? 28 : 34;ContextRowHeight=compact ? 26 : 30;
-		float menuWidth=compact ? 236 : 284;foreach(MenuAction action in actions) menuWidth=MathF.Max(menuWidth,action.Label.Length*(compact ? 6 : 7.5f)+32);
+		float menuWidth=MathF.Max(compact ? 236 : 284,title.Length*(compact ? 6 : 7.5f)+32);foreach(MenuAction action in actions) menuWidth=MathF.Max(menuWidth,action.Label.Length*(compact ? 6 : 7.5f)+32);
 		Vector4 rect=InventoryUiLogic.ClampPopup(Input.MousePosition,new(menuWidth,ContextHeaderHeight+ContextRowHeight*actions.Count+4),new(HudWidth,HudHeight));
 		ContextX=rect.X;ContextY=rect.Y;ContextWidth=rect.Z;ContextHeight=rect.W;
 		contextPanel=contextWidgets.Own(Ui.CreateImage(canvas));contextPanel.Name="Oathmere context panel";Place(contextPanel,Vector2.Zero,rect.X,rect.Y,rect.Z,rect.W);Ui.SetImageColor(contextPanel,Ink);Ui.SetImageCornerRadius(contextPanel,6);

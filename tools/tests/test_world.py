@@ -1,5 +1,6 @@
 """Canonical layout, connected destinations, horizon and portable atmosphere."""
 import collections
+import functools
 import importlib.util
 import json
 import math
@@ -30,7 +31,8 @@ class WorldTests(unittest.TestCase):
   world=self.world
   self.assertGreaterEqual(world['bounds']['maxX']-world['bounds']['minX'],80)
   self.assertTrue({1,2,3,4,5}<={r['id'] for r in world['resources']})
-  self.assertEqual(len(world['resources']),23)
+  self.assertEqual(len([r for r in world['resources'] if not r.get('harvestTree')]),23)
+  self.assertEqual(len(world['resources']),706)
   self.assertEqual(len(world['regions']),9)
   self.assertEqual(world['bounds'],dict(minX=-120,maxX=120,minZ=-120,maxZ=120,cellSize=1))
   self.assertEqual({b['id'] for b in world['buildings']},{301,302,303,*range(310,317)})
@@ -41,7 +43,7 @@ class WorldTests(unittest.TestCase):
   self.assertTrue({'arrival','market green','willow bank','quarry','slime meadow'}<=names)
   ore=[r for r in world['resources'] if r['kind']=='ore']
   self.assertTrue(all(math.hypot(r['x']-world['slime']['x'],r['z']-world['slime']['z'])>24 for r in ore))
-  for tree in (r for r in world['resources'] if r['kind']=='tree'):
+  for tree in (r for r in world['resources'] if r['kind']=='tree' and not r.get('harvestTree')):
    distance=min(math.hypot(max(water['minX']-tree['x'],0,tree['x']-water['maxX']),max(water['minZ']-tree['z'],0,tree['z']-water['maxZ'])) for water in world['water'])
    self.assertGreater(distance,0)
    self.assertLessEqual(distance,1)
@@ -60,10 +62,32 @@ class WorldTests(unittest.TestCase):
    else:
     across=abs(x-cx);towards=z if facing=='north' else -z;edge=b['maxZ'] if facing=='north' else -b['minZ']
    return not (across<half and towards>edge-inset)
+  obstacles=[('building',o) for o in world['buildings']]+[('water',o) for o in world['water']]
+  obstacles += [('scenery',o) for o in world['scenery'] if o.get('blocksMovement',False)]
+  obstacles += [('resource',o) for o in world['resources']]
+  def blocks(x,z,kind,o):
+   if kind=='building':return building_blocks(x,z,o)
+   if 'minX' in o:return inside(x,z,o)
+   radius=o.get('collisionRadius',.5) if kind=='resource' else o['radius']
+   return math.hypot(x-o['x'],z-o['z'])<radius+clearance
+  bins=collections.defaultdict(list)
+  probes=[]
+  for kind,o in obstacles:
+   if 'minX' in o:x0,x1,z0,z1=o['minX']-clearance,o['maxX']+clearance,o['minZ']-clearance,o['maxZ']+clearance
+   else:
+    radius=(o.get('collisionRadius',.5) if kind=='resource' else o['radius'])+clearance
+    x0,x1,z0,z1=o['x']-radius,o['x']+radius,o['z']-radius,o['z']+radius
+   for ix in range(math.floor(x0/8),math.floor(x1/8)+1):
+    for iz in range(math.floor(z0/8),math.floor(z1/8)+1):bins[ix,iz].append((kind,o))
+   probes.extend(((x0,(z0+z1)/2),(x1,(z0+z1)/2),((x0+x1)/2,z0),((x0+x1)/2,z1)))
+  @functools.lru_cache(maxsize=None)
   def blocked(x,z):
-   return any(building_blocks(x,z,b) for b in world['buildings']) or any(inside(x,z,o) for o in world['water']) or any(
-    o.get('blocksMovement',False) and (inside(x,z,o) if 'minX' in o else math.hypot(x-o['x'],z-o['z'])<o['radius']+clearance)
-    for o in world['scenery']) or any(math.hypot(x-r['x'],z-r['z'])<r.get('collisionRadius',.5)+clearance for r in world['resources'])
+   return any(blocks(x,z,kind,o) for kind,o in bins.get((math.floor(x/8),math.floor(z/8)),()))
+  # Independent brute-force equivalence checks protect bin edges and strict
+  # circular/inclusive rectangle padding without coupling to engine pathfinding.
+  probes += [(world['bounds']['minX']+(i*.61803398875%1)*240,world['bounds']['minZ']+(i*.41421356237%1)*240) for i in range(100)]
+  probes += [(float(x),float(z)) for x in range(-120,121,8) for z in range(-120,121,8)]
+  for x,z in probes:self.assertEqual(blocked(x,z),any(blocks(x,z,kind,o) for kind,o in obstacles),(x,z))
   bounds=world['bounds']; start=(round((world['spawn']['x']-.25)*2),round((world['spawn']['z']-.25)*2))
   seen={start}; pending=collections.deque([start])
   while pending:
@@ -73,10 +97,43 @@ class WorldTests(unittest.TestCase):
     if p not in seen and bounds['minX']<=p[0]/2+.25<bounds['maxX'] and bounds['minZ']<=p[1]/2+.25<bounds['maxZ'] and not blocked(p[0]/2+.25,p[1]/2+.25):
      seen.add(p); pending.append(p)
   self.assertFalse(blocked(start[0]/2+.25,start[1]/2+.25))
+  def near(target,reach):
+   # A lattice proves access to the surrounding ground. If its centres miss
+   # a narrow interaction annulus, prove a continuous final segment exactly.
+   def clear_segment(a,b):
+    dx,dz=b[0]-a[0],b[1]-a[1];length2=dx*dx+dz*dz
+    for kind,o in obstacles:
+     if 'minX' not in o:
+      t=max(0,min(1,((o['x']-a[0])*dx+(o['z']-a[1])*dz)/length2)) if length2 else 0
+      if blocks(a[0]+t*dx,a[1]+t*dz,kind,o):return False
+      continue
+     # Rectangle and enterable-wall predicates change only at these planes.
+     xs=[o['minX']-clearance,o['maxX']+clearance];zs=[o['minZ']-clearance,o['maxZ']+clearance]
+     if kind=='building' and o.get('enterable'):
+      inset=o['wallThickness']+clearance;half=o['doorWidth']/2-clearance
+      xs += [o['minX']+inset,o['maxX']-inset,(o['minX']+o['maxX'])/2-half,(o['minX']+o['maxX'])/2+half]
+      zs += [o['minZ']+inset,o['maxZ']-inset,(o['minZ']+o['maxZ'])/2-half,(o['minZ']+o['maxZ'])/2+half]
+     cuts={0.,1.}
+     if dx:cuts.update((x-a[0])/dx for x in xs if 0<(x-a[0])/dx<1)
+     if dz:cuts.update((z-a[1])/dz for z in zs if 0<(z-a[1])/dz<1)
+     ordered=sorted(cuts);cuts.update((l+r)/2 for l,r in zip(ordered,ordered[1:]))
+     if any(blocks(a[0]+t*dx,a[1]+t*dz,kind,o) for t in cuts):return False
+    return True
+   for ix in range(math.floor((target['x']-reach-.25)*2),math.ceil((target['x']+reach-.25)*2)+1):
+    for iz in range(math.floor((target['z']-reach-.25)*2),math.ceil((target['z']+reach-.25)*2)+1):
+     if (ix,iz) in seen and math.hypot(ix/2+.25-target['x'],iz/2+.25-target['z'])<=reach:return True
+   for ix in range(math.floor((target['x']-reach-1-.25)*2),math.ceil((target['x']+reach+1-.25)*2)+1):
+    for iz in range(math.floor((target['z']-reach-1-.25)*2),math.ceil((target['z']+reach+1-.25)*2)+1):
+     if (ix,iz) not in seen:continue
+     a=(ix/2+.25,iz/2+.25);distance=math.hypot(a[0]-target['x'],a[1]-target['z'])
+     ratio=(reach-1e-6)/distance
+     b=(target['x']+(a[0]-target['x'])*ratio,target['z']+(a[1]-target['z'])*ratio)
+     if not blocked(*b) and math.hypot(b[0]-target['x'],b[1]-target['z'])<=reach and clear_segment(a,b):return True
+   return False
   for target in [world['guide'],world['slime'],world['warden'],*world.get('residents',[]),*world['stations'],*world['resources']]:
-   self.assertTrue(any(math.hypot(x/2+.25-target['x'],z/2+.25-target['z'])<=1.6 for x,z in seen),target)
+   self.assertTrue(near(target,max(1.6,target.get('collisionRadius',0)+.37) if target.get('harvestTree') else 1.6),target)
   for target in world['landmarks']:
-   self.assertTrue(any(math.hypot(x/2+.25-target['x'],z/2+.25-target['z'])<=2.1 for x,z in seen),target)
+   self.assertTrue(near(target,2.1),target)
 
  def test_skill_definitions_and_unlock_recipes_share_valid_catalog_references(self):
   progression=self.world['progression']
@@ -109,7 +166,7 @@ class WorldTests(unittest.TestCase):
  def test_scene_instantiates_three_independent_houses_on_the_same_map(self):
   from tools.presentation_scene import scene_preamble,scene_additions
   scene=tomllib.loads(scene_preamble()+scene_additions(ROOT/'game/assets',self.world))
-  instances=scene['prefab_instances']
+  instances=[p for p in scene['prefab_instances'] if p['name'].startswith('House_')]
   self.assertEqual({p['name'] for p in instances},{'House_'+str(b['id']) for b in self.world['buildings']})
   for instance in instances:
    identifier=int(instance['name'].split('_')[1]);building=next(b for b in self.world['buildings'] if b['id']==identifier)
@@ -130,7 +187,7 @@ class WorldTests(unittest.TestCase):
 
  def test_low_arrival_camera_has_open_upper_sightlines_through_the_actual_landscape(self):
   # Hand-derived from focus(.5,.8,-9.5), yaw45, pitch15, distance18, FOV45.
-  # Cast against generated triangles, including forest, rather than merely
+  # Cast against the actual distant terrain triangles, rather than merely
   # asserting that a Sky component exists behind an opaque wall of hills.
   origin=(12.7942286341,5.4587428118,2.7942286341)
   forward=(-.6830127019,-.2588190451,-.6830127019)
@@ -157,7 +214,7 @@ class WorldTests(unittest.TestCase):
      if 0<distance<nearest:nearest=distance
    clear.append(nearest==1000)
   self.assertTrue(clear[0],'The centre-top ray must reach blue sky instead of a near mountain wall')
-  self.assertGreaterEqual(sum(clear),2,'An upper patch of sky must remain visible between forest silhouettes')
+  self.assertGreaterEqual(sum(clear),2,'An upper patch of sky must remain visible above distant terrain')
 
  def test_exported_scene_uses_portable_blue_gradient_sky_clouds_and_haze(self):
   assets,scenes=art.ASSETS,art.SCENES
@@ -217,6 +274,8 @@ class WorldTests(unittest.TestCase):
      for part in ('Structure','Roof'):
       for extension in ('gltf','bin'):expected.add(f'assets/models/WillowmereHouse{identifier}{part}.{extension}')
     expected.add('assets/textures/world-paths.png')
+    expected.update('assets/models/'+name+'.'+extension for name in ('GrassGrowth','GrassExclusions','VillageOak') for extension in ('gltf','bin'))
+    expected.add('assets/prefabs/VillageOak.prefab.toml')
     self.assertEqual(set(first),expected)
    finally:art.ASSETS,art.SCENES=assets,scenes
 

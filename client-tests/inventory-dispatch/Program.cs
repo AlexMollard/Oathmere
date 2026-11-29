@@ -11,10 +11,13 @@ new OathmereClient().CheckActivityInputs();
 new OathmereClient().CheckConversationCancellation();
 new OathmereClient().CheckOverlayDismissal();
 new OathmereClient().CheckStoryAcknowledgementsAndJournalModals();
+new OathmereClient().CheckSkillsHudInvalidation();
+new OathmereClient().CheckAuthoredSceneryPrecedence();
 Console.WriteLine("Actual inventory input/menu command dispatch checks passed.");
 
 public sealed partial class OathmereClient
 {
+	private Entity camera;
 	public void CheckOverlayDismissal()
 	{
 		Connected=itemHudReady=true;connection=new();HudWidth=1280;HudHeight=720;BuildWardrobeHud();
@@ -193,12 +196,20 @@ public sealed partial class OathmereClient
 		scenery.Add(new(){Name="Bank stone",Kind="scenery",Bounds=new(-1,-1,1,1)});
 		OpenWorldMenu();Check(ContextTitle=="Bank stone" && contextActions.Count(a=>a.Command=="move")==1,"scenery menu keeps one explicit ground walk action");
 		CloseContext();groundAvailable=false;
+		scenery.Clear();interactionRayAvailable=true;SelectedItem="";
+		scenery.Add(new(){Id=50000,Name="Woodland leaves",Examine="Low leaves shelter the forest floor.",Kind="prop",Bounds=new(-1,-1,1,1),Height=.3f});
+		OpenWorldMenu();Check(ContextTitle=="Woodland leaves" && contextActions.Any(a=>a.Command=="world-examine" && a.Item.Contains("forest floor")),"small visible plants expose their own Examine through volume picking");
+		CloseContext();interactionRayAvailable=false;scenery.Clear();
+		OpenWorldMenu();Check(ContextTitle=="Sky" && contextActions.Any(a=>a.Command=="world-examine") && !contextActions.Any(a=>a.Command=="move"),"sky clicks retain Examine without an invalid walk action");CloseContext();
+		resources.Add(new(){Id=10000,Kind="tree",Name="Woodland tree",Description="Mature timber, ready to cut.",Available=true});hoverTarget=10000;
+		OpenWorldMenu();Check(ContextTitle=="Woodland tree" && contextActions.Any(a=>a.Command=="gather" && a.Target==10000) && contextActions.Any(a=>a.Command=="world-examine"),"every promoted tree offers named Chop and Examine actions");CloseContext();resources.Clear();
 	}
 	private sealed class Actor {public string Name="";public Vector3 Target;public Entity Entity;}
 	private bool TryResident(int id,[System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out Actor? resident)=>residents.TryGetValue(id,out resident);
-	private sealed class Resource {public int Id;public string Kind="";public bool Available;}
+	private sealed class Resource {public int Id;public string Kind="",Name="Tree",Description="Useful timber.";public bool Available,Depleted;}
 	private sealed class Station {public int Id;public string Name="",Description="";}
-	private readonly List<Resource> resources=new();private readonly List<Station> stations=new();private readonly Dictionary<int,Actor> actors=new();
+	private readonly List<Resource> resources=new();private readonly Dictionary<int,Resource> resourcesById=new();private readonly List<Station> stations=new();private readonly Dictionary<int,Actor> actors=new();
+	private int InsideHouseId;
 	private Actor guide=new(),slime=new();private Actor? warden;private int guideId,slimeId,wardenId,hoverTarget,PlayerId,sequence;
 	private bool slimeAlive,WardenAlive,CameraDragging,Connected,AutoReconnectPending,SessionOpen,MapExpanded;
 	private bool WorldLabelsVisible=>!MapExpanded && !SessionOpen && !GearOpen && !AppearanceOpen && !SuppliesOpen;
@@ -224,7 +235,7 @@ public sealed partial class OathmereClient
 	private static float Number(JsonElement e,string key)=>e.GetProperty(key).GetSingle();
 	private static Vector3 Position(JsonElement e)=>new(Number(e,"x"),0,Number(e,"z"));
 	private static string Quote(string value)=>JsonSerializer.Serialize(value);
-	private static void Place(Entity e,Vector2 a,float x,float y,float w,float h){}
+	private static void Place(Entity e,Vector2 a,float x,float y,float w,float h){Ui.PlaceWrites[e.Id]=Ui.PlaceWrites.GetValueOrDefault(e.Id)+1;}
 	private static Entity TextElement(Vector2 a,float x,float y,float w,float h,string t,float size,Vector4 color)=>new();
 	private static Entity Button(string t,Vector2 a,float x,float y,float w,float h)=>new(Ui.NextId++);
 	private static Entity Panel(Vector2 a,float x,float y,float w,float h)=>new();
@@ -234,6 +245,9 @@ public sealed partial class OathmereClient
 	private bool PointerOnHud() {HudLayout l=HudLayout.Calculate(HudWidth,HudHeight);return PointerOnWardrobe() || ActivityContainsPointer() || new[]{l.Sidebar,l.Map,l.Region,l.Objective,l.Bottom}.Any(r=>Contains(r,Input.MousePosition));}
 	private static bool groundAvailable;
 	private static bool TryGround(Vector2 p,out Vector2 ground) {ground=default;return groundAvailable;}
+	private static bool interactionRayAvailable;
+	private static bool TryInteractionRay(out Vector3 origin,out Vector3 direction){origin=new(0,.1f,10);direction=-Vector3.UnitZ;return interactionRayAvailable;}
+	private static float InteractionGroundHeight(float x,float z)=>0;
 	private static void Pick(){}
 	private static void SendCommand(string t,int target=0,Vector2 ground=default){}
 	private int conversationCancellations;
@@ -246,7 +260,18 @@ namespace AetherCore
 {
 	public enum UiHAlign {Left,Center,Right}
 	public enum UiVAlign {Top,Middle,Bottom}
-	public record struct Entity(uint Id) {public string Name {get;set;}=""; public Vector3 Position {get;set;} public bool IsValid=>Id!=0;public bool ActiveInHierarchy=>true;public static readonly Dictionary<uint,bool> Visibility=new();public void SetActive(bool b){Visibility[Id]=b;}}
+	public record struct Entity(uint Id) {public string Name {get;set;}=""; public Vector3 Position {get;set;} public bool IsValid=>Id!=0;public bool ActiveInHierarchy=>true;public static readonly Dictionary<uint,bool> Visibility=new();public static readonly Dictionary<uint,List<Entity>> Children=new();public int ChildCount=>Children.TryGetValue(Id,out var children) ? children.Count : 0;public Entity GetChild(int index)=>Children[Id][index];public void SetActive(bool b){Visibility[Id]=b;}}
+	public static class World
+	{
+		public static readonly HashSet<uint> InvalidEntities=new();
+		public static bool IsValid(Entity entity)=>entity.IsValid && !InvalidEntities.Contains(entity.Id);
+	}
+	public static class MeshRenderer
+	{
+		private static readonly Dictionary<uint,bool> visible=new();
+		public static bool GetVisible(Entity entity)=>entity.IsValid && visible.GetValueOrDefault(entity.Id,true);
+		public static void SetVisible(Entity entity,bool value)=>visible[entity.Id]=value;
+	}
 	public enum Key {Escape,K,J}
 	public enum MouseButton {Left,Right}
 	public static class Input
@@ -259,9 +284,18 @@ namespace AetherCore
 	}
 	public sealed class ServerConnection {public readonly List<string> Sent=new();public string LastError="";public bool Send(string packet){Sent.Add(packet);return true;}}
 	public sealed class WorldLabel {public void Track(Vector3 p,string text){}public void Destroy(){}}
-	public static class Camera {public static Vector2 WorldToScreen(Vector3 p)=>default;}
+	public static class Camera
+	{
+		public static readonly Dictionary<uint,Entity> RenderRoots=new();
+		public static int RenderRootWrites;
+		public static Vector2 WorldToScreen(Vector3 p)=>default;
+		public static void SetRenderRoot(Entity camera,Entity root=default){RenderRoots[camera.Id]=root;RenderRootWrites++;}
+		public static Entity GetRenderRoot(Entity camera)=>RenderRoots.GetValueOrDefault(camera.Id);
+	}
 	public static class Ui
 	{
+		public static readonly Dictionary<uint,int> TextWrites=new(),PlaceWrites=new();
+		public static readonly Dictionary<uint,string> TextValues=new();
 		public static bool Editing;public static bool IsEditing(Entity entity)=>Editing;
 		public static Entity CreateImage(Entity parent)=>new();public static Entity CreateText(Entity parent,string text)=>new();
 		public static uint NextId=1;public static uint? Activated;
@@ -269,7 +303,7 @@ namespace AetherCore
 		public static bool SetCanvasSortBias(Entity canvas,int sortBias)=>true;
 		public static bool WasActivated(Entity entity)=>Activated.HasValue && entity.Id==Activated.Value;
 		public static void SetImageColor(Entity e,Vector4 c){}public static void SetImagePixelArt(Entity e,bool b){}
-		public static void SetFontSize(Entity e,float size){}public static void SetText(Entity e,string text){}
+		public static void SetFontSize(Entity e,float size){}public static void SetText(Entity e,string text){TextWrites[e.Id]=TextWrites.GetValueOrDefault(e.Id)+1;TextValues[e.Id]=text;}
 		public static void SetFont(Entity e,string font){}public static void SetTextWrap(Entity e,bool wrap){}
 		public static void SetClip(Entity e,bool enabled,float padding=0){}
 		public static void SetTextAlign(Entity e,UiHAlign horizontal,UiVAlign vertical){}

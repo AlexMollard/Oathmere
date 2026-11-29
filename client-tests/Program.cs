@@ -255,6 +255,43 @@ Check(PerspectiveCameraMath.WrapYaw(725)==5 && PerspectiveCameraMath.WrapYaw(-72
 Check(!PerspectiveCameraMath.AllowWorldClick(true,false,true) && !PerspectiveCameraMath.AllowWorldClick(false,true,true) && PerspectiveCameraMath.AllowWorldClick(false,false,true),"HUD and camera drag capture world click");cameraAssertions++;
 Check(!PerspectiveCameraMath.AllowKeyboardOrbit(true) && PerspectiveCameraMath.AllowKeyboardOrbit(false),"UI focus captures camera keys");cameraAssertions++;
 Console.WriteLine($"{cameraAssertions} Oathmere perspective/camera-input assertions passed.");
+foreach(Vector2 canvasSize in new[]{new Vector2(640,360),new Vector2(1280,720),new Vector2(834,1112)})
+foreach(float yaw in new[]{0f,90f,225f,359f})foreach(float pitch in new[]{15f,42f,70f})
+foreach(Vector2 fraction in new[]{new Vector2(.5f,.5f),new Vector2(.1f,.2f),new Vector2(.9f,.8f)})
+{
+	Vector3 position=new(12,17,-31);Vector2 pointer=canvasSize*fraction;
+	Check(PerspectiveCameraMath.TryRay(pointer,canvasSize,position,yaw,pitch,45,out Vector3 ray),"projection fixture ray is valid");
+	Check(PerspectiveCameraMath.TryProject(position+ray*20,canvasSize,position,yaw,pitch,45,out Vector2 projected) && Vector2.Distance(pointer,projected)<.002f,"managed picking projection inverts actual camera rays across orbit and responsive sizes");
+}
+Check(!PerspectiveCameraMath.TryProject(new(0,0,1),new(1280,720),Vector3.Zero,0,0,45,out _),"picking projection rejects points behind the camera");
+Check(!PerspectiveCameraMath.TryProject(new(float.NaN,0,0),new(1280,720),Vector3.Zero,0,42,45,out _),"picking projection rejects invalid positions");
+Console.WriteLine("Managed world picking projection round-trip and rejection checks passed.");
+Check(WorldInteractionMath.TryBounds(new(0,2,10),-Vector3.UnitZ,new(-1,0,-1),new(1,4,1),out float hitDistance) && MathF.Abs(hitDistance-9)<.0001f,"asset picking hits a tall visible tree instead of projecting its crown onto distant ground");
+Check(WorldInteractionMath.TryBounds(new(0,2,-10),Vector3.UnitZ,new(-1,0,-1),new(1,4,1),out hitDistance) && MathF.Abs(hitDistance-9)<.0001f,"asset picking supports both ray directions");
+Check(!WorldInteractionMath.TryBounds(new(2,2,10),-Vector3.UnitZ,new(-1,0,-1),new(1,4,1),out _),"parallel ray outside the footprint misses");
+Check(!WorldInteractionMath.TryBounds(new(0,2,10),Vector3.UnitZ,new(-1,0,-1),new(1,4,1),out _),"assets behind the camera cannot be selected");
+Check(WorldInteractionMath.TryBounds(new(0,2,0),Vector3.UnitX,new(-1,0,-1),new(1,4,1),out hitDistance) && hitDistance==0,"inside an asset volume begins at the camera");
+Check(!WorldInteractionMath.TryBounds(Vector3.Zero,Vector3.Zero,-Vector3.One,Vector3.One,out _),"a zero picking ray is rejected");
+Check(!WorldInteractionMath.TryBounds(new(float.NaN,0,0),Vector3.UnitZ,-Vector3.One,Vector3.One,out _),"invalid picking rays are rejected");
+Console.WriteLine("Visible asset volume picking checks passed.");
+// Canonical lily95000 and actual waterlily_A pad centre/outer edge, transformed
+// by the authored3.6 scale and scene origin. Visible pads sit at-.068 above
+// the actual water plane-.075; a bank-composite box ending at0 hides them.
+Vector3 waterMin=new(-25,-.075f,10),waterPlaneMax=new(-13,-.075f,22);
+Vector3 lilyMin=new(-22.8612601f,-.068f,12.7396710f),lilyMax=new(-22.3387399f,-.006264963f,13.2603290f);
+foreach(Vector3 pad in new[]{new Vector3(-22.6f,-.068f,13.0009311f),new Vector3(-22.3482369f,-.068f,13.0052964f)})
+{
+	foreach(Vector3 waterRayOffset in new[]{new Vector3(0,8,0),new Vector3(2,8,4)})
+	{
+		Vector3 rayOrigin=pad+waterRayOffset,rayDirection=Vector3.Normalize(-waterRayOffset);
+		Check(WorldInteractionMath.TryBounds(rayOrigin,rayDirection,lilyMin,lilyMax,out float lilyDistance),"actual lily centre/edge ray intersects its visual volume");
+		Check(WorldInteractionMath.TryBounds(rayOrigin,rayDirection,waterMin,waterPlaneMax,out float waterDistance) && lilyDistance<waterDistance,"floating lily centre and edge are selected before the lower water plane");
+		Check(WorldInteractionMath.TryBounds(rayOrigin,rayDirection,waterMin,new(-13,0,22),out float oldWaterDistance) && oldWaterDistance<lilyDistance,"regression fixture reproduces the invisible water-box lid");
+	}
+}
+Check(!WorldInteractionMath.TryBounds(new(-22,1,13),Vector3.UnitX,waterMin,waterPlaneMax,out _),"horizontal ray above water does not hit its zero-height plane");
+Check(!WorldInteractionMath.TryBounds(new(-30,1,13),-Vector3.UnitY,waterMin,waterPlaneMax,out _),"water-plane picking respects the authored XZ footprint");
+Console.WriteLine("Water surface/lily nearest-hit regression checks passed.");
 // An oblique orthographic ground projection, including a translated viewport.
 var origin = new Vector2(414, 280);
 var x = origin + new Vector2(11, 7);

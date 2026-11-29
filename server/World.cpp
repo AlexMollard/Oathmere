@@ -203,17 +203,22 @@ namespace willowmere
 			if (!std::isfinite(position.x) || !std::isfinite(position.z) || !std::isfinite(radius) || radius <= 0 || radius > 20) { throw std::runtime_error("Invalid collision circle"); }
 			m_obstacles.push_back({id, position, position, radius});
 		};
+		if (!m_definition.at("resources").is_array() || m_definition.at("resources").size() > 1024) { throw std::runtime_error("Invalid resource collection"); }
+		std::set<int> resourceColliderIds;
+		for (const auto& resource : m_definition.at("resources")) { resourceColliderIds.insert(resource.at("id").get<int>()); }
 		if (m_definition.contains("scenery"))
 		{
 			if (!m_definition.at("scenery").is_array() || m_definition.at("scenery").size() > 4096) { throw std::runtime_error("Invalid scenery collection"); }
 			for (const auto& value : m_definition.at("scenery"))
 			{
 				if (!value.value("blocksMovement", false)) { continue; }
+				// A promoted tree keeps its scene identity; its resource collider is
+				// authoritative and must not be duplicated as an anonymous obstacle.
+				if (const auto id = value.find("id"); id != value.end() && id->is_number_integer() && resourceColliderIds.contains(id->get<int>())) { continue; }
 				if (value.contains("minX")) { rectangle(value); }
 				else { circle(value, 0, value.value("radius", .5)); }
 			}
 		}
-		if (!m_definition.at("resources").is_array() || m_definition.at("resources").size() > 256) { throw std::runtime_error("Invalid resource collection"); }
 		for (const auto& value : m_definition.at("resources")) { circle(value, value.at("id"), value.value("collisionRadius", .45)); }
 		BuildObstacleBins();
 		m_spawn = Position(m_definition.at("spawn"));
@@ -253,12 +258,15 @@ namespace willowmere
 			resource.introducedRevision = ReadResourceRevision(value, "introducedResourceRevision");
 			if (resource.introducedRevision > m_resource_revision) { throw std::runtime_error("Resource introduction exceeds authored resource revision"); }
 			resource.kind = value.at("kind");
+			resource.name = value.value("name", resource.kind == "tree" ? std::string("Willow tree") : std::string("Copper ore"));
+			resource.harvestTree = value.value("harvestTree", false);
+			resource.reach = resource.harvestTree ? std::max(kReach, value.value("collisionRadius", .45) + kPlayerClearance + .15) : kReach;
 			resource.position = Position(value);
 			resource.capacity = resource.remaining = value.at("capacity");
 			const auto seconds = value.at("respawnSeconds").get<int>();
 			if (resource.id <= 0 || !ids.insert(resource.id).second || !IsClear(resource.position, resource.id) || resource.capacity < 1 || resource.capacity > 100 || seconds < 1 || seconds > 3600 || (resource.kind != "tree" && resource.kind != "ore"))
 			{
-				throw std::runtime_error("Invalid resource definition");
+				throw std::runtime_error("Invalid resource definition: " + std::to_string(resource.id));
 			}
 			resource.respawnTicks = static_cast<std::uint64_t>(seconds) * kRate;
 			m_resources.push_back(std::move(resource));
@@ -880,6 +888,8 @@ namespace willowmere
 		cells[start].parent = -1;
 		push(heuristic(start), start);
 		int found = -1;
+		Point finalApproach{};
+		bool hasFinalApproach = false;
 		while (!open.empty())
 		{
 			std::pop_heap(open.begin(), open.end(), std::greater<Node>{});
@@ -889,6 +899,14 @@ namespace willowmere
 			const auto currentPoint = current == start ? from : center(current);
 			const bool destinationNeighbor = std::abs(current % width - destination % width) <= 1 && std::abs(current / width - destination / width) <= 1;
 			if ((reach == 0 && destinationNeighbor && IsSegmentClear(currentPoint, to)) || (reach > 0 && Distance(currentPoint, to) <= reach)) { found = current; break; }
+			// A narrow interaction annulus may contain no lattice centre. Join a
+			// nearby reachable cell to an exact clear endpoint inside actual reach.
+			if (reach > 0 && Distance(currentPoint, to) <= reach + cell * std::sqrt(2.0))
+			{
+				const double ratio = std::max(0.0, reach - 1e-6) / Distance(currentPoint, to);
+				const Point approach{to.x + (currentPoint.x - to.x) * ratio, to.z + (currentPoint.z - to.z) * ratio};
+				if (IsSegmentClear(currentPoint, approach)) { found = current; finalApproach = approach; hasFinalApproach = true; break; }
+			}
 			const int x = current % width, z = current / width;
 			for (int direction = 0; direction < static_cast<int>(directions.size()); ++direction)
 			{
@@ -918,6 +936,7 @@ namespace willowmere
 		path.push_back(from);
 		std::reverse(path.begin(), path.end());
 		if (reach == 0) { path.push_back(to); }
+		if (hasFinalApproach) { path.push_back(finalApproach); }
 		return path;
 	}
 
@@ -1010,6 +1029,7 @@ namespace willowmere
 			}
 			session.conversation = nullptr;
 			Point destination;
+			double interactionReach = kReach;
 			int target = 0;
 			std::string selectedRecipe;
 			int itemSlot = -1;
@@ -1180,11 +1200,12 @@ namespace willowmere
 					const auto perk = GatheringPerk(SkillLevel(profile.skillXp.at(resource->kind == "tree" ? "woodcutting" : "mining")));
 					if (!CanAdd(profile, resource->kind == "tree" ? "log" : "ore", perk.yield)) { return {false, "Your backpack needs room for the full gathering yield", {}, false}; }
 					destination = resource->position;
+					interactionReach = resource->reach;
 				}
 				else { return {false, "Unknown or unavailable target", {}, false}; }
 			}
 			else { return {false, "Unknown command", {}}; }
-			auto path = FindPath(profile.position, destination, type == "move" ? 0 : kReach);
+			auto path = FindPath(profile.position, destination, type == "move" ? 0 : interactionReach);
 			if (path.empty()) { return {false, "Destination blocked or unreachable", {}, false}; }
 			session.stationReadyAt = 0;
 			session.gatherStartedAt = 0; session.gatherInterval = 0;
@@ -1260,7 +1281,7 @@ namespace willowmere
 		{
 			auto resource = std::find_if(m_resources.begin(), m_resources.end(), [&](const Resource& value) { return value.id == session.target; });
 			if (resource == m_resources.end() || resource->remaining <= 0) { session.message = "That resource is resting. Try another node."; Stop(session); return; }
-			if (Distance(profile.position, resource->position) > kReach) { return; }
+			if (Distance(profile.position, resource->position) > resource->reach) { return; }
 			const std::string item = resource->kind == "tree" ? "log" : "ore";
 			const std::string skill = resource->kind == "tree" ? "woodcutting" : "mining";
 			const auto perk = GatheringPerk(SkillLevel(profile.skillXp.at(skill)));
@@ -1439,7 +1460,7 @@ namespace willowmere
 			const auto resource = std::find_if(m_resources.begin(), m_resources.end(), [&](const Resource& value) { return value.id == session.target; });
 			if (resource != m_resources.end())
 			{
-				name = resource->kind == "tree" ? "Willow tree" : "Copper ore";
+				name = resource->name;
 				total = session.gatherInterval > 0 ? session.gatherInterval : GatheringPerk(SkillLevel(profile.skillXp.at(resource->kind == "tree" ? "woodcutting" : "mining"))).intervalTicks;
 				if (phase == "active" && session.gatherInterval > 0) { progress = static_cast<int>(std::min<std::uint64_t>(total, m_tick - session.gatherStartedAt)); }
 			}
@@ -1508,9 +1529,20 @@ namespace willowmere
 			return a.distance < b.distance || (a.distance == b.distance && a.id < b.id);
 		});
 		for (std::size_t index = 0; index < std::min<std::size_t>(63, visible.size()); ++index) { appendPlayer(*visible[index].session, false); }
-		for (const auto& resource : m_resources)
+		std::vector<const Resource*> visibleResources;
+		for (const auto& resource : m_resources) { if (Distance(self.position, resource.position) <= radius) { visibleResources.push_back(&resource); } }
+		std::sort(visibleResources.begin(), visibleResources.end(), [&](const Resource* a, const Resource* b)
 		{
-			if (Distance(self.position, resource.position) <= radius) { resources.push_back({{"id", resource.id}, {"available", resource.remaining > 0}, {"remaining", resource.remaining}}); }
+			// Preserve all historical gather nodes in interest before limiting the
+			// visual woodland set, just as crowded player interest is bounded above.
+			if (a->harvestTree != b->harvestTree) { return !a->harvestTree; }
+			const auto left = Distance(self.position, a->position), right = Distance(self.position, b->position);
+			return left < right || (left == right && a->id < b->id);
+		});
+		for (std::size_t index = 0; index < std::min<std::size_t>(256, visibleResources.size()); ++index)
+		{
+			const auto& resource = *visibleResources[index];
+			resources.push_back({{"id", resource.id}, {"available", resource.remaining > 0}, {"remaining", resource.remaining}});
 		}
 		for (const auto* enemy : {&m_enemy, &m_warden})
 		{

@@ -56,6 +56,22 @@ description: Qualify matching Oathmere Vulkan/WebGPU builds and update the owned
    furniture. Mesh/collision assertions alone do not establish visible furnishing.
    Compare boots to terrain plus the authored interior floor offset, not raw
    ground alone. Keep the real slope threshold when grading new foundations.
+   For ground cover, inspect the engine's existing Grass component before adding
+   model scatter. Use a separate non-rendered terrain source when the visible
+   model also contains props: match the actual triangle diagonal and use mask
+   channels as growth data. Exclude paths, water, interiors and work spaces.
+   Check surface/exclusion asset closure in both packages and inspect anchored
+   roots, wind, LOD fading and dense traversal on both renderers. Preserve clear
+   trunk collision while hiding only foreground canopy geometry. Regenerate
+   from empty and populated scenery inputs to catch derived-state dependencies.
+   Require a named interaction or Examine identity for every visible prop and
+   authoritative gathering for every playable standing tree. Derive selection
+   bounds from actual geometry independently of collision, including overhangs,
+   tall furniture and low shore plants. Check competing rays as well as geometry
+   enclosure: a water selection box must not form a lid above floating plants.
+   For depletion, inspect actual mesh children; an empty prefab parent cannot
+   shrink children whose transforms are world-space. Test exact restoration on
+   regrowth and detach, plus owner/observer rewards and private state isolation.
 5. Check automatic recovery across three owned host restarts. Compare complete
    profiles, appearance, gear, inventory and position; assert no command replay.
    Test browser freeze/resume and manual-disconnect quiet behavior. Filter only
@@ -67,6 +83,13 @@ description: Qualify matching Oathmere Vulkan/WebGPU builds and update the owned
 7. Exercise three owned native startups and graceful shutdowns. Check readiness,
    exit codes, runtime errors and unchanged package hashes. Capture genuine game
    screenshots and preserve imported art provenance.
+   For Appearance, reproduce beneath actual foreground geometry at normal and
+   compact sizes. Isolate the actor hierarchy through the camera render root;
+   preserve simulation visibility and restore the exact previous root on exits.
+   Check Apply without an intervening synchronous texture capture: control
+   handlers run on the game thread and an eight-second capture wait can starve
+   network service. Reassert connection and modal state before ordinary clicks;
+   never count a capture-interrupted helper route as an acknowledged Apply.
 8. Parse and preserve the live save before writes. If damaged, preserve its exact
    original, validate backups on copies and obtain explicit recovery approval for
    possible progress loss. Never substitute QA data. Verify PID plus OS birth

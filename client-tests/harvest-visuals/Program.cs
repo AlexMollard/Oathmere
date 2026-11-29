@@ -1,0 +1,114 @@
+using System.Numerics;
+using System.Text.Json;
+using AetherCore;
+
+public sealed partial class OathmereClient
+{
+	private sealed class Resource
+	{
+		public int Id,Remaining;
+		public string Kind="tree",Visual="",VisualName="";
+		public Vector3 Position;
+		public Entity Entity;
+		public bool Available=true,HasState,Depleted,OwnsVisual,CanopyHidden;
+		public float PickHalfX,PickHalfZ,PickRadius,PickHeight,TrunkHeight,TrunkHalfX,TrunkHalfZ,GatherReach;
+		public readonly List<HarvestPart> Leaves=new(),Trunks=new();
+	}
+	private sealed class Actor {public Entity Entity;}
+	private readonly List<Resource> resources=new();
+	private readonly Dictionary<int,Actor> actors=new();
+	private bool Connected;
+	private int PlayerId=1;
+	private float CameraX,CameraY=110,CameraZ;
+	private static string Text(JsonElement e,string key)=>e.GetProperty(key).GetString()!;
+	private static void DestroyOwned(Entity e)=>e.Destroy();
+	private static int checks;
+	private static void Check(bool ok,string why){checks++;if(!ok)throw new Exception(why);}
+	private Resource Bind(string json,Vector3 position)
+	{
+		using var doc=JsonDocument.Parse(json);var r=new Resource{Id=doc.RootElement.GetProperty("id").GetInt32(),Position=position};BindResourceVisual(r,doc.RootElement);resources.Add(r);return r;
+	}
+	public static void Main()
+	{
+		var client=new OathmereClient();Vector3 ground=new(10,100,20),position=new(10,104,20),scale=new(3,4,5),euler=new(5,90,8);
+		Entity trunk=Scene.Add("Trunk_10",position,scale,euler),leaf=Scene.Add("Canopy_10",position,scale,euler);
+		Resource tree=client.Bind("{\"id\":10,\"visual\":\"woodland\",\"harvestTree\":true,\"collisionRadius\":2,\"pickHalfX\":5,\"pickHalfZ\":6,\"pickRadius\":7,\"pickHeight\":8,\"pickTrunkHeight\":3}",ground);
+		Check(Scene.Instantiations==0 && tree.Trunks.Count==1 && tree.Leaves.Count==1,"authored woodland binds without a duplicate prefab");
+		Check(tree.Available && !tree.HasState && !tree.Depleted,"unknown far resource initially offers server-validated Chop");
+		Check(tree.PickHalfX==5 && tree.PickHalfZ==6 && tree.PickRadius==7 && tree.PickHeight==8 && tree.TrunkHeight==3 && MathF.Abs(tree.GatherReach-2.37f)<.0001f,"metadata pick bounds and reach retained");
+		ApplyResourceState(tree,false,0);
+		Check(tree.Depleted && !MeshRenderer.GetVisible(leaf),"authoritative depletion hides leaves");
+		Check(Vector3.Distance(trunk.Position,new(10,100.72f,20))<.0001f && trunk.Scale==scale*new Vector3(.45f,.18f,.45f),"stump scales around resource ground rather than global origin");
+		int transforms=Scene.TransformWrites;ApplyResourceState(tree,false,0);Check(Scene.TransformWrites==transforms,"identical snapshots do not resend transform setters");
+		client.UpdateCanopies();Check(!MeshRenderer.GetVisible(leaf),"disconnect never reveals depleted leaves");
+		ApplyResourceState(tree,true,3);Check(trunk.Position==position && trunk.Scale==scale && trunk.EulerDegrees==euler && MeshRenderer.GetVisible(leaf),"regrowth restores exact authored transform and leaves");
+		tree.Available=false;client.UpdateCanopies();Check(!tree.Depleted && trunk.Scale==scale,"connection availability is not depletion");
+		Entity actor=Scene.Add("Player",ground,Vector3.One,Vector3.Zero);client.actors.Add(1,new(){Entity=actor});client.Connected=true;
+		MeshRenderer.Reads=MeshRenderer.Writes=0;client.UpdateCanopies();Check(MeshRenderer.Reads==0 && !leaf.State.Visible && trunk.State.Visible,"view occlusion uses cached handles and leaves trunk visible");
+		Check(client.WoodlandCanopyCount==1 && client.HiddenWoodlandCanopies==1 && client.VisibleTrunksUnderHiddenCanopies==1 && client.VisibleHiddenWoodlandCanopies==0,"logical debug counts derive from cached state");
+		int visibility=MeshRenderer.Writes;client.UpdateCanopies();Check(MeshRenderer.Reads==0 && MeshRenderer.Writes==visibility,"stationary frame performs no renderer visibility reads or writes");
+		ApplyResourceState(tree,false,0);client.Connected=false;client.UpdateCanopies();Check(!leaf.State.Visible && tree.Depleted,"cut canopy stays hidden after view reveal and disconnect");
+		Entity oak=Scene.Add("VillageOak_20",ground,Vector3.One,Vector3.Zero),wood=Scene.Add("Trunk_wood",position,scale,euler),foliage=Scene.Add("Canopy_leaf",position,scale,euler),dark=Scene.Add("Canopy_leafdark",position,scale,euler,false);oak.State.Children.AddRange([wood,foliage,dark]);
+		Resource village=client.Bind("{\"id\":20,\"visual\":\"village_oak\",\"entityName\":\"VillageOak_20\"}",ground);ApplyResourceState(village,false,0);Check(village.Trunks.Count==1 && village.Leaves.Count==2 && !foliage.State.Visible,"oak prefab children bind to one authoritative resource");
+		Resource willow=client.Bind("{\"id\":30}",ground);Resource copper=new(){Id=31,Kind="ore",Position=ground};using(var doc=JsonDocument.Parse("{\"id\":31}"))client.BindResourceVisual(copper,doc.RootElement);
+		Check(willow.Trunks.Count==2 && willow.Leaves.Count==3 && copper.Trunks.Count==3,"actual WillowTree and CopperRock prefab mesh children bind; empty roots are excluded");
+		foreach(Resource owned in new[]{willow,copper})
+		{
+			var original=owned.Trunks.Select(part=>(part.Entity,part.Entity.Position,part.Entity.Scale,part.Entity.EulerDegrees)).ToArray();
+			ApplyResourceState(owned,false,0);
+			Check(owned.Entity.Position==ground && owned.Entity.Scale==Vector3.One,"depletion leaves the empty prefab root unchanged");
+			foreach(var part in original)Check(part.Entity.Scale==part.Scale*new Vector3(.45f,.18f,.45f) && part.Entity.Position==ground,"depletion transforms actual world-space mesh children around elevated ground");
+			ApplyResourceState(owned,true,3);
+			foreach(var part in original)Check(part.Entity.Position==part.Position && part.Entity.Scale==part.Scale && part.Entity.EulerDegrees==part.EulerDegrees,"regrowth restores every owned mesh child's exact authored transform");
+		}client.resources.Add(copper);
+		Check(Scene.Instantiations==2 && willow.OwnsVisual && copper.OwnsVisual,"only legacy Willow/Copper resources instantiate owned visuals");
+		client.ResetHarvestVisuals();Check(trunk.Position==position && trunk.Scale==scale && leaf.State.Visible && wood.Position==position && wood.Scale==scale && foliage.State.Visible && !dark.State.Visible,"detach restores exact authored static transforms and visibility");
+		Check(Scene.Destroyed.SetEquals([willow.Entity.Id,copper.Entity.Id]) && !Scene.Destroyed.Contains(trunk.Id) && !Scene.Destroyed.Contains(oak.Id),"detach destroys only owned prefab roots");
+		bool missing=false;try{client.Bind("{\"id\":999,\"visual\":\"woodland\"}",Vector3.Zero);}catch(InvalidOperationException){missing=true;}Check(missing,"missing authored binding fails setup rather than duplicating scenery");
+		Console.WriteLine($"Harvest visual integration: {checks} checks passed.");
+	}
+}
+
+namespace AetherCore
+{
+	public sealed class Node {public string Name="";public Vector3 Position,Scale,Euler;public bool Visible=true;public List<Entity> Children=new();}
+	public readonly struct Entity(uint id)
+	{
+		public uint Id=>id;public bool IsValid=>id!=0;public Node State=>Scene.Nodes[id];public Vector3 Position=>State.Position;public Vector3 Scale=>State.Scale;public Vector3 EulerDegrees=>State.Euler;public string Name=>State.Name;public int ChildCount=>State.Children.Count;public Entity GetChild(int i)=>State.Children[i];
+		public void SetTransform(Vector3 p,Vector3 e,Vector3 s){State.Position=p;State.Scale=s;State.Euler=e;Scene.TransformWrites++;}
+		public void Destroy()=>Scene.Destroyed.Add(id);
+	}
+	public static class Scene
+	{
+		public static Dictionary<uint,Node> Nodes=new();public static HashSet<uint> Destroyed=new();public static int Instantiations,TransformWrites;
+		public static Entity Add(string name,Vector3 p,Vector3 s,Vector3 e,bool visible=true){uint id=(uint)Nodes.Count+1;Nodes.Add(id,new(){Name=name,Position=p,Scale=s,Euler=e,Visible=visible});return new(id);}
+		public static Entity Find(string name){foreach(var p in Nodes)if(p.Value.Name==name)return new(p.Key);return default;}
+		public static Entity Instantiate(string name,Vector3 position)
+		{
+			Instantiations++;
+			var directory=new DirectoryInfo(Directory.GetCurrentDirectory());
+			while(directory!=null && !File.Exists(Path.Combine(directory.FullName,"game/assets/prefabs",name+".prefab.toml")))directory=directory.Parent;
+			if(directory==null)throw new Exception("Missing real prefab fixture "+name);
+			string text=File.ReadAllText(Path.Combine(directory.FullName,"game/assets/prefabs",name+".prefab.toml"));
+			Entity root=Add(name,position,Vector3.One,Vector3.Zero);
+			foreach(string block in text.Split("[[entities]]").Skip(2))
+			{
+				if(!block.Contains("[entities.mesh]") || !System.Text.RegularExpressions.Regex.IsMatch(block,@"(?m)^parent = 0\r?$"))throw new Exception("Prefab fixture hierarchy changed");
+				var match=System.Text.RegularExpressions.Regex.Match(block,@"(?m)^name = '([^']+)'");
+				if(!match.Success)throw new Exception("Missing prefab mesh name");
+				root.State.Children.Add(Add(match.Groups[1].Value,position,Vector3.One,Vector3.Zero));
+			}
+			return root;
+		}
+	}
+	public static class MeshRenderer
+	{
+		public static int Reads,Writes;public static bool GetVisible(Entity e){Reads++;return e.State.Visible;}public static void SetVisible(Entity e,bool v){Writes++;e.State.Visible=v;}
+	}
+}
+
+public static class VillagePresentation
+{
+	public static bool IsLeaf(string name)=>name.StartsWith("WillowTree leaf",StringComparison.Ordinal);
+	public static bool HideCanopy(Vector3 camera,Vector3 player,Vector3 tree,bool hidden=false)=>Vector3.Distance(player,tree)<(hidden?3.5f:3.2f);
+}

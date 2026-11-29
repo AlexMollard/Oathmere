@@ -30,9 +30,15 @@ class PresentationChecks(unittest.TestCase):
   self.assertEqual(len(lights),5+len(homes),'Five village lights and one small doorway light per countryside home')
   for e in scene['entities']:
    if 'mesh' in e:
-    self.assertTrue(e['mesh']['path'].startswith('project://assets/vendor/kaykit/'))
-    material=e['material'];self.assertIn('albedo',material);self.assertNotIn('vertex_color',material)
-    self.assertTrue((ROOT/'game'/material['albedo'].removeprefix('project://')).is_file())
+    path=e['mesh']['path'];self.assertTrue(path.startswith(('project://assets/vendor/kaykit/','project://assets/vendor/kenney_nature/')))
+    self.assertTrue((ROOT/'game'/path.removeprefix('project://')).is_file())
+    material=e['material'];self.assertNotIn('vertex_color',material)
+    if '/kenney_nature/' in path or e['name'].startswith('Canopy_'):
+     self.assertEqual(material['metallic'],0);self.assertGreaterEqual(material['roughness'],.88)
+     self.assertNotIn('albedo',material,'Canopy and Kenney foliage use opaque, texture-free materials')
+    else:
+     self.assertIn('albedo',material)
+     self.assertTrue((ROOT/'game'/material['albedo'].removeprefix('project://')).is_file())
    if 'point_light' in e:
     self.assertTrue(0<e['point_light']['radius']<=8 and not e['point_light']['shadow'])
 

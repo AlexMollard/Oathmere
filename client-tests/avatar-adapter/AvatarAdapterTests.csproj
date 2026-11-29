@@ -7,4 +7,5 @@
   <Compile Include="../../game/scripts/CharacterAnimationState.cs" Link="CharacterAnimationState.cs" />
   <Compile Include="../../game/scripts/AuthoritativeMotion.cs" Link="AuthoritativeMotion.cs" />
  </ItemGroup>
+  <ItemGroup><Compile Include="../../game/scripts/AvatarPortraitVisibility.cs" Link="AvatarPortraitVisibility.cs" /></ItemGroup>
 </Project>

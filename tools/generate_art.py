@@ -62,7 +62,8 @@ def material_color(color):
 
 
 class Mesh:
- def __init__(self):
+ def __init__(self,scenery_only=False):
+  self.scenery_only=scenery_only
   self.parts = {}
   self.scenery = []
 
@@ -82,6 +83,7 @@ class Mesh:
                        'examine':examine,'x':x,'z':z,'radius':radius,**extra})
 
  def triangle(self,a,b,c,color,vertex_colors=None):
+  if self.scenery_only:return
   u=[b[i]-a[i] for i in range(3)]; v=[c[i]-a[i] for i in range(3)]
   n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]]
   length=math.sqrt(sum(x*x for x in n))
@@ -339,8 +341,9 @@ def willow():
  return m
 
 
-def oak(m,x,z,scale=1):
- m.label('Oak tree','A broad-crowned village oak. These old trees are scenery; the willows by the mere can be cut.',x,z,1.3*scale)
+def oak(m,x,z,scale=1,geometry=True):
+ m.label('Oak tree','A broad-crowned oak. Chop it for logs; rested roots will grow again.',x,z,1.3*scale)
+ if not geometry:return
  m.beam((x,0,z),(x,2.7*scale,z),.24*scale,'wood',6,end_radius=.16*scale)
  for i in range(4):
   t=i*math.tau/4+.4; dx=math.cos(t)*.9*scale; dz=math.sin(t)*.9*scale
@@ -586,13 +589,6 @@ def landscape(m,world):
     points=[corners[i] for i in indices]
     m.triangle(*[(a,landscape_height(a,c,world),c) for a,c in points],'landscape',
                vertex_colors=[grass_tint(a,c) for a,c in points])
- # Forest silhouettes outside the walking area use no interaction/collision IDs.
- for i in range(40):
-  angle=i*math.tau/40;dx,dz=math.cos(angle),math.sin(angle);cx=(b['minX']+b['maxX'])/2;cz=(b['minZ']+b['maxZ'])/2
-  radius=1/max(abs(dx)/((b['maxX']-b['minX'])/2),abs(dz)/((b['maxZ']-b['minZ'])/2))+13+(i%4)*9
-  x,z=cx+dx*radius,cz+dz*radius;y=landscape_height(x,z,world)
-  m.beam((x,y,z),(x,y+3,z),.23,'wood',5,end_radius=.12)
-  m.rock((x,y+4,z),(2.5,2.2,2.2),'leaf' if i%3 else 'leafdark',6,phase=angle)
 
 
 def boundary_wall(m,x0,z0,x1,z1,name='Boundary wall'):
@@ -626,16 +622,16 @@ def trail_sign(m,x,z,text):
  m.box((x,1.25,z),(.85,.32,.12),'woodlight')
 
 
-def village(world):
- m=Mesh(); rng=random.Random(73019); water=world['water'][0]; b=world['bounds']
+def village(world,scenery_only=False):
+ m=Mesh(scenery_only); rng=random.Random(73019); water=world['water'][0]; b=world['bounds']
  flat=world.get('terrain',{}).get('flatBounds',dict(minX=-40,maxX=40,minZ=-40,maxZ=40))
  m.label('Willowmere meadow','A market green, old lanes and quiet willow banks beneath an open summer sky.',0,0,kind='ground',**flat)
- terrain(m,world); landscape(m,world)
+ if not scenery_only:terrain(m,world); landscape(m,world)
  for house in world['buildings']:
   if house['id']<310:building(m,house,geometry=False)
  # Historical prop records retain IDs and positions when shells become prefabs.
  for name,x,z in (('Barrel',-8.42,-.85),('Crate',8.42,-.85),('Barrel',14.7,-.8)):
-  prop=Mesh()
+  prop=Mesh(scenery_only)
   if name=='Barrel':barrel(prop,x,z)
   else:crate(prop,x,z)
   for color,vertices in prop.parts.items():m.parts.setdefault(color,[]).extend(vertices)
@@ -664,7 +660,7 @@ def village(world):
  for x,z,s in [(-7,-18,1),(-12,-23,1.25),(10,-23,1.1),(-22,-10,1.15),(-27,-3,1),
                (-32,7,1.15),(-31,25,1.2),(-20,29,1.05),(-9,29,1.15),(10,24,1.1),
                (11,31,1.3),(32,27,1.1),(34,3,1.15),(31,-9,1),(32,-23,1.2),
-               (18,-26,1.1),(-34,-28,1.3),(35,35,1.2),(-35,35,1.2),(-35,-35,1.1)]:oak(m,x,z,s)
+               (18,-26,1.1),(-34,-28,1.3),(35,35,1.2),(-35,35,1.2),(-35,-35,1.1)]:oak(m,x,z,s,geometry=False)
  for x,z,s in [(21,20,1.2),(24,23,1.6),(29,23,1.3),(32,18,1.4),(32,13,1)]:
   m.rock((x,.5*s,z),(s,.85*s,.85*s),'stonedark',6,phase=x)
   m.label('Quarry boulder','Pale weathered stone surrounds the exposed copper veins.',x,z,s*.95)
@@ -689,14 +685,20 @@ def village(world):
  if any(b[key]!=flat[key] for key in flat):
   m.label('Outer countryside','Rolling paths connect Willowmere to the surrounding countryside.',0,0,kind='ground',**{key:b[key] for key in flat})
  for water in world['water'][1:]:
-  extra=Mesh();pond(extra,water)
+  extra=Mesh(scenery_only);pond(extra,water)
   for color,vertices in extra.parts.items():m.parts.setdefault(color,[]).extend(vertices)
   for record in extra.scenery:
    record=dict(record)
    if record['kind']!='water':record['id']=5000+len(m.scenery)
    m.scenery.append(record)
+ if __package__:from .tree_interactions import picking
+ else:
+  try:from tree_interactions import picking
+  except ModuleNotFoundError as error:
+   if error.name!='tree_interactions':raise
+   from tools.tree_interactions import picking
  for prop in world.get('dressing',[]):
-  m.label(prop['name'],prop.get('description','An old oak. Cut the drooping willows beside water for logs.' if prop['kind']=='tree' else 'Weather and lichen have softened this ancient stone.'),prop['x'],prop['z'],prop['radius'],id=prop['id'],blocksMovement=True)
+  m.label(prop['name'],prop.get('description','A mature woodland tree. Chop it for logs.' if prop['kind']=='tree' else 'Weather and lichen have softened this ancient stone.'),prop['x'],prop['z'],prop['radius'],id=prop['id'],blocksMovement=True,**picking(prop))
  # New room labels and furniture are appended after every historical scenery
  # record; inserting them above would renumber old automatic 5000-series IDs.
  for house in world['buildings']:
@@ -706,7 +708,7 @@ def village(world):
            minX=house['minX'],maxX=house['maxX'],minZ=house['minZ'],maxZ=house['maxZ'],livedWorld=True)
  m.scenery.extend(record for record in furniture_records(world) if record['id']>=7400)
  for clue in world.get('storyClues',[]):
-  extra=Mesh();trail_sign(extra,0,0,clue['text']);x=clue['x'];z=clue['z'];y=triangulated_ground_height(x,z,world)
+  extra=Mesh(scenery_only);trail_sign(extra,0,0,clue['text']);x=clue['x'];z=clue['z'];y=triangulated_ground_height(x,z,world)
   extra.transform_positions(lambda p:(p[0]+x,p[1]+y,p[2]+z))
   for color,vertices in extra.parts.items():m.parts.setdefault(color,[]).extend(vertices)
   m.label(clue['name'],clue['text'],x,z,clue.get('radius',.3),id=clue['id'],blocksMovement=clue.get('blocksMovement',False),livedWorld=True)
@@ -724,6 +726,35 @@ def village(world):
     x=x0+.35+ix*(x1-x0-.7)/5;z=z0+.35+iz*(z1-z0-.7)/2;y=triangulated_ground_height(x,z,world)
     m.rock((x,y+.18,z),(.13,.16,.13),'leaf' if ix%2 else 'leaflight',5)
   m.label(garden['name'],garden['description'],garden['x'],garden['z'],math.hypot(x1-x0,z1-z0)/2,id=garden['id'],minX=x0,maxX=x1,minZ=z0,maxZ=z1,blocksMovement=garden.get('blocksMovement',True),livedWorld=True)
+ for area in world.get('densityAreas',[]):
+  m.label(area['name'],area['description'],area['x'],area['z'],area['radius'],id=area['id'],kind='ground',blocksMovement=False)
+ for plant in world.get('densityFoliage',[]):
+  dry=plant.get('assetVendor')=='kenney'
+  m.label(plant['name'],'Low leaves and brush shelter the woodland floor.' if dry else 'Reeds and low leaves grow on the wet bank.',plant['x'],plant['z'],max(.25,min(.7,plant['scale']*.2)),id=plant['id'],blocksMovement=False,**picking(plant))
+ if __package__:from .tree_interactions import shore_records
+ else:
+  try:from tree_interactions import shore_records
+  except ModuleNotFoundError as error:
+   if error.name!='tree_interactions':raise
+   from tools.tree_interactions import shore_records
+ for plant in shore_records(world):
+  m.label(plant['name'],plant['examine'],plant['x'],plant['z'],plant['radius'],id=plant['id'],blocksMovement=False,
+          **{key:value for key,value in plant.items() if key.startswith('pick')})
+ # Legacy meadow leaves/flowers are composite clumps, each with its own stable
+ # examine identity, appended here so historical automatic IDs never move.
+ meadow_rng=random.Random(73019)
+ for i in range(35):
+  x=meadow_rng.uniform(-36,36);z=meadow_rng.uniform(-34,34)
+  if min(path_distance(x,z,p) for p in world['paths'])<2:continue
+  if rectangle_distance(x,z,water)<2 or any(rectangle_distance(x,z,b)<2 for b in world['buildings']):continue
+  m.label('Meadow flowers' if i%3==0 else 'Meadow plants','Low leaves and small wildflowers grow between the village lanes.',x,z,.4,id=90000+i,blocksMovement=False,pickHeight=.3)
+ if __package__:from .interaction_bounds import apply as apply_pick_bounds
+ else:
+  try:from interaction_bounds import apply as apply_pick_bounds
+  except ModuleNotFoundError as error:
+   if error.name!='interaction_bounds':raise
+   from tools.interaction_bounds import apply as apply_pick_bounds
+ apply_pick_bounds(world,m.scenery)
  return m
 
 
@@ -768,8 +799,13 @@ def validate():
  assert world['guide']=={'id':101,'name':'Guide Elowen','x':2.5,'z':1.5}
  assert world['slime']=={'id':201,'name':'Meadow Slime','x':24.5,'z':-16.5,'hp':30,'respawnSeconds':15}
  for resource in world['resources']:
-  assert resource['capacity']==(5 if resource['kind']=='tree' else 4)
-  assert resource['respawnSeconds']==(12 if resource['kind']=='tree' else 15)
+  if resource.get('harvestTree'):
+   assert resource['kind']=='tree' and resource['capacity']==3 and resource['respawnSeconds']==45
+   assert resource['visual'] in ('woodland','village_oak') and resource['introducedResourceRevision']==3
+   assert all(resource[key]>0 for key in ('pickHalfX','pickHalfZ','pickHeight','pickTrunkHeight','pickTrunkHalfX','pickTrunkHalfZ'))
+  else:
+   assert resource['capacity']==(5 if resource['kind']=='tree' else 4)
+   assert resource['respawnSeconds']==(12 if resource['kind']=='tree' else 15)
  triangles=0; primitives=0; assets=[]; material_names=set()
  files=sorted((ASSETS/'models').glob('*.gltf'))
  required={'Village','Traveller','Guide','WillowTree','CopperRock','MeadowSlime','ClickMarker'}
@@ -779,11 +815,11 @@ def validate():
   assert len(blob)==doc['buffers'][0]['byteLength']
   for view in doc['bufferViews']:assert view.get('byteOffset',0)+view['byteLength']<=len(blob)
   for accessor in doc['accessors']:
-   view=doc['bufferViews'][accessor['bufferView']]; stride=view['byteStride']; offset=view['byteOffset']+accessor.get('byteOffset',0)
-   assert accessor['componentType']==5126 and accessor['type'] in ('VEC2','VEC3','VEC4')
-   components={'VEC2':2,'VEC3':3,'VEC4':4}[accessor['type']]
+   view=doc['bufferViews'][accessor['bufferView']];offset=view.get('byteOffset',0)+accessor.get('byteOffset',0)
+   assert (accessor['componentType']==5126 and accessor['type'] in ('VEC2','VEC3','VEC4')) or (accessor['componentType']==5125 and accessor['type']=='SCALAR')
+   components={'SCALAR':1,'VEC2':2,'VEC3':3,'VEC4':4}[accessor['type']];stride=view.get('byteStride',components*4)
    assert accessor.get('byteOffset',0)+(accessor['count']-1)*stride+components*4<=view['byteLength']
-   vertices=[struct.unpack_from('<'+str(components)+'f',blob,offset+i*stride) for i in range(accessor['count'])]
+   vertices=[struct.unpack_from('<'+str(components)+('f' if accessor['componentType']==5126 else 'I'),blob,offset+i*stride) for i in range(accessor['count'])]
    assert all(math.isfinite(v) for p in vertices for v in p)
    if 'min' in accessor:
     for axis in range(3):
@@ -794,8 +830,13 @@ def validate():
   model_triangles=0
   for mesh in doc['meshes']:
    for primitive in mesh['primitives']:
-    primitives+=1; triangles+=doc['accessors'][primitive['attributes']['POSITION']]['count']//3
-    model_triangles+=doc['accessors'][primitive['attributes']['POSITION']]['count']//3
+    count=doc['accessors'][primitive.get('indices',primitive['attributes']['POSITION'])]['count'];assert count%3==0
+    primitives+=1;triangles+=count//3;model_triangles+=count//3
+    if 'indices' in primitive:
+     accessor=doc['accessors'][primitive['indices']];view=doc['bufferViews'][accessor['bufferView']]
+     assert accessor['type']=='SCALAR' and accessor['componentType']==5125
+     offset=view.get('byteOffset',0)+accessor.get('byteOffset',0);limit=doc['accessors'][primitive['attributes']['POSITION']]['count']
+     assert all(struct.unpack_from('<I',blob,offset+i*view.get('byteStride',4))[0]<limit for i in range(count))
     if 'COLOR_0' in primitive['attributes']:
      colors=doc['accessors'][primitive['attributes']['COLOR_0']]
      assert colors['type']=='VEC4' and colors['count']==doc['accessors'][primitive['attributes']['POSITION']]['count']
@@ -825,6 +866,9 @@ def validate():
     assert 0<=mesh['index']<sum(len(part['primitives']) for part in model['meshes'])
    material=entity.get('material',{})
    if 'albedo' in material:assert (ROOT/'game'/material['albedo'].removeprefix('project://')).is_file()
+   for field in ('surface_mesh','exclusion_mesh'):
+    uri=entity.get('grass',{}).get(field)
+    if uri:assert (ROOT/'game'/uri.removeprefix('project://')).is_file(),uri
  scene=tomllib.loads((SCENES/'Willowmere.scene.toml').read_text())
  assert scene['entities'][0]['scripts'][0]['type']=='OathmereClient'
  item_icons=[]
@@ -873,6 +917,20 @@ def generate_terrain():
    from tools.presentation_scene import scene_preamble,scene_additions
    from tools.house_interiors import generate as generate_houses
  generate_houses(ASSETS,world)
+ if __package__:from .tree_interactions import generate_village_oak
+ else:
+  try:from tree_interactions import generate_village_oak
+  except ModuleNotFoundError as error:
+   if error.name!='tree_interactions':raise
+   from tools.tree_interactions import generate_village_oak
+ generate_village_oak(ASSETS,world)
+ if __package__:from .ground_grass import generate as generate_grass
+ else:
+  try:from ground_grass import generate as generate_grass
+  except ModuleNotFoundError as error:
+   if error.name!='ground_grass':raise
+   from tools.ground_grass import generate as generate_grass
+ generate_grass(ASSETS,world)
  scene=scene_preamble()+mesh_entities('Village',colors)+mesh_entities('CountrysideHorizon',horizon_colors)
  scene+=scene_additions(ASSETS,world)
  SCENES.mkdir(parents=True,exist_ok=True); (SCENES/'Willowmere.scene.toml').write_text(scene,encoding='utf-8')
@@ -894,12 +952,20 @@ def generate_world():
  """Reconcile owned canonical scenery and static resources, leaving actors alone."""
  path=ASSETS/'world/world.json'; world=json.loads(path.read_text(encoding='utf-8'))
  if __package__:from .lived_world import compose
- else:from lived_world import compose
+ else:
+  try:from lived_world import compose
+  except ModuleNotFoundError as error:
+   if error.name!='lived_world':raise
+   from tools.lived_world import compose
  world=compose(world)
  prepare_terrain(world)
  world['scenery']=village(world).scenery
  if __package__:from .countryside import atlas_paths
- else:from countryside import atlas_paths
+ else:
+  try:from countryside import atlas_paths
+  except ModuleNotFoundError as error:
+   if error.name!='countryside':raise
+   from tools.countryside import atlas_paths
  atlas_paths(world,ASSETS/'textures/world-paths.png')
  path.write_text(json.dumps(world,indent=2)+'\n',encoding='utf-8')
  result=generate_terrain(); static_world_prefabs()
@@ -927,7 +993,7 @@ def generate():
 
 def digest(world_only=False):
  if world_only:
-  files=[ASSETS/'models'/f'{name}.{extension}' for name in ('Village','CountrysideHorizon','WillowTree','CopperRock') for extension in ('gltf','bin')]
+  files=[ASSETS/'models'/f'{name}.{extension}' for name in ('Village','CountrysideHorizon','WillowTree','CopperRock','VillageOak','GrassGrowth','GrassExclusions') for extension in ('gltf','bin')]
   files.extend(sorted((ASSETS/'models').glob('WillowmereHouse*.*')))
   files.extend(sorted((ASSETS/'prefabs').glob('WillowmereHouse*.prefab.toml')))
   files.extend(ASSETS/'prefabs'/f'{name}.prefab.toml' for name in ('WillowTree','CopperRock'))

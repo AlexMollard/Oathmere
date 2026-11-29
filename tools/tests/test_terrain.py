@@ -202,6 +202,8 @@ class TerrainTests(unittest.TestCase):
      expected.add(f'assets/prefabs/WillowmereHouse{identifier}.prefab.toml')
      for part in ('Structure','Roof'):
       for extension in ('gltf','bin'):expected.add(f'assets/models/WillowmereHouse{identifier}{part}.{extension}')
+    expected.update('assets/models/'+name+'.'+extension for name in ('GrassGrowth','GrassExclusions','VillageOak') for extension in ('gltf','bin'))
+    expected.add('assets/prefabs/VillageOak.prefab.toml')
     self.assertEqual(set(first),expected)
     doc=json.loads(first['assets/models/Village.gltf'])
     blob=first['assets/models/Village.bin']

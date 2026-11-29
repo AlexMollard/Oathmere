@@ -4,8 +4,10 @@
   <ItemGroup><Compile Remove="hud-skins/**/*.cs" /></ItemGroup>
   <ItemGroup><Compile Remove="connection-recovery/**/*.cs" /></ItemGroup>
   <ItemGroup><Compile Remove="avatar-adapter/**/*.cs" /></ItemGroup>
+  <ItemGroup><Compile Remove="harvest-visuals/**/*.cs" /></ItemGroup>
   <ItemGroup><Compile Include="../game/scripts/VillageMath.cs" Link="VillageMath.cs" /><Compile Include="../game/scripts/VillageProtocol.cs" Link="VillageProtocol.cs" /><Compile Include="../game/scripts/VillageHudLayout.cs" Link="VillageHudLayout.cs" /><Compile Include="../game/scripts/PerspectiveCameraMath.cs" Link="PerspectiveCameraMath.cs" /><Compile Include="../game/scripts/InventoryUiLogic.cs" Link="InventoryUiLogic.cs" /><Compile Include="../game/scripts/UiTextureAssignmentCache.cs" Link="UiTextureAssignmentCache.cs" /><Compile Include="../game/scripts/UiWidgetOwnership.cs" Link="UiWidgetOwnership.cs" /></ItemGroup>
   <ItemGroup><Compile Include="../game/scripts/CharacterAnimationState.cs" Link="CharacterAnimationState.cs" /></ItemGroup>
+  <ItemGroup><Compile Include="../game/scripts/WorldInteractionMath.cs" Link="WorldInteractionMath.cs" /></ItemGroup>
   <ItemGroup><Compile Include="../game/scripts/AuthoritativeMotion.cs" Link="AuthoritativeMotion.cs" /><Compile Include="../game/scripts/VillagePresentation.cs" Link="VillagePresentation.cs" /></ItemGroup>
   <ItemGroup><Compile Include="../game/scripts/AdventureUiLogic.cs" Link="AdventureUiLogic.cs" /></ItemGroup>
   <ItemGroup><Compile Include="../game/scripts/SkillUiLogic.cs" Link="SkillUiLogic.cs" /></ItemGroup>

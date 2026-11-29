@@ -353,6 +353,7 @@ namespace
 #include "InteriorChecks.hpp"
 #include "ResourcePersistenceChecks.hpp"
 #include "InhabitedChecks.hpp"
+#include "HarvestTreeChecks.hpp"
 
 int main()
 {
@@ -366,6 +367,7 @@ int main()
 		InteriorChecks();
 		AdditiveResourcePersistenceChecks();
 		InhabitedChecks();
+		HarvestTreeChecks();
 		AuthorityAndPath();
 		WaterAuthorityAndPaths();
 		InvalidWaterFailsClosed();

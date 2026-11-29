@@ -176,4 +176,6 @@ def compose(world):
  for p in world['storyClues']:world['landmarks'].append(dict(name=p['name'],x=p['x'],z=p['z'],description=p['text'],livedWorld=True))
  # Refreshing the lattice is owned by generate_world, never by content composition.
  for key in ('xs','zs','heights'):terrain.pop(key,None)
- return world
+ if __package__:from .world_density import compose as densify
+ else:from world_density import compose as densify
+ return densify(world)

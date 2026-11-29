@@ -85,12 +85,18 @@ class MetricWorldTests(unittest.TestCase):
   self.assertAlmostEqual(max(v[0] for v in deck)-min(v[0] for v in deck),1.45)
   self.assertAlmostEqual(max(v[2] for v in deck)-min(v[2] for v in deck),1.41)
   self.assertTrue(.8<max(v[1] for v in mesh.parts['reed'])<1.1)
-  bounds={r['model']:r for r in json.loads((assets/'vendor/kaykit/import-manifest.json').read_text())['environmentBounds']}
+  bounds={('kaykit',r['model']):r for r in json.loads((assets/'vendor/kaykit/import-manifest.json').read_text())['environmentBounds']}
+  bounds.update({('kenney',r['model']):r for r in json.loads((assets/'vendor/kenney_nature/import-manifest.json').read_text())['models']})
+  dressing={p['id']:p for p in world['dressing']}
   for prop in placements(assets,world):
-   height=bounds[prop['model']]['size'][1]*prop['scale']
+   box=bounds[(prop.get('assetVendor','kaykit'),prop['model'])]
+   height=(box['max'][1]-box['min'][1])*prop['scale'];authored=dressing.get(prop.get('instanceKey'),{})
    if prop['model']=='tree_single_A_cut.gltf':self.assertTrue(.4<=height<=.8)
    elif prop['model'].startswith('tree_single_'):self.assertTrue(4.5<=height<=8)
-   elif prop['model'].startswith('rock_single_'):self.assertTrue(.4<=height<=2)
+   elif authored.get('anchor'):self.assertTrue(1.2<=height-authored.get('sink',0)<=2)
+   elif prop['model'].startswith('rock_single_'):self.assertTrue((.25<=height<=1.1) if authored.get('density') else (.4<=height<=2))
+   elif prop.get('assetVendor')=='kenney':self.assertTrue(.25<=height<=.6)
+   elif prop['model']=='waterplant_A.gltf':self.assertTrue(.25<=height<=.6)
    elif 'water lily' in prop['name']:self.assertTrue(.02<=height<=.1)
    elif prop['model'] in ('barrel.gltf','wheelbarrow.gltf','resource_lumber.gltf','tree_single_A_cut.gltf'):self.assertTrue(.3<=height<=1)
    elif prop['model']=='sack.gltf':self.assertTrue(.2<=height<=.4)

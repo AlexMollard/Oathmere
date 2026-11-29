@@ -14,6 +14,11 @@ public sealed partial class OathmereClient
 	{
 		static void Check(bool ok,string why){if(!ok)throw new Exception(why);}
 		HudWidth=574;HudHeight=323;Connected=true;connection=new();BuildItemHud();BuildWardrobeHud();
+		GearOpen=true;Connected=false;Ui.Activated=appearanceToggle.Id;HandleWardrobeInput();Ui.Activated=null;
+		Check(!AppearanceOpen && connection.Sent.Count==0,"offline appearance cannot frame an absent player or send a command");
+		Connected=true;Ui.Activated=appearanceToggle.Id;HandleWardrobeInput();Ui.Activated=null;
+		Check(!AppearanceOpen,"appearance waits for an actual local actor");
+		actors[PlayerId]=new(){Entity=new(Ui.NextId++),Target=new(20,0,20)};GearOpen=false;
 		Ui.Activated=gearToggle.Id;Check(HandleWardrobeInput() && GearOpen,"Gear opens");Ui.Activated=null;
 		localEquipment["head"]="ranger_hood";UpdateWardrobeHud();
 		Input.MousePosition=new(HeadSlotX,HeadSlotY);Input.Left=true;HandleWardrobeInput();Input.Left=false;Input.Released=true;HandleItemInput();Input.Released=false;
@@ -39,7 +44,31 @@ public sealed partial class OathmereClient
 		ResetWardrobe();Check(!GearOpen && !AppearanceOpen && !SuppliesOpen,"reset hides all panels");
 		Console.WriteLine("Actual wardrobe click, packet, preview acknowledgement/cancel and modal dispatch checks passed.");
 		CheckArmorDrags();
+		CheckPortraitMasks();
 	}
+	private void CheckPortraitMasks()
+	{
+		camera=new(Ui.NextId++);Entity priorRoot=new(Ui.NextId++);Camera.SetRenderRoot(camera,priorRoot);
+		static void Check(bool ok,string why){if(!ok)throw new Exception(why);}
+		Entity player=new(Ui.NextId++),tool=new(Ui.NextId++){Name="ToolSword"},other=new(Ui.NextId++),body=new(Ui.NextId++),hiddenArmor=new(Ui.NextId++),resident=new(Ui.NextId++);
+		Entity.Children[player.Id]=new(){tool};Entity.Children[other.Id]=new(){body,hiddenArmor};
+		MeshRenderer.SetVisible(hiddenArmor,false);
+		actors.Clear();actors[PlayerId]=new(){Entity=player};actors[PlayerId+1]=new(){Entity=other};
+		residents[104]=new(){Entity=resident};
+		Connected=AppearanceOpen=appearancePreviewActive=true;
+		UpdateAppearancePortrait();
+		Check(Camera.GetRenderRoot(camera)==player && MeshRenderer.GetVisible(player) && !MeshRenderer.GetVisible(tool) && MeshRenderer.GetVisible(body) && MeshRenderer.GetVisible(resident),"camera isolates the local subtree without editing other actors' visibility");
+		int rootWrites=Camera.RenderRootWrites;portraitVisibility.Restore();UpdateAppearancePortrait();
+		Check(Camera.RenderRootWrites==rootWrites,"unchanged preview does not cross the camera ABI every tick");
+		RestoreAppearancePortrait();
+		Check(Camera.GetRenderRoot(camera)==priorRoot,"portrait exit restores the exact prior camera root");
+		Check(MeshRenderer.GetVisible(tool) && MeshRenderer.GetVisible(body) && MeshRenderer.GetVisible(resident) && !MeshRenderer.GetVisible(hiddenArmor),"restore preserves originally hidden armor instead of revealing every part");
+		MeshRenderer.SetVisible(hiddenArmor,true);UpdateAppearancePortrait();World.InvalidEntities.Add(priorRoot.Id);ResetWardrobe();
+		Check(Camera.GetRenderRoot(camera)==default,"destroyed previous render root clears the preview root on exit");World.InvalidEntities.Remove(priorRoot.Id);
+		Check(MeshRenderer.GetVisible(hiddenArmor) && !AppearanceOpen,"reset restores the latest animation visibility after a new portrait frame");
+		residents.Clear();
+	}
+
 	private void CheckArmorDrags()
 	{
 		static void Check(bool ok,string why){if(!ok)throw new Exception(why);}

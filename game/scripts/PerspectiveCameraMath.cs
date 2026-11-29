@@ -22,6 +22,19 @@ public static class PerspectiveCameraMath
 		return new(-MathF.Sin(y)*MathF.Cos(p),-MathF.Sin(p),-MathF.Cos(y)*MathF.Cos(p));
 	}
 	public static Vector3 Position(Vector3 focus,float yaw,float pitch,float distance) => focus-Forward(yaw,pitch)*distance;
+	public static bool TryProject(Vector3 point,Vector2 size,Vector3 position,float yaw,float pitch,float fov,out Vector2 screen)
+	{
+		screen=new(-1,-1);
+		if(!float.IsFinite(point.X) || !float.IsFinite(point.Y) || !float.IsFinite(point.Z)
+			|| !TryRay(size/2,size,position,yaw,pitch,fov,out Vector3 forward))return false;
+		Vector3 right=new(MathF.Cos(yaw*Radians),0,-MathF.Sin(yaw*Radians)),up=Vector3.Cross(right,forward),relative=point-position;
+		float depth=Vector3.Dot(relative,forward);
+		if(depth<=.0001f)return false;
+		float tangent=MathF.Tan(fov*Radians/2);
+		screen=new((1+Vector3.Dot(relative,right)/(depth*tangent*size.X/size.Y))*size.X/2,
+			(1-Vector3.Dot(relative,up)/(depth*tangent))*size.Y/2);
+		return float.IsFinite(screen.X) && float.IsFinite(screen.Y);
+	}
 	public static bool TryGround(Vector2 pointer,Vector2 size,Vector3 position,float yaw,float pitch,float fov,out Vector2 ground)
 	{
 		ground=default;

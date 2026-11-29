@@ -33,6 +33,9 @@ stone, smoked roofs and worn greenery, with the backpack and minimap visible.*
   Help Mara feed a stranded cart team, hear why the quarry is unsafe, and learn
   whose names Greywatch remembers. Three local stories connect seven furnished
   countryside homes. See [the inhabited frontier](docs/world/inhabited-frontier.md).
+- **Work the woodland.** Find sheltered copses, weathered outcrops and reed-lined
+  banks. Every standing tree can be cut; shared stumps regrow, and the landscape's
+  props have interactions or Examine text.
 
 Native Vulkan and browser WebGPU clients share one C# gameplay project. A persistent,
 authoritative dedicated server owns movement, gathering, inventory, equipment,
@@ -42,6 +45,16 @@ This is a playable village prototype. Local qualification does not establish MMO
 scale, Internet capacity or complete platform parity.
 
 ## In the village
+
+![A traveller among Rookwood's trees and ground cover, with foreground canopies cleared from the view](docs/images/oathmere-rookwood-woodland.png)
+
+*Rookwood's planted woodland in native Vulkan gameplay. Foreground leaves yield
+to the camera while trunks stay grounded and the route remains readable.*
+
+![A weathered stone outcrop beside a traveller on the woodland route](docs/images/oathmere-stone-outcrop.png)
+
+*Lichen-covered stone marks the older ground beyond the village. These are real
+game captures from the November 29 interactive woodland pass.*
 
 ![Wren explains how Rookwood timber connects to the unsafe quarry, beside the willow pool](docs/images/oathmere-wren-story.png)
 
@@ -75,6 +88,8 @@ records the shared Vulkan/WebGPU interface and its qualification. The
 records resident routines, connected local stories and continuous countryside homes. The
 [texture audit](docs/art/2026-11-29-texture-theme.md) records every image family,
 licensed sources and the frontier palette. The
+[interactive woodland qualification](docs/qualification/2026-11-29-interactive-woodland.md)
+records harvestable trees, scenery actions and dense-world rendering checks. The
 [host recovery report](docs/qualification/2026-11-29-final-facing-and-host-update.md)
 records the separate live-world recovery status.
 

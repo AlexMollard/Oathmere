@@ -120,7 +120,7 @@ public sealed partial class OathmereClient
 			actor.Target=position;actor.Positions.Observe(tick,actor.Target);actor.Action=Text(value,"action");actor.NpcWorkKind=value.TryGetProperty("kind",out var kind) ? kind.GetString() ?? "" : "";
 			actor.Motion.ObserveSnapshot(tick,100,actor.Action);observedResidents.Add(id);
 			foreach(MapLocation location in mapLocations)if(location.Target==id)location.Position=new(actor.Target.X,actor.Target.Z);
-			if(residentMapFeatures.TryGetValue(id,out int index)){var feature=minimapFeatures[index];minimapFeatures[index]=(feature.Icon,new(actor.Target.X,actor.Target.Z),feature.Extent);}
+			if(residentMapFeatures.TryGetValue(id,out int index))minimapFeatures[index].Point=new(actor.Target.X,actor.Target.Z);
 		}
 	}
 

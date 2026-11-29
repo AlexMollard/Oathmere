@@ -12,6 +12,27 @@ public sealed partial class OathmereClient
 	public float HeadSlotX,HeadSlotY,BodySlotX,BodySlotY,LegsSlotX,LegsSlotY,FeetSlotX,FeetSlotY;
 	public float AppearanceChoiceX,AppearanceChoiceY,AppearanceChoiceStep,ShopBuyX,ShopBuyY,ShopBuyStep;
 	private bool appearancePreviewActive,wardrobeReady;
+	private readonly AvatarPortraitVisibility portraitVisibility=new();
+	private Entity appearanceRenderCamera,appearancePreviousRenderRoot,appearanceRenderRoot;
+	private bool CanPreviewAppearance=>Connected && connection!=null && actors.TryGetValue(PlayerId,out Actor? player) && World.IsValid(player.Entity);
+	private void RestoreAppearancePortrait()
+	{
+		portraitVisibility.Restore();
+		if(appearanceRenderCamera.IsValid && World.IsValid(appearanceRenderCamera))Camera.SetRenderRoot(appearanceRenderCamera,World.IsValid(appearancePreviousRenderRoot) ? appearancePreviousRenderRoot : default);
+		appearanceRenderCamera=appearancePreviousRenderRoot=appearanceRenderRoot=default;
+	}
+	private void UpdateAppearancePortrait()
+	{
+		if(!AppearanceOpen || !appearancePreviewActive || !CanPreviewAppearance){RestoreAppearancePortrait();return;}
+		Entity player=actors[PlayerId].Entity;
+		if(appearanceRenderCamera!=camera || appearanceRenderRoot!=player)
+		{
+			RestoreAppearancePortrait();
+			appearanceRenderCamera=camera;appearancePreviousRenderRoot=Camera.GetRenderRoot(camera);appearanceRenderRoot=player;
+			Camera.SetRenderRoot(camera,player);
+		}
+		portraitVisibility.Hide(player,toolsOnly:true);
+	}
 	private AvatarStyle appearancePreview,pendingAppearance;
 	private Entity gearToggle,gearPanel,gearTitle,gearClose,appearanceToggle,suppliesToggle,appearancePanel,appearanceTitle,appearanceApply,appearanceCancel,suppliesPanel,suppliesTitle,suppliesClose,shopStatus,shopWalk;
 	private Entity appearanceHint;
@@ -45,7 +66,7 @@ public sealed partial class OathmereClient
 			for(int i=0;i<6;i++)appearanceButtons[i]=Button("",Vector2.Zero,0,0,1,1);
 			appearanceApply=Button("Apply",Vector2.Zero,0,0,1,1);appearanceCancel=Button("Cancel",Vector2.Zero,0,0,1,1);
 			StylePrimary(appearanceApply);
-			appearanceHint=TextElement(Vector2.Zero,0,0,1,1,"Click a row to cycle styles.\nPreview changes, then apply to save.",12,HudTheme.Muted);
+			appearanceHint=TextElement(Vector2.Zero,0,0,1,1,"Preview your base outfit.\nWorn gear returns when you finish.",12,HudTheme.Muted);
 		}
 		finally {canvas=gameplayCanvas;}
 		suppliesPanel=FramedPanel(Vector2.Zero,0,0,1,1);suppliesTitle=TextElement(Vector2.Zero,0,0,1,1,"ELOWEN'S SUPPLIES",12,Gold);suppliesClose=Button("Close",Vector2.Zero,0,0,1,1);
@@ -99,7 +120,10 @@ public sealed partial class OathmereClient
 	private void UpdateWardrobeHud()
 	{
 		if(!wardrobeReady)return;
+		if(AppearanceOpen && !CanPreviewAppearance){AppearanceOpen=appearancePreviewActive=AppearanceSaving=false;RestoreAppearancePortrait();}
 		bool hudVisible=!AppearanceOpen && !DialogueOpen;if(canvas.ActiveInHierarchy!=hudVisible)Ui.ClearFocus();canvas.SetActive(hudVisible);appearanceCanvas.SetActive(AppearanceOpen);
+		SetHudInteractable(appearanceToggle,CanPreviewAppearance);
+		if(hudSkins.TryGetValue(appearanceToggle,out HudSkin? opener))Ui.SetText(opener.Label,CanPreviewAppearance ? "Appearance" : Connected ? "Waiting for player" : "Reconnect to edit");
 		EquippedHead=EquipmentAt("head");EquippedBody=EquipmentAt("body");EquippedLegs=EquipmentAt("legs");EquippedFeet=EquipmentAt("feet");
 		bool gear=GearOpen && !AppearanceOpen && !SuppliesOpen;
 		SetHudActive(gearToggle,!MapExpanded);SetHudActive(gearPanel,gear);gearTitle.SetActive(gear);SetHudActive(gearClose,gear);SetHudActive(appearanceToggle,gear);SetHudActive(suppliesToggle,gear);
@@ -129,25 +153,27 @@ public sealed partial class OathmereClient
 			shopIcons[i].SetActive(show);
 		}
 		Ui.SetText(shopStatus,ShopFeedback.Length>0 ? ShopFeedback : NearShop() ? Coins+" coins available\nItems go into your backpack." : Coins+" coins available\nSpeak with Elowen to trade.");
+		UpdateAppearancePortrait();
 	}
 	private bool NearShop()=>actors.TryGetValue(PlayerId,out Actor? actor) && guide!=null && Vector3.Distance(actor.Target,guide.Target)<=2;
 	private bool ShopHasSpace(int price)=>InventorySlotsUsed-(Coins==price ? 1 : 0)<28;
-	private void OpenSupplies(){CancelInventoryGesture();CloseContext();SuppliesOpen=true;AppearanceOpen=appearancePreviewActive=false;AppearanceSaving=false;GearOpen=false;ShopFeedback="";}
+	private void OpenSupplies(){RestoreAppearancePortrait();CancelInventoryGesture();CloseContext();SuppliesOpen=true;AppearanceOpen=appearancePreviewActive=false;AppearanceSaving=false;GearOpen=false;ShopFeedback="";}
 	private bool HandleWardrobeInput()
 	{
 		if(!wardrobeReady || MapExpanded)return false;
+		if(AppearanceOpen && !CanPreviewAppearance){AppearanceOpen=appearancePreviewActive=AppearanceSaving=false;RestoreAppearancePortrait();return true;}
 		if(ContextOpen || inventoryGesture.Active && Input.IsKeyPressed(Key.Escape))return HandleItemInput();
-		if(Ui.WasActivated(gearToggle)){CancelInventoryGesture();CloseContext();SelectedItem="";selectedItemSlot=-1;GearOpen=!GearOpen;AppearanceOpen=SuppliesOpen=appearancePreviewActive=AppearanceSaving=false;SkillsOpen=JournalOpen=false;return true;}
+		if(Ui.WasActivated(gearToggle)){RestoreAppearancePortrait();CancelInventoryGesture();CloseContext();SelectedItem="";selectedItemSlot=-1;GearOpen=!GearOpen;AppearanceOpen=SuppliesOpen=appearancePreviewActive=AppearanceSaving=false;SkillsOpen=JournalOpen=false;return true;}
 		if((AppearanceOpen || SuppliesOpen || GearOpen) && Input.IsKeyPressed(Key.Escape))
 		{
-			if(AppearanceOpen){AppearanceOpen=appearancePreviewActive=AppearanceSaving=false;GearOpen=true;}
+			if(AppearanceOpen){AppearanceOpen=appearancePreviewActive=AppearanceSaving=false;RestoreAppearancePortrait();GearOpen=true;}
 			else if(SuppliesOpen){SuppliesOpen=false;GearOpen=true;}
 			else GearOpen=false;
 			CancelInventoryGesture();return true;
 		}
 		if(AppearanceOpen)
 		{
-			if(Ui.WasActivated(appearanceCancel)){AppearanceOpen=appearancePreviewActive=AppearanceSaving=false;return true;}
+			if(Ui.WasActivated(appearanceCancel)){AppearanceOpen=appearancePreviewActive=AppearanceSaving=false;RestoreAppearancePortrait();return true;}
 			if(!AppearanceSaving && Connected)
 			{
 				for(int i=0;i<6;i++)if(Ui.WasActivated(appearanceButtons[i]))appearancePreview=i switch{0=>appearancePreview with{BodyType=1-appearancePreview.BodyType},1=>appearancePreview with{Hair=(appearancePreview.Hair+1)%6},2=>appearancePreview with{Skin=(appearancePreview.Skin+1)%4},3=>appearancePreview with{HairColor=(appearancePreview.HairColor+1)%4},4=>appearancePreview with{Clothing=1-appearancePreview.Clothing},_=>appearancePreview with{Beard=!appearancePreview.Beard}};
@@ -171,7 +197,7 @@ public sealed partial class OathmereClient
 		if(GearOpen)
 		{
 			if(Ui.WasActivated(gearClose)){CancelInventoryGesture();GearOpen=false;return true;}
-			if(Ui.WasActivated(appearanceToggle)){CancelInventoryGesture();CloseContext();AppearanceOpen=appearancePreviewActive=true;appearancePreview=localAppearance;AppearanceSaving=false;return true;}
+			if(Ui.WasActivated(appearanceToggle)){if(!CanPreviewAppearance)return true;CancelInventoryGesture();CloseContext();AppearanceOpen=appearancePreviewActive=true;appearancePreview=localAppearance;AppearanceSaving=false;return true;}
 			if(Ui.WasActivated(suppliesToggle)){OpenSupplies();return true;}
 			if(ContextOpen || inventoryGesture.Active)return false;
 			string slot=EquipmentSlotUnderPointer();bool inside=Contains(wardrobeLayout.Panel,Input.MousePosition);
@@ -180,7 +206,7 @@ public sealed partial class OathmereClient
 		}
 		return false;
 	}
-	private void OnWardrobeSnapshot(AvatarStyle style){if(AppearanceSaving && style==pendingAppearance){AppearanceSaving=false;AppearanceOpen=appearancePreviewActive=false;}}
-	private void RejectWardrobeCommand(){if(AppearanceSaving){AppearanceSaving=false;appearancePreviewActive=false;AppearanceOpen=false;}}
-	private void ResetWardrobe(){GearOpen=AppearanceOpen=SuppliesOpen=AppearanceSaving=appearancePreviewActive=false;ShopFeedback="";CancelInventoryGesture();}
+	private void OnWardrobeSnapshot(AvatarStyle style){if(AppearanceSaving && style==pendingAppearance){AppearanceSaving=false;AppearanceOpen=appearancePreviewActive=false;RestoreAppearancePortrait();}}
+	private void RejectWardrobeCommand(){if(AppearanceSaving){AppearanceSaving=false;appearancePreviewActive=false;AppearanceOpen=false;RestoreAppearancePortrait();}}
+	private void ResetWardrobe(){RestoreAppearancePortrait();GearOpen=AppearanceOpen=SuppliesOpen=AppearanceSaving=appearancePreviewActive=false;ShopFeedback="";CancelInventoryGesture();}
 }

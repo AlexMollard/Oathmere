@@ -30,7 +30,8 @@ public sealed partial class OathmereClient
 	}
 	private void ApplyActorAppearance(Actor actor,bool local)
 	{
-		actor.Avatar?.Apply(local && appearancePreviewActive ? appearancePreview : actor.Appearance,actor.Equipment);
+		bool preview=local && AppearanceOpen && appearancePreviewActive;
+		actor.Avatar?.Apply(preview ? appearancePreview : actor.Appearance,AvatarPortraitVisibility.Equipment(preview,actor.Equipment));
 		if(local){VisibleAvatarParts=actor.Avatar?.VisibleParts ?? "Model";AvatarPartCount=actor.Avatar?.PartCount ?? 1;}
 	}
 }

@@ -17,6 +17,7 @@ public sealed partial class OathmereClient
 	public float SkillGuidePreviousX,SkillGuidePreviousY,SkillGuideNextX,SkillGuideNextY;
 	private readonly SkillUiLogic skillLogic=new();
 	private readonly int[] skillXp=new int[4];
+	private (bool Open,bool Journal,int Width,int Height,string Skill,int Page,int Wood,int Ore,int Smith,int Combat)? skillHudState;
 	private readonly Entity[] skillRows=new Entity[4],skillBars=new Entity[4],skillTracks=new Entity[4];
 	private readonly Entity[] skillCards=new Entity[4],skillIcons=new Entity[4],skillNames=new Entity[4],skillGuideRows=new Entity[4],skillGuideRules=new Entity[4];
 	private Entity skillGuidePrevious,skillGuideNext,skillGuidePageText,skillHeadingText;
@@ -27,6 +28,7 @@ public sealed partial class OathmereClient
 	private sealed class SpecialtyRecipe {public string Id="",Name="",Skill="";public int Target,Level,Stage;public readonly Dictionary<string,int> Inputs=new();}
 	private void ReadSkillsWorld(JsonElement root)
 	{
+		skillHudState=null;
 		skillLogic.ReadWorld(root);specialtyRecipes.Clear();
 		if(root.TryGetProperty("recipes",out JsonElement recipes)) foreach(JsonElement recipe in recipes.EnumerateArray())
 		{
@@ -38,6 +40,7 @@ public sealed partial class OathmereClient
 	}
 	private void BuildSkillsHud()
 	{
+		skillHudState=null;
 		bagToggle=Button("Bag",Vector2.Zero,0,0,70,22);skillsToggle=Button("Skills",Vector2.Zero,0,0,90,22);journalToggle=Button("Journal",Vector2.Zero,0,0,90,22);
 		for(int i=0;i<4;i++)
 		{
@@ -82,12 +85,19 @@ public sealed partial class OathmereClient
 	private void UpdateSkillsHud()
 	{
 		if(!itemHudReady) return;
+		// Hover, transient notices and journal input remain responsive every frame.
+		StyleTab(bagToggle,!SkillsOpen && !JournalOpen);StyleTab(skillsToggle,SkillsOpen);StyleTab(journalToggle,JournalOpen);
+		if(SkillsOpen)for(int i=0;i<4;i++)StyleTab(skillCards[i],SelectedSkill==SkillUiLogic.Ids[i]);
+		LevelUpFeedback=levelUpNotice.TextFor("");levelUpText.SetActive(false);SetHudActive(levelUpPanel,false);
+		UpdateJourneyHud();
+		var presentation=(SkillsOpen,JournalOpen,HudWidth,HudHeight,SelectedSkill,SkillGuidePage,skillXp[0],skillXp[1],skillXp[2],skillXp[3]);
+		if(skillHudState==presentation)return;
 		LayoutSkillsHud();
 		SkillPanelLayout layout=SkillPanelLayout.Calculate(HudLayout.Calculate(HudWidth,HudHeight));
 		for(int i=0;i<4;i++)
 		{
 			SetHudActive(skillCards[i],SkillsOpen);SetIcon(skillIcons[i],SkillIcons[i]);skillIcons[i].SetActive(SkillsOpen);skillRows[i].SetActive(SkillsOpen);skillNames[i].SetActive(SkillsOpen);skillBars[i].SetActive(SkillsOpen);skillTracks[i].SetActive(SkillsOpen);
-		Ui.SetText(skillRows[i],"Level "+skillLogic.Level(skillXp[i]));Ui.SetText(skillNames[i],skillLogic.Skills[i].Name);StyleTab(skillCards[i],SelectedSkill==SkillUiLogic.Ids[i]);
+			Ui.SetText(skillRows[i],"Level "+skillLogic.Level(skillXp[i]));Ui.SetText(skillNames[i],skillLogic.Skills[i].Name);
 		}
 		skillDetailText.SetActive(SkillsOpen);int selected=Math.Max(0,Array.IndexOf(SkillUiLogic.Ids,SelectedSkill));SkillDetails=skillLogic.Detail(selected,skillXp[selected]);int level=skillLogic.Level(skillXp[selected]);
 		skillHeadingText.SetActive(SkillsOpen);Ui.SetText(skillHeadingText,skillLogic.Skills[selected].Name);
@@ -101,9 +111,7 @@ public sealed partial class OathmereClient
 			Ui.SetText(skillGuideRows[i],"L"+guideLevel+"  "+state+"\n"+copy[(copy.IndexOf("  ",StringComparison.Ordinal)+2)..]);Ui.SetTextColor(skillGuideRows[i],guideLevel==level ? Gold : guideLevel<level ? Cream : HudTheme.Muted);
 		}
 		SkillGuideText=string.Join("\n",guide);Ui.SetText(skillGuidePageText,$"Levels {SkillGuidePage*layout.GuideRows+1}-{Math.Min(20,(SkillGuidePage+1)*layout.GuideRows)} / 20");skillGuidePageText.SetActive(SkillsOpen);SetHudActive(skillGuidePrevious,SkillsOpen);SetHudActive(skillGuideNext,SkillsOpen);
-		StyleTab(bagToggle,!SkillsOpen && !JournalOpen);StyleTab(skillsToggle,SkillsOpen);StyleTab(journalToggle,JournalOpen);
-		LevelUpFeedback=levelUpNotice.TextFor("");levelUpText.SetActive(false);SetHudActive(levelUpPanel,false);
-		UpdateJourneyHud();
+		skillHudState=(SkillsOpen,JournalOpen,HudWidth,HudHeight,SelectedSkill,SkillGuidePage,skillXp[0],skillXp[1],skillXp[2],skillXp[3]);
 	}
 	private void SetSkillsOpen(bool open)
 	{

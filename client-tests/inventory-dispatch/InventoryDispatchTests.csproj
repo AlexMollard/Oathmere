@@ -26,4 +26,6 @@
     <Compile Include="../../game/scripts/WorldMapView.cs" Link="WorldMapView.cs" />
     <Compile Include="../../game/scripts/VillageMapLayout.cs" Link="VillageMapLayout.cs" />
   </ItemGroup>
+  <ItemGroup><Compile Include="../../game/scripts/AvatarPortraitVisibility.cs" Link="AvatarPortraitVisibility.cs" /></ItemGroup>
+  <ItemGroup><Compile Include="../../game/scripts/WorldInteractionMath.cs" Link="WorldInteractionMath.cs" /></ItemGroup>
 </Project>

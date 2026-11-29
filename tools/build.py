@@ -54,6 +54,8 @@ def make_plan(args):
                             ["dotnet", "run", "--project", str(ROOT / "client-tests/hud-skins/HudSkinTests.csproj")],
                             ["dotnet", "run", "--project", str(ROOT / "client-tests/connection-recovery/ConnectionRecoveryTests.csproj")],
                             [sys.executable, "-m", "unittest", "tools.tests.test_world", "tools.tests.test_terrain", "tools.tests.test_countryside", "tools.tests.test_lived_world", "tools.test_generate_characters", "tools.tests.test_adventure_art", "tools.tests.test_progression_art", "tools.tests.test_import_kaykit", "tools.tests.test_import_modular_characters", "tools.tests.test_world_textures", "tools.tests.test_texture_audit", "tools.tests.test_metric_world", "tools.tests.test_house_interiors", "tools.tests.test_qualification_navigation", "tools.tests.test_presentation", "tools.tests.test_shore_presentation", "tools.tests.test_adventure_animation_evidence"]]
+        plan["commands"].insert(-1,["dotnet", "run", "--project", str(ROOT / "client-tests/harvest-visuals"), "--configuration", "Release"])
+        plan["commands"][-1].extend(["tools.tests.test_world_density", "tools.tests.test_tree_interactions", "tools.tests.test_interaction_bounds", "tools.tests.test_ground_grass", "tools.tests.test_anchor_boulders", "tools.tests.test_canopy_meshes", "tools.tests.test_woodland_materials", "tools.tests.test_import_kenney_nature"])
     elif args.action == "editor":
         plan["cwd"] = str(engine_build)
         plan["commands"] = [[str(executable(engine_build, "src/app", "Editor", args.engine_config)), "--project", str(ROOT / "game")]]

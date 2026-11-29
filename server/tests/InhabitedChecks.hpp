@@ -1,5 +1,7 @@
 #pragma once
 
+#include <set>
+
 namespace
 {
 	Json InhabitedDefinition()
@@ -182,8 +184,13 @@ namespace
 		World maximum(canonical); maximum.Load(directory / "crowd");
 		PeerId peer = 0; for (const auto& profile : crowdSave["profiles"]) { Hello(maximum, ++peer, profile["token"]); }
 		const auto snapshot = maximum.Snapshot(1, 1000);
-		Check(snapshot["players"].size() == 64 && snapshot["groundItems"].size() == 256 && snapshot["resources"].size() == canonical["resources"].size() && snapshot["residents"].size() == canonical.value("residents", Json::array()).size(), "crowd fixture includes every supported visible actor/resource/drop");
+		Check(snapshot["players"].size() == 64 && snapshot["groundItems"].size() == 256 && snapshot["resources"].size() == std::min<std::size_t>(256, canonical["resources"].size()) && snapshot["residents"].size() == canonical.value("residents", Json::array()).size(), "crowd fixture includes the bounded visible actors/resources/drops");
 		Check(snapshot.dump().size() <= 64 * 1024, "crowded canonical snapshot remains inside native/Web transport limit");
+		std::set<int> originalResourceIds, visibleResourceIds;
+		for (const auto& resource : canonical["resources"]) { if (!resource.value("harvestTree", false)) { originalResourceIds.insert(resource.at("id").get<int>()); } }
+		for (const auto& resource : snapshot["resources"]) { visibleResourceIds.insert(resource.at("id").get<int>()); }
+		Check(std::includes(visibleResourceIds.begin(), visibleResourceIds.end(), originalResourceIds.begin(), originalResourceIds.end()), "bounded full-world resource snapshot preserves every original gather node");
+		for (std::size_t index = 0; index < originalResourceIds.size(); ++index) { Check(originalResourceIds.contains(snapshot["resources"][index]["id"].get<int>()), "historical gather nodes take priority over promoted woodland trees"); }
 		std::filesystem::remove_all(directory);
 	}
 }

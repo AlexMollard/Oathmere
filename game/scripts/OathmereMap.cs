@@ -17,6 +17,13 @@ public sealed partial class OathmereClient
 	private float mapLastZoom=-1;
 	private bool mapPointerHeld,mapLastExpanded;
 	private string mapSelectionDescription="";
+	private sealed class MapFeature
+	{
+		public Entity Icon;
+		public Vector2 Point,Extent;
+		public Vector4 Rect;
+		public bool Visible=true;
+	}
 	private sealed class MapLocation
 	{
 		public Entity Label;
@@ -40,7 +47,7 @@ public sealed partial class OathmereClient
 		minimapFeatures.Clear();mapLocations.Clear();residentMapFeatures.Clear();minimapLayoutWidth=minimapLayoutHeight=0;
 		atlasView=new(minBounds,maxBounds);localMapView=new(minBounds,maxBounds);MapHasDestination=MapPanning=mapPointerHeld=false;mapLastZoom=-1;
 		minimapPanel=FramedPanel(Vector2.Zero,0,0,148,166);minimapTitle=TextElement(Vector2.Zero,0,0,130,16,"MAP [M]",10,Gold);
-		void Feature(Vector2 point,Vector2 extent,Vector4 color){Entity icon=Panel(Vector2.Zero,0,0,1,1);Ui.SetImageColor(icon,color);minimapFeatures.Add((icon,point,extent));}
+		void Feature(Vector2 point,Vector2 extent,Vector4 color){Entity icon=Panel(Vector2.Zero,0,0,1,1);Ui.SetImageColor(icon,color);minimapFeatures.Add(new(){Icon=icon,Point=point,Extent=extent});}
 		void Location(string name,Vector2 point,string description="",bool region=false,Vector4 bounds=default,int target=0)
 		{
 			mapLocations.Add(new(){Position=point,Name=name,Description=description,Region=region,Bounds=bounds,Target=target});
@@ -64,8 +71,12 @@ public sealed partial class OathmereClient
 			}
 			Vector2 min=new(Number(value,"minX"),Number(value,"minZ")),max=new(Number(value,"maxX"),Number(value,"maxZ"));Feature((min+max)/2,max-min,kind=="water" ? new(.15f,.33f,.38f,1) : kind=="buildings" ? new(.62f,.47f,.28f,1) : new(.44f,.38f,.26f,1));
 		}
-		foreach(Resource resource in resources)Feature(new(resource.Position.X,resource.Position.Z),Vector2.Zero,resource.Kind=="tree" ? new(.34f,.56f,.30f,1) : new(.76f,.52f,.32f,1));
-		if(root.TryGetProperty("dressing",out JsonElement dressing))foreach(JsonElement prop in dressing.EnumerateArray())Feature(new(Number(prop,"x"),Number(prop,"z")),new(2,2),Text(prop,"kind")=="tree" ? new(.12f,.19f,.12f,1) : new(.44f,.44f,.39f,1));
+		foreach(Resource resource in resources)Feature(new(resource.Position.X,resource.Position.Z),resource.Visual.Length>0 ? new(2,2) : Vector2.Zero,resource.Kind=="tree" ? resource.Visual.Length>0 ? new(.12f,.19f,.12f,1) : new(.34f,.56f,.30f,1) : new(.76f,.52f,.32f,1));
+		if(root.TryGetProperty("dressing",out JsonElement dressing))foreach(JsonElement prop in dressing.EnumerateArray())
+		{
+			if(resourcesById.ContainsKey(Integer(prop,"id")))continue;
+			Feature(new(Number(prop,"x"),Number(prop,"z")),new(2,2),Text(prop,"kind")=="tree" ? new(.12f,.19f,.12f,1) : new(.44f,.44f,.39f,1));
+		}
 		void Pin(string name,Vector3 point,string description="",int target=0){if(residents.ContainsKey(target))residentMapFeatures[target]=minimapFeatures.Count;Feature(new(point.X,point.Z),Vector2.Zero,Gold);Location(name,new(point.X,point.Z),description,target:target);}
 		HashSet<int> authoredTargets=new();if(root.TryGetProperty("landmarks",out JsonElement authored))foreach(JsonElement place in authored.EnumerateArray())if(place.TryGetProperty("target",out JsonElement id))authoredTargets.Add(id.GetInt32());
 		if(!authoredTargets.Contains(guideId))Pin("Elowen",guide.Target,"Guide and supplies / Willowmere");Pin("Slime meadow",slime.Target,"Starter combat training");foreach(Station station in stations)if(!authoredTargets.Contains(station.Id))Pin(station.Name,station.Position,station.Description);
@@ -138,7 +149,12 @@ public sealed partial class OathmereClient
 			Ui.SetFont(minimapTitle,MapExpanded ? "Cinzel" : "Roboto");Ui.SetFontSize(minimapTitle,MapExpanded ? HudHeight<400 ? 15 : 20 : 11);
 			Vector2 mapLeft=view.Pixel(new(minBounds.X,maxBounds.Y),viewport),mapRight=view.Pixel(new(maxBounds.X,minBounds.Y),viewport);
 			Place(mapPathImage,Vector2.Zero,mapLeft.X-viewport.X,mapLeft.Y-viewport.Y,mapRight.X-mapLeft.X,mapRight.Y-mapLeft.Y);
-			foreach(var feature in minimapFeatures){bool visible=view.Feature(feature.Point,feature.Extent,viewport,MapExpanded ? 4 : 3,out Vector4 r);feature.Icon.SetActive(visible);if(visible)Place(feature.Icon,Vector2.Zero,r.X,r.Y,r.Z,r.W);}
+			foreach(var feature in minimapFeatures)
+			{
+				bool visible=view.Feature(feature.Point,feature.Extent,viewport,MapExpanded ? 4 : 3,out Vector4 r);
+				if(feature.Visible!=visible){feature.Icon.SetActive(visible);feature.Visible=visible;}
+				if(visible && feature.Rect!=r){Place(feature.Icon,Vector2.Zero,r.X,r.Y,r.Z,r.W);feature.Rect=r;}
+			}
 			mapLabelRects.Clear();mapLabelOrder.Clear();mapLabelOrder.AddRange(mapLocations);
 			if(MapExpanded)mapLabelOrder.Sort((a,b)=>Vector2.DistanceSquared(a.Position,view.Center).CompareTo(Vector2.DistanceSquared(b.Position,view.Center)));
 			foreach(MapLocation location in mapLabelOrder)
@@ -153,7 +169,7 @@ public sealed partial class OathmereClient
 			for(int i=0;i<6;i++){Vector4 r=layout.Control(i);SetHudActive(mapControls[i],MapExpanded);Place(mapControls[i],Vector2.Zero,r.X,r.Y,r.Z,r.W);}Vector2 Center(int i){Vector4 r=layout.Control(i);return new(r.X+r.Z/2,r.Y+r.W/2);}
 			Vector2 c=Center(0);MapZoomOutX=c.X;MapZoomOutY=c.Y;c=Center(1);MapZoomInX=c.X;MapZoomInY=c.Y;c=Center(2);MapFitX=c.X;MapFitY=c.Y;c=Center(3);MapLocateX=c.X;MapLocateY=c.Y;c=Center(4);MapObjectiveX=c.X;MapObjectiveY=c.Y;c=Center(5);MapTravelX=c.X;MapTravelY=c.Y;
 		}
-		Ui.SetText(minimapTitle,MapExpanded ? "OATHMERE / WORLD ATLAS" : "MAP [M]");MapDestinationInfo=MapHasDestination ? MapSelectionName+"\n"+MathF.Round(Vector2.Distance(player,new(MapDestinationX,MapDestinationZ)))+" m away\n\nSelect Travel to walk here.\nYour route follows clear ground." : "EXPLORE OATHMERE\n\nSelect a place to learn more.\nTravel begins walking.\n\nDrag to pan\nWheel or +/- to zoom\n\nWhite  You\nGold  Destination\nBlue  Water\nGreen  Willows";Ui.SetText(mapLegend,MapDestinationInfo);
+		Ui.SetText(minimapTitle,MapExpanded ? "OATHMERE / WORLD ATLAS" : "MAP [M]");MapDestinationInfo=MapHasDestination ? MapSelectionName+"\n"+MathF.Round(Vector2.Distance(player,new(MapDestinationX,MapDestinationZ)))+" m away\n\nSelect Travel to walk here.\nYour route follows clear ground." : "EXPLORE OATHMERE\n\nSelect a place to learn more.\nTravel begins walking.\n\nDrag to pan\nWheel or +/- to zoom\n\nWhite  You\nGold  Destination\nBlue  Water\nGreen  Trees";Ui.SetText(mapLegend,MapDestinationInfo);
 		if(MapHasDestination && mapSelectionDescription.Length>0){MapDestinationInfo=MapSelectionName+"\n"+MathF.Round(Vector2.Distance(player,new(MapDestinationX,MapDestinationZ)))+" m away\n\n"+mapSelectionDescription+"\n\nSelect Travel to walk here.";Ui.SetText(mapLegend,MapDestinationInfo);}
 		StylePrimary(mapControls[5]);if(hudSkins.TryGetValue(mapControls[5],out HudSkin? travel))Ui.SetText(travel.Label,MapHasDestination ? "Travel" : "Select place");
 		SetHudInteractable(mapControls[5],Connected && MapHasDestination);

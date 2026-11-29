@@ -83,6 +83,18 @@ foreach(string prefab in new[]{"TravellerAnimated","GuideAnimated"})
     Check(Material.Writes==materialWrites && MeshRenderer.Writes==visibilityWrites,"identical public snapshots avoid repeated SDK changes");
     string before=visual.VisibleParts;visual.Apply(selected with{Skin=4},selectedGear);
     Check(visual.VisibleParts==before && Material.Writes==materialWrites,"invalid appearance leaves current complete visual intact");
+    var authoritativeGear=new Dictionary<string,string>(selectedGear);
+    visual.Apply(selected,AvatarPortraitVisibility.Equipment(true,selectedGear));
+    animation.Step(.05f,CharacterPose.Idle,0,"ToolSword");
+    foreach(JsonElement part in parts.Where(p=>!p.GetProperty("name").GetString()!.StartsWith("Tool",StringComparison.Ordinal)))
+        Check(entities[part.GetProperty("name").GetString()!].Visible==Expected(part,selected,0),"portrait displays the selected hair and base clothing beneath every armor slot");
+    Check(selectedGear.OrderBy(p=>p.Key).SequenceEqual(authoritativeGear.OrderBy(p=>p.Key)),"portrait never mutates authoritative equipment");
+    AvatarPortraitVisibility mask=new();mask.Hide(root,toolsOnly:true);
+    Check(!entities["ToolSword"].Visible,"portrait hides held equipment without changing its authoritative slot");
+    mask.Restore();Check(entities["ToolSword"].Visible,"closing the portrait restores the previously visible held tool");
+    visual.Apply(selected,AvatarPortraitVisibility.Equipment(false,selectedGear));
+    foreach(JsonElement part in parts.Where(p=>!p.GetProperty("name").GetString()!.StartsWith("Tool",StringComparison.Ordinal)))
+        Check(entities[part.GetProperty("name").GetString()!].Visible==Expected(part,selected,15),"closing the portrait restores current armor through the real adapter");
     // Switching bodies during every existing pose keeps hidden and visible parts
     // on the same full animation timeline; callbacks cannot resurrect old armor.
     foreach(CharacterPose pose in Enum.GetValues<CharacterPose>())
@@ -117,8 +129,10 @@ namespace AetherCore
         public List<Entity> Children=new();public int ChildCount=>Children.Count;public Entity GetChild(int index)=>Children[index];
         public Vector3 Color=Vector3.One;public string? Texture;public int Clip=-1;public float Time,Speed=1;
     }
+    public static class World {public static bool IsValid(Entity entity)=>entity!=null;}
     public static class MeshRenderer
     {
+        public static bool GetVisible(Entity entity)=>entity.Visible;
         public static int Writes;public static void SetVisible(Entity entity,bool visible){Writes++;entity.Visible=visible;}
     }
     public static class Material

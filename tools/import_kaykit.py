@@ -267,6 +267,12 @@ def import_assets(staging,project):
             derived=copy.deepcopy(asset.doc)
             for index,material in enumerate(derived.get('materials',[])):
                 material['name']='KayKit_'+path.stem+'_'+str(index)+'_'+material.get('name','Material')
+            if path.stem in ('tree_single_A','tree_single_B'):
+                if __package__:from .canopy_meshes import split_tree
+                else:from canopy_meshes import split_tree
+                partitioned,binary=split_tree(asset,path)
+                partitioned['materials']=derived['materials'];derived=partitioned
+                (environment/path.with_suffix('.bin').name).write_bytes(binary)
             (environment/path.name).write_text(json.dumps(derived,separators=(',',':'))+'\n',encoding='utf-8')
             for index,node in enumerate(asset.doc['nodes']):
                 if 'mesh' not in node:

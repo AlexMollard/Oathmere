@@ -17,7 +17,7 @@ class LivedWorldChecks(unittest.TestCase):
 
  def test_idempotence_preserves_core_identities(self):
   self.assertEqual(self.world,lived_world.compose(copy.deepcopy(self.world)))
-  self.assertEqual(self.original['resources'],self.world['resources'])
+  self.assertEqual([r for r in self.original['resources'] if not r.get('harvestTree')],[r for r in self.world['resources'] if not r.get('harvestTree')])
   self.assertEqual([b for b in self.original['buildings'] if b['id']<310],[b for b in self.world['buildings'] if b['id']<310])
   self.assertEqual([p for p in self.original['paths'] if not p.get('livedWorld')],[p for p in self.world['paths'] if not p.get('livedWorld')])
   self.assertEqual([r for r in self.original['residents'] if r['id']==102],[r for r in self.world['residents'] if r['id']==102])
@@ -97,10 +97,10 @@ class LivedWorldChecks(unittest.TestCase):
   self.assertEqual(len(self.world['storyClues']),6);self.assertEqual(len(self.world['gardens']),1)
 
  def test_generated_labels_do_not_duplicate_or_renumber_originals(self):
-  # Exercise authoring/labels without producing mesh assets or touching canonical files.
-  def triangle(mesh,a,b,c,color,*args,**kwargs):mesh.parts.setdefault(color,[])
-  with patch.object(art.Mesh,'triangle',triangle),patch.object(art,'triangulated_ground_height',return_value=0):
-   old=art.village(self.original);new=art.village(self.world)
+  # The real labels-only authoring mode omits terrain/prop buffers while
+  # semantic bounds still derive from actual small archetype geometry.
+  old=art.village(self.original,scenery_only=True)
+  new=art.village(self.world,scenery_only=True)
   old_records={p['id']:p for p in old.scenery if p['id'] not in range(310,317) and p['id'] not in range(7400,7428) and p['id'] not in range(8500,8511) and p['id'] not in range(9300,9306) and p['id']!=9400 and p['id']!=8137}
   new_records={p['id']:p for p in new.scenery}
   self.assertEqual(len(new_records),len(new.scenery))

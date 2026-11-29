@@ -41,7 +41,7 @@ class CountrysideTests(unittest.TestCase):
   self.assertGreaterEqual(len(first['dressing']),100)
   self.assertEqual(len({p['id'] for p in first['dressing']}),len(first['dressing']))
   for p in props:
-   self.assertGreater(min(math.hypot(p['x']-r['x'],p['z']-r['z'])-p['radius'] for r in first['resources']),1.2)
+   self.assertGreater(min(math.hypot(p['x']-r['x'],p['z']-r['z'])-p['radius'] for r in first['resources'] if not r.get('harvestTree')),1.2)
   for route in routes:
    for prop in first['dressing']:
     centreline=art.path_distance(prop['x'],prop['z'],route)+route['width']/2

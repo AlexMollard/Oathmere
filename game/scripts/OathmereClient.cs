@@ -49,26 +49,29 @@ public sealed partial class OathmereClient : EntityScript
 	private sealed class Resource
 	{
 		public int Id;
-		public string Kind = "";
+		public string Kind = "",Name="",Description="",Visual="",VisualName="";
 		public Vector3 Position;
 		public Entity Entity;
-		public WorldLabel Label = null!;
-		public bool Available;
+		public bool Available=true,Depleted,OwnsVisual;
+		public bool HasState;
 		public int Remaining;
-		public readonly List<Entity> Leaves=new();
+		public readonly List<HarvestPart> Leaves=new(),Trunks=new();
+		public float PickHalfX,PickHalfZ,PickRadius,PickHeight,TrunkHeight,TrunkHalfX,TrunkHalfZ,GatherReach;
 		public bool CanopyHidden;
 	}
 
 	private ServerConnection? connection;
 	private readonly Dictionary<int, Actor> actors = new();
 	private readonly List<Resource> resources = new();
+	private readonly Dictionary<int,Resource> resourcesById=new();
+	private WorldLabel? resourceHoverLabel;
 	private Entity canvas, camera, marker, statusText, healthText, inventoryText, questText, messageText, hoverText;
 	private Entity reconnectButton, disconnectButton, stopButton, nameBox;
 	private Entity topPanel, statsPanel, bottomPanel;
 	private Entity titleText, subtitleText, journalText;
 	private Entity minimapPanel,minimapTitle,minimapPlayer;
 	private int minimapLayoutWidth,minimapLayoutHeight;
-	private readonly List<(Entity Icon,Vector2 Point,Vector2 Extent)> minimapFeatures=new();
+	private readonly List<MapFeature> minimapFeatures=new();
 	private Entity previousCamera;
 	private bool previousCursorLock, previousCursorVisible;
 	private Actor guide = null!, slime = null!;
@@ -154,18 +157,13 @@ public sealed partial class OathmereClient : EntityScript
 		foreach (JsonElement r in root.GetProperty("resources").EnumerateArray())
 		{
 			Resource resource = new() { Id = Integer(r,"id"), Kind = Text(r,"kind"), Position = Position(r) };
-			resource.Entity = Scene.Instantiate(resource.Kind == "tree" ? "WillowTree" : "CopperRock", resource.Position);
-			resource.Label = Label(14);
-			if(resource.Kind=="tree")
-			{
-				for(int i=0;i<resource.Entity.ChildCount;i++)
-				{
-					Entity child=resource.Entity.GetChild(i);
-					if(VillagePresentation.IsLeaf(child.Name)) resource.Leaves.Add(child);
-				}
-			}
+			resource.Name=r.TryGetProperty("name",out var resourceName) ? resourceName.GetString() ?? "Tree" : resource.Kind=="tree" ? "Willow tree" : "Copper rock";
+			resource.Description=r.TryGetProperty("examine",out var resourceExamine) ? resourceExamine.GetString() ?? "Useful timber." : resource.Kind=="tree" ? "Long leaves shelter a supply of flexible willow wood." : "Copper glints between the rock's rough edges.";
+			BindResourceVisual(resource,r);
 			resources.Add(resource);
+			resourcesById.Add(resource.Id,resource);
 		}
+		resourceHoverLabel=Label(14);
 		JsonElement g = root.GetProperty("guide");
 		guideId = Integer(g,"id");
 		guide = Spawn("GuideAnimated",Position(g),Text(g,"name"));
@@ -184,6 +182,7 @@ public sealed partial class OathmereClient : EntityScript
 
 	public override void OnUpdate(float deltaTime)
 	{
+		portraitVisibility.Restore();
 		float simulationDeltaTime=deltaTime;
 		deltaTime=presentationFrames.Advance((float)Stopwatch.GetElapsedTime(presentationStartTimestamp).TotalSeconds,simulationDeltaTime);
 		Ticks++;
@@ -225,11 +224,9 @@ public sealed partial class OathmereClient : EntityScript
 		if (guide != null) guide.Label.Track(guide.Target+new Vector3(0,2.4f,0),WorldLabelsVisible && hoverTarget==guideId ? "Guide Elowen / Talk" : "");
 		if (slime != null && slimeAlive) slime.Label.Track(slime.Target+new Vector3(0,1.7f,0),WorldLabelsVisible && HudLayout.ShowWorldLabel(slimeId,hoverTarget,CurrentAction=="attack" && ShowTarget(slimeId,slime.Target)) ? $"Meadow Slime  {slime.Hp}/{slime.MaxHp}" : "");
 		UpdateAdventure();
-		foreach (Resource r in resources)
-		{
-			r.Label.Track(r.Position+new Vector3(0,r.Kind == "tree" ? 5.8f : 1.3f,0),
-				Connected && WorldLabelsVisible && HudLayout.ShowWorldLabel(r.Id,hoverTarget) ? (r.Available ? (r.Kind == "tree" ? "Willow / CHOP" : "Copper / MINE") + $"  {r.Remaining}" : "Regrowing...") : "");
-		}
+		if(Connected && WorldLabelsVisible && resourcesById.TryGetValue(hoverTarget,out Resource? hoveredResource))
+			resourceHoverLabel?.Track(hoveredResource.Position+new Vector3(0,hoveredResource.Kind=="tree" ? 2.2f : 1.3f,0),!hoveredResource.Depleted ? (hoveredResource.Kind=="tree" ? "Tree / CHOP" : "Copper / MINE")+$"  {hoveredResource.Remaining}" : "Regrowing...");
+		else resourceHoverLabel?.Track(Vector3.Zero,"");
 		if (Input.IsMousePressed(MouseButton.Left) && InventoryUiLogic.WorldInputAllowed(ContextOpen,itemInputConsumed) && PerspectiveCameraMath.AllowWorldClick(PointerOnHud(),CameraDragging || Input.IsMouseDown(MouseButton.Middle) || Input.IsMouseReleased(MouseButton.Middle),Connected))
 		{
 			Ui.ClearFocus();
@@ -262,12 +259,15 @@ public sealed partial class OathmereClient : EntityScript
 		ApplyActorAppearance(actor,local);
 		if(actor.Animation==null) return;
 		AnimatedActorCount++;
+		Vector3 actorPosition=actor.Entity.Position;
 		Resource? nearest=null;
-		float best=1.8f*1.8f;
-		foreach(Resource resource in resources)
+		float best=float.PositiveInfinity;
+		if(actor.Action=="gather" && local && resourcesById.TryGetValue(ActionTarget,out Resource? ownResource))nearest=ownResource;
+		else if(actor.Action=="gather")foreach(Resource resource in resources)
 		{
-			float distance=Vector3.DistanceSquared(actor.Entity.Position,resource.Position);
-			if(distance<best) {best=distance;nearest=resource;}
+			float distance=Vector3.DistanceSquared(actorPosition,resource.Position);
+			float reach=resource.GatherReach+.1f;
+			if(distance<best && distance<reach*reach) {best=distance;nearest=resource;}
 		}
 		Station? workStation=null;
 		if(actor.Action is "interact" or "work")
@@ -379,19 +379,6 @@ public sealed partial class OathmereClient : EntityScript
 		CameraTargetX=cameraFocus.X; CameraTargetZ=cameraFocus.Z;
 		CameraX=position.X; CameraY=position.Y; CameraZ=position.Z;
 	}
-	private void UpdateCanopies()
-	{
-		bool hasPlayer=Connected && actors.TryGetValue(PlayerId,out _);
-		Vector3 player=hasPlayer ? actors[PlayerId].Entity.Position : Vector3.Zero;
-		foreach(Resource resource in resources)
-		{
-			if(resource.Leaves.Count==0) continue;
-			bool hide=hasPlayer && VillagePresentation.HideCanopy(new(CameraX,CameraY,CameraZ),player,resource.Position,resource.CanopyHidden);
-			if(hide==resource.CanopyHidden) continue;
-			resource.CanopyHidden=hide;
-			foreach(Entity leaf in resource.Leaves) MeshRenderer.SetVisible(leaf,!hide);
-		}
-	}
 
 	private bool ShowTarget(int id,Vector3 position) => hoverTarget == id || (actors.TryGetValue(PlayerId,out Actor? player) && Vector3.DistanceSquared(player.Entity.Position,position)<25);
 
@@ -474,10 +461,10 @@ public sealed partial class OathmereClient : EntityScript
 		foreach (JsonElement r in root.GetProperty("resources").EnumerateArray())
 		{
 			int id=Integer(r,"id");
-			foreach (Resource resource in resources) if (resource.Id == id)
+			if(resourcesById.TryGetValue(id,out Resource? resource))
 			{
-				resource.Available=r.GetProperty("available").GetBoolean(); resource.Remaining=Integer(r,"remaining");
-				resource.Entity.Scale = resource.Available ? Vector3.One : new Vector3(.45f,.18f,.45f);
+				bool available=r.GetProperty("available").GetBoolean();
+				ApplyResourceState(resource,available,Integer(r,"remaining"));
 			}
 		}
 		slimeAlive=false;
@@ -517,8 +504,8 @@ public sealed partial class OathmereClient : EntityScript
 		{
 			Vector3? destination=null;
 			foreach(Resource r in resources) if(r.Id==target) destination=r.Position;
-			if(target==guideId) destination=guide.Target;
-			if(target==slimeId) destination=slime.Target;
+			if(target==guideId && guide!=null) destination=guide.Target;
+			if(target==slimeId && slime!=null) destination=slime.Target;
 			if(target==wardenId && warden!=null) destination=warden.Target;
 			foreach(Station station in stations) if(station.Id==target) destination=station.Position;
 			destination=ResidentDestination(target) ?? destination;
@@ -550,20 +537,39 @@ public sealed partial class OathmereClient : EntityScript
 		return PerspectiveCameraMath.TryRay(pointer,new(HudWidth,HudHeight),new(CameraX,CameraY,CameraZ),CameraYaw,CameraPitch,CameraFov,out Vector3 ray) && terrainSurface.TryRay(new(CameraX,CameraY,CameraZ),ray,out ground);
 	}
 	private Vector3 GroundMarker(Vector2 ground)=>new(ground.X,terrainSurface.Height(ground.X,ground.Y)+.08f,ground.Y);
+	private float InteractionGroundHeight(float x,float z)=>terrainSurface.Height(x,z);
+	private bool TryInteractionRay(out Vector3 origin,out Vector3 direction)
+	{
+		origin=new(CameraX,CameraY,CameraZ);
+		return PerspectiveCameraMath.TryRay(Input.MousePosition,new(HudWidth,HudHeight),origin,CameraYaw,CameraPitch,CameraFov,out direction);
+	}
 
 	private void Pick()
 	{
 		hoverCommand=hoverName=""; hoverTarget=0;
 		if (!Connected || PointerOnHud() || CameraDragging || Input.IsMouseDown(MouseButton.Middle)) return;
 		float best=42*42;
+		bool hasRay=TryInteractionRay(out Vector3 origin,out Vector3 ray);float treeDistance=float.PositiveInfinity;
+		if(hasRay)foreach(Resource tree in resources)
+		{
+			if(tree.Kind!="tree")continue;
+			bool trunkOnly=tree.Depleted || tree.CanopyHidden;
+			float shrink=tree.Depleted ? .45f : 1;
+			float halfX=trunkOnly ? MathF.Max(.25f,tree.TrunkHalfX*shrink) : tree.PickHalfX;
+			float halfZ=trunkOnly ? MathF.Max(.25f,tree.TrunkHalfZ*shrink) : tree.PickHalfZ;
+			float height=trunkOnly ? tree.TrunkHeight*(tree.Depleted ? .18f : 1) : tree.PickHeight;
+			Vector3 low=tree.Position-new Vector3(halfX,0,halfZ),high=tree.Position+new Vector3(halfX,MathF.Max(.1f,height),halfZ);
+			if(WorldInteractionMath.TryBounds(origin,ray,low,high,out float distance) && distance<treeDistance)
+			{treeDistance=distance;hoverTarget=tree.Id;hoverCommand=tree.Depleted ? "" : "gather";hoverName=tree.Depleted ? "Regrowing..." : "Chop "+tree.Name+" / logs";}
+		}
 		void Candidate(Vector3 at,int id,string command,string name,float radius)
 		{
-			Vector2 screen=Camera.WorldToScreen(at);
-			if (screen.X < 0 || screen.Y < 0) return;
+			if(hasRay && float.IsFinite(treeDistance) && Vector3.Dot(at-origin,ray)/ray.LengthSquared()>treeDistance+.1f)return;
+			if(!PerspectiveCameraMath.TryProject(at,new(HudWidth,HudHeight),new(CameraX,CameraY,CameraZ),CameraYaw,CameraPitch,CameraFov,out Vector2 screen) || screen.X<0 || screen.Y<0)return;
 			float distance=Vector2.DistanceSquared(Input.MousePosition,screen);
 			if (distance <= radius*radius && distance < best) { best=distance;hoverTarget=id;hoverCommand=command;hoverName=name; }
 		}
-		foreach (Resource r in resources) Candidate(r.Position+new Vector3(0,r.Kind == "tree" ? 1.5f : .5f,0),r.Id,r.Available ? "gather" : "",r.Available ? (r.Kind == "tree" ? "Chop willow  /  logs" : "Mine copper  /  ore") : "Regrowing...",42);
+		foreach (Resource r in resources)if(r.Kind!="tree")Candidate(r.Position+new Vector3(0,.5f,0),r.Id,!r.Depleted ? "gather" : "",!r.Depleted ? "Mine copper / ore" : "Regrowing...",42);
 		foreach(GroundDrop drop in groundItems.Values) Candidate(drop.Position+Vector3.UnitY*.35f,drop.Id,"pickup","Take "+ItemName(drop.Item),24);
 		Candidate(guide.Target+Vector3.UnitY,guideId,"talk","Talk to Guide Elowen",35);
 		PickResidents(Candidate);
@@ -591,6 +597,7 @@ public sealed partial class OathmereClient : EntityScript
 	}
 	private void ClearPlayers()
 	{
+		RestoreAppearancePortrait();
 		foreach (Actor a in actors.Values) { a.Label.Destroy(); a.Entity.Destroy(); }
 		actors.Clear(); PlayerCount=0; ServerTick=0;
 		Health=MaxHealth=Experience=Logs=Ore=Coins=0;
@@ -725,13 +732,14 @@ public sealed partial class OathmereClient : EntityScript
 
 	public override void OnDetach()
 	{
+		RestoreAppearancePortrait();
 		CancelConnectionRecovery();
 		connection?.Dispose(); connection=null;
 		ClearPlayers();
 		DestroyAdventure();
 		DestroyHouses();
-		foreach (Resource r in resources) { r.Label.Destroy(); DestroyOwned(r.Entity); }
-		resources.Clear();
+		ResetHarvestVisuals();
+		resources.Clear();resourcesById.Clear();resourceHoverLabel?.Destroy();resourceHoverLabel=null;
 		if (guide != null) { guide.Label.Destroy(); DestroyOwned(guide.Entity); guide=null!; }
 		if (slime != null) { slime.Label.Destroy(); DestroyOwned(slime.Entity); slime=null!; }
 		DestroyOwned(marker); marker=default;

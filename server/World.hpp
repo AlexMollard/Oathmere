@@ -136,6 +136,9 @@ namespace willowmere
 			int id = 0;
 			std::uint32_t introducedRevision = 1;
 			std::string kind;
+			std::string name;
+			bool harvestTree = false;
+			double reach = 1.6;
 			Point position;
 			int capacity = 0;
 			int remaining = 0;

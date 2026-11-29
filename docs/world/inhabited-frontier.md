@@ -52,3 +52,48 @@ Run `python tools/build.py test --server-build out/server-win`. The checks cover
 idempotent composition, real terrain slopes, original identities, room/path
 clearance, bounded routines, private state, save migration, interrupted pursuits
 and atomic rewards. Actual renderer play remains part of qualification.
+
+## Woodland, stone and understory
+
+`tools/world_density.py` composes 26 authored countryside copses, four sheltered
+village pockets and 12 stone outcrops. It adds 585 trees and 135 rocks, including
+one broad anchor boulder per outcrop. Roads, door approaches, resident routine
+connectors and resource work spaces remain clear. Tree trunks are blocking;
+foliage is cosmetic. Original resource and resident identities are preserved.
+
+Banks use low reeds beside water. Dry woodland uses coordinated, opaque Kenney
+Nature Kit leaf clumps and shrubs; provenance and reproducible import instructions
+live under `third_party/kenney_nature/`. The KayKit tree importer splits existing
+leaf and trunk triangles without changing their geometry. Only foreground leaves
+hide when they obscure the player; trunks and collision remain in place.
+
+Ground cover uses AetherCore's built-in streamed grass on both renderers. The
+non-rendered `GrassGrowth` source follows the exact terrain lattice; its vertex
+channels control growth, height and dryness. `GrassExclusions` keeps blades off
+roads, paving, water, homes, solid props and work stations. Short blades and
+subtle wind support the world palette without covering navigation cues. Imported
+upright grass tufts are replaced by this shared system.
+
+Every world prop has an interaction or an Examine identity, including low plants,
+shoreline foliage, furnished interiors and composite structures. Picking follows
+the visible object's bounds independently of its movement collider. Terrain and
+streamed grass share the ground Examine action.
+
+All standing trees in the playable world use the dedicated server's gathering
+system. The 706-resource catalog retains the original 23 gathering nodes and
+adds 683 existing village and woodland trees. Newly promoted trees yield three
+logs with the existing woodcutting rewards, then rest for 45 seconds. Their
+grounded stumps and regrowth are shared by connected players. Existing saved
+characters gain the new resource identities through the additive world revision;
+inventory, equipment and private story progress retain their existing formats.
+
+Every standing tree is cuttable. The original 23 gathering nodes retain their
+identities and rules; 683 former scenery trees now share authoritative log and
+woodcutting rewards, depletion and regrowth. A depleted tree leaves its grounded
+stump, and both clients restore the canopy when the world server regrows it.
+The expanded resource revision adds these trees to existing saves without
+replacing character progress. Snapshot interest keeps the larger catalog bounded.
+
+Rocks, plants, buildings, furniture and other dressing have Examine identities.
+Tree picking follows separate trunk and canopy bounds, so view-hidden leaves
+do not hide the usable trunk. Examine never consumes items or changes progress.
