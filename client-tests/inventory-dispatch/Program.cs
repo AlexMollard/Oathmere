@@ -9,10 +9,27 @@ client.CheckBackpackGestures();
 new OathmereClient().CheckWorldDrops();
 new OathmereClient().CheckActivityInputs();
 new OathmereClient().CheckConversationCancellation();
+new OathmereClient().CheckOverlayDismissal();
 Console.WriteLine("Actual inventory input/menu command dispatch checks passed.");
 
 public sealed partial class OathmereClient
 {
+	public void CheckOverlayDismissal()
+	{
+		Connected=itemHudReady=true;connection=new();HudWidth=1280;HudHeight=720;BuildWardrobeHud();
+		GearOpen=true;OpenContext("Copper sword",new(){new("Examine","examine","copper_sword")});
+		Input.Escape=true;HandleWardrobeInput();Input.Escape=false;
+		if(!GearOpen || ContextOpen)throw new Exception("Escape closes the context menu before the Gear panel beneath it");
+		GearOpen=AppearanceOpen=true;Input.Escape=true;HandleWardrobeInput();Input.Escape=false;
+		if(!GearOpen || AppearanceOpen)throw new Exception("Escape from appearance returns to Gear without applying changes");
+		Input.MousePosition=new(HeadSlotX,HeadSlotY);Input.K=true;bool consumed=HandleWardrobeInput() || HandleItemInput();Input.K=false;
+		if(!SkillsOpen)throw new Exception("Hovering Gear must not swallow the Skills keyboard shortcut");
+		if(GearOpen)throw new Exception("Switching to Skills closes the auxiliary Gear panel so Escape has one clear destination");
+		ResetWardrobe();MapExpanded=true;Ui.Activated=gearToggle.Id;
+		if(HandleWardrobeInput() || GearOpen)throw new Exception("Expanded map must own input even where its Close overlaps Gear");
+		Ui.Activated=null;MapExpanded=false;
+		if(connection.Sent.Count!=0)throw new Exception("Overlay navigation cannot send world commands");
+	}
 	public void CheckConversationCancellation()
 	{
 		Connected=true;connection=new();
@@ -37,8 +54,14 @@ public sealed partial class OathmereClient
 		Vector4 smith=SkillPanelLayout.Calculate(HudLayout.Calculate(HudWidth,HudHeight)).Tile(2);Input.MousePosition=new(smith.X+4,smith.Y+4);Input.Left=true;HandleItemInput();Input.Left=false;UpdateSkillsHud();
 		Check(SelectedSkill=="smithing" && SkillGuideText.Contains("Copper swords"),"actual skill tile opens its level guide");
 		for(int i=1;i<SkillGuidePages;i++) {Ui.Activated=skillGuideNext.Id;HandleItemInput();Ui.Activated=null;UpdateSkillsHud();}
-		Check(SkillGuideText.Contains("L20") && SkillGuideText.Contains("No new unlock") && connection.Sent.Count==commands,"actual guide controls reach level20 without world intents");
+		Check(SkillGuideText.Contains("L20") && connection.Sent.Count==commands,"actual guide controls reach level20 without world intents");
+		skillXp[2]=9500;Input.MousePosition=new(smith.X+4,smith.Y+4);Input.Left=true;HandleItemInput();Input.Left=false;UpdateSkillsHud();
+		Check(SkillGuidePage==SkillPanelLayout.PageForLevel(20,SkillPanelLayout.Calculate(HudLayout.Calculate(HudWidth,HudHeight)).GuideRows),"choosing a trained skill opens its current level page");
+		Vector4 content=HudLayout.Calculate(HudWidth,HudHeight).Content;Input.MousePosition=new(content.X+4,content.Y+4);Input.ScrollDelta=new(0,1);int oldPage=SkillGuidePage;HandleItemInput();Input.ScrollDelta=Vector2.Zero;
+		Check(SkillGuidePage==oldPage-1 && connection.Sent.Count==commands,"scrolling the level guide pages locally without a gameplay command");
 		ResetActivityHud();Check(!RunEnabled && EarnedFeedback=="" && ActivityProgress==0,"reconnect resets receipt and activity state");
+		Health=17;MaxHealth=100;Bread=1;UpdateActivityHud();Check(ActivityFeedback.Contains("LOW HEALTH") && ActivityFeedback.Contains("Eat bread"),"low health gives an actionable food cue when bread is available");
+		Bread=0;UpdateActivityHud();Check(ActivityFeedback.Contains("bakery") && !ActivityFeedback.Contains("Eat bread"),"no-food health cue does not imply food is available");
 		Console.WriteLine("Actual run button, authoritative activity and icon-grid level-guide dispatch passed.");
 	}
 	public void CheckWorldDrops()
@@ -142,7 +165,7 @@ public sealed partial class OathmereClient
 		}
 		Input.Left=false;Input.Right=true;HandleItemInput();Input.Right=false;
 		Check(ContextOpen && contextActions[0].Label=="Eat","right-click food offers Eat first");
-		Input.MousePosition=new(ContextX+30,ContextY+37);Input.Left=true;HandleItemInput();
+		Input.MousePosition=new(ContextX+30,ContextY+ContextHeaderHeight+ContextRowHeight/2);Input.Left=true;HandleItemInput();
 		Check(!ContextOpen && CommandSequence==2 && connection.Sent.Count==2,"actual Eat menu selection dispatches one command");
 		Check(SelectedItem=="","eating leaves no use selection");
 		Input.Left=false;BuildSkillsHud();LayoutSkillsHud();
@@ -162,7 +185,7 @@ public sealed partial class OathmereClient
 		stations.Add(new(){Id=602,Name="Anvil"});hoverTarget=602;
 		using(var world=JsonDocument.Parse("{\"recipes\":[{\"id\":\"tempered_sword\",\"target\":602,\"name\":\"Tempered sword\",\"requiredSkill\":\"smithing\",\"requiredLevel\":2,\"requiredAdventureStage\":0},{\"id\":\"warden_blade\",\"target\":602,\"name\":\"Warden blade\",\"requiredSkill\":\"smithing\",\"requiredLevel\":5,\"requiredAdventureStage\":0}]}")) ReadSkillsWorld(world.RootElement);
 		OpenWorldMenu();Check(contextActions[1].Label.Contains("Smithing 2") && contextActions[2].Label.Contains("Smithing 5"),"locked specialty recipes are inspectable after primary action");
-		Input.MousePosition=new(ContextX+30,ContextY+25+24+12);Input.Left=true;HandleItemInput();Input.Left=false;
+		Input.MousePosition=new(ContextX+30,ContextY+ContextHeaderHeight+ContextRowHeight*1.5f);Input.Left=true;HandleItemInput();Input.Left=false;
 		Check(connection.Sent.Count==sent+1,"real specialty row sends exactly once");
 		using(var work=JsonDocument.Parse(connection.Sent[^1])) {var root=work.RootElement;Check(root.EnumerateObject().Count()==5 && root.GetProperty("type").GetString()=="work" && root.GetProperty("target").GetInt32()==602 && root.GetProperty("recipe").GetString()=="tempered_sword","actual specialty dispatch has exact authoritative work contract");}
 		groundAvailable=true;hoverTarget=-1;minBounds=new(-40,-40);maxBounds=new(40,40);
@@ -176,15 +199,21 @@ public sealed partial class OathmereClient
 	private sealed class Station {public int Id;public string Name="",Description="";}
 	private readonly List<Resource> resources=new();private readonly List<Station> stations=new();private readonly Dictionary<int,Actor> actors=new();
 	private Actor guide=new(),slime=new();private Actor? warden;private int guideId,slimeId,wardenId,hoverTarget,PlayerId,sequence;
-	private bool slimeAlive,WardenAlive,CameraDragging,Connected,AutoReconnectPending;
+	private bool slimeAlive,WardenAlive,CameraDragging,Connected,AutoReconnectPending,SessionOpen,MapExpanded;
+	private bool WorldLabelsVisible=>!MapExpanded && !SessionOpen && !GearOpen && !AppearanceOpen && !SuppliesOpen;
 	public int CommandSequence,Experience,Coins;
 	private int HudWidth,HudHeight;
 	private Vector2 minBounds,maxBounds;
 	private Entity canvas,statsPanel,journalText,healthText,questText,inventoryText,hoverText,nameBox,coinsText,levelUpPanel;
 	private string JournalObjective="",CurrentAction="idle";
+	private int Health=100,MaxHealth=100,Bread,AdventureStage;
+	private static void BuildJourneyHud(){}
+	private static void UpdateJourneyHud(){}
+	private JourneyGoal CurrentJourney()=>AdventureUiLogic.NextStep(AdventureStage,0,0,0,false,false);
 	private static void BuildPlayerHeader(){}
 	private static void LayoutPlayerHeader(){}
 	private static void StyleTab(Entity entity,bool selected){}
+	private static void StylePrimary(Entity entity){}
 	private static void UpdateHudSkins(){}
 	private static void SetHudActive(Entity entity,bool active)=>entity.SetActive(active);
 	private static Entity FramedPanel(Vector2 a,float x,float y,float w,float h)=>new();
@@ -216,12 +245,14 @@ public sealed partial class OathmereClient
 
 namespace AetherCore
 {
-	public record struct Entity(uint Id) {public string Name {get;set;}=""; public Vector3 Position {get;set;} public void SetActive(bool b){}}
+	public enum UiHAlign {Left,Center,Right}
+	public enum UiVAlign {Top,Middle,Bottom}
+	public record struct Entity(uint Id) {public string Name {get;set;}=""; public Vector3 Position {get;set;} public bool ActiveInHierarchy=>true;public void SetActive(bool b){}}
 	public enum Key {Escape,K,J}
 	public enum MouseButton {Left,Right}
 	public static class Input
 	{
-		public static Vector2 MousePosition;public static bool Left,Right,K,J,Held,Released,Escape;
+		public static Vector2 MousePosition,ScrollDelta;public static bool Left,Right,K,J,Held,Released,Escape;
 		public static bool IsKeyPressed(Key key)=>key==Key.K ? K : key==Key.J ? J : Escape;
 		public static bool IsMousePressed(MouseButton button)=>button==MouseButton.Left ? Left : Right;
 		public static bool IsMouseDown(MouseButton button)=>button==MouseButton.Left && (Held || Left);
@@ -235,9 +266,13 @@ namespace AetherCore
 		public static bool Editing;public static bool IsEditing(Entity entity)=>Editing;
 		public static Entity CreateImage(Entity parent)=>new();public static Entity CreateText(Entity parent,string text)=>new();
 		public static uint NextId=1;public static uint? Activated;
+		public static Entity CreateCanvas()=>new(NextId++);public static void ClearFocus(){}
+		public static bool SetCanvasSortBias(Entity canvas,int sortBias)=>true;
 		public static bool WasActivated(Entity entity)=>Activated.HasValue && entity.Id==Activated.Value;
 		public static void SetImageColor(Entity e,Vector4 c){}public static void SetImagePixelArt(Entity e,bool b){}
 		public static void SetFontSize(Entity e,float size){}public static void SetText(Entity e,string text){}
+		public static void SetFont(Entity e,string font){}public static void SetTextWrap(Entity e,bool wrap){}
+		public static void SetTextAlign(Entity e,UiHAlign horizontal,UiVAlign vertical){}
 		public static void SetImageTexture(Entity e,string text){}public static void SetTextColor(Entity e,Vector4 c){}
 		public static void SetImageCornerRadius(Entity e,float radius){}
 	}

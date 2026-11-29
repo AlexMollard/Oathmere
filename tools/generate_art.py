@@ -5,6 +5,7 @@ opaque grass and feathered earth/stone overlays in native Vulkan and WebGPU.
 The canonical world defines every building, water boundary and interactive tree.
 """
 import argparse
+import bisect
 import hashlib
 import json
 import math
@@ -411,12 +412,81 @@ def rectangle_distance(x,z,rect):
  return math.hypot(dx,dz) if dx or dz else -min(x-x0,x1-x,z-z0,z1-z)
 
 
+def path_distance(x,z,path):
+ if 'points' not in path:return rectangle_distance(x,z,path)
+ distance=math.inf
+ for (ax,az),(bx,bz) in zip(path['points'],path['points'][1:]):
+  dx,dz=bx-ax,bz-az;length2=dx*dx+dz*dz
+  t=max(0,min(1,((x-ax)*dx+(z-az)*dz)/length2)) if length2 else 0
+  distance=min(distance,math.hypot(x-ax-t*dx,z-az-t*dz))
+ return distance-path['width']/2
+
+
+def ground_cover(x,z,world):
+ margin=max(abs(x)-40,abs(z)-40,0)
+ return smoothstep(margin/8)*max((p['strength']*(1-smoothstep(math.hypot(x-p['x'],z-p['z'])/p['radius'])) for p in world.get('groundCover',[])),default=0)
+
+
 def grass_tint(x,z):
  lush=.5+.30*math.sin(x*.10+z*.067)+.20*math.sin(x*.22-z*.14)
  dry=.5+.5*math.sin(x*.06-z*.08+.8)
  # Low-frequency warm/damp patches read from the orbit camera without a noisy
  # checkerboard. Identical analytic samples keep every duplicate edge seamless.
  return (.76+.20*lush+.08*dry,.82+.18*lush,.73+.15*lush+.10*dry,1)
+
+
+def smoothstep(value):
+ t=max(0,min(1,value)); return t*t*(3-2*t)
+
+
+def terrain_height(x,z,world):
+ """Analytic terrain samples. Gameplay samples the triangles between these."""
+ terrain=world.get('terrain',{}); flat=terrain.get('flatBounds',dict(minX=-40,maxX=40,minZ=-40,maxZ=40))
+ margin=max(flat['minX']-x,x-flat['maxX'],flat['minZ']-z,z-flat['maxZ'],0)
+ height=0
+ for hill in terrain.get('hills',[]):
+  r2=((x-hill['x'])**2+(z-hill['z'])**2)/hill['radius']**2
+  if r2<1:height+=hill['height']*(1-r2)**3
+ height*=smoothstep(margin/16)
+ for water in world.get('water',[]):height*=smoothstep(rectangle_distance(x,z,water)/24)
+ return height
+
+
+def terrain_axes(world):
+ """One global nonuniform grid prevents T-junctions at detail transitions."""
+ bounds=world['bounds'];flat=world.get('terrain',{}).get('flatBounds',dict(minX=-40,maxX=40,minZ=-40,maxZ=40))
+ def axis(name):
+  low,high=bounds['min'+name],bounds['max'+name]
+  detail_low,detail_high=max(low,flat['min'+name]),min(high,flat['max'+name])
+  values={low,high}
+  values.update(i*2 for i in range(math.ceil(low/2),math.floor(high/2)+1))
+  if detail_low<=detail_high:values.update(i/2 for i in range(math.ceil(detail_low*2),math.floor(detail_high*2)+1))
+  for value in (flat['min'+name],flat['max'+name]):
+   if low<=value<=high:values.add(value)
+  for water in world.get('water',[]):
+   for value in (water['min'+name],water['max'+name]):
+    if low<=value<=high:values.add(value)
+  return sorted(values)
+ return axis('X'),axis('Z')
+
+
+def prepare_terrain(world):
+ """Refresh exact vertex samples; runtime and exported mesh share this payload."""
+ xs,zs=terrain_axes(world);terrain=world.setdefault('terrain',{})
+ terrain.update(xs=xs,zs=zs,heights=[round(terrain_height(x,z,world),6) for z in zs for x in xs])
+
+
+def triangulated_ground_height(x,z,world,axes=None):
+ """Height on the actual (0,1,2)/(0,2,3) grass triangles, not bilinear."""
+ terrain=world.get('terrain',{});stored=all(key in terrain for key in ('xs','zs','heights'))
+ xs,zs=(terrain['xs'],terrain['zs']) if axes is None and stored else terrain_axes(world) if axes is None else axes
+ x=max(xs[0],min(xs[-1],x));z=max(zs[0],min(zs[-1],z))
+ ix=max(0,min(len(xs)-2,bisect.bisect_right(xs,x)-1));iz=max(0,min(len(zs)-2,bisect.bisect_right(zs,z)-1))
+ x0,x1=xs[ix:ix+2];z0,z1=zs[iz:iz+2];u=(x-x0)/(x1-x0);v=(z-z0)/(z1-z0)
+ if stored and terrain['xs']==xs and terrain['zs']==zs:
+  grid=terrain['heights'];nx=len(xs);h0,h1,h2,h3=(grid[j*nx+i] for i,j in ((ix,iz),(ix,iz+1),(ix+1,iz+1),(ix+1,iz)))
+ else:h0,h1,h2,h3=(round(terrain_height(a,b,world),6) for a,b in ((x0,z0),(x0,z1),(x1,z1),(x1,z0)))
+ return h0+(h2-h1)*u+(h1-h0)*v if v>=u else h0+(h3-h0)*u+(h2-h3)*v
 
 
 def terrain(m,world):
@@ -426,7 +496,7 @@ def terrain(m,world):
  samples. Separate 12/24 mm elevations prevent z-fighting without moving gameplay.
  Every overlay has opaque land below it and never casts an alpha-shaped shadow.
  """
- b=world['bounds']; water=world['water'][0]
+ b=world['bounds']; waters=world.get('water',[]);xs,zs=terrain_axes(world)
  def fade(low,high,value):
   t=max(0,min(1,(value-low)/(high-low)))
   return 1-t*t*(3-2*t)
@@ -434,57 +504,63 @@ def terrain(m,world):
   # Analytic fields, rather than per-cell RNG, agree on every shared border.
   grass=grass_tint(x,z)
   edge=.10*math.sin(x*.51+z*.37)+.06*math.sin(z*.7-x*.23)
-  distance=min(rectangle_distance(x,z,rect) for rect in world['paths'])+edge
-  stone_distance=min(rectangle_distance(x,z,rect) for rect in world['paths'] if rect['surface']=='stone')+edge
-  shore=rectangle_distance(x,z,water)
-  earth=max(fade(.05,.60,distance),fade(.05,.60,shore))
+  distance=min((path_distance(x,z,rect) for rect in world['paths']),default=math.inf)+edge
+  stone_distance=min((path_distance(x,z,rect) for rect in world['paths'] if rect['surface']=='stone'),default=math.inf)+edge
+  shore=min((rectangle_distance(x,z,water) for water in waters),default=math.inf)
+  earth=max(fade(.05,.60,distance),fade(.05,.60,shore),ground_cover(x,z,world))
   stone=fade(-.4,.65,stone_distance)
   damp=fade(.15,3.3,shore)
   mottling=.5+.30*math.sin(x*.19+z*.11)+.20*math.sin(z*.24-x*.13)
   soil=.85+.15*mottling
   paving=.88+.12*mottling
   return grass,(soil*(1-.28*damp),soil*(1-.25*damp),soil*(1-.20*damp),earth),(paving,paving*.98,paving*.94,stone)
- # Integer lattice coordinates avoid float accumulation at matching borders.
- samples={(ix,iz):sample(ix/2,iz/2)
-          for ix in range(b['minX']*2,b['maxX']*2+1)
-          for iz in range(b['minZ']*2,b['maxZ']*2+1)}
- for ix in range(b['minX']*2,b['maxX']*2):
-  for iz in range(b['minZ']*2,b['maxZ']*2):
-   x,z=ix/2,iz/2
-   if water['minX']<=x<water['maxX'] and water['minZ']<=z<water['maxZ']:continue
-   corners=((ix,iz),(ix,iz+1),(ix+1,iz+1),(ix+1,iz))
+ samples={(x,z):sample(x,z) for x in xs for z in zs}
+ data=world.get('terrain',{});stored=data.get('xs')==xs and data.get('zs')==zs and len(data.get('heights',[]))==len(xs)*len(zs)
+ heights={(x,z):data['heights'][iz*len(xs)+ix] if stored else round(terrain_height(x,z,world),6) for ix,x in enumerate(xs) for iz,z in enumerate(zs)}
+ for x,x1 in zip(xs,xs[1:]):
+  for z,z1 in zip(zs,zs[1:]):
+   # Pond boundaries are grid axes, so no land triangle can straddle water.
+   if any(w['minX']<=(x+x1)/2<w['maxX'] and w['minZ']<=(z+z1)/2<w['maxZ'] for w in waters):continue
+   corners=((x,z),(x,z1),(x1,z1),(x1,z))
    for layer,(color,y) in enumerate((('grass',0),('terrain_earth',.012),('terrain_path',.024))):
     for indices in ((0,1,2),(0,2,3)):
      keys=[corners[i] for i in indices]; rgba=[samples[key][layer] for key in keys]
      if max(v[3] for v in rgba)==0:continue
-     m.triangle(*[(a/2,y,c/2) for a,c in keys],color,vertex_colors=rgba)
+     m.triangle(*[(a,heights[(a,c)]+y,c) for a,c in keys],color,vertex_colors=rgba)
 
 
-def landscape_height(x,z):
- margin=max(abs(x)-40,abs(z)-40,0); t=min(1,margin/24)
- hills=((-100,40,24,38),(-85,-90,28,45),(-10,-130,32,48),
-        (90,-90,25,43),(125,15,34,44),(80,115,29,45),(-45,120,24,42))
- # Overlapping peaks must read as a rolling valley, leaving the low orbit
- # camera's upper rays open to the physical sky instead of a green cliff wall.
- return .32*t*t*(3-2*t)*sum(h*math.exp(-((x-cx)**2+(z-cz)**2)/(2*r*r)) for cx,cz,h,r in hills)
+def landscape_height(x,z,world=None):
+ b=(world or {}).get('bounds',dict(minX=-40,maxX=40,minZ=-40,maxZ=40));cx=(b['minX']+b['maxX'])/2;cz=(b['minZ']+b['maxZ'])/2
+ margin=max(b['minX']-x,x-b['maxX'],b['minZ']-z,z-b['maxZ'],0)
+ edge_height=triangulated_ground_height(max(b['minX'],min(b['maxX'],x)),max(b['minZ'],min(b['maxZ'],z)),world) if world else 0
+ if margin==0:return triangulated_ground_height(x,z,world) if world else 0
+ hills=((b['minX']-60,cz,24,38),(b['minX']-45,b['minZ']-50,28,45),(cx-10,b['minZ']-90,32,48),
+        (b['maxX']+50,b['minZ']-50,25,43),(b['maxX']+85,cz+15,34,44),(b['maxX']+40,b['maxZ']+75,29,45),(cx-45,b['maxZ']+80,24,42))
+ fade=smoothstep(margin/24)
+ return edge_height*(1-fade)+.32*fade*sum(h*math.exp(-((x-hx)**2+(z-hz)**2)/(2*r*r)) for hx,hz,h,r in hills)
 
 
 def landscape(m,world):
  """A continuous far field surrounds the walkable map, never a floating slab."""
  b=world['bounds']; edge=world['landscapeBounds']
- xs=[edge['minX'],*range(-240,241,8),edge['maxX']]; zs=[edge['minZ'],*range(-240,241,8),edge['maxZ']]
+ detail_xs,detail_zs=terrain_axes(world)
+ def axis(name,detail):
+  low,high=edge['min'+name],edge['max'+name]
+  return sorted({low,high,*detail,*(i*8 for i in range(math.ceil(low/8),math.floor(high/8)+1))})
+ xs,zs=axis('X',detail_xs),axis('Z',detail_zs)
  for x,x1 in zip(xs,xs[1:]):
   for z,z1 in zip(zs,zs[1:]):
    if b['minX']<=x<b['maxX'] and b['minZ']<=z<b['maxZ']:continue
    corners=((x,z),(x,z1),(x1,z1),(x1,z))
    for indices in ((0,1,2),(0,2,3)):
     points=[corners[i] for i in indices]
-    m.triangle(*[(a,landscape_height(a,c),c) for a,c in points],'landscape',
+    m.triangle(*[(a,landscape_height(a,c,world),c) for a,c in points],'landscape',
                vertex_colors=[grass_tint(a,c) for a,c in points])
  # Forest silhouettes outside the walking area use no interaction/collision IDs.
  for i in range(40):
-  angle=i*math.tau/40; radius=53+(i%4)*9
-  x,z=math.cos(angle)*radius,math.sin(angle)*radius; y=landscape_height(x,z)
+  angle=i*math.tau/40;dx,dz=math.cos(angle),math.sin(angle);cx=(b['minX']+b['maxX'])/2;cz=(b['minZ']+b['maxZ'])/2
+  radius=1/max(abs(dx)/((b['maxX']-b['minX'])/2),abs(dz)/((b['maxZ']-b['minZ'])/2))+13+(i%4)*9
+  x,z=cx+dx*radius,cz+dz*radius;y=landscape_height(x,z,world)
   m.beam((x,y,z),(x,y+3,z),.23,'wood',5,end_radius=.12)
   m.rock((x,y+4,z),(2.5,2.2,2.2),'leaf' if i%3 else 'leafdark',6,phase=angle)
 
@@ -522,7 +598,8 @@ def trail_sign(m,x,z,text):
 
 def village(world):
  m=Mesh(); rng=random.Random(73019); water=world['water'][0]; b=world['bounds']
- m.label('Willowmere meadow','A market green, old lanes and quiet willow banks beneath an open summer sky.',0,0,kind='ground',minX=b['minX'],maxX=b['maxX'],minZ=b['minZ'],maxZ=b['maxZ'])
+ flat=world.get('terrain',{}).get('flatBounds',dict(minX=-40,maxX=40,minZ=-40,maxZ=40))
+ m.label('Willowmere meadow','A market green, old lanes and quiet willow banks beneath an open summer sky.',0,0,kind='ground',**flat)
  terrain(m,world); landscape(m,world)
  for house in world['buildings']:building(m,house,geometry=False)
  # Historical prop records retain IDs and positions when shells become prefabs.
@@ -563,7 +640,7 @@ def village(world):
  # Quiet meadow clusters avoid dense, repeating grass-blade noise.
  for i in range(35):
   x=rng.uniform(-36,36); z=rng.uniform(-34,34)
-  if min(rectangle_distance(x,z,p) for p in world['paths'])<2:continue
+  if min(path_distance(x,z,p) for p in world['paths'])<2:continue
   if rectangle_distance(x,z,water)<2 or any(rectangle_distance(x,z,h)<2 for h in world['buildings']):continue
   m.rock((x,.10,z),(.25,.15,.23),'leaflight',5)
   if i%3==0:m.rock((x+.12,.23,z),(.07,.07,.07),'flower',5)
@@ -576,6 +653,19 @@ def village(world):
    if error.name!='house_interiors':raise
    from tools.house_interiors import furniture_records
  m.scenery.extend(furniture_records())
+ # Append new records only after the entire historical scenery/furniture list.
+ # Never renumber saved IDs by inserting an extra pond before the old village.
+ if any(b[key]!=flat[key] for key in flat):
+  m.label('Outer countryside','Rolling paths connect Willowmere to the surrounding countryside.',0,0,kind='ground',**{key:b[key] for key in flat})
+ for water in world['water'][1:]:
+  extra=Mesh();pond(extra,water)
+  for color,vertices in extra.parts.items():m.parts.setdefault(color,[]).extend(vertices)
+  for record in extra.scenery:
+   record=dict(record)
+   if record['kind']!='water':record['id']=5000+len(m.scenery)
+   m.scenery.append(record)
+ for prop in world.get('dressing',[]):
+  m.label(prop['name'],prop.get('description','An old oak. Cut the drooping willows beside water for logs.' if prop['kind']=='tree' else 'Weather and lichen have softened this ancient stone.'),prop['x'],prop['z'],prop['radius'],id=prop['id'],blocksMovement=True)
  return m
 
 
@@ -606,15 +696,16 @@ def validate():
  """Content and serialization invariants, independent of geometry construction."""
  import tomllib
  world=json.loads((ASSETS/'world/world.json').read_text(encoding='utf-8'))
- assert world['water']==[{'id':401,'name':'Willow Mere','minX':-25,'maxX':-13,'minZ':10,'maxZ':22}]
+ assert world['water'][0]=={'id':401,'name':'Willow Mere','minX':-25,'maxX':-13,'minZ':10,'maxZ':22}
+ assert len({water['id'] for water in world['water']})==len(world['water'])
  p=world['water'][0]; expected={1:(-23.5,9.5),2:(-18.5,9.5),3:(-12.5,17.5),4:(23.5,14.5),5:(27.5,18.5)}
  for resource in world['resources']:
-  assert (resource['x'],resource['z'])==expected[resource['id']]
-  if resource['kind']=='tree':
+  if resource['id'] in expected:assert (resource['x'],resource['z'])==expected[resource['id']]
+  if resource['kind']=='tree' and resource['id'] in expected:
    x,z=resource['x'],resource['z']; assert not(p['minX']<=x<p['maxX'] and p['minZ']<=z<p['maxZ'])
    dx=max(p['minX']-x,0,x-p['maxX']); dz=max(p['minZ']-z,0,z-p['maxZ']); assert math.hypot(dx,dz)<=1
  assert [(b['id'],b['minX'],b['maxX'],b['minZ'],b['maxZ']) for b in world['buildings']]==[(301,-15,-9,-6,0),(302,-3,3,10,16),(303,9,15,-6,0)]
- assert world['bounds']=={'minX':-40,'maxX':40,'minZ':-40,'maxZ':40,'cellSize':1}
+ assert world['bounds']=={'minX':-120,'maxX':120,'minZ':-120,'maxZ':120,'cellSize':1}
  assert world['spawn']=={'x':.5,'z':-9.5}
  assert world['guide']=={'id':101,'name':'Guide Elowen','x':2.5,'z':1.5}
  assert world['slime']=={'id':201,'name':'Meadow Slime','x':24.5,'z':-16.5,'hp':30,'respawnSeconds':15}
@@ -708,7 +799,10 @@ def generate_terrain():
  world_path=ASSETS/'world/world.json'; world=json.loads(world_path.read_text(encoding='utf-8'))
  art=village(world)
  assert art.scenery==world['scenery'],'Terrain regeneration must preserve scenery positions and IDs'
- colors=art.save('Village')
+ # Keep each cooked mesh below the browser asset limit; the horizon is a
+ # separate static asset, with identical shared-edge vertices.
+ horizon=Mesh();horizon.parts['landscape']=art.parts.pop('landscape')
+ colors=art.save('Village');horizon_colors=horizon.save('CountrysideHorizon')
  if __package__:
   from .presentation_scene import scene_preamble,scene_additions
   from .house_interiors import generate as generate_houses
@@ -721,7 +815,7 @@ def generate_terrain():
    from tools.presentation_scene import scene_preamble,scene_additions
    from tools.house_interiors import generate as generate_houses
  generate_houses(ASSETS,world)
- scene=scene_preamble()+mesh_entities('Village',colors)
+ scene=scene_preamble()+mesh_entities('Village',colors)+mesh_entities('CountrysideHorizon',horizon_colors)
  scene+=scene_additions(ASSETS,world)
  SCENES.mkdir(parents=True,exist_ok=True); (SCENES/'Willowmere.scene.toml').write_text(scene,encoding='utf-8')
  return {'status':'generated','triangles':sum(len(part)//3 for part in art.parts.values()),
@@ -741,7 +835,11 @@ def static_world_prefabs():
 def generate_world():
  """Reconcile owned canonical scenery and static resources, leaving actors alone."""
  path=ASSETS/'world/world.json'; world=json.loads(path.read_text(encoding='utf-8'))
+ prepare_terrain(world)
  world['scenery']=village(world).scenery
+ if __package__:from .countryside import atlas_paths
+ else:from countryside import atlas_paths
+ atlas_paths(world,ASSETS/'textures/world-paths.png')
  path.write_text(json.dumps(world,indent=2)+'\n',encoding='utf-8')
  result=generate_terrain(); static_world_prefabs()
  return result
@@ -768,7 +866,7 @@ def generate():
 
 def digest(world_only=False):
  if world_only:
-  files=[ASSETS/'models'/f'{name}.{extension}' for name in ('Village','WillowTree','CopperRock') for extension in ('gltf','bin')]
+  files=[ASSETS/'models'/f'{name}.{extension}' for name in ('Village','CountrysideHorizon','WillowTree','CopperRock') for extension in ('gltf','bin')]
   files.extend(sorted((ASSETS/'models').glob('WillowmereHouse*.*')))
   files.extend(sorted((ASSETS/'prefabs').glob('WillowmereHouse*.prefab.toml')))
   files.extend(ASSETS/'prefabs'/f'{name}.prefab.toml' for name in ('WillowTree','CopperRock'))

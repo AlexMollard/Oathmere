@@ -13,12 +13,12 @@ public sealed partial class OathmereClient
 		Check(Ui.Created.All(entry=>entry.Canvas==canvas),"skin uses actual canvas, not arbitrary owner as canvas");
 		Place(button,new(1,0),-224,8,224,500);
 		HudSkin skin=hudSkins[button];
-		Check(Ui.Radii.GetValueOrDefault(skin.Trim)==6 && Ui.Radii.GetValueOrDefault(skin.Body)==5,"nested frame contours use explicit concentric corner radii");
+		Check(Ui.Radii.GetValueOrDefault(skin.Trim)==0 && Ui.Radii.GetValueOrDefault(skin.Body)==0,"textured stone frames use square contours without unclipped rounded corners");
 		Check(Ui.Rects[skin.Body].X==-223 && Ui.Rects[skin.Body].Y==9,"skin body tracks absolute owner position rather than canvas origin");
 		Check(Ui.Anchors[skin.Body]==new Vector2(1,0),"skin keeps owner anchor");
 		Check(Ui.Rects[skin.Label].Z==218 && Ui.Rects[skin.Label].W==494,"skin label respects inset dimensions");
 		Check(Ui.Rects[skin.Trim]==new Vector4(-224,8,224,500),"button skin covers entire default UIButton background");
-		SetHudActive(button,false);Check(!skin.Body.ActiveInHierarchy && !skin.Trim.ActiveInHierarchy && !skin.Label.ActiveInHierarchy,"hiding canvas owner also hides separate skin roots");
+		SetHudActive(button,false);Check(!skin.Shadow.ActiveInHierarchy && !skin.Body.ActiveInHierarchy && !skin.Trim.ActiveInHierarchy && !skin.Label.ActiveInHierarchy,"hiding canvas owner also hides separate skin roots");
 		SetHudActive(button,true);Check(skin.Body.ActiveInHierarchy && skin.Trim.ActiveInHierarchy && skin.Label.ActiveInHierarchy,"showing owner restores reused skin roots");
 		int count=Ui.Created.Count;button.SetActive(false);UpdateHudSkins();Check(!skin.Body.ActiveInHierarchy && Ui.Created.Count==count,"state sync reuses entities and follows owner visibility");
 		Entity panel=FramedPanel(Vector2.Zero,20,30,180,90);
@@ -67,5 +67,6 @@ namespace AetherCore
 		public static void SetTextColor(Entity e,Vector4 color){}public static void SetTextAlign(Entity e,UiHAlign h,UiVAlign v){}
 		public static void SetFontSize(Entity e,float size){}public static bool IsHovered(Entity e)=>false;public static bool IsFocused(Entity e)=>false;
 		public static void SetText(Entity e,string text){}
+		public static void SetFont(Entity e,string font){}public static void SetTextWrap(Entity e,bool wrap){}public static void SetImageTexture(Entity e,string path){}
 	}
 }

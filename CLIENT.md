@@ -8,7 +8,10 @@ damage, gathering timers and quest rewards remain server authoritative.
 Click ground to walk, a willow to gather logs, copper to gather ore, Guide Elowen
 to talk/deliver five logs, or a Meadow Slime to approach and attack. Stop action
 cancels the server action. The nickname applies on the next join and must fit
-32 UTF-8 bytes. Disconnect/Reconnect preserve the server-issued profile credential.
+32 UTF-8 bytes. Open **World** (or **Connection** when offline) in the feedback
+panel for nickname, Disconnect and Reconnect controls. They stay tucked away during
+play. Escape ends nickname editing first; a subsequent Escape closes the drawer.
+Disconnect/Reconnect preserve the server-issued profile credential.
 Only that opaque credential is saved on the device, under the existing
 `willowmere_resume` key. The publish storage ID is also retained for compatibility.
 
@@ -23,6 +26,14 @@ to its matching worn slot, or drag worn gear into an empty backpack slot to remo
 it. Elowen's supplies sell four Ranger pieces for earned coins. Appearance previews
 body, hair, skin, hair colour, clothing and beard locally; Apply saves the choices
 on the server, while Cancel sends no appearance command.
+Appearance opens a close character view with the other HUD panels hidden; leaving
+it restores the game camera. The interface uses the same stone/timber styling and
+licensed Cinzel headings on native and WebGPU. During ordinary travel, Run and
+energy stay compact; gathering, work, earned items and low health expand feedback.
+Gear sits beside the backpack. Escape dismisses its context menu first; from
+Appearance or Supplies it returns to Gear. Selecting Bag, Skills or Journal closes
+the auxiliary Gear panel. Purchases explain missing coins or space; exact payment
+can remove the coin stack and make room for the purchased item.
 
 Willowmere's houses are part of this map. Walk through their open doorways; the
 current roof hides and returns when you leave. Furniture blocks movement, the inn
@@ -61,7 +72,7 @@ remain visible until backpack space permits collection.
 ## Camera and interaction
 
 Middle mouse drag or arrow keys orbit the local traveller; wheel zooms; Home
-restores yaw 45 degrees, downward pitch 42 degrees and distance 18. Pitch is
+restores yaw 225 degrees, downward pitch 42 degrees and distance 18. Pitch is
 limited to 15–70 degrees, distance to 10–40, with a 45-degree vertical FOV.
 Lower the camera to see the blue daylight sky, clouds and distant landscape.
 Orbit and zoom targets ease into place; the focus follows the displayed traveller
@@ -84,10 +95,13 @@ The stone, bronze and parchment HUD responds to `Ui.GetRect(canvas)`. Its sideba
 has Bag, Skills and Journal tabs, square backpack slots, equipment and a health
 bar. Press K or J to toggle Skills or Journal; these shortcuts stay captured by
 nickname editing. Clicking the compact objective opens the full Journal locally.
-A north-up village map shows paths, water, buildings and activity locations.
-The bottom panel occupies at most 45% of canvas width. The layout compacts with
+A north-up local minimap shows paths, water, buildings and activity locations.
+The bottom panel occupies at most 52% of canvas width, capped at 500 pixels. The layout compacts with
 canvas height, retaining square slots. Resources, props, stations and the guide
 label on hover; combat health remains visible when appropriate.
+Low health changes both the bar and heading, with a bread/bakery hint. Dialogue
+separates the speaker from the message; inventory and recipe hover hints share
+the feedback panel. Full overlays suppress world labels and item tooltips.
 Resources, guide and enemy positions come from `game/assets/world/world.json`.
 Water is visible geometry and an authoritative server obstacle.
 
@@ -103,15 +117,30 @@ enables running at 1.6 times walking speed. Energy drains only during actual
 running and recovers while walking or idle; exhaustion falls back to walking.
 The server persists your run preference and energy with your character.
 
+The authored world is 240 by 240 metres, with Willowmere as the starter hub and
+eight surrounding countryside regions. Houses remain seamless interiors. Outside
+the village, characters and click picking follow the same triangulated hills as
+the visible terrain. Paths, groves, stones and gathering sites have fixed authored
+placements; willow trees grow beside five water bodies.
+
 Click the minimap to request travel. Press **M** or click its header to open the
-larger world map; numbered markers match the landmark key. Click its map area to
-travel, and press M/Escape or Close to return. M stays captured by nickname editing.
+world atlas. Drag to pan, wheel or +/- to zoom, and use Fit world or Find me to
+recenter. Click or right-click a place to preview it; **Travel** explicitly starts
+walking. Press M/Escape or Close to return. M stays captured by nickname editing.
+Overview labels give way to local landmarks as you zoom in. Opening the atlas
+cancels an active camera drag and hides Gear where it would overlap Close.
+The Journal's **Show next step** and atlas **Objective** locate a useful gathering
+spot, guide or station from current progress without issuing a gameplay command.
+If a blade is already owned, the next step explains equipping it in Bag.
 Map travel follows the same server pathfinding and collision rules as world clicks.
 Backpack drags released over the world drop one physical item (the whole stack
 for coins) at your feet. Escape/right-click, invalid HUD destinations and releases
 outside the canvas cancel the drag. Equipment returns to the bag before dropping.
 
 ## Verification and observations
+
+See the [UI flow qualification](docs/qualification/2026-11-29-ui-flow-polish.md)
+for the current drawer, overlays, map and shop edge-case checks.
 
 From the repository root:
 

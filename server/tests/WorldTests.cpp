@@ -351,6 +351,7 @@ namespace
 #include "BackpackChecks.hpp"
 #include "FeedbackChecks.hpp"
 #include "InteriorChecks.hpp"
+#include "ResourcePersistenceChecks.hpp"
 
 int main()
 {
@@ -362,6 +363,7 @@ int main()
 		AdventureChecks();
 		NavigationChecks();
 		InteriorChecks();
+		AdditiveResourcePersistenceChecks();
 		AuthorityAndPath();
 		WaterAuthorityAndPaths();
 		InvalidWaterFailsClosed();

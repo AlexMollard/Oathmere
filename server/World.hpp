@@ -7,6 +7,7 @@
 #include <map>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 #include <nlohmann/json.hpp>
 #include "Skills.hpp"
@@ -50,11 +51,37 @@ namespace willowmere
 			Point minimum;
 			Point maximum;
 			double radius = 0;
+			Point expandedMinimum{};
+			Point expandedMaximum{};
 		};
+		void BuildObstacleBins();
 		bool IsClear(Point point, int ignoredResource = 0) const;
 		bool IsSegmentClear(Point from, Point to) const;
 		std::vector<NavigationObstacle> m_obstacles;
+		Point m_world_minimum;
+		Point m_world_maximum;
+		int m_obstacle_columns = 0;
+		int m_obstacle_rows = 0;
+		std::vector<std::vector<std::size_t>> m_obstacle_bins;
 		bool m_has_interiors = false;
+		struct NavigationCell
+		{
+			std::uint32_t generation = 0;
+			int cost = 0;
+			int parent = -1;
+			std::uint8_t walkability = 0;
+			std::uint8_t knownEdges = 0;
+			std::uint8_t clearEdges = 0;
+		};
+		struct NavigationWorkspace
+		{
+			std::vector<NavigationCell> cells;
+			std::vector<std::pair<int, int>> open;
+			std::uint32_t generation = 0;
+		};
+		// Searches run serially. Collision is immutable after construction, so static
+		// lattice results survive searches; generation tags isolate search-local state.
+		mutable NavigationWorkspace m_navigation;
 		struct Profile
 		{
 			std::uint64_t id = 0;
@@ -102,6 +129,7 @@ namespace willowmere
 		struct Resource
 		{
 			int id = 0;
+			std::uint32_t introducedRevision = 1;
 			std::string kind;
 			Point position;
 			int capacity = 0;
@@ -172,6 +200,7 @@ namespace willowmere
 		std::map<std::string, Profile> m_profiles;
 		std::map<PeerId, Session> m_sessions;
 		std::vector<Resource> m_resources;
+		std::uint32_t m_resource_revision = 1;
 		std::map<std::string, Item> m_items;
 		std::map<std::string, int> m_shop_stock;
 		struct Resident { Point position; std::string name; std::string dialogue; };

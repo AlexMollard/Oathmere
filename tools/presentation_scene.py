@@ -19,6 +19,13 @@ def scene_preamble():
 
 def placements(assets,world):
  if not (Path(assets)/'vendor/kaykit/import-manifest.json').is_file():return []
+ if __package__:
+  from .generate_art import landscape_height,triangulated_ground_height
+ else:
+  try:from generate_art import landscape_height,triangulated_ground_height
+  except ModuleNotFoundError as error:
+   if error.name!='generate_art':raise
+   from tools.generate_art import landscape_height,triangulated_ground_height
  bounds={r['model']:r for r in json.loads((Path(assets)/'vendor/kaykit/import-manifest.json').read_text())['environmentBounds']}
  result=[]
  def place(name,model,x,z,scale,yaw=0,plot=None,y=None):
@@ -27,12 +34,21 @@ def placements(assets,world):
  # Metric authored buildings and their canonical blocking props live in Village.
  # Background scenery never creates a new obstacle in the authoritative map.
  for i,(x,z) in enumerate(((-58,-28),(-59,-10),(-58,12),(-56,34),(-38,58),(-18,59),(4,60),(26,58),(48,56),(59,31),(58,10),(59,-12),(56,-36),(30,-58),(6,-59),(-20,-58),(-43,-55))):
-  place('KayKit woodland '+str(i),'tree_single_A' if i%2 else 'tree_single_B',x,z,4.5+(i%4)*.5,i*47)
- water=world['water'][0]
- for i,(u,v) in enumerate(((.2,.25),(.35,.2),(.7,.25),(.8,.55),(.65,.75),(.25,.72),(.45,.82))):
-  place('KayKit water lily '+str(i),'waterlily_A',water['minX']+u*(water['maxX']-water['minX']),water['minZ']+v*(water['maxZ']-water['minZ']),3.6,i*41,y=-.068)
- for i,(x,z) in enumerate(((water['minX']+.35,water['minZ']+1.4),(water['maxX']-.35,water['maxZ']-1.4),(water['minX']+4,water['maxZ']-.35))):
-  place('KayKit bank plants '+str(i),'waterplant_A',x,z,3.5,i*73,y=-.068)
+  playable=world['bounds'];cx=(playable['minX']+playable['maxX'])/2;cz=(playable['minZ']+playable['maxZ'])/2;dx,dz=x-cx,z-cz
+  if playable['minX']<=x<=playable['maxX'] and playable['minZ']<=z<=playable['maxZ']:
+   factor=min(((playable['maxX']-playable['minX'])/2+18)/abs(dx) if dx else math.inf,((playable['maxZ']-playable['minZ'])/2+18)/abs(dz) if dz else math.inf)
+   x,z=cx+dx*factor,cz+dz*factor
+  model='tree_single_A' if i%2 else 'tree_single_B';scale=4.5+(i%4)*.5
+  place('KayKit woodland '+str(i),model,x,z,scale,i*47,y=landscape_height(x,z,world)-bounds[model+'.gltf']['min'][1]*scale)
+ for water_index,water in enumerate(world['water']):
+  suffix='' if water_index==0 else ' pond '+str(water['id'])
+  for i,(u,v) in enumerate(((.2,.25),(.35,.2),(.7,.25),(.8,.55),(.65,.75),(.25,.72),(.45,.82))):
+   place('KayKit water lily '+str(i)+suffix,'waterlily_A',water['minX']+u*(water['maxX']-water['minX']),water['minZ']+v*(water['maxZ']-water['minZ']),3.6,i*41,y=-.068)
+  for i,(x,z) in enumerate(((water['minX']+.35,water['minZ']+1.4),(water['maxX']-.35,water['maxZ']-1.4),(water['minX']+4,water['maxZ']-.35))):
+   place('KayKit bank plants '+str(i)+suffix,'waterplant_A',x,z,3.5,i*73,y=-.068)
+ for prop in world.get('dressing',[]):
+  model=prop['model'];scale=prop['scale'];x,z=prop['x'],prop['z']
+  place(prop['name']+' '+str(prop['id']),model,x,z,scale,prop['yaw'],y=triangulated_ground_height(x,z,world)-bounds[model+'.gltf']['min'][1]*scale)
  return result
 
 def scene_additions(assets,world):

@@ -3,12 +3,14 @@ using System.Collections.Generic;
 using System.Numerics;
 
 public readonly record struct BackpackSlot(string Item,int Count);
-public readonly record struct BackpackLayout(Vector4 Panel,float Cell)
+public readonly record struct BackpackLayout(HudLayout Hud)
 {
-	public float Header=>Cell>=44 ? 170 : Cell>=38 ? 142 : Cell>=27 ? 100 : 88;
-	public float SlotSize=>Cell>=44 ? 40 : Cell>=38 ? 34 : Cell>=27 ? 26 : Cell-1;
-	public Vector4 Slot(int index) => new(Panel.X+(Panel.Z-(3*Cell+SlotSize))/2+(index%4)*Cell,Panel.Y+Header+(index/4)*Cell,SlotSize,SlotSize);
-	public Vector4 Weapon {get {float size=Cell>=44 ? 36 : Cell>=38 ? 30 : 22;return new(Panel.X+12,Panel.Y+(Cell>=44 ? 76 : Cell>=38 ? 58 : 46),size,size);}}
+	public Vector4 Panel=>Hud.Sidebar;
+	public float Cell=>Hud.Pitch;
+	public float Header=>Hud.Header;
+	public float SlotSize=>Hud.SlotSize;
+	public Vector4 Slot(int index)=>Hud.Slot(index);
+	public Vector4 Weapon=>Hud.Equipment;
 }
 public static class InventoryUiLogic
 {
@@ -56,7 +58,7 @@ public static class InventoryUiLogic
 	public static BackpackLayout Layout(float width,float height)
 	{
 		HudLayout layout=HudLayout.Calculate(width,height);
-		return new(layout.Sidebar,layout.Pitch);
+		return new(layout);
 	}
 	public static Vector4 ClampPopup(Vector2 pointer,Vector2 popup,Vector2 viewport)
 	{
@@ -65,5 +67,5 @@ public static class InventoryUiLogic
 	}
 	public static bool WorldInputAllowed(bool menuOpen,bool consumed) => !menuOpen && !consumed;
 	public static bool CloseContextOnResize(bool menuOpen,Vector2 previousSize,Vector2 currentSize) => menuOpen && previousSize!=currentSize;
-	public static Vector4 ContextTextRect(Vector4 panel,int row)=>row<0 ? new(panel.X+8,panel.Y+5,panel.Z-16,19) : new(panel.X+10,panel.Y+27+row*24,panel.Z-20,22);
+	public static Vector4 ContextTextRect(Vector4 panel,int row,float header=34,float rowHeight=30)=>row<0 ? new(panel.X+12,panel.Y+6,panel.Z-24,header-10) : new(panel.X+16,panel.Y+header+4+row*rowHeight,panel.Z-32,rowHeight-6);
 }

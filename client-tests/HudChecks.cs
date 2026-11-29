@@ -27,6 +27,7 @@ static class HudChecks
 		for(int stage=0;stage<5;stage++) Check(HudLayout.ObjectiveCopy(stage).Split('\n').Length==2 && HudLayout.ObjectiveCopy(stage).Length<70,"objective is concise and distinct from full journal");
 		Check(!HudLayout.ShowWorldLabel(601,0) && HudLayout.ShowWorldLabel(601,601) && HudLayout.ShowWorldLabel(202,0,true),"props are hover-only and active combat can show enemy health");
 		Check(HudTheme.Body!=HudTheme.Inset && HudTheme.Trim!=HudTheme.Accent && HudTheme.Text!=HudTheme.Muted && HudTheme.Health!=HudTheme.Error,"theme retains visible surface and state distinctions");
+		HudLayout desktop=HudLayout.Calculate(1280,720);Check(desktop.Sidebar.Z>=264 && desktop.SlotSize>=44,"desktop bag has deliberate space and readable items");
 		Console.WriteLine("Polished HUD square grids, supported canvas bounds, panel/hit safety, text space, health/objectives and hover labels passed.");
 	}
 }

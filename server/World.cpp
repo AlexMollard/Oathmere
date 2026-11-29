@@ -24,6 +24,16 @@ namespace willowmere
 			return true;
 		}
 		bool Integer(const Json& value) { return value.is_number_integer() && !value.is_boolean(); }
+		std::uint32_t ReadResourceRevision(const Json& object, const char* field)
+		{
+			if (!object.contains(field)) { return 1; }
+			const auto& value = object.at(field);
+			if (!Integer(value) || (!value.is_number_unsigned() && value.get<std::int64_t>() < 1) || value.get<std::uint64_t>() > 1000000 || value == 0)
+			{
+				throw std::runtime_error(std::string("Invalid authored resource revision: ") + field);
+			}
+			return value.get<std::uint32_t>();
+		}
 		bool SlotIndex(const Json& value) { return Integer(value) && (value.is_number_unsigned() || value.get<std::int64_t>() >= 0) && value.get<std::uint64_t>() < 28; }
 		bool ItemKeys(const Json& packet, std::initializer_list<std::string_view> required)
 		{
@@ -108,6 +118,7 @@ namespace willowmere
 		{
 			throw std::runtime_error("World grid must fit within 256 by 256 cells");
 		}
+		m_resource_revision = ReadResourceRevision(m_definition, "resourceRevision");
 		if (!m_definition.contains("water")) { m_definition["water"] = Json::array(); }
 		const auto& water = m_definition.at("water");
 		if (!water.is_array() || water.size() > 256) { throw std::runtime_error("Invalid water collection"); }
@@ -190,6 +201,7 @@ namespace willowmere
 		}
 		if (!m_definition.at("resources").is_array() || m_definition.at("resources").size() > 256) { throw std::runtime_error("Invalid resource collection"); }
 		for (const auto& value : m_definition.at("resources")) { circle(value, value.at("id"), value.value("collisionRadius", .45)); }
+		BuildObstacleBins();
 		m_spawn = Position(m_definition.at("spawn"));
 		m_guide = Position(m_definition.at("guide"));
 		m_guide_id = m_definition.at("guide").at("id");
@@ -222,6 +234,8 @@ namespace willowmere
 		{
 			Resource resource;
 			resource.id = value.at("id");
+			resource.introducedRevision = ReadResourceRevision(value, "introducedResourceRevision");
+			if (resource.introducedRevision > m_resource_revision) { throw std::runtime_error("Resource introduction exceeds authored resource revision"); }
 			resource.kind = value.at("kind");
 			resource.position = Position(value);
 			resource.capacity = resource.remaining = value.at("capacity");
@@ -458,19 +472,77 @@ namespace willowmere
 		return IsClear(point);
 	}
 
-	bool World::IsClear(Point point, int ignoredResource) const
+	void World::BuildObstacleBins()
 	{
 		const auto& bounds = m_definition.at("bounds");
-		if (!std::isfinite(point.x) || !std::isfinite(point.z) || point.x < bounds.at("minX").get<double>() || point.x >= bounds.at("maxX").get<double>() || point.z < bounds.at("minZ").get<double>() || point.z >= bounds.at("maxZ").get<double>()) { return false; }
-		for (const auto& obstacle : m_obstacles)
+		m_world_minimum = {bounds.at("minX"), bounds.at("minZ")};
+		m_world_maximum = {bounds.at("maxX"), bounds.at("maxZ")};
+		constexpr double binSize = 8;
+		const double columns = std::ceil((m_world_maximum.x - m_world_minimum.x) / binSize);
+		const double rows = std::ceil((m_world_maximum.z - m_world_minimum.z) / binSize);
+		// Extremely large authored cell sizes retain the analytic fallback rather than
+		// turning an optimization into an unbounded allocation or integer overflow.
+		if (columns >= 1 && rows >= 1 && columns <= 65536 && rows <= 65536 && columns * rows <= 65536)
 		{
-			if (ignoredResource != 0 && obstacle.id == ignoredResource) { continue; }
+			m_obstacle_columns = static_cast<int>(columns);
+			m_obstacle_rows = static_cast<int>(rows);
+			m_obstacle_bins.resize(static_cast<std::size_t>(m_obstacle_columns) * m_obstacle_rows);
+		}
+		std::size_t references = 0;
+		for (std::size_t index = 0; index < m_obstacles.size(); ++index)
+		{
+			auto& obstacle = m_obstacles[index];
+			const double expansion = obstacle.radius + kPlayerClearance;
+			obstacle.expandedMinimum = {obstacle.minimum.x - expansion, obstacle.minimum.z - expansion};
+			obstacle.expandedMaximum = {obstacle.maximum.x + expansion, obstacle.maximum.z + expansion};
+			if (m_obstacle_bins.empty() || obstacle.expandedMaximum.x < m_world_minimum.x || obstacle.expandedMinimum.x >= m_world_maximum.x
+				|| obstacle.expandedMaximum.z < m_world_minimum.z || obstacle.expandedMinimum.z >= m_world_maximum.z) { continue; }
+			auto column = [&](double x) { return static_cast<int>(std::clamp(std::floor((x - m_world_minimum.x) / binSize), 0.0, static_cast<double>(m_obstacle_columns - 1))); };
+			auto row = [&](double z) { return static_cast<int>(std::clamp(std::floor((z - m_world_minimum.z) / binSize), 0.0, static_cast<double>(m_obstacle_rows - 1))); };
+			const int firstX = column(obstacle.expandedMinimum.x), lastX = column(obstacle.expandedMaximum.x);
+			const int firstZ = row(obstacle.expandedMinimum.z), lastZ = row(obstacle.expandedMaximum.z);
+			references += static_cast<std::size_t>(lastX - firstX + 1) * (lastZ - firstZ + 1);
+			if (references > 1048576)
+			{
+				m_obstacle_bins.clear(); m_obstacle_columns = m_obstacle_rows = 0;
+				continue;
+			}
+			for (int z = firstZ; z <= lastZ; ++z)
+			{
+				for (int x = firstX; x <= lastX; ++x)
+				{
+					m_obstacle_bins[static_cast<std::size_t>(z) * m_obstacle_columns + x].push_back(index);
+				}
+			}
+		}
+	}
+
+	bool World::IsClear(Point point, int ignoredResource) const
+	{
+		if (!std::isfinite(point.x) || !std::isfinite(point.z) || point.x < m_world_minimum.x || point.x >= m_world_maximum.x || point.z < m_world_minimum.z || point.z >= m_world_maximum.z) { return false; }
+		auto clear = [&](const NavigationObstacle& obstacle)
+		{
+			if (ignoredResource != 0 && obstacle.id == ignoredResource) { return true; }
 			if (obstacle.radius > 0)
 			{
-				if (Distance(point, obstacle.minimum) <= obstacle.radius + kPlayerClearance) { return false; }
+				return Distance(point, obstacle.minimum) > obstacle.radius + kPlayerClearance;
 			}
-			else if (point.x >= obstacle.minimum.x - kPlayerClearance && point.x <= obstacle.maximum.x + kPlayerClearance
-				&& point.z >= obstacle.minimum.z - kPlayerClearance && point.z <= obstacle.maximum.z + kPlayerClearance) { return false; }
+			return !(point.x >= obstacle.expandedMinimum.x && point.x <= obstacle.expandedMaximum.x
+				&& point.z >= obstacle.expandedMinimum.z && point.z <= obstacle.expandedMaximum.z);
+		};
+		if (!m_obstacle_bins.empty())
+		{
+			const int x = std::min(static_cast<int>((point.x - m_world_minimum.x) / 8), m_obstacle_columns - 1);
+			const int z = std::min(static_cast<int>((point.z - m_world_minimum.z) / 8), m_obstacle_rows - 1);
+			for (const auto index : m_obstacle_bins[static_cast<std::size_t>(z) * m_obstacle_columns + x])
+			{
+				if (!clear(m_obstacles[index])) { return false; }
+			}
+			return true;
+		}
+		for (const auto& obstacle : m_obstacles)
+		{
+			if (!clear(obstacle)) { return false; }
 		}
 		return true;
 	}
@@ -480,14 +552,17 @@ namespace willowmere
 		if (!IsWalkable(from) || !IsWalkable(to)) { return false; }
 		const Point delta{to.x - from.x, to.z - from.z};
 		const double lengthSquared = delta.x * delta.x + delta.z * delta.z;
-		for (const auto& obstacle : m_obstacles)
+		const Point minimum{std::min(from.x, to.x), std::min(from.z, to.z)};
+		const Point maximum{std::max(from.x, to.x), std::max(from.z, to.z)};
+		auto clear = [&](const NavigationObstacle& obstacle)
 		{
+			if (maximum.x < obstacle.expandedMinimum.x || minimum.x > obstacle.expandedMaximum.x
+				|| maximum.z < obstacle.expandedMinimum.z || minimum.z > obstacle.expandedMaximum.z) { return true; }
 			if (obstacle.radius > 0)
 			{
 				const auto offset = Point{obstacle.minimum.x - from.x, obstacle.minimum.z - from.z};
 				const double t = lengthSquared > 0 ? std::clamp((offset.x * delta.x + offset.z * delta.z) / lengthSquared, 0.0, 1.0) : 0;
-				if (Distance({from.x + delta.x * t, from.z + delta.z * t}, obstacle.minimum) <= obstacle.radius + kPlayerClearance) { return false; }
-				continue;
+				return Distance({from.x + delta.x * t, from.z + delta.z * t}, obstacle.minimum) > obstacle.radius + kPlayerClearance;
 			}
 			double enter = 0, exit = 1;
 			auto slab = [&](double origin, double direction, double low, double high)
@@ -498,8 +573,30 @@ namespace willowmere
 				enter = std::max(enter, a); exit = std::min(exit, b);
 				return enter <= exit;
 			};
-			if (slab(from.x, delta.x, obstacle.minimum.x - kPlayerClearance, obstacle.maximum.x + kPlayerClearance)
-				&& slab(from.z, delta.z, obstacle.minimum.z - kPlayerClearance, obstacle.maximum.z + kPlayerClearance)) { return false; }
+			return !(slab(from.x, delta.x, obstacle.expandedMinimum.x, obstacle.expandedMaximum.x)
+				&& slab(from.z, delta.z, obstacle.expandedMinimum.z, obstacle.expandedMaximum.z));
+		};
+		if (!m_obstacle_bins.empty() && maximum.x - minimum.x <= 8 && maximum.z - minimum.z <= 8)
+		{
+			const int firstX = std::min(static_cast<int>((minimum.x - m_world_minimum.x) / 8), m_obstacle_columns - 1);
+			const int lastX = std::min(static_cast<int>((maximum.x - m_world_minimum.x) / 8), m_obstacle_columns - 1);
+			const int firstZ = std::min(static_cast<int>((minimum.z - m_world_minimum.z) / 8), m_obstacle_rows - 1);
+			const int lastZ = std::min(static_cast<int>((maximum.z - m_world_minimum.z) / 8), m_obstacle_rows - 1);
+			for (int z = firstZ; z <= lastZ; ++z)
+			{
+				for (int x = firstX; x <= lastX; ++x)
+				{
+					for (const auto index : m_obstacle_bins[static_cast<std::size_t>(z) * m_obstacle_columns + x])
+					{
+						if (!clear(m_obstacles[index])) { return false; }
+					}
+				}
+			}
+			return true;
+		}
+		for (const auto& obstacle : m_obstacles)
+		{
+			if (!clear(obstacle)) { return false; }
 		}
 		return true;
 	}
@@ -508,6 +605,13 @@ namespace willowmere
 	{
 		if (!IsWalkable(from) || (reach == 0 && !IsWalkable(to))) { return {}; }
 		if (Distance(from, to) <= reach) { return {from}; }
+		if (reach == 0 && IsSegmentClear(from, to)) { return {from, to}; }
+		if (reach > 0)
+		{
+			const double ratio = std::max(0.0, reach - 1e-6) / Distance(from, to);
+			const Point approach{to.x + (from.x - to.x) * ratio, to.z + (from.z - to.z) * ratio};
+			if (IsSegmentClear(from, approach)) { return {from, approach}; }
+		}
 		const auto& bounds = m_definition.at("bounds");
 		// Half-metre cells admit the actor through a 1.4m doorway while retaining
 		// its .22m clearance; the original one-metre cell centres miss by .02m.
@@ -524,36 +628,89 @@ namespace willowmere
 			return std::max(0, 10 * std::max(dx, dz) + 4 * std::min(dx, dz) - static_cast<int>(std::ceil(reach / cell)) * 20);
 		};
 		using Node = std::pair<int, int>;
-		std::priority_queue<Node, std::vector<Node>, std::greater<>> open;
-		std::vector<int> costs(width * height, std::numeric_limits<int>::max()), parent(width * height, -1);
-		costs[start] = 0;
-		open.emplace(heuristic(start), start);
+		auto& cells = m_navigation.cells;
+		if (cells.empty()) { cells.resize(static_cast<std::size_t>(width) * height); }
+		if (++m_navigation.generation == 0)
+		{
+			for (auto& entry : cells) { entry.generation = 0; }
+			m_navigation.generation = 1;
+		}
+		const auto generation = m_navigation.generation;
+		auto cost = [&](int id) { return cells[id].generation == generation ? cells[id].cost : std::numeric_limits<int>::max(); };
+		auto walkable = [&](int id)
+		{
+			auto& entry = cells[id];
+			if (entry.walkability == 0) { entry.walkability = IsWalkable(center(id)) ? 2 : 1; }
+			return entry.walkability == 2;
+		};
+		constexpr std::array<std::pair<int, int>, 8> directions{{{1, 0}, {0, 1}, {-1, 0}, {0, -1}, {1, 1}, {1, -1}, {-1, 1}, {-1, -1}}};
+		constexpr std::array<int, 8> opposite{{2, 3, 0, 1, 7, 6, 5, 4}};
+		auto diagonalClear = [&](int current, int next)
+		{
+			return walkable(current / width * width + next % width) && walkable(next / width * width + current % width);
+		};
+		auto edgeClear = [&](int current, int next, int direction)
+		{
+			auto& entry = cells[current];
+			const auto bit = static_cast<std::uint8_t>(1u << direction);
+			if ((entry.knownEdges & bit) == 0)
+			{
+				const bool clear = walkable(current) && walkable(next)
+					&& (direction < 4 || diagonalClear(current, next)) && IsSegmentClear(center(current), center(next));
+				entry.knownEdges |= bit;
+				const auto reverseBit = static_cast<std::uint8_t>(1u << opposite[direction]);
+				cells[next].knownEdges |= reverseBit;
+				if (clear) { entry.clearEdges |= bit; cells[next].clearEdges |= reverseBit; }
+			}
+			return (entry.clearEdges & bit) != 0;
+		};
+		auto& open = m_navigation.open;
+		open.clear();
+		auto push = [&](int score, int id)
+		{
+			open.emplace_back(score, id);
+			std::push_heap(open.begin(), open.end(), std::greater<Node>{});
+		};
+		cells[start].generation = generation;
+		cells[start].cost = 0;
+		cells[start].parent = -1;
+		push(heuristic(start), start);
 		int found = -1;
 		while (!open.empty())
 		{
-			const auto [score, current] = open.top();
-			open.pop();
-			if (score != costs[current] + heuristic(current)) { continue; }
+			std::pop_heap(open.begin(), open.end(), std::greater<Node>{});
+			const auto [score, current] = open.back();
+			open.pop_back();
+			if (score != cost(current) + heuristic(current)) { continue; }
 			const auto currentPoint = current == start ? from : center(current);
 			const bool destinationNeighbor = std::abs(current % width - destination % width) <= 1 && std::abs(current / width - destination / width) <= 1;
 			if ((reach == 0 && destinationNeighbor && IsSegmentClear(currentPoint, to)) || (reach > 0 && Distance(currentPoint, to) <= reach)) { found = current; break; }
 			const int x = current % width, z = current / width;
-			for (auto [dx, dz] : {std::pair{1, 0}, {0, 1}, {-1, 0}, {0, -1}, {1, 1}, {1, -1}, {-1, 1}, {-1, -1}})
+			for (int direction = 0; direction < static_cast<int>(directions.size()); ++direction)
 			{
+				const auto [dx, dz] = directions[direction];
 				const int nx = x + dx, nz = z + dz;
 				if (nx < 0 || nz < 0 || nx >= width || nz >= height) { continue; }
 				const int next = nz * width + nx;
 				const int stepCost = dx != 0 && dz != 0 ? 14 : 10;
-				if (costs[current] + stepCost >= costs[next] || !IsSegmentClear(currentPoint, center(next))) { continue; }
-				if (dx != 0 && dz != 0 && (!IsWalkable(center(z * width + nx)) || !IsWalkable(center(nz * width + x)))) { continue; }
-				parent[next] = current;
-				costs[next] = costs[current] + stepCost;
-				open.emplace(costs[next] + heuristic(next), next);
+				const int nextCost = cost(current) + stepCost;
+				if (nextCost >= cost(next)) { continue; }
+				// The start represents the actual coordinate, which can differ from its
+				// cell centre or even occupy a cell whose centre is blocked. Never cache
+				// that connector as a static lattice edge, in either direction.
+				const bool clear = current == start
+					? IsSegmentClear(from, center(next)) && (direction < 4 || diagonalClear(current, next))
+					: edgeClear(current, next, direction);
+				if (!clear) { continue; }
+				cells[next].generation = generation;
+				cells[next].parent = current;
+				cells[next].cost = nextCost;
+				push(nextCost + heuristic(next), next);
 			}
 		}
 		if (found < 0) { return {}; }
 		std::vector<Point> path;
-		for (int current = found; current != start; current = parent[current]) { path.push_back(center(current)); }
+		for (int current = found; current != start; current = cells[current].parent) { path.push_back(center(current)); }
 		path.push_back(from);
 		std::reverse(path.begin(), path.end());
 		if (reach == 0) { path.push_back(to); }

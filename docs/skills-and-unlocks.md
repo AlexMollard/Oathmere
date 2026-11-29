@@ -3,6 +3,9 @@
 Open **Skills** beside Bag, or press **K**, to see four skills, their progress bars,
 and the next unlock. Selecting a skill shows its current benefits and XP needed
 for the next level. Levels start at 1 and currently cap at 20.
+Selecting a skill opens the guide at its current level. Attained, current and
+locked levels have distinct labels; arrows or the wheel over the guide browse all
+20 levels. Escape returns to Bag. These controls send no gameplay command.
 
 | Skill | How to train | Useful unlocks |
 | --- | --- | --- |
@@ -17,6 +20,9 @@ level 3 needs 150, level 5 needs 500, and level 20 needs 9,500.
 Right-click the anvil for **Forge tempered sword** or **Forge warden blade**.
 The menu shows the Smithing requirement; examining either sword shows its Combat
 requirement. Making a weapon and wielding it are separate unlocks.
+Hover a station recipe's context action to see its requirement and your material
+counts in the feedback panel. Basic station actions show their authored recipe
+description. These are previews; the server rechecks requirements on completion.
 
 | Work | Materials | Requirements | Reward |
 | --- | --- | --- | --- |

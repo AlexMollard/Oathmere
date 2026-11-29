@@ -5,10 +5,22 @@ using System.Numerics;
 public readonly record struct ActivityLayout(Vector4 Panel,Vector4 Run,Vector4 Energy,Vector4 Icon,Vector4 Title,Vector4 Detail,Vector4 Progress,Vector4 Receipt);
 public static class ActivityUiLogic
 {
-	public static ActivityLayout Calculate(HudLayout hud)
+	public static ActivityLayout Calculate(HudLayout hud,bool expanded=true)
 	{
-		Vector4 bottom=hud.Bottom;float width=MathF.Min(420,bottom.Z),y=MathF.Max(8,bottom.Y-78);Vector4 panel=new(bottom.X,y,width,70);
-		return new(panel,new(panel.X+width-84,y+8,76,22),new(panel.X+width-84,y+34,76,29),new(panel.X+8,y+9,22,22),new(panel.X+38,y+7,width-130,15),new(panel.X+38,y+22,width-130,22),new(panel.X+8,y+44,width-104,4),new(panel.X+8,y+53,width-104,12));
+		if(!expanded)
+		{
+			Vector4 b=hud.Bottom;float chipWidth=hud.Compact ? 144 : 168,chipX=b.X+b.Z-chipWidth,chipY=b.Y-56;
+			return new(new(chipX,chipY,chipWidth,48),new(chipX+8,chipY+8,76,30),new(chipX+92,chipY+15,chipWidth-100,20),default,default,default,default,default);
+		}
+		Vector4 bottom=hud.Bottom;bool compact=hud.Compact;
+		float width=bottom.Z,height=compact ? 64 : 72,y=MathF.Max(8,bottom.Y-height-8);
+		float inset=compact ? 8 : 12,runWidth=compact ? 74 : 88,icon=compact ? 20 : 24;
+		float textX=bottom.X+inset+icon+8,right=bottom.X+width-inset-runWidth,textWidth=MathF.Max(24,right-textX-12);
+		Vector4 panel=new(bottom.X,y,width,height);
+		return new(panel,new(right,y+8,runWidth,compact ? 25 : 28),new(right,y+(compact ? 37 : 42),runWidth,22),
+			new(bottom.X+inset,y+9,icon,icon),new(textX,y+6,textWidth,compact ? 17 : 21),
+			new(textX,y+(compact ? 23 : 29),textWidth,compact ? 18 : 21),
+			new(bottom.X+inset,y+height-4,width-inset*2,3),new(bottom.X+inset,y+(compact ? 43 : 51),MathF.Max(24,right-bottom.X-inset-12),compact ? 16 : 18));
 	}
 	public static float Progress(string phase,int progressTicks,int totalTicks)=>phase=="active" && totalTicks>0 ? Math.Clamp((float)progressTicks/totalTicks,0,1) : 0;
 	public static string MovementText(bool enabled,int energy,bool running)=>running ? "Running" : enabled && energy<5 ? "Low energy: walk" : enabled ? "Run ready" : "Walking";

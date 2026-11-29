@@ -27,6 +27,18 @@ description: Qualify matching Oathmere Vulkan/WebGPU builds and update the owned
 4. Use a separate owned QA world. Verify ordinary input on Vulkan and hardware
    WebGPU, including a regression and an edge case. Identify actors by entity or
    profile identity, not shared names. Retain failed routes and valid-route reruns.
+   For interface changes capture every screen at normal and compact sizes. Inspect
+   real text wrapping, action hierarchy, paging footers and modal restoration.
+   Use public context header/row dimensions rather than old hard-coded offsets.
+   Name editing consumes Escape before its drawer closes. Verify character preview
+   face/framing and exact camera restoration; inspect both screenshots and state.
+   Separate canvases can isolate modal controls; own the modal canvas before its
+   widgets, and restore the original canvas on every exit path. Font assets need
+   their license and baked curves on both native and browser, not a desktop fallback.
+   Set overlay priorities with `Ui.SetCanvasSortBias`; recycled entity IDs do not
+   guarantee creation order. Generic component setters are not linked in Web.
+   Remove replaced calls completely, then publish Web to catch linker omissions.
+   Verify tooltip/HUD/modal canvas activity and ordering in actual play.
 5. Check automatic recovery across three owned host restarts. Compare complete
    profiles, appearance, gear, inventory and position; assert no command replay.
    Test browser freeze/resume and manual-disconnect quiet behavior. Filter only

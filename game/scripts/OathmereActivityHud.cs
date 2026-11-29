@@ -13,10 +13,12 @@ public sealed partial class OathmereClient
 	private bool activityHudReady;
 	private readonly ActivityReceiptTracker activityReceipts=new();
 	private readonly VillageNotice receiptNotice=new();
+	private bool ActivityExpanded=>!Connected || ActionPhase is not ("idle" or "") || LevelUpFeedback.Length>0 || receiptNotice.TextFor("").Length>0 || Health>0 && HudLayout.HealthFill(Health,MaxHealth)<=.25f;
+	private ActivityLayout CurrentActivityLayout()=>ActivityUiLogic.Calculate(HudLayout.Calculate(HudWidth,HudHeight),ActivityExpanded);
 	private void BuildActivityHud()
 	{
 		activityPanel=FramedPanel(Vector2.Zero,0,0,1,1);activityIcon=ItemImage(canvas);
-		activityTitle=TextElement(Vector2.Zero,0,0,1,1,"",11,Gold);activityDetail=TextElement(Vector2.Zero,0,0,1,1,"",10,Cream);
+		activityTitle=TextElement(Vector2.Zero,0,0,1,1,"",15,Gold);activityDetail=TextElement(Vector2.Zero,0,0,1,1,"",14,Cream);
 		activityTrack=Panel(Vector2.Zero,0,0,1,1);Ui.SetImageColor(activityTrack,HudTheme.Inset);
 		activityFill=Panel(Vector2.Zero,0,0,1,1);Ui.SetImageColor(activityFill,HudTheme.Health);
 		activityReceipt=TextElement(Vector2.Zero,0,0,1,1,"",9,Gold);
@@ -25,14 +27,15 @@ public sealed partial class OathmereClient
 	}
 	private void LayoutActivityHud()
 	{
-		if(!activityHudReady) return;ActivityLayout layout=ActivityUiLogic.Calculate(HudLayout.Calculate(HudWidth,HudHeight));
+		if(!activityHudReady) return;ActivityLayout layout=CurrentActivityLayout();
 		void Rect(Entity entity,Vector4 rect)=>Place(entity,Vector2.Zero,rect.X,rect.Y,rect.Z,rect.W);
 		Rect(activityPanel,layout.Panel);Rect(activityIcon,layout.Icon);Rect(activityTitle,layout.Title);Rect(activityDetail,layout.Detail);Rect(activityTrack,layout.Progress);Rect(activityReceipt,layout.Receipt);Rect(runToggle,layout.Run);Rect(runEnergyText,layout.Energy);
 		ActivityX=layout.Panel.X;ActivityY=layout.Panel.Y;ActivityWidth=layout.Panel.Z;ActivityHeight=layout.Panel.W;
 		RunToggleX=layout.Run.X+layout.Run.Z/2;RunToggleY=layout.Run.Y+layout.Run.W/2;
-		Ui.SetFontSize(activityTitle,HudHeight<400 ? 9 : 11);Ui.SetFontSize(activityDetail,HudHeight<400 ? 9 : 10);Ui.SetFontSize(activityReceipt,HudHeight<400 ? 8 : 9);
+		bool compact=HudLayout.Calculate(HudWidth,HudHeight).Compact;
+		Ui.SetFontSize(activityTitle,compact ? 11 : 15);Ui.SetFontSize(activityDetail,compact ? 11 : 14);Ui.SetFontSize(activityReceipt,compact ? 11 : 12);Ui.SetFontSize(runEnergyText,compact ? 11 : 12);
 	}
-	private bool ActivityContainsPointer()=>activityHudReady && Contains(ActivityUiLogic.Calculate(HudLayout.Calculate(HudWidth,HudHeight)).Panel,Input.MousePosition);
+	private bool ActivityContainsPointer()=>activityHudReady && Contains(CurrentActivityLayout().Panel,Input.MousePosition);
 	private bool HandleActivityInput()
 	{
 		if(!activityHudReady || ContextOpen || inventoryGesture.Active) return false;
@@ -60,19 +63,26 @@ public sealed partial class OathmereClient
 	private void UpdateActivityHud()
 	{
 		if(!activityHudReady) return;LayoutActivityHud();
-		ActivityLayout layout=ActivityUiLogic.Calculate(HudLayout.Calculate(HudWidth,HudHeight));
+		SetHudActive(activityPanel,!SessionOpen);activityTitle.SetActive(!SessionOpen);activityDetail.SetActive(!SessionOpen);activityReceipt.SetActive(!SessionOpen);runEnergyText.SetActive(!SessionOpen);SetHudActive(runToggle,!SessionOpen);
+		if(SessionOpen){activityIcon.SetActive(false);activityTrack.SetActive(false);activityFill.SetActive(false);return;}
+		ActivityLayout layout=CurrentActivityLayout();
 		ActivityProgress=Connected ? ActivityUiLogic.Progress(ActionPhase,ActionProgressTicks,ActionTotalTicks) : 0;
 		bool active=Connected && ActionPhase=="active" && ActionTotalTicks>0 && CurrentAction is "gather" or "work" or "interact";activityTrack.SetActive(active);activityFill.SetActive(active);
 		Place(activityFill,Vector2.Zero,layout.Progress.X,layout.Progress.Y,layout.Progress.Z*ActivityProgress,layout.Progress.W);
-		string heading=Connected ? ActivityUiLogic.Heading(ActionPhase,CurrentAction,ActionName,ActionTarget) : AutoReconnectPending ? "RECONNECTING" : "OFFLINE",detail=!Connected ? AutoReconnectPending ? "Retrying the village..." : "Reconnect to explore" : ActionPhase=="idle" ? "Choose a world activity" : ActivityUiLogic.Detail(ActionName,ActionTarget,CurrentAction);
-		if(LevelUpFeedback.Length>0)
+		string heading=Connected ? ActivityUiLogic.Heading(ActionPhase,CurrentAction,ActionName,ActionTarget) : AutoReconnectPending ? "RECONNECTING" : "OFFLINE",detail=!Connected ? AutoReconnectPending ? "Returning to your saved character..." : "Open Connection to return" : ActionPhase=="idle" ? ActivityUiLogic.MovementText(RunEnabled,RunEnergy,Running) : ActivityUiLogic.Detail(ActionName,ActionTarget,CurrentAction);
+		bool danger=Connected && Health>0 && HudLayout.HealthFill(Health,MaxHealth)<=.25f;
+		if(Connected && ActionPhase=="idle"){heading="MOVEMENT";}
+		if(danger){heading="LOW HEALTH";detail=Bread>0 ? "Eat bread from your bag to heal" : "Buy bread at the village bakery";}
+		if(LevelUpFeedback.Length>0 && !danger)
 		{
 			heading="LEVEL UP";detail=LevelUpFeedback.Replace("Level up! ","");if(detail.Length>48) {int split=detail.IndexOf(" / ",StringComparison.Ordinal);detail=(split>=0 ? detail[..split] : "New skill level")+" / See Skills";}
 		}
 		Ui.SetText(activityTitle,heading);Ui.SetText(activityDetail,detail);ActivityFeedback=heading+" / "+detail;
-		SetIcon(activityIcon,ActivityUiLogic.IconFor(ActionName,ActionTarget));
+		Ui.SetTextColor(activityTitle,danger ? HudTheme.Error : Gold);
+		SetIcon(activityIcon,danger ? "bread" : ActionPhase=="idle" ? "" : ActivityUiLogic.IconFor(ActionName,ActionTarget));
 		EarnedFeedback=receiptNotice.TextFor("");Ui.SetText(activityReceipt,EarnedFeedback.Replace("Woodcutting","Wood").Replace("Smithing","Smith").Replace("Mining","Mine").Replace("copper bar","bar"));
-		Ui.SetText(runEnergyText,$"Energy {RunEnergy}%\n"+(Connected ? ActivityUiLogic.MovementText(RunEnabled,RunEnergy,Running) : "Walking"));
+		Ui.SetText(runEnergyText,$"Energy {RunEnergy}%");
 		Ui.SetTextColor(runEnergyText,RunEnabled && RunEnergy<5 ? HudTheme.Error : Cream);StyleTab(runToggle,RunEnabled);
+		if(!ActivityExpanded){activityTitle.SetActive(false);activityDetail.SetActive(false);activityReceipt.SetActive(false);activityIcon.SetActive(false);Ui.SetText(runEnergyText,RunEnergy+"%");}
 	}
 }

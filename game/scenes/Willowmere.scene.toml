@@ -89,27 +89,13 @@ alpha_blend = true
 receive_shadows = true
 
 [[entities]]
-name = 'Village landscape'
-position = [0,0,0]
-scale = [1,1,1]
-[entities.mesh]
-kind = 'model'
-path = 'project://assets/models/Village.gltf'
-index = 3
-[entities.material]
-base_color = [0.24,0.36,0.17,1]
-roughness = 0.93
-metallic = 0
-vertex_color = true
-
-[[entities]]
 name = 'Village wood'
 position = [0,0,0]
 scale = [1,1,1]
 [entities.mesh]
 kind = 'model'
 path = 'project://assets/models/Village.gltf'
-index = 4
+index = 3
 [entities.material]
 base_color = [0.63,0.59,0.51,1]
 roughness = 0.93
@@ -123,7 +109,7 @@ scale = [1,1,1]
 [entities.mesh]
 kind = 'model'
 path = 'project://assets/models/Village.gltf'
-index = 5
+index = 4
 [entities.material]
 base_color = [0.14,0.23,0.1,1]
 roughness = 0.93
@@ -136,7 +122,7 @@ scale = [1,1,1]
 [entities.mesh]
 kind = 'model'
 path = 'project://assets/models/Village.gltf'
-index = 6
+index = 5
 [entities.material]
 base_color = [0.19,0.3,0.13,1]
 roughness = 0.93
@@ -149,7 +135,7 @@ scale = [1,1,1]
 [entities.mesh]
 kind = 'model'
 path = 'project://assets/models/Village.gltf'
-index = 7
+index = 6
 [entities.material]
 base_color = [1,1,1,1]
 roughness = 0.93
@@ -163,7 +149,7 @@ scale = [1,1,1]
 [entities.mesh]
 kind = 'model'
 path = 'project://assets/models/Village.gltf'
-index = 8
+index = 7
 [entities.material]
 base_color = [0.22,0.24,0.23,1]
 roughness = 0.93
@@ -176,7 +162,7 @@ scale = [1,1,1]
 [entities.mesh]
 kind = 'model'
 path = 'project://assets/models/Village.gltf'
-index = 9
+index = 8
 [entities.material]
 base_color = [0.12,0.255,0.27,1]
 roughness = 0.16
@@ -190,7 +176,7 @@ scale = [1,1,1]
 [entities.mesh]
 kind = 'model'
 path = 'project://assets/models/Village.gltf'
-index = 10
+index = 9
 [entities.material]
 base_color = [1,1,1,1]
 roughness = 0.93
@@ -204,7 +190,7 @@ scale = [1,1,1]
 [entities.mesh]
 kind = 'model'
 path = 'project://assets/models/Village.gltf'
-index = 11
+index = 10
 [entities.material]
 base_color = [0.7,0.68,0.61,1]
 roughness = 0.93
@@ -218,7 +204,7 @@ scale = [1,1,1]
 [entities.mesh]
 kind = 'model'
 path = 'project://assets/models/Village.gltf'
-index = 12
+index = 11
 [entities.material]
 base_color = [0.25,0.39,0.39,1]
 roughness = 0.93
@@ -231,7 +217,7 @@ scale = [1,1,1]
 [entities.mesh]
 kind = 'model'
 path = 'project://assets/models/Village.gltf'
-index = 13
+index = 12
 [entities.material]
 base_color = [0.35,0.4,0.21,1]
 roughness = 0.93
@@ -244,7 +230,7 @@ scale = [1,1,1]
 [entities.mesh]
 kind = 'model'
 path = 'project://assets/models/Village.gltf'
-index = 14
+index = 13
 [entities.material]
 base_color = [1,1,1,1]
 roughness = 0.93
@@ -258,7 +244,7 @@ scale = [1,1,1]
 [entities.mesh]
 kind = 'model'
 path = 'project://assets/models/Village.gltf'
-index = 15
+index = 14
 [entities.material]
 base_color = [1.08,1.08,1.02,1]
 roughness = 0.93
@@ -272,7 +258,7 @@ scale = [1,1,1]
 [entities.mesh]
 kind = 'model'
 path = 'project://assets/models/Village.gltf'
-index = 16
+index = 15
 [entities.material]
 base_color = [0.9,0.84,0.67,1]
 roughness = 0.93
@@ -285,7 +271,7 @@ scale = [1,1,1]
 [entities.mesh]
 kind = 'model'
 path = 'project://assets/models/Village.gltf'
-index = 17
+index = 16
 [entities.material]
 base_color = [0.26,0.28,0.27,1]
 roughness = 0.93
@@ -298,7 +284,7 @@ scale = [1,1,1]
 [entities.mesh]
 kind = 'model'
 path = 'project://assets/models/Village.gltf'
-index = 18
+index = 17
 [entities.material]
 base_color = [0.76,0.82,0.67,1]
 roughness = 0.93
@@ -312,7 +298,7 @@ scale = [1,1,1]
 [entities.mesh]
 kind = 'model'
 path = 'project://assets/models/Village.gltf'
-index = 19
+index = 18
 [entities.material]
 base_color = [0.62,0.36,0.2,1]
 roughness = 0.93
@@ -325,7 +311,7 @@ scale = [1,1,1]
 [entities.mesh]
 kind = 'model'
 path = 'project://assets/models/Village.gltf'
-index = 20
+index = 19
 [entities.material]
 base_color = [0.73,0.54,0.24,1]
 roughness = 0.93
@@ -338,7 +324,7 @@ scale = [1,1,1]
 [entities.mesh]
 kind = 'model'
 path = 'project://assets/models/Village.gltf'
-index = 21
+index = 20
 [entities.material]
 base_color = [0.62,0.65,0.6,1]
 roughness = 0.93
@@ -352,7 +338,7 @@ scale = [1,1,1]
 [entities.mesh]
 kind = 'model'
 path = 'project://assets/models/Village.gltf'
-index = 22
+index = 21
 [entities.material]
 base_color = [0.29,0.4,0.18,1]
 roughness = 0.93
@@ -365,9 +351,22 @@ scale = [1,1,1]
 [entities.mesh]
 kind = 'model'
 path = 'project://assets/models/Village.gltf'
-index = 23
+index = 22
 [entities.material]
 base_color = [0.49,0.35,0.35,1]
+roughness = 0.93
+metallic = 0
+
+[[entities]]
+name = 'CountrysideHorizon landscape'
+position = [0,0,0]
+scale = [1,1,1]
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/CountrysideHorizon.gltf'
+index = 0
+[entities.material]
+base_color = [0.24,0.36,0.17,1]
 roughness = 0.93
 metallic = 0
 
@@ -394,7 +393,7 @@ scale = [1,1,1]
 
 [[entities]]
 name = "KayKit woodland 0"
-position = [-58.000004291534424, 0.44999926909804344, -27.999999798834324]
+position = [-138.00000429153442, 1.667467540753388, -66.62068945400674]
 euler = [0, 0, 0]
 scale = [4.5, 4.5, 4.5]
 mesh_renderer = true
@@ -411,7 +410,7 @@ receive_shadows = true
 
 [[entities]]
 name = "KayKit woodland 1"
-position = [-58.89497225373505, 0.5130364373326302, -9.905797996880848]
+position = [-137.89497225373506, 3.4578783421339865, -23.29562850535542]
 euler = [0, 47, 0]
 scale = [5.0, 5.0, 5.0]
 mesh_renderer = true
@@ -428,7 +427,7 @@ receive_shadows = true
 
 [[entities]]
 name = "KayKit woodland 2"
-position = [-57.9999993888425, 0.5499991066753864, 12.00000521528071]
+position = [-137.9999993888425, 3.212207161252434, 28.551729353211744]
 euler = [0, 94, 0]
 scale = [5.5, 5.5, 5.5]
 mesh_renderer = true
@@ -445,7 +444,7 @@ receive_shadows = true
 
 [[entities]]
 name = "KayKit woodland 3"
-position = [-55.89602460014073, 0.6156437247991562, 33.86638827578686]
+position = [-137.89602460014072, 0.9836033443834188, 83.65210256150115]
 euler = [0, 141, 0]
 scale = [6.0, 6.0, 6.0]
 mesh_renderer = true
@@ -462,7 +461,7 @@ receive_shadows = true
 
 [[entities]]
 name = "KayKit woodland 4"
-position = [-37.999995778227344, 0.44999926909804344, 57.9999992035259]
+position = [-90.41378888167563, 1.7745471532256891, 137.9999992035259]
 euler = [0, 188, 0]
 scale = [4.5, 4.5, 4.5]
 mesh_renderer = true
@@ -479,7 +478,7 @@ receive_shadows = true
 
 [[entities]]
 name = "KayKit woodland 5"
-position = [-18.117116008348813, 0.5130364373326302, 58.92133180143415]
+position = [-42.21881092360305, 2.6883863077525127, 137.92133180143415]
 euler = [0, 235, 0]
 scale = [5.0, 5.0, 5.0]
 mesh_renderer = true
@@ -496,7 +495,7 @@ receive_shadows = true
 
 [[entities]]
 name = "KayKit woodland 6"
-position = [3.9999986689634537, 0.5499991066753864, 59.999994920530725]
+position = [9.199998668963453, 1.684482563272773, 137.99999492053072]
 euler = [0, 282, 0]
 scale = [5.5, 5.5, 5.5]
 mesh_renderer = true
@@ -513,7 +512,7 @@ receive_shadows = true
 
 [[entities]]
 name = "KayKit woodland 7"
-position = [25.915631639568087, 0.6156437247991562, 58.14678200291976]
+position = [61.777700605085336, 1.0726846287518774, 138.14678200291976]
 euler = [0, 329, 0]
 scale = [6.0, 6.0, 6.0]
 mesh_renderer = true
@@ -530,7 +529,7 @@ receive_shadows = true
 
 [[entities]]
 name = "KayKit woodland 8"
-position = [47.99999593016112, 0.44999926909804344, 56.00000137628006]
+position = [118.28571021587541, 2.7619961726837947, 138.00000137628007]
 euler = [0, 376, 0]
 scale = [4.5, 4.5, 4.5]
 mesh_renderer = true
@@ -547,7 +546,7 @@ receive_shadows = true
 
 [[entities]]
 name = "KayKit woodland 9"
-position = [59.12692474054765, 0.5130364373326302, 31.061603207011213]
+position = [138.12692474054765, 2.00417174561707, 72.5700777832824]
 euler = [0, 423, 0]
 scale = [5.0, 5.0, 5.0]
 mesh_renderer = true
@@ -564,7 +563,7 @@ receive_shadows = true
 
 [[entities]]
 name = "KayKit woodland 10"
-position = [58.00000202500848, 0.5499991066753864, 10.000004844791743]
+position = [138.00000202500848, 3.4402451136319727, 23.793108293067608]
 euler = [0, 470, 0]
 scale = [5.5, 5.5, 5.5]
 mesh_renderer = true
@@ -581,7 +580,7 @@ receive_shadows = true
 
 [[entities]]
 name = "KayKit woodland 11"
-position = [59.06311918683633, 0.6156437247991562, -12.157095336901591]
+position = [138.06311918683633, 2.421435253418251, -28.224891947071082]
 euler = [0, 517, 0]
 scale = [6.0, 6.0, 6.0]
 mesh_renderer = true
@@ -598,7 +597,7 @@ receive_shadows = true
 
 [[entities]]
 name = "KayKit woodland 12"
-position = [56.000003838690326, 0.44999926909804344, -36.00000192929829]
+position = [138.00000383869033, 1.7499218557461318, -88.71428764358402]
 euler = [0, 564, 0]
 scale = [4.5, 4.5, 4.5]
 mesh_renderer = true
@@ -615,7 +614,7 @@ receive_shadows = true
 
 [[entities]]
 name = "KayKit woodland 13"
-position = [29.865736972953517, 0.5130364373326302, -58.04333917910471]
+position = [71.2450473177811, 1.5869641073713392, -138.04333917910472]
 euler = [0, 611, 0]
 scale = [5.0, 5.0, 5.0]
 mesh_renderer = true
@@ -632,7 +631,7 @@ receive_shadows = true
 
 [[entities]]
 name = "KayKit woodland 14"
-position = [5.999997320434073, 0.5499991066753864, -59.00000451581585]
+position = [14.033895625518818, 3.4446800899922474, -138.00000451581585]
 euler = [0, 658, 0]
 scale = [5.5, 5.5, 5.5]
 mesh_renderer = true
@@ -649,7 +648,7 @@ receive_shadows = true
 
 [[entities]]
 name = "KayKit woodland 15"
-position = [-20.04064147006599, 0.6156437247991562, -57.835649011156065]
+position = [-47.62684836661772, 2.8752053660595545, -137.83564901115608]
 euler = [0, 705, 0]
 scale = [6.0, 6.0, 6.0]
 mesh_renderer = true
@@ -666,7 +665,7 @@ receive_shadows = true
 
 [[entities]]
 name = "KayKit woodland 16"
-position = [-43.00000353282603, 0.44999926909804344, -54.99999755523507]
+position = [-107.89091262373513, 3.426140360006391, -137.99999755523507]
 euler = [0, 752, 0]
 scale = [4.5, 4.5, 4.5]
 mesh_renderer = true
@@ -843,6 +842,2573 @@ mesh_renderer = true
 [entities.mesh]
 kind = 'model'
 path = "project://assets/vendor/kaykit/environment/waterplant_A.gltf"
+index = 0
+[entities.material]
+base_color = [0.85, 0.87, 0.78, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "KayKit water lily 0 pond 402"
+position = [-92.8, -0.068, -1.9990689113736153]
+euler = [0, 0, 0]
+scale = [3.6, 3.6, 3.6]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/waterlily_A.gltf"
+index = 0
+[entities.material]
+base_color = [0.85, 0.87, 0.78, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "KayKit water lily 1 pond 402"
+position = [-90.39938915089988, -0.068, -2.799297298493631]
+euler = [0, 41, 0]
+scale = [3.6, 3.6, 3.6]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/waterlily_A.gltf"
+index = 0
+[entities.material]
+base_color = [0.85, 0.87, 0.78, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "KayKit water lily 2 pond 402"
+position = [-84.79907797266412, -0.068, -1.9998704175085973]
+euler = [0, 82, 0]
+scale = [3.6, 3.6, 3.6]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/waterlily_A.gltf"
+index = 0
+[entities.material]
+base_color = [0.85, 0.87, 0.78, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "KayKit water lily 3 pond 402"
+position = [-83.1992191233729, -0.068, 2.7994928927890133]
+euler = [0, 123, 0]
+scale = [3.6, 3.6, 3.6]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/waterlily_A.gltf"
+index = 0
+[entities.material]
+base_color = [0.85, 0.87, 0.78, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "KayKit water lily 4 pond 402"
+position = [-85.59974335719299, -0.068, 5.999104980167933]
+euler = [0, 164, 0]
+scale = [3.6, 3.6, 3.6]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/waterlily_A.gltf"
+index = 0
+[entities.material]
+base_color = [0.85, 0.87, 0.78, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "KayKit water lily 5 pond 402"
+position = [-92.00039349505681, -0.068, 5.519156147127486]
+euler = [0, 205, 0]
+scale = [3.6, 3.6, 3.6]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/waterlily_A.gltf"
+index = 0
+[entities.material]
+base_color = [0.85, 0.87, 0.78, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "KayKit water lily 6 pond 402"
+position = [-88.80085059178529, -0.068, 7.119621292137698]
+euler = [0, 246, 0]
+scale = [3.6, 3.6, 3.6]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/waterlily_A.gltf"
+index = 0
+[entities.material]
+base_color = [0.85, 0.87, 0.78, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "KayKit bank plants 0 pond 402"
+position = [-95.56981990635396, -0.068, -4.547119273245334]
+euler = [0, 0, 0]
+scale = [3.5, 3.5, 3.5]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/waterplant_A.gltf"
+index = 0
+[entities.material]
+base_color = [0.85, 0.87, 0.78, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "KayKit bank plants 1 pond 402"
+position = [-80.2759875188416, -0.068, 8.53878422334096]
+euler = [0, 73, 0]
+scale = [3.5, 3.5, 3.5]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/waterplant_A.gltf"
+index = 0
+[entities.material]
+base_color = [0.85, 0.87, 0.78, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "KayKit bank plants 2 pond 402"
+position = [-92.03690178307197, -0.068, 9.561323751289875]
+euler = [0, 146, 0]
+scale = [3.5, 3.5, 3.5]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/waterplant_A.gltf"
+index = 0
+[entities.material]
+base_color = [0.85, 0.87, 0.78, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "KayKit water lily 0 pond 403"
+position = [-93.6, -0.068, -82.99906891137361]
+euler = [0, 0, 0]
+scale = [3.6, 3.6, 3.6]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/waterlily_A.gltf"
+index = 0
+[entities.material]
+base_color = [0.85, 0.87, 0.78, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "KayKit water lily 1 pond 403"
+position = [-91.79938915089987, -0.068, -83.59929729849362]
+euler = [0, 41, 0]
+scale = [3.6, 3.6, 3.6]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/waterlily_A.gltf"
+index = 0
+[entities.material]
+base_color = [0.85, 0.87, 0.78, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "KayKit water lily 2 pond 403"
+position = [-87.59907797266412, -0.068, -82.9998704175086]
+euler = [0, 82, 0]
+scale = [3.6, 3.6, 3.6]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/waterlily_A.gltf"
+index = 0
+[entities.material]
+base_color = [0.85, 0.87, 0.78, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "KayKit water lily 3 pond 403"
+position = [-86.3992191233729, -0.068, -79.400507107211]
+euler = [0, 123, 0]
+scale = [3.6, 3.6, 3.6]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/waterlily_A.gltf"
+index = 0
+[entities.material]
+base_color = [0.85, 0.87, 0.78, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "KayKit water lily 4 pond 403"
+position = [-88.199743357193, -0.068, -77.00089501983207]
+euler = [0, 164, 0]
+scale = [3.6, 3.6, 3.6]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/waterlily_A.gltf"
+index = 0
+[entities.material]
+base_color = [0.85, 0.87, 0.78, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "KayKit water lily 5 pond 403"
+position = [-93.00039349505681, -0.068, -77.36084385287252]
+euler = [0, 205, 0]
+scale = [3.6, 3.6, 3.6]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/waterlily_A.gltf"
+index = 0
+[entities.material]
+base_color = [0.85, 0.87, 0.78, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "KayKit water lily 6 pond 403"
+position = [-90.60085059178529, -0.068, -76.1603787078623]
+euler = [0, 246, 0]
+scale = [3.6, 3.6, 3.6]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/waterlily_A.gltf"
+index = 0
+[entities.material]
+base_color = [0.85, 0.87, 0.78, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "KayKit bank plants 0 pond 403"
+position = [-95.56981990635396, -0.068, -84.54711927324533]
+euler = [0, 0, 0]
+scale = [3.5, 3.5, 3.5]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/waterplant_A.gltf"
+index = 0
+[entities.material]
+base_color = [0.85, 0.87, 0.78, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "KayKit bank plants 1 pond 403"
+position = [-84.2759875188416, -0.068, -75.46121577665905]
+euler = [0, 73, 0]
+scale = [3.5, 3.5, 3.5]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/waterplant_A.gltf"
+index = 0
+[entities.material]
+base_color = [0.85, 0.87, 0.78, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "KayKit bank plants 2 pond 403"
+position = [-92.03690178307197, -0.068, -74.43867624871012]
+euler = [0, 146, 0]
+scale = [3.5, 3.5, 3.5]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/waterplant_A.gltf"
+index = 0
+[entities.material]
+base_color = [0.85, 0.87, 0.78, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "KayKit water lily 0 pond 404"
+position = [-92.8, -0.068, 76.00093108862639]
+euler = [0, 0, 0]
+scale = [3.6, 3.6, 3.6]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/waterlily_A.gltf"
+index = 0
+[entities.material]
+base_color = [0.85, 0.87, 0.78, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "KayKit water lily 1 pond 404"
+position = [-90.39938915089988, -0.068, 75.20070270150637]
+euler = [0, 41, 0]
+scale = [3.6, 3.6, 3.6]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/waterlily_A.gltf"
+index = 0
+[entities.material]
+base_color = [0.85, 0.87, 0.78, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "KayKit water lily 2 pond 404"
+position = [-84.79907797266412, -0.068, 76.0001295824914]
+euler = [0, 82, 0]
+scale = [3.6, 3.6, 3.6]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/waterlily_A.gltf"
+index = 0
+[entities.material]
+base_color = [0.85, 0.87, 0.78, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "KayKit water lily 3 pond 404"
+position = [-83.1992191233729, -0.068, 80.799492892789]
+euler = [0, 123, 0]
+scale = [3.6, 3.6, 3.6]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/waterlily_A.gltf"
+index = 0
+[entities.material]
+base_color = [0.85, 0.87, 0.78, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "KayKit water lily 4 pond 404"
+position = [-85.59974335719299, -0.068, 83.99910498016793]
+euler = [0, 164, 0]
+scale = [3.6, 3.6, 3.6]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/waterlily_A.gltf"
+index = 0
+[entities.material]
+base_color = [0.85, 0.87, 0.78, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "KayKit water lily 5 pond 404"
+position = [-92.00039349505681, -0.068, 83.51915614712748]
+euler = [0, 205, 0]
+scale = [3.6, 3.6, 3.6]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/waterlily_A.gltf"
+index = 0
+[entities.material]
+base_color = [0.85, 0.87, 0.78, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "KayKit water lily 6 pond 404"
+position = [-88.80085059178529, -0.068, 85.11962129213771]
+euler = [0, 246, 0]
+scale = [3.6, 3.6, 3.6]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/waterlily_A.gltf"
+index = 0
+[entities.material]
+base_color = [0.85, 0.87, 0.78, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "KayKit bank plants 0 pond 404"
+position = [-95.56981990635396, -0.068, 73.45288072675467]
+euler = [0, 0, 0]
+scale = [3.5, 3.5, 3.5]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/waterplant_A.gltf"
+index = 0
+[entities.material]
+base_color = [0.85, 0.87, 0.78, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "KayKit bank plants 1 pond 404"
+position = [-80.2759875188416, -0.068, 86.53878422334095]
+euler = [0, 73, 0]
+scale = [3.5, 3.5, 3.5]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/waterplant_A.gltf"
+index = 0
+[entities.material]
+base_color = [0.85, 0.87, 0.78, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "KayKit bank plants 2 pond 404"
+position = [-92.03690178307197, -0.068, 87.56132375128988]
+euler = [0, 146, 0]
+scale = [3.5, 3.5, 3.5]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/waterplant_A.gltf"
+index = 0
+[entities.material]
+base_color = [0.85, 0.87, 0.78, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "KayKit water lily 0 pond 405"
+position = [79.2, -0.068, 80.00093108862639]
+euler = [0, 0, 0]
+scale = [3.6, 3.6, 3.6]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/waterlily_A.gltf"
+index = 0
+[entities.material]
+base_color = [0.85, 0.87, 0.78, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "KayKit water lily 1 pond 405"
+position = [81.60061084910012, -0.068, 79.20070270150637]
+euler = [0, 41, 0]
+scale = [3.6, 3.6, 3.6]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/waterlily_A.gltf"
+index = 0
+[entities.material]
+base_color = [0.85, 0.87, 0.78, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "KayKit water lily 2 pond 405"
+position = [87.20092202733588, -0.068, 80.0001295824914]
+euler = [0, 82, 0]
+scale = [3.6, 3.6, 3.6]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/waterlily_A.gltf"
+index = 0
+[entities.material]
+base_color = [0.85, 0.87, 0.78, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "KayKit water lily 3 pond 405"
+position = [88.8007808766271, -0.068, 84.799492892789]
+euler = [0, 123, 0]
+scale = [3.6, 3.6, 3.6]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/waterlily_A.gltf"
+index = 0
+[entities.material]
+base_color = [0.85, 0.87, 0.78, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "KayKit water lily 4 pond 405"
+position = [86.40025664280701, -0.068, 87.99910498016793]
+euler = [0, 164, 0]
+scale = [3.6, 3.6, 3.6]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/waterlily_A.gltf"
+index = 0
+[entities.material]
+base_color = [0.85, 0.87, 0.78, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "KayKit water lily 5 pond 405"
+position = [79.99960650494319, -0.068, 87.51915614712748]
+euler = [0, 205, 0]
+scale = [3.6, 3.6, 3.6]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/waterlily_A.gltf"
+index = 0
+[entities.material]
+base_color = [0.85, 0.87, 0.78, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "KayKit water lily 6 pond 405"
+position = [83.19914940821471, -0.068, 89.11962129213771]
+euler = [0, 246, 0]
+scale = [3.6, 3.6, 3.6]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/waterlily_A.gltf"
+index = 0
+[entities.material]
+base_color = [0.85, 0.87, 0.78, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "KayKit bank plants 0 pond 405"
+position = [76.43018009364604, -0.068, 77.45288072675467]
+euler = [0, 0, 0]
+scale = [3.5, 3.5, 3.5]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/waterplant_A.gltf"
+index = 0
+[entities.material]
+base_color = [0.85, 0.87, 0.78, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "KayKit bank plants 1 pond 405"
+position = [91.7240124811584, -0.068, 90.53878422334095]
+euler = [0, 73, 0]
+scale = [3.5, 3.5, 3.5]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/waterplant_A.gltf"
+index = 0
+[entities.material]
+base_color = [0.85, 0.87, 0.78, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "KayKit bank plants 2 pond 405"
+position = [79.96309821692803, -0.068, 91.56132375128988]
+euler = [0, 146, 0]
+scale = [3.5, 3.5, 3.5]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/waterplant_A.gltf"
+index = 0
+[entities.material]
+base_color = [0.85, 0.87, 0.78, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Rookwood oak 8100"
+position = [-105.00000448226929, 1.080391236613512, -87.99999978989362]
+euler = [0, 0, 0]
+scale = [4.7, 4.7, 4.7]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/tree_single_B.gltf"
+index = 0
+[entities.material]
+base_color = [0.85, 0.87, 0.78, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Rookwood oak 8101"
+position = [-102.89287169880976, 1.1899336660792827, -76.90391395681847]
+euler = [0, 47, 0]
+scale = [5.1, 5.1, 5.1]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/tree_single_A.gltf"
+index = 0
+[entities.material]
+base_color = [0.85, 0.87, 0.78, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Rookwood oak 8102"
+position = [-81.999999511074, 4.219021285340309, -60.99999582777543]
+euler = [0, 94, 0]
+scale = [4.4, 4.4, 4.4]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/tree_single_B.gltf"
+index = 0
+[entities.material]
+base_color = [0.85, 0.87, 0.78, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Rookwood oak 8103"
+position = [-73.9133538334506, 5.48188093733263, -57.11134310351095]
+euler = [0, 141, 0]
+scale = [5.0, 5.0, 5.0]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/tree_single_A.gltf"
+index = 0
+[entities.material]
+base_color = [0.85, 0.87, 0.78, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Rookwood oak 8104"
+position = [-64.99999568441018, 6.601860752855778, -70.00000081417352]
+euler = [0, 188, 0]
+scale = [4.6, 4.6, 4.6]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/tree_single_B.gltf"
+index = 0
+[entities.material]
+base_color = [0.85, 0.87, 0.78, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Rookwood oak 8105"
+position = [-69.11243136801487, 4.808512979839326, -88.07552147062322]
+euler = [0, 235, 0]
+scale = [4.8, 4.8, 4.8]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/tree_single_A.gltf"
+index = 0
+[entities.material]
+base_color = [0.85, 0.87, 0.78, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Rookwood oak 8106"
+position = [-44.000001040628575, 1.245409301582575, -92.00000397122143]
+euler = [0, 282, 0]
+scale = [4.3, 4.3, 4.3]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/tree_single_B.gltf"
+index = 0
+[entities.material]
+base_color = [0.85, 0.87, 0.78, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Old field oak 8107"
+position = [-33.067494688345526, 2.4822999798393246, -103.8825743976642]
+euler = [0, 329, 0]
+scale = [4.8, 4.8, 4.8]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/tree_single_A.gltf"
+index = 0
+[entities.material]
+base_color = [0.85, 0.87, 0.78, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Old field oak 8108"
+position = [20.999995839720253, 5.744140752855778, -104.99999859313594]
+euler = [0, 16, 0]
+scale = [4.6, 4.6, 4.6]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/tree_single_B.gltf"
+index = 0
+[entities.material]
+base_color = [0.85, 0.87, 0.78, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Old field oak 8109"
+position = [37.12946323535861, 2.3338411660792824, -83.93716472884856]
+euler = [0, 63, 0]
+scale = [5.1, 5.1, 5.1]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/tree_single_A.gltf"
+index = 0
+[entities.material]
+base_color = [0.85, 0.87, 0.78, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Old field oak 8110"
+position = [61.000001693643455, 3.254525252855778, -101.99999594799236]
+euler = [0, 110, 0]
+scale = [4.6, 4.6, 4.6]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/tree_single_B.gltf"
+index = 0
+[entities.material]
+base_color = [0.85, 0.87, 0.78, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Old field oak 8111"
+position = [69.0452354172327, 4.384800836106062, -104.11258499144614]
+euler = [0, 157, 0]
+scale = [4.3, 4.3, 4.3]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/tree_single_A.gltf"
+index = 0
+[entities.material]
+base_color = [0.85, 0.87, 0.78, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Old field oak 8112"
+position = [105.00000383869033, 8.724674769098042, -84.00000192929829]
+euler = [0, 204, 0]
+scale = [4.5, 4.5, 4.5]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/tree_single_B.gltf"
+index = 0
+[entities.material]
+base_color = [0.85, 0.87, 0.78, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Old field oak 8113"
+position = [109.86573697295351, 6.93397643733263, -72.04333917910472]
+euler = [0, 251, 0]
+scale = [5.0, 5.0, 5.0]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/tree_single_A.gltf"
+index = 0
+[entities.material]
+base_color = [0.85, 0.87, 0.78, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Old field oak 8114"
+position = [-106.00000233853027, 0.8488032203712463, -27.000003941075654]
+euler = [0, 298, 0]
+scale = [4.8, 4.8, 4.8]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/tree_single_B.gltf"
+index = 0
+[entities.material]
+base_color = [0.85, 0.87, 0.78, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Old field oak 8115"
+position = [-103.0284490290462, 1.6209981073594093, -16.884954307809245]
+euler = [0, 345, 0]
+scale = [4.2, 4.2, 4.2]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/tree_single_A.gltf"
+index = 0
+[entities.material]
+base_color = [0.85, 0.87, 0.78, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Old field oak 8116"
+position = [-65.00000361133327, 1.6214617528557775, -15.999997500906957]
+euler = [0, 32, 0]
+scale = [4.6, 4.6, 4.6]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/tree_single_B.gltf"
+index = 0
+[entities.material]
+base_color = [0.85, 0.87, 0.78, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Old field oak 8117"
+position = [-60.86101196355421, 2.16687993733263, 13.024231603374526]
+euler = [0, 79, 0]
+scale = [5.0, 5.0, 5.0]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/tree_single_A.gltf"
+index = 0
+[entities.material]
+base_color = [0.85, 0.87, 0.78, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Old field oak 8118"
+position = [-67.99999737442506, 2.156660285340309, 22.000003279155795]
+euler = [0, 126, 0]
+scale = [4.4, 4.4, 4.4]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/tree_single_B.gltf"
+index = 0
+[entities.material]
+base_color = [0.85, 0.87, 0.78, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Old field oak 8119"
+position = [61.01302953498235, 0.9811432935993671, -21.126305801801184]
+euler = [0, 173, 0]
+scale = [4.5, 4.5, 4.5]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/tree_single_A.gltf"
+index = 0
+[entities.material]
+base_color = [0.85, 0.87, 0.78, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Old field oak 8120"
+position = [65.00000350911033, 0.9855711878867149, -25.00000323627445]
+euler = [0, 220, 0]
+scale = [5.0, 5.0, 5.0]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/tree_single_B.gltf"
+index = 0
+[entities.material]
+base_color = [0.85, 0.87, 0.78, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Old field oak 8121"
+position = [105.86745266629651, 3.6138332510926725, 23.99562675617517]
+euler = [0, 267, 0]
+scale = [4.7, 4.7, 4.7]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/tree_single_A.gltf"
+index = 0
+[entities.material]
+base_color = [0.85, 0.87, 0.78, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Old field oak 8122"
+position = [110.99999701307019, 1.3116293015825748, 29.999997183662355]
+euler = [0, 314, 0]
+scale = [4.3, 4.3, 4.3]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/tree_single_B.gltf"
+index = 0
+[entities.material]
+base_color = [0.85, 0.87, 0.78, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Old field oak 8123"
+position = [-105.99501265316017, 1.431738979839325, 60.13534929408861]
+euler = [0, 1, 0]
+scale = [4.8, 4.8, 4.8]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/tree_single_A.gltf"
+index = 0
+[entities.material]
+base_color = [0.85, 0.87, 0.78, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Old field oak 8124"
+position = [-103.00000266161065, 1.264831785340309, 67.00000324997465]
+euler = [0, 48, 0]
+scale = [4.4, 4.4, 4.4]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/tree_single_B.gltf"
+index = 0
+[entities.material]
+base_color = [0.85, 0.87, 0.78, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Old field oak 8125"
+position = [-67.85691132907542, 4.5686111660792825, 68.98468226964496]
+euler = [0, 95, 0]
+scale = [5.1, 5.1, 5.1]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/tree_single_A.gltf"
+index = 0
+[entities.material]
+base_color = [0.85, 0.87, 0.78, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Old field oak 8126"
+position = [-61.99999641647199, 7.127674252855778, 78.00000253880307]
+euler = [0, 142, 0]
+scale = [4.6, 4.6, 4.6]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/tree_single_B.gltf"
+index = 0
+[entities.material]
+base_color = [0.85, 0.87, 0.78, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Old field oak 8127"
+position = [-70.0242711202796, 4.902425708585977, 96.8638841458889]
+euler = [0, 189, 0]
+scale = [4.9, 4.9, 4.9]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/tree_single_A.gltf"
+index = 0
+[entities.material]
+base_color = [0.85, 0.87, 0.78, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Old field oak 8128"
+position = [-87.99999781660101, 3.8187737853403094, 106.99999641122928]
+euler = [0, 236, 0]
+scale = [4.4, 4.4, 4.4]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/tree_single_B.gltf"
+index = 0
+[entities.material]
+base_color = [0.85, 0.87, 0.78, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Old field oak 8129"
+position = [-35.12314499333715, 0.8652537935993672, 66.03095537055971]
+euler = [0, 283, 0]
+scale = [4.5, 4.5, 4.5]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/tree_single_A.gltf"
+index = 0
+[entities.material]
+base_color = [0.85, 0.87, 0.78, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Old field oak 8130"
+position = [-29.000004241289634, 1.492852187886715, 69.99999780938597]
+euler = [0, 330, 0]
+scale = [5.0, 5.0, 5.0]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/tree_single_B.gltf"
+index = 0
+[entities.material]
+base_color = [0.85, 0.87, 0.78, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Old field oak 8131"
+position = [28.04122435311961, 2.5871462510926726, 96.12604948886577]
+euler = [0, 17, 0]
+scale = [4.7, 4.7, 4.7]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/tree_single_A.gltf"
+index = 0
+[entities.material]
+base_color = [0.85, 0.87, 0.78, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Old field oak 8132"
+position = [34.99999841288687, 1.1984973178248406, 91.00000368236476]
+euler = [0, 64, 0]
+scale = [4.2, 4.2, 4.2]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/tree_single_B.gltf"
+index = 0
+[entities.material]
+base_color = [0.85, 0.87, 0.78, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Old field oak 8133"
+position = [59.12025258647756, 1.5898535223460195, 57.951145356930176]
+euler = [0, 111, 0]
+scale = [4.6, 4.6, 4.6]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/tree_single_A.gltf"
+index = 0
+[entities.material]
+base_color = [0.85, 0.87, 0.78, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Old field oak 8134"
+position = [65.00000387420388, 1.7770998015825752, 55.00000135795866]
+euler = [0, 158, 0]
+scale = [4.3, 4.3, 4.3]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/tree_single_B.gltf"
+index = 0
+[entities.material]
+base_color = [0.85, 0.87, 0.78, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Old field oak 8135"
+position = [103.94039231442851, 2.512088479839325, 70.8783808039017]
+euler = [0, 205, 0]
+scale = [4.8, 4.8, 4.8]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/tree_single_A.gltf"
+index = 0
+[entities.material]
+base_color = [0.85, 0.87, 0.78, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Old field oak 8136"
+position = [109.00000126093016, 3.049555187886715, 82.99999539593846]
+euler = [0, 252, 0]
+scale = [5.0, 5.0, 5.0]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/tree_single_B.gltf"
+index = 0
+[entities.material]
+base_color = [0.85, 0.87, 0.78, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Old field oak 8137"
+position = [100.89015789134784, 2.484190293599367, 105.06369957234818]
+euler = [0, 299, 0]
+scale = [4.5, 4.5, 4.5]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/tree_single_A.gltf"
+index = 0
+[entities.material]
+base_color = [0.85, 0.87, 0.78, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Greywatch standing stone 8200"
+position = [-9.015969425439835, 10.969342511617485, -90.96246252954006]
+euler = [0, 0, 0]
+scale = [12, 12, 12]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/rock_single_B.gltf"
+index = 0
+[entities.material]
+base_color = [0.85, 0.87, 0.78, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Greywatch standing stone 8201"
+position = [-5.992622352433041, 11.500977508713113, -86.97030795224441]
+euler = [0, 37, 0]
+scale = [9, 9, 9]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/rock_single_B.gltf"
+index = 0
+[entities.material]
+base_color = [0.85, 0.87, 0.78, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Greywatch standing stone 8202"
+position = [0.029041432120618382, 11.693997010649362, -93.97644393442383]
+euler = [0, 74, 0]
+scale = [11, 11, 11]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/rock_single_B.gltf"
+index = 0
+[entities.material]
+base_color = [0.85, 0.87, 0.78, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Greywatch standing stone 8203"
+position = [5.033972648276587, 11.681866009681237, -88.998786236089]
+euler = [0, 111, 0]
+scale = [10, 10, 10]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/rock_single_B.gltf"
+index = 0
+[entities.material]
+base_color = [0.85, 0.87, 0.78, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Weathered outcrop 8204"
+position = [68.01950355724816, 11.050895006776868, -72.01363312660429]
+euler = [0, 148, 0]
+scale = [7, 7, 7]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/rock_single_B.gltf"
+index = 0
+[entities.material]
+base_color = [0.85, 0.87, 0.78, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Weathered outcrop 8205"
+position = [72.00947778812694, 11.908501008713113, -68.02908984214056]
+euler = [0, 185, 0]
+scale = [9, 9, 9]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/rock_single_B.gltf"
+index = 0
+[entities.material]
+base_color = [0.85, 0.87, 0.78, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Weathered outcrop 8206"
+position = [88.99116675034095, 12.752553507744992, -87.02572093884105]
+euler = [0, 222, 0]
+scale = [8, 8, 8]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/rock_single_B.gltf"
+index = 0
+[entities.material]
+base_color = [0.85, 0.87, 0.78, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Weathered outcrop 8207"
+position = [97.98028293003043, 9.208715506776867, -61.01332246366688]
+euler = [0, 259, 0]
+scale = [7, 7, 7]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/rock_single_B.gltf"
+index = 0
+[entities.material]
+base_color = [0.85, 0.87, 0.78, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Weathered outcrop 8208"
+position = [68.97623558898808, 6.231229506776867, 6.00122623635455]
+euler = [0, 296, 0]
+scale = [7, 7, 7]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/rock_single_B.gltf"
+index = 0
+[entities.material]
+base_color = [0.85, 0.87, 0.78, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Weathered outcrop 8209"
+position = [72.97654711207937, 7.074562008713114, 12.019647122734012]
+euler = [0, 333, 0]
+scale = [9, 9, 9]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/rock_single_B.gltf"
+index = 0
+[entities.material]
+base_color = [0.85, 0.87, 0.78, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Weathered outcrop 8210"
+position = [98.9938609995702, 9.08421150774499, 7.02649350237562]
+euler = [0, 10, 0]
+scale = [8, 8, 8]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/rock_single_B.gltf"
+index = 0
+[entities.material]
+base_color = [0.85, 0.87, 0.78, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Weathered outcrop 8211"
+position = [-63.99033880649464, 6.072713006776867, 88.02174654515993]
+euler = [0, 47, 0]
+scale = [7, 7, 7]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/rock_single_B.gltf"
+index = 0
+[entities.material]
+base_color = [0.85, 0.87, 0.78, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Weathered outcrop 8212"
+position = [64.02080316978171, 2.3421550067768666, 92.01155331179245]
+euler = [0, 84, 0]
+scale = [7, 7, 7]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/rock_single_B.gltf"
+index = 0
+[entities.material]
+base_color = [0.85, 0.87, 0.78, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Old woodland oak 8300"
+position = [-113.00000438690185, 0.8233957528557777, -59.99999979436397]
+euler = [0, 0, 0]
+scale = [4.6, 4.6, 4.6]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/tree_single_B.gltf"
+index = 0
+[entities.material]
+base_color = [0.7, 0.74, 0.63, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Old woodland oak 8301"
+position = [-112.87325570246811, 1.060633396842003, -67.95908781492516]
+euler = [0, 71, 0]
+scale = [4.72, 4.72, 4.72]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/tree_single_A.gltf"
+index = 0
+[entities.material]
+base_color = [0.7, 0.74, 0.63, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Old woodland oak 8302"
+position = [-107.9999962295053, 1.41918771387434, -72.99999732873763]
+euler = [0, 142, 0]
+scale = [4.84, 4.84, 4.84]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/tree_single_B.gltf"
+index = 0
+[entities.material]
+base_color = [0.7, 0.74, 0.63, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Old woodland oak 8303"
+position = [-100.07848549860799, 0.859827145833969, -73.11587781400013]
+euler = [0, 213, 0]
+scale = [4.96, 4.96, 4.96]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/tree_single_A.gltf"
+index = 0
+[entities.material]
+base_color = [0.7, 0.74, 0.63, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Old woodland oak 8304"
+position = [-93.00000126081537, 3.2924752528557777, -60.00000420684427]
+euler = [0, 284, 0]
+scale = [4.6, 4.6, 4.6]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/tree_single_B.gltf"
+index = 0
+[entities.material]
+base_color = [0.7, 0.74, 0.63, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Old woodland oak 8305"
+position = [-93.00903469761538, 3.3220788968420027, -53.86712299640853]
+euler = [0, 355, 0]
+scale = [4.72, 4.72, 4.72]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/tree_single_A.gltf"
+index = 0
+[entities.material]
+base_color = [0.7, 0.74, 0.63, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Old woodland oak 8306"
+position = [-101.00000167974923, 1.7463432138743402, -51.99999569526826]
+euler = [0, 66, 0]
+scale = [4.84, 4.84, 4.84]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/tree_single_B.gltf"
+index = 0
+[entities.material]
+base_color = [0.7, 0.74, 0.63, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Old woodland oak 8307"
+position = [-77.9065516129058, 2.537955645833969, -103.10418752429483]
+euler = [0, 137, 0]
+scale = [4.96, 4.96, 4.96]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/tree_single_A.gltf"
+index = 0
+[entities.material]
+base_color = [0.7, 0.74, 0.63, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Old woodland oak 8308"
+position = [-84.99999622313584, 1.9340257528557776, -105.00000224109151]
+euler = [0, 208, 0]
+scale = [4.6, 4.6, 4.6]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/tree_single_B.gltf"
+index = 0
+[entities.material]
+base_color = [0.7, 0.74, 0.63, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Old woodland oak 8309"
+position = [-94.13111567987845, 1.4529933968420028, -103.97662047189394]
+euler = [0, 279, 0]
+scale = [4.72, 4.72, 4.72]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/tree_single_A.gltf"
+index = 0
+[entities.material]
+base_color = [0.7, 0.74, 0.63, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Old woodland oak 8310"
+position = [-100.00000458323093, 1.2442297138743401, -97.00000058844464]
+euler = [0, 350, 0]
+scale = [4.84, 4.84, 4.84]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/tree_single_B.gltf"
+index = 0
+[entities.material]
+base_color = [0.7, 0.74, 0.63, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Old woodland oak 8311"
+position = [-105.87630007949889, 1.062399145833969, -93.93453267275035]
+euler = [0, 61, 0]
+scale = [4.96, 4.96, 4.96]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/tree_single_A.gltf"
+index = 0
+[entities.material]
+base_color = [0.7, 0.74, 0.63, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Old woodland oak 8312"
+position = [-77.99999691177236, 1.1909492528557777, 68.00000312250606]
+euler = [0, 132, 0]
+scale = [4.6, 4.6, 4.6]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/tree_single_B.gltf"
+index = 0
+[entities.material]
+base_color = [0.7, 0.74, 0.63, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Old woodland oak 8313"
+position = [-84.05440481002269, 1.857733396842003, 64.87843503592381]
+euler = [0, 203, 0]
+scale = [4.72, 4.72, 4.72]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/tree_single_A.gltf"
+index = 0
+[entities.material]
+base_color = [0.7, 0.74, 0.63, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Old woodland oak 8314"
+position = [-90.00000053781861, 1.8868662138743402, 63.99999541055298]
+euler = [0, 274, 0]
+scale = [4.84, 4.84, 4.84]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/tree_single_B.gltf"
+index = 0
+[entities.material]
+base_color = [0.7, 0.74, 0.63, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Old woodland oak 8315"
+position = [-96.03359694858788, 1.212485145833969, 66.13586348411098]
+euler = [0, 345, 0]
+scale = [4.96, 4.96, 4.96]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/tree_single_A.gltf"
+index = 0
+[entities.material]
+base_color = [0.7, 0.74, 0.63, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Old woodland oak 8316"
+position = [-102.00000228264439, 1.0610137528557777, 71.00000375189667]
+euler = [0, 56, 0]
+scale = [4.6, 4.6, 4.6]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/tree_single_B.gltf"
+index = 0
+[entities.material]
+base_color = [0.7, 0.74, 0.63, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Old woodland oak 8317"
+position = [-62.89520774966241, 6.623684396842004, 89.91780201879831]
+euler = [0, 127, 0]
+scale = [4.72, 4.72, 4.72]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/tree_single_A.gltf"
+index = 0
+[entities.material]
+base_color = [0.7, 0.74, 0.63, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Old woodland oak 8318"
+position = [-56.999995676989265, 6.952573713874341, 84.99999836786918]
+euler = [0, 198, 0]
+scale = [4.84, 4.84, 4.84]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/tree_single_B.gltf"
+index = 0
+[entities.material]
+base_color = [0.7, 0.74, 0.63, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Old woodland oak 8319"
+position = [-59.139955595478604, 7.087931645833969, 76.00026937598817]
+euler = [0, 269, 0]
+scale = [4.96, 4.96, 4.96]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/tree_single_A.gltf"
+index = 0
+[entities.material]
+base_color = [0.7, 0.74, 0.63, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Old woodland oak 8320"
+position = [49.999995807329036, 1.2222862528557776, 65.99999869282586]
+euler = [0, 340, 0]
+scale = [4.6, 4.6, 4.6]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/tree_single_B.gltf"
+index = 0
+[entities.material]
+base_color = [0.7, 0.74, 0.63, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Old woodland oak 8321"
+position = [56.10510788971434, 2.525611396842003, 70.08179398122263]
+euler = [0, 51, 0]
+scale = [4.72, 4.72, 4.72]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/tree_single_A.gltf"
+index = 0
+[entities.material]
+base_color = [0.7, 0.74, 0.63, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Old woodland oak 8322"
+position = [63.000002629480505, 2.84574971387434, 73.00000379975066]
+euler = [0, 122, 0]
+scale = [4.84, 4.84, 4.84]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/tree_single_B.gltf"
+index = 0
+[entities.material]
+base_color = [0.7, 0.74, 0.63, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Old woodland oak 8323"
+position = [67.96588030267196, 2.384986145833969, 68.86426685178839]
+euler = [0, 193, 0]
+scale = [4.96, 4.96, 4.96]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/tree_single_A.gltf"
+index = 0
+[entities.material]
+base_color = [0.7, 0.74, 0.63, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Old woodland oak 8324"
+position = [68.00000025404658, 2.7226567528557775, 60.999995615635235]
+euler = [0, 264, 0]
+scale = [4.6, 4.6, 4.6]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/tree_single_B.gltf"
+index = 0
+[entities.material]
+base_color = [0.7, 0.74, 0.63, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Old woodland oak 8325"
+position = [109.94606354950676, 2.751444396842003, 92.12177349117373]
+euler = [0, 335, 0]
+scale = [4.72, 4.72, 4.72]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/tree_single_A.gltf"
+index = 0
+[entities.material]
+base_color = [0.7, 0.74, 0.63, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Old woodland oak 8326"
+position = [110.99999694924708, 2.11255121387434, 100.00000347061658]
+euler = [0, 46, 0]
+scale = [4.84, 4.84, 4.84]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/tree_single_B.gltf"
+index = 0
+[entities.material]
+base_color = [0.7, 0.74, 0.63, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Old woodland oak 8327"
+position = [108.12344699176883, 1.6262361458339691, 108.9340569829897]
+euler = [0, 117, 0]
+scale = [4.96, 4.96, 4.96]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/tree_single_A.gltf"
+index = 0
+[entities.material]
+base_color = [0.7, 0.74, 0.63, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Old woodland oak 8328"
+position = [98.00000431558982, 2.209503252855778, 111.99999918582648]
+euler = [0, 188, 0]
+scale = [4.6, 4.6, 4.6]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/tree_single_B.gltf"
+index = 0
+[entities.material]
+base_color = [0.7, 0.74, 0.63, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Old woodland oak 8329"
+position = [-49.13120470640482, 2.5847678968420027, -79.02287463358554]
+euler = [0, 259, 0]
+scale = [4.72, 4.72, 4.72]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/tree_single_A.gltf"
+index = 0
+[entities.material]
+base_color = [0.7, 0.74, 0.63, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Old woodland oak 8330"
+position = [-50.000004105568365, 2.2704522138743397, -87.00000212051438]
+euler = [0, 330, 0]
+scale = [4.84, 4.84, 4.84]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/tree_single_B.gltf"
+index = 0
+[entities.material]
+base_color = [0.7, 0.74, 0.63, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Old woodland oak 8331"
+position = [-44.90615124216237, 0.7954231458339691, -100.89617297114177]
+euler = [0, 41, 0]
+scale = [4.96, 4.96, 4.96]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/tree_single_A.gltf"
+index = 0
+[entities.material]
+base_color = [0.7, 0.74, 0.63, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Old woodland oak 8332"
+position = [28.00000183402476, 4.635568252855778, -97.99999600956804]
+euler = [0, 112, 0]
+scale = [4.6, 4.6, 4.6]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/tree_single_B.gltf"
+index = 0
+[entities.material]
+base_color = [0.7, 0.74, 0.63, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Old woodland oak 8333"
+position = [31.990453867923136, 2.4778203968420027, -106.13284124061006]
+euler = [0, 183, 0]
+scale = [4.72, 4.72, 4.72]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/tree_single_A.gltf"
+index = 0
+[entities.material]
+base_color = [0.7, 0.74, 0.63, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Old woodland oak 8334"
+position = [40.000001064299155, 1.0082392138743401, -106.0000044966143]
+euler = [0, 254, 0]
+scale = [4.84, 4.84, 4.84]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/tree_single_B.gltf"
+index = 0
+[entities.material]
+base_color = [0.7, 0.74, 0.63, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Old woodland oak 8335"
+position = [102.92196114702267, 3.935505645833969, -102.88382091971798]
+euler = [0, 325, 0]
+scale = [4.96, 4.96, 4.96]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/tree_single_A.gltf"
+index = 0
+[entities.material]
+base_color = [0.7, 0.74, 0.63, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Old woodland oak 8336"
+position = [109.99999657179167, 3.738459252855778, -96.99999725508074]
+euler = [0, 36, 0]
+scale = [4.6, 4.6, 4.6]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/tree_single_B.gltf"
+index = 0
+[entities.material]
+base_color = [0.7, 0.74, 0.63, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Old woodland oak 8337"
+position = [113.12658586966947, 4.596872396842003, -88.04139977589884]
+euler = [0, 107, 0]
+scale = [4.72, 4.72, 4.72]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/tree_single_A.gltf"
+index = 0
+[entities.material]
+base_color = [0.7, 0.74, 0.63, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Old woodland oak 8338"
+position = [111.0000046205229, 4.38708521387434, -59.00000005514453]
+euler = [0, 178, 0]
+scale = [4.84, 4.84, 4.84]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/tree_single_B.gltf"
+index = 0
+[entities.material]
+base_color = [0.7, 0.74, 0.63, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Old woodland oak 8339"
+position = [107.86839262767698, 3.325648645833969, -51.047614502196524]
+euler = [0, 249, 0]
+scale = [4.96, 4.96, 4.96]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/tree_single_A.gltf"
+index = 0
+[entities.material]
+base_color = [0.7, 0.74, 0.63, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Rookwood timber 8400"
+position = [-98.9969647287908, 2.0249359272670744, -57.00417592920229]
+euler = [0, 8, 0]
+scale = [2.3, 2.3, 2.3]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/resource_lumber.gltf"
+index = 0
+[entities.material]
+base_color = [0.85, 0.87, 0.78, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Logger barrel 8401"
+position = [-96.99999614059925, 2.342875036507847, -56.999999752268195]
+euler = [0, 0, 0]
+scale = [3.5, 3.5, 3.5]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/barrel.gltf"
+index = 0
+[entities.material]
+base_color = [0.85, 0.87, 0.78, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Logger cart 8402"
+position = [-95.96164521024261, 2.109489092387199, -62.11804711894918]
+euler = [0, -18, 0]
+scale = [3.1, 3.1, 3.1]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/wheelbarrow.gltf"
+index = 0
+[entities.material]
+base_color = [0.85, 0.87, 0.78, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Logger stump 8403"
+position = [-101.99656886811098, 1.7563371174397469, -56.985560108471475]
+euler = [0, 13, 0]
+scale = [1.8, 1.8, 1.8]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/tree_single_A_cut.gltf"
+index = 0
+[entities.material]
+base_color = [0.85, 0.87, 0.78, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Logger supplies 8404"
+position = [-97.98582148685031, 2.178606097214222, -58.48112505266422]
+euler = [0, 37, 0]
+scale = [4.0, 4.0, 4.0]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/sack.gltf"
+index = 0
+[entities.material]
+base_color = [0.85, 0.87, 0.78, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Copper Scar shoring 8405"
+position = [70.99757727501601, 12.385252427267075, -74.00455869056505]
+euler = [0, 72, 0]
+scale = [2.3, 2.3, 2.3]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/resource_lumber.gltf"
+index = 0
+[entities.material]
+base_color = [0.85, 0.87, 0.78, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Miner cart 8406"
+position = [77.94172748477672, 13.665118592387199, -69.10959254609273]
+euler = [0, 28, 0]
+scale = [3.1, 3.1, 3.1]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/wheelbarrow.gltf"
+index = 0
+[entities.material]
+base_color = [0.85, 0.87, 0.78, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Miner supplies 8407"
+position = [79.99443894273762, 13.765584234365999, -67.97403079325517]
+euler = [0, -12, 0]
+scale = [4.5, 4.5, 4.5]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/sack.gltf"
+index = 0
+[entities.material]
+base_color = [0.85, 0.87, 0.78, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Quarry water barrel 8408"
+position = [69.00000407993794, 11.66769253859401, -75.9999997381121]
+euler = [0, 0, 0]
+scale = [3.7, 3.7, 3.7]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/barrel.gltf"
+index = 0
+[entities.material]
+base_color = [0.85, 0.87, 0.78, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Eastmere shoring 8409"
+position = [88.99782931535646, 9.191134023313523, 14.994341778245314]
+euler = [0, 65, 0]
+scale = [2.7, 2.7, 2.7]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/resource_lumber.gltf"
+index = 0
+[entities.material]
+base_color = [0.85, 0.87, 0.78, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Eastmere cart 8410"
+position = [88.97336016806413, 10.00249959536743, 11.874674375502197]
+euler = [0, 12, 0]
+scale = [3.2, 3.2, 3.2]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/wheelbarrow.gltf"
+index = 0
+[entities.material]
+base_color = [0.85, 0.87, 0.78, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Eastmere sacks 8411"
+position = [91.01005059878551, 9.384636871517777, 14.027744497457205]
+euler = [0, 20, 0]
+scale = [5, 5, 5]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/sack.gltf"
+index = 0
+[entities.material]
+base_color = [0.85, 0.87, 0.78, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Eastmere water barrel 8412"
+position = [90.00000396966934, 8.51655803755093, 17.000000254809855]
+euler = [0, 0, 0]
+scale = [3.6, 3.6, 3.6]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/barrel.gltf"
+index = 0
+[entities.material]
+base_color = [0.85, 0.87, 0.78, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Greywatch offering 8413"
+position = [-2.9946840173421845, 11.836632460062443, -90.9800395779308]
+euler = [0, 15, 0]
+scale = [3.5, 3.5, 3.5]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/sack.gltf"
+index = 0
+[entities.material]
+base_color = [0.85, 0.87, 0.78, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Briar cut timber 8414"
+position = [-65.99518951368552, 5.583230725290299, 80.99711088244182]
+euler = [0, -15, 0]
+scale = [2.5, 2.5, 2.5]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/resource_lumber.gltf"
+index = 0
+[entities.material]
+base_color = [0.85, 0.87, 0.78, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Briar stump 8415"
+position = [-63.99682140154486, 6.4960866174397465, 83.01449757377137]
+euler = [0, 12, 0]
+scale = [1.8, 1.8, 1.8]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/tree_single_A_cut.gltf"
+index = 0
+[entities.material]
+base_color = [0.85, 0.87, 0.78, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Briar supplies 8416"
+position = [-65.99195952097159, 5.543747097214222, 85.02219559796576]
+euler = [0, 20, 0]
+scale = [4, 4, 4]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/sack.gltf"
+index = 0
+[entities.material]
+base_color = [0.85, 0.87, 0.78, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Blackmere barrel 8417"
+position = [97.00000385940075, 0.9299365365078475, 96.0000002477318]
+euler = [0, 0, 0]
+scale = [3.5, 3.5, 3.5]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/barrel.gltf"
+index = 0
+[entities.material]
+base_color = [0.85, 0.87, 0.78, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Blackmere timber 8418"
+position = [94.00119557933152, 0.7294897782554627, 96.99520889094248]
+euler = [0, 30, 0]
+scale = [2.2, 2.2, 2.2]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/resource_lumber.gltf"
+index = 0
+[entities.material]
+base_color = [0.85, 0.87, 0.78, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Blackmere supplies 8419"
+position = [96.00593503151224, 1.1118272343659996, 98.02588629864967]
+euler = [0, 13, 0]
+scale = [4.5, 4.5, 4.5]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/sack.gltf"
 index = 0
 [entities.material]
 base_color = [0.85, 0.87, 0.78, 1]

@@ -2,8 +2,27 @@ using System;
 using System.Numerics;
 
 // Pure presentation shared by both backends; all progression comes from snapshots.
+public readonly record struct JourneyGoal(string Title,string Instruction,string Destination,string Icon);
 public static class AdventureUiLogic
 {
+	public static JourneyGoal NextStep(int stage,int logs,int ore,int bars,bool hasBlade,bool armed)
+	{
+		if(stage==0)return logs<5 ? new("Repair Willowmere",$"Chop willows / Logs {Math.Clamp(logs,0,5)}/5","tree","log") : new("Supplies ready","Bring your 5 logs to Elowen","guide","log");
+		if(stage==1 || stage==2 && !hasBlade)
+		{
+			if(hasBlade)return new("Blade ready","Show your blade to Elowen","guide","copper_sword");
+			if(bars>=2)return new("Forge a copper sword","Use 2 bars at the village anvil","anvil","copper_sword");
+			int needed=Math.Max(0,2-bars);if(ore<needed*2)return new("Mine copper",$"Ore {Math.Max(0,ore)}/{needed*2} for your remaining bars","ore","ore");
+			if(logs<needed)return new("Gather furnace fuel",$"Logs {Math.Max(0,logs)}/{needed} for smelting","tree","log");
+			return new("Smelt copper bars","At the furnace: 2 ore + 1 log per bar","furnace","copper_bar");
+		}
+		if(stage==2 && !armed)return new("Equip your blade","Click a copper sword or better in Bag","bag","copper_sword");
+		if(stage==2)return new("Defeat the Mire Warden","Bring a blade and food into the mire","warden","copper_sword");
+		if(stage==3)return new("Claim your reward","Return to Elowen in Willowmere","guide","coin");
+		if(logs<3)return new("Supply the village",$"Gather logs {Math.Clamp(logs,0,3)}/3","tree","log");
+		if(ore<2)return new("Supply the village",$"Mine copper ore {Math.Clamp(ore,0,2)}/2","ore","ore");
+		return new("Supply order ready","Deliver 3 logs + 2 ore at the board","contract","coin");
+	}
 	public static bool IsFood(string item)=>item=="bread";
 	public static string StationAction(int id)=>id switch {601=>"Smelt copper bar",602=>"Forge copper sword",603=>"Buy bread (2 coins)",604=>"Deliver supplies",_=>""};
 	public static string Journal(int stage,int logs,int ore,int bars,bool sword,int contracts)=>stage switch

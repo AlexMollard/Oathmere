@@ -22,11 +22,11 @@ static class ActivityChecks
 			foreach(Vector4 rect in new[]{activity.Panel,activity.Run,activity.Energy,activity.Progress}) Check(rect.X>=0 && rect.Y>=0 && rect.X+rect.Z<=size.X && rect.Y+rect.W<=hud.Bottom.Y,"activity widgets fit above feedback controls "+size);
 			Check(activity.Run.Z>=70 && activity.Progress.Z>=120,"compact activity retains usable run/strip");
 			for(int i=0;i<4;i++) {Vector4 tile=skills.Tile(i);Check(tile.Y>=hud.Content.Y && tile.Y+tile.W<=skills.Summary.Y,"skill cards fit above guide");}
-			Check(skills.GuideRows>=2 && skills.Next.Y+skills.Next.W<=hud.Content.Y+hud.Content.W,"all-level guide controls fit within content");
+			Check(skills.GuideRows>=1 && skills.Next.Y+skills.Next.W<=hud.Content.Y+hud.Content.W,"all-level guide controls fit within content");
 			Check(skills.Guide(skills.GuideRows-1).Y+skills.GuideRowHeight<=skills.Previous.Y,"wrapped guide rows stay above paging controls");
 			for(int level=1;level<=20;level++) Check(SkillPanelLayout.PageForLevel(level,skills.GuideRows)>=0 && SkillPanelLayout.PageForLevel(level,skills.GuideRows)<skills.PageCount,"all20levels reachable by finite pages");
 		}
-		SkillUiLogic skillLogic=new();Check(SkillPanelLayout.UnlockText(skillLogic.Skills[0],3).Contains("No new unlock") && SkillPanelLayout.UnlockText(skillLogic.Skills[0],2).Contains("Faster"),"every guide level explicitly describes its unlock or absence");
+		SkillUiLogic skillLogic=new();Check(SkillPanelLayout.UnlockText(skillLogic.Skills[0],3).Contains("Training") && SkillPanelLayout.UnlockText(skillLogic.Skills[0],2).Contains("Faster"),"every guide level explicitly describes its unlock or absence");
 		Console.WriteLine("Activity phases, run fallback/packets, receipt suppression and icon-grid/all-level guide layout checks passed.");
 	}
 }

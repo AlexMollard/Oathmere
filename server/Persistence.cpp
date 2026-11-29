@@ -75,6 +75,7 @@ namespace willowmere
 		for (const auto& [id, ground] : m_ground_items) { groundItems.push_back({{"id", id}, {"item", ground.item}, {"count", ground.count}, {"x", ground.position.x}, {"z", ground.position.z}}); }
 		Json saved{{"version", 1}, {"tick", m_tick}, {"nextPlayer", m_next_id}, {"nextGround", m_next_ground}, {"groundItems", groundItems}, {"profiles", profiles}, {"resources", resources},
 		    {"enemy", {{"hp", m_enemy.hp}, {"readyAt", m_enemy.readyAt}, {"nextAttack", m_enemy.nextAttack}}}};
+		saved["resourceRevision"] = m_resource_revision;
 		if (m_has_warden) { saved["warden"] = {{"hp",m_warden.hp},{"readyAt",m_warden.readyAt},{"nextAttack",m_warden.nextAttack}}; }
 		const auto temporary = dataDirectory / "world.json.tmp";
 		const auto destination = dataDirectory / "world.json";
@@ -228,7 +229,8 @@ namespace willowmere
 				if (!restored.IsWalkable(ground.position)) { restored.m_ground_items.at(ground.id).position = restored.m_spawn; }
 			}
 		}
-		if (saved.at("resources").size() != restored.m_resources.size()) { throw std::runtime_error("Saved resources do not match world"); }
+		const auto resourceRevision = saved.contains("resourceRevision") ? Unsigned(saved, "resourceRevision", restored.m_resource_revision) : 1;
+		if (resourceRevision == 0 || !saved.at("resources").is_array() || saved.at("resources").size() > restored.m_resources.size()) { throw std::runtime_error("Saved resources do not match world"); }
 		std::set<int> resourceIds;
 		for (const auto& value : saved.at("resources"))
 		{
@@ -238,6 +240,12 @@ namespace willowmere
 			resource->remaining = static_cast<int>(Unsigned(value, "remaining", resource->capacity));
 			resource->readyAt = Unsigned(value, "readyAt", restored.m_tick + resource->respawnTicks);
 			if (resource->remaining < 0 || resource->remaining > resource->capacity) { throw std::runtime_error("Invalid saved resource capacity"); }
+		}
+		// Missing records are only valid for additions explicitly authored after the
+		// save's resource revision. Older nodes must never silently reset on corruption.
+		for (const auto& resource : restored.m_resources)
+		{
+			if (resource.introducedRevision <= resourceRevision && !resourceIds.contains(resource.id)) { throw std::runtime_error("Saved world omits a required resource"); }
 		}
 		restored.m_enemy.hp = static_cast<int>(Unsigned(saved.at("enemy"), "hp", restored.m_enemy.maxHp));
 		restored.m_enemy.readyAt = Unsigned(saved.at("enemy"), "readyAt", restored.m_tick + restored.m_enemy.respawnTicks);

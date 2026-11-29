@@ -85,7 +85,8 @@ class TerrainTests(unittest.TestCase):
   for vertices in self.terrain().values():
    for a,b,c in zip(vertices[::3],vertices[1::3],vertices[2::3]):
     for left,right in ((a,b),(b,c),(c,a)):
-     self.assertLess(max(abs(left[i]-right[i]) for i in range(8,11)),.10)
+     length=math.hypot(left[0]-right[0],left[2]-right[2])
+     self.assertLess(max(abs(left[i]-right[i]) for i in range(8,11)),.20*length+1e-8)
 
  def test_water_and_atmosphere_preserve_color_and_shadow_readability(self):
   water=art.Mesh(); art.pond(water,self.world['water'][0])
@@ -127,12 +128,11 @@ class TerrainTests(unittest.TestCase):
   for a,b,c in zip(vertices[::3],vertices[1::3],vertices[2::3]):
    area += abs((b[0]-a[0])*(c[2]-a[2])-(c[0]-a[0])*(b[2]-a[2]))/2
    x,z = (sum(p[i] for p in (a,b,c))/3 for i in (0,2))
-   water=self.world['water'][0]
-   self.assertFalse(water['minX']<x<water['maxX'] and water['minZ']<z<water['maxZ'])
-   self.assertTrue(all(v[1] == 0 and v[4] == 1 for v in (a,b,c)))
-  bounds=self.world['bounds']; water=self.world['water'][0]
+   self.assertFalse(any(water['minX']<x<water['maxX'] and water['minZ']<z<water['maxZ'] for water in self.world['water']))
+   for v in (a,b,c):self.assertAlmostEqual(v[1],round(art.terrain_height(v[0],v[2],self.world),6))
+  bounds=self.world['bounds']
   self.assertAlmostEqual(area,(bounds['maxX']-bounds['minX'])*(bounds['maxZ']-bounds['minZ'])-
-                             (water['maxX']-water['minX'])*(water['maxZ']-water['minZ']))
+                             sum((water['maxX']-water['minX'])*(water['maxZ']-water['minZ']) for water in self.world['water']))
 
  def test_feather_alpha_has_shared_edges_and_a_visible_transition_band(self):
   parts = self.terrain()
@@ -154,7 +154,32 @@ class TerrainTests(unittest.TestCase):
   self.assertGreater(path[(9,-3)],.2)
   self.assertLess(path[(9,-3)],.9)
   self.assertEqual(path[(10,-3)],0)
-  self.assertLess(sum(len(p)//3 for p in self.mesh.parts.values()),120000)
+  self.assertLess(sum(len(p)//3 for p in self.mesh.parts.values()),320000)
+
+ def test_rolling_ground_retains_flat_centre_and_matches_mesh_triangles(self):
+  axes=art.terrain_axes(self.world)
+  for axis in axes:
+   self.assertIn(-120,axis);self.assertIn(120,axis);self.assertIn(-40,axis);self.assertIn(40,axis)
+   self.assertTrue(all(b-a<=.5 for a,b in zip(axis,axis[1:]) if -40<=a<40))
+   self.assertTrue(all(b-a<=2 for a,b in zip(axis,axis[1:])))
+  for x in range(-40,41,4):
+   for z in range(-40,41,4):self.assertEqual(art.terrain_height(x,z,self.world),0)
+  self.assertGreater(max(v[1] for v in self.terrain()['grass']),1)
+  for vertices in self.terrain().values():
+   for triangle in zip(vertices[::3],vertices[1::3],vertices[2::3]):
+    x=sum(v[0] for v in triangle)/3;z=sum(v[2] for v in triangle)/3
+    offset={'grass':0,'terrain_earth':.012,'terrain_path':.024}[next(name for name,part in self.terrain().items() if part is vertices)]
+    self.assertAlmostEqual(art.triangulated_ground_height(x,z,self.world,axes)+offset,sum(v[1] for v in triangle)/3)
+
+ def test_hill_slopes_are_walkable_and_pond_feathers_are_flat_and_continuous(self):
+  for water in self.world['water']:
+   for x,z in ((water['minX'],water['minZ']),((water['minX']+water['maxX'])/2,(water['minZ']+water['maxZ'])/2),(water['maxX'],water['maxZ'])):
+    self.assertEqual(art.terrain_height(x,z,self.world),0)
+  for x in range(-120,121,2):
+   for z in range(-120,121,2):
+    dx=(art.terrain_height(x+.01,z,self.world)-art.terrain_height(x-.01,z,self.world))/.02
+    dz=(art.terrain_height(x,z+.01,self.world)-art.terrain_height(x,z-.01,self.world))/.02
+    self.assertLess(math.hypot(dx,dz),.6)
 
  def test_terrain_regeneration_is_deterministic_and_preserves_world_and_images(self):
   self.terrain()
@@ -172,7 +197,7 @@ class TerrainTests(unittest.TestCase):
     self.assertEqual(first,second)
     self.assertEqual((art.ASSETS/'world/world.json').read_bytes(),world_bytes)
     expected={'assets/world/world.json','assets/models/Village.gltf',
-              'assets/models/Village.bin','scenes/Willowmere.scene.toml'}
+              'assets/models/Village.bin','assets/models/CountrysideHorizon.gltf','assets/models/CountrysideHorizon.bin','scenes/Willowmere.scene.toml'}
     for identifier in (301,302,303):
      expected.add(f'assets/prefabs/WillowmereHouse{identifier}.prefab.toml')
      for part in ('Structure','Roof'):
@@ -199,6 +224,20 @@ class TerrainTests(unittest.TestCase):
       self.assertFalse(entity['mesh_renderer_cast_shadows'])
    finally:
     art.ASSETS,art.SCENES=original_assets,original_scenes
+
+ def test_shared_lattice_is_z_major_rounded_and_samples_actual_diagonal(self):
+  import copy
+  world=copy.deepcopy(self.world);art.prepare_terrain(world);t=world['terrain'];nx=len(t['xs'])
+  self.assertEqual(len(t['heights']),nx*len(t['zs']))
+  for j,z in enumerate(t['zs']):
+   for i,x in enumerate(t['xs']):self.assertEqual(t['heights'][j*nx+i],round(art.terrain_height(x,z,world),6))
+  previous=copy.deepcopy(t);art.prepare_terrain(world);self.assertEqual(t,previous)
+  fixture={'bounds':dict(minX=0,maxX=2,minZ=0,maxZ=2),'terrain':{'xs':[0,2],'zs':[0,2],'heights':[0,4,8,2]}}
+  self.assertEqual(art.triangulated_ground_height(.5,1.5,fixture),4.5)
+  self.assertEqual(art.triangulated_ground_height(1.5,.5,fixture),2.5)
+
+ def test_actual_walkable_triangle_grades_stay_below_cliff_slopes(self):
+  self.assertLess(max(math.hypot(v[3],v[5])/v[4] for v in self.terrain()['grass'][::3]),.6)
 
  def test_building_materials_do_not_overlap_on_the_same_outward_plane(self):
   # A full-height plaster box behind a same-size foundation creates two skins.

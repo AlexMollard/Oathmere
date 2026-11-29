@@ -29,7 +29,10 @@ class WorldTests(unittest.TestCase):
  def test_settlement_has_distinct_connected_arrival_bank_quarry_and_meadow(self):
   world=self.world
   self.assertGreaterEqual(world['bounds']['maxX']-world['bounds']['minX'],80)
-  self.assertEqual({r['id'] for r in world['resources']},{1,2,3,4,5})
+  self.assertTrue({1,2,3,4,5}<={r['id'] for r in world['resources']})
+  self.assertEqual(len(world['resources']),23)
+  self.assertEqual(len(world['regions']),9)
+  self.assertEqual(world['bounds'],dict(minX=-120,maxX=120,minZ=-120,maxZ=120,cellSize=1))
   self.assertEqual({b['id'] for b in world['buildings']},{301,302,303})
   self.assertEqual((world['guide']['id'],world['slime']['id']),(101,201))
   self.assertEqual({i['id'] for i in world['items']},{'log','ore','coin','bronze_axe','bronze_pickaxe','bronze_sword','copper_bar','copper_sword','bread','tempered_sword','warden_blade','ranger_hood','ranger_body','ranger_legs','ranger_boots'})
@@ -38,12 +41,10 @@ class WorldTests(unittest.TestCase):
   self.assertTrue({'arrival','market green','willow bank','quarry','slime meadow'}<=names)
   ore=[r for r in world['resources'] if r['kind']=='ore']
   self.assertTrue(all(math.hypot(r['x']-world['slime']['x'],r['z']-world['slime']['z'])>24 for r in ore))
-  water=world['water'][0]
   for tree in (r for r in world['resources'] if r['kind']=='tree'):
-   dx=max(water['minX']-tree['x'],0,tree['x']-water['maxX'])
-   dz=max(water['minZ']-tree['z'],0,tree['z']-water['maxZ'])
-   self.assertGreater(math.hypot(dx,dz),0)
-   self.assertLessEqual(math.hypot(dx,dz),1)
+   distance=min(math.hypot(max(water['minX']-tree['x'],0,tree['x']-water['maxX']),max(water['minZ']-tree['z'],0,tree['z']-water['maxZ'])) for water in world['water'])
+   self.assertGreater(distance,0)
+   self.assertLessEqual(distance,1)
   clearance=.22
   def inside(x,z,o,padding=clearance):
    return o['minX']-padding<=x<=o['maxX']+padding and o['minZ']-padding<=z<=o['maxZ']+padding
@@ -123,8 +124,9 @@ class WorldTests(unittest.TestCase):
    self.assertLessEqual(min(v[axis] for v in vertices),-200)
    self.assertGreaterEqual(max(v[axis] for v in vertices),200)
   self.assertGreater(max(v[1] for v in vertices),3)
-  self.assertTrue(all(v[1]==0 for v in mesh.parts['grass']))
-  self.assertLess(sum(len(v)//3 for v in mesh.parts.values()),120000)
+  self.assertTrue(all(v[1]==0 for v in mesh.parts['grass'] if abs(v[0])<=40 and abs(v[2])<=40))
+  self.assertGreater(max(v[1] for v in mesh.parts['grass']),1)
+  self.assertLess(sum(len(v)//3 for v in mesh.parts.values()),320000)
 
  def test_low_arrival_camera_has_open_upper_sightlines_through_the_actual_landscape(self):
   # Hand-derived from focus(.5,.8,-9.5), yaw45, pitch15, distance18, FOV45.
@@ -206,6 +208,7 @@ class WorldTests(unittest.TestCase):
     second={p.relative_to(directory).as_posix():p.read_bytes() for p in Path(directory).rglob('*') if p.is_file()}
     self.assertEqual(first,second)
     expected={'assets/world/world.json','assets/models/Village.gltf','assets/models/Village.bin',
+     'assets/models/CountrysideHorizon.gltf','assets/models/CountrysideHorizon.bin',
      'assets/models/WillowTree.gltf','assets/models/WillowTree.bin','assets/models/CopperRock.gltf','assets/models/CopperRock.bin',
      'assets/prefabs/WillowTree.prefab.toml','assets/prefabs/CopperRock.prefab.toml','scenes/Willowmere.scene.toml',
      'assets/models/characters/TravellerAnimated.bin'}
@@ -213,6 +216,7 @@ class WorldTests(unittest.TestCase):
      expected.add(f'assets/prefabs/WillowmereHouse{identifier}.prefab.toml')
      for part in ('Structure','Roof'):
       for extension in ('gltf','bin'):expected.add(f'assets/models/WillowmereHouse{identifier}{part}.{extension}')
+    expected.add('assets/textures/world-paths.png')
     self.assertEqual(set(first),expected)
    finally:art.ASSETS,art.SCENES=assets,scenes
 

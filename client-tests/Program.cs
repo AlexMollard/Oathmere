@@ -8,6 +8,7 @@ SkillChecks.Run();
 BackpackChecks.Run();
 ConversationChecks.Run();
 HudChecks.Run();
+TerrainChecks.Run();
 var realFrameClock=new PresentationFrameClock();realFrameClock.Reset(10);
 Check(MathF.Abs(realFrameClock.Advance(10.2f,1f/30)-.2f)<.00001f,"real SDK clock preserves 200ms frames despite simulation dt capped to 1/30");
 Check(MathF.Abs(PresentationFrameClock.AnimationMultiplier(.2f,1f/30)-6)<.00001f,"skeletal playback compensates capped simulation time at 5FPS");
@@ -164,10 +165,10 @@ Check(CharacterAnimationState.Tool(CharacterPose.Chop,"",false)=="ToolAxe" && Ch
 Check(CharacterAnimationState.Tool(CharacterPose.Attack,"bronze_sword",false)=="ToolSword","remote public combat uses generic sword without exposing a private weapon tier");
 Check(CharacterAnimationState.Tool(CharacterPose.Idle,"",true)=="","unarmed local player has no held weapon");
 Console.WriteLine("25 Oathmere character state/clip assertions passed.");
-var edgeMenu=new Vector4(880,290,250,145);
-Check(InventoryUiLogic.ContextTextRect(edgeMenu,-1)==new Vector4(888,295,234,19),"menu heading uses absolute canvas coordinates");
-Check(InventoryUiLogic.ContextTextRect(edgeMenu,0)==new Vector4(890,317,230,22),"first action uses absolute panel-relative offset");
-Check(InventoryUiLogic.ContextTextRect(edgeMenu,4)==new Vector4(890,413,230,22),"last action stays inside clamped menu");
+var edgeMenu=new Vector4(880,290,250,188);
+Check(InventoryUiLogic.ContextTextRect(edgeMenu,-1)==new Vector4(892,296,226,24),"menu heading uses absolute canvas coordinates");
+Check(InventoryUiLogic.ContextTextRect(edgeMenu,0)==new Vector4(896,328,218,24),"first action uses absolute panel-relative offset");
+Check(InventoryUiLogic.ContextTextRect(edgeMenu,4)==new Vector4(896,448,218,24),"last action stays inside clamped menu");
 Console.WriteLine("3 Oathmere context text geometry assertions passed.");
 var widgets=new UiWidgetOwnership<int>();var destroyedWidgets=new List<int>();
 widgets.Own(1);widgets.Own(2);widgets.Own(3);widgets.DestroyAll(destroyedWidgets.Add);
@@ -341,10 +342,12 @@ foreach (var size in new[] { new Vector2(1136,639), new Vector2(900,506), new Ve
  }
  Check(!Contains(layout.Bottom,combatPoint) && !Contains(layout.Stats,combatPoint) && !Contains(layout.Top,combatPoint),"combat target stays clickable "+size);layoutAssertions++;
  Check(layout.Bottom.X+layout.Bottom.Z < layout.Stats.X-8,"HUD leaves lower-right world clear "+size);layoutAssertions++;
- Check(Contains(layout.Bottom,new(layout.Disconnect.X,layout.Disconnect.Y)) && Contains(layout.Bottom,new(layout.Stop.X+layout.Stop.Z,layout.Stop.Y+layout.Stop.W)),"buttons stay within panel "+size);layoutAssertions++;
+ Vector4 session=HudLayout.Calculate(size.X,size.Y).Session;
+ Check(Contains(session,new(layout.Disconnect.X,layout.Disconnect.Y)) && Contains(session,new(layout.Reconnect.X+layout.Reconnect.Z,layout.Reconnect.Y+layout.Reconnect.W)),"connection controls stay within their drawer "+size);layoutAssertions++;
 }
 Console.WriteLine($"{layoutAssertions} Willowmere responsive layout assertions passed.");
 MapChecks.Run();
+JourneyChecks.Run();
 MovementProtocolChecks.Run();
 ActivityChecks.Run();
 

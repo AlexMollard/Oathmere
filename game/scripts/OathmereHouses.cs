@@ -46,7 +46,7 @@ public sealed partial class OathmereClient
 			{
 				int id=Integer(resident,"id");
 				if(id<=0 || id==guideId || id==slimeId || residents.ContainsKey(id))throw new JsonException("Invalid resident identity.");
-				Vector3 position=Position(resident);position.Y=HouseFloorHeight(position);
+				Vector3 position=Position(resident);position.Y+=HouseFloorHeight(position);
 				Actor actor=Spawn("GuideAnimated",position,Text(resident,"name"));
 				residents.Add(id,actor);
 				actor.Hp=actor.MaxHp=100;
@@ -95,7 +95,7 @@ public sealed partial class OathmereClient
 
 	private void UpdateResidentLabels()
 	{
-		foreach(var pair in residents)pair.Value.Label.Track(pair.Value.Target+new Vector3(0,2.3f,0),Connected && hoverTarget==pair.Key ? pair.Value.Name+" / Talk" : "");
+		foreach(var pair in residents)pair.Value.Label.Track(pair.Value.Target+new Vector3(0,2.3f,0),Connected && WorldLabelsVisible && hoverTarget==pair.Key ? pair.Value.Name+" / Talk" : "");
 	}
 	private void PickResidents(Action<Vector3,int,string,string,float> candidate)
 	{

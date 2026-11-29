@@ -31,6 +31,17 @@ inline void NavigationChecks()
 	check(std::abs(std::hypot(first.x - .5, first.z - .5) - 2.6 / 20) < 1e-8, "walking speed matches authored stride");
 	for (int tick = 0; tick < 43; ++tick) { diagonal.Tick(); }
 	check(std::hypot(position(diagonal).x - 4.5, position(diagonal).z - 4.5) < 1e-8, "diagonal follows direct tile route");
+	World direct(definition, [] { return "navigation-test-token"; }); join(direct);
+	const Point exact{4.85, 2.15};
+	check(move(direct, exact.x, exact.z), "clear off-grid direct destination accepted");
+	direct.Tick();
+	const auto directFirst = position(direct);
+	const double directLength = std::hypot(exact.x - .5, exact.z - .5), stride = 2.6 / World::kRate;
+	check(std::abs(directFirst.x - .5 - stride * (exact.x - .5) / directLength) < 1e-8
+		&& std::abs(directFirst.z - .5 - stride * (exact.z - .5) / directLength) < 1e-8,
+		"clear non-diagonal travel immediately follows the exact destination vector rather than a lattice zigzag");
+	for (int tick = 0; tick < 100; ++tick) { direct.Tick(); }
+	check(std::hypot(position(direct).x - exact.x, position(direct).z - exact.z) < 1e-8, "direct off-grid route arrives exactly without overshooting");
 	definition["scenery"] = Json::array({{{"id", 501}, {"blocksMovement", true}, {"x", 2.5}, {"z", .5}, {"radius", .5}},
 		{{"id", 502}, {"blocksMovement", true}, {"minX", 1}, {"maxX", 2}, {"minZ", 1}, {"maxZ", 2}}});
 	World obstacles(definition, [] { return "navigation-test-token"; }); join(obstacles);
@@ -64,4 +75,67 @@ inline void NavigationChecks()
 	check(move(endpoint, 2.95, 2.95), "clear exact destination must remain reachable in a center-blocked cell");
 	for (int tick = 0; tick < 100; ++tick) { endpoint.Tick(); check(endpoint.IsWalkable(position(endpoint)), "off-center approach remains continuously clear"); }
 	check(std::hypot(position(endpoint).x - 2.95, position(endpoint).z - 2.95) < 1e-8, "off-center destination arrives exactly");
+	// Reuse one world's cached edges across exact endpoints and actual starts in
+	// a blocked-centre cell. Different connectors must never inherit one another.
+	int sequence = 1;
+	for (const Point destination : {Point{.5, .5}, Point{2.95, 2.05}, Point{-5.35, 3.15}, Point{2.95, 2.95}, Point{.5, .5}, Point{2.95, 2.05}})
+	{
+		check(endpoint.IsWalkable(destination), "cache reuse endpoint is analytically clear");
+		check(endpoint.Handle(1, Json{{"v", 1}, {"type", "move"}, {"seq", ++sequence}, {"x", destination.x}, {"z", destination.z}}.dump()).accepted, "reused cache preserves arbitrary endpoint and off-grid start connectors");
+		Point previous = position(endpoint);
+		for (int tick = 0; tick < 220; ++tick)
+		{
+			endpoint.Tick(); const Point current = position(endpoint);
+			check(endpoint.IsWalkable(current), "reused connector route stays clear");
+			check(std::hypot(current.x - previous.x, current.z - previous.z) <= 2.6 / World::kRate + 1e-8, "reused connector route keeps authoritative speed");
+			previous = current;
+		}
+		check(std::hypot(position(endpoint).x - destination.x, position(endpoint).z - destination.z) < 1e-8, "reused connector route reaches exact coordinate");
+	}
+	// Search-local costs and parents must also reset after an exhaustive failure.
+	auto sealedDefinition = endpointDefinition;
+	sealedDefinition["scenery"] = Json::array({{{"blocksMovement", true}, {"minX", 1}, {"maxX", 2}, {"minZ", -10}, {"maxZ", 10}}});
+	World sealed(sealedDefinition, [] { return "navigation-test-token"; }); join(sealed);
+	check(!move(sealed, 7.5, 4.5), "sealed wall has no route to the opposite side");
+	check(sealed.Handle(1, Json{{"v", 1}, {"type", "move"}, {"seq", 2}, {"x", -5.35}, {"z", 3.15}}.dump()).accepted, "failed search cannot contaminate the next reachable route");
+	for (int tick = 0; tick < 120; ++tick) { sealed.Tick(); check(sealed.IsWalkable(position(sealed)), "route after failure stays clear"); }
+	check(std::hypot(position(sealed).x + 5.35, position(sealed).z - 3.15) < 1e-8, "route after failure arrives exactly");
+	// Compare the spatial index against an independent full scan, including exact
+	// 8m bin boundaries, clearance contacts and obstacles spanning several bins.
+	auto indexedDefinition = definition;
+	indexedDefinition["resources"] = Json::array();
+	indexedDefinition["scenery"] = Json::array({
+		{{"blocksMovement", true}, {"x", -2}, {"z", -1}, {"radius", .6}},
+		{{"blocksMovement", true}, {"x", 6}, {"z", -4}, {"radius", .4}},
+		{{"blocksMovement", true}, {"minX", -2}, {"maxX", -1}, {"minZ", 2}, {"maxZ", 3}},
+		{{"blocksMovement", true}, {"minX", -8}, {"maxX", 8}, {"minZ", 5}, {"maxZ", 5.25}},
+		{{"blocksMovement", true}, {"x", -10.5}, {"z", 0}, {"radius", .5}}
+	});
+	World indexed(indexedDefinition, [] { return "navigation-test-token"; });
+	auto naive = [&](Point point)
+	{
+		if (point.x < -10 || point.x >= 10 || point.z < -10 || point.z >= 10) { return false; }
+		for (const auto& obstacle : indexedDefinition.at("scenery"))
+		{
+			if (obstacle.contains("minX"))
+			{
+				if (point.x >= obstacle.at("minX").get<double>() - .22 && point.x <= obstacle.at("maxX").get<double>() + .22
+					&& point.z >= obstacle.at("minZ").get<double>() - .22 && point.z <= obstacle.at("maxZ").get<double>() + .22) { return false; }
+			}
+			else if (std::hypot(point.x - obstacle.at("x").get<double>(), point.z - obstacle.at("z").get<double>()) <= obstacle.at("radius").get<double>() + .22) { return false; }
+		}
+		return true;
+	};
+	for (int x = -81; x <= 81; ++x)
+	{
+		for (int z = -81; z <= 81; ++z)
+		{
+			const Point point{x / 8.0, z / 8.0};
+			check(indexed.IsWalkable(point) == naive(point), "binned collision matches independent full-scan oracle");
+		}
+	}
+	for (Point point : {Point{-2 - .82, -1}, Point{6 + .62, -4}, Point{-2.22, 2.5}, Point{8.22, 5.1}, Point{-2, 6}, Point{6, -2}})
+	{
+		check(indexed.IsWalkable(point) == naive(point), "bin boundaries and exact clearance contacts preserve analytic collision");
+	}
 }

@@ -219,7 +219,8 @@ def item_pixel(item):
 def menu_action(label):
     current = wait(lambda s: s["ContextOpen"])
     row = current["ContextActions"].split(" | ").index(label)
-    pixel([current["ContextX"]+30, current["ContextY"]+25+row*24+12])
+    header=current.get("ContextHeaderHeight",25);pitch=current.get("ContextRowHeight",24)
+    pixel([current["ContextX"]+30, current["ContextY"]+header+(row+.5)*pitch])
     wait(lambda s: not s["ContextOpen"])
 
 

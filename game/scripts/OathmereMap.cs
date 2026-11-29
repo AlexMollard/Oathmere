@@ -6,96 +6,157 @@ using AetherCore;
 
 public sealed partial class OathmereClient
 {
-	public bool MapExpanded;
-	public float MapCloseX,MapCloseY;
-	private Entity mapCloseButton,mapLegend,mapPlayerHalo;
-	private string mapLandmarks="LANDMARKS";
-	private readonly List<(Entity Text,Vector2 Point)> mapLabels=new();
+	public bool MapExpanded,MapHasDestination,MapPanning;
+	public float MapCloseX,MapCloseY,MapZoom=1,MapCenterX,MapCenterZ,MapDestinationX,MapDestinationZ;
+	public float MapZoomOutX,MapZoomOutY,MapZoomInX,MapZoomInY,MapFitX,MapFitY,MapLocateX,MapLocateY,MapObjectiveX,MapObjectiveY,MapTravelX,MapTravelY;
+	public string MapHoverName="",MapInspection="",MapSelectionName="",MapDestinationInfo="",CurrentRegion="Willowmere";
+	private Entity mapCloseButton,mapLegend,mapPlayerHalo,mapDestination,mapPathClip,mapPathImage;
+	private readonly Entity[] mapControls=new Entity[6];
+	private WorldMapView? atlasView,localMapView;
+	private Vector2 mapPress,mapPrevious,mapLastCenter;
+	private float mapLastZoom=-1;
+	private bool mapPointerHeld,mapLastExpanded;
+	private string mapSelectionDescription="";
+	private sealed class MapLocation
+	{
+		public Entity Label;
+		public Vector2 Position;
+		public string Name="",Description="";
+		public bool Region,Visible;
+		public int Target;
+		public Vector4 LabelRect,Bounds;
+	}
+	private readonly List<MapLocation> mapLocations=new();
+	private readonly List<MapLocation> mapLabelOrder=new();
+	private readonly List<Vector4> mapLabelRects=new();
+	private string RegionAt(Vector2 point)
+	{
+		foreach(MapLocation region in mapLocations)if(region.Region && Contains(region.Bounds,point))return region.Name;
+		return "Willowmere";
+	}
 	private void BuildMinimap(JsonElement root)
 	{
-		minimapFeatures.Clear();mapLabels.Clear();mapLandmarks="LANDMARKS";minimapLayoutWidth=minimapLayoutHeight=0;
-		minimapPanel=FramedPanel(Vector2.Zero,0,0,148,166);
-		minimapTitle=TextElement(Vector2.Zero,0,0,130,16,"MAP [M]   N",9,Gold);
-		void Feature(Vector2 point,Vector2 extent,Vector4 color)
+		minimapFeatures.Clear();mapLocations.Clear();minimapLayoutWidth=minimapLayoutHeight=0;
+		atlasView=new(minBounds,maxBounds);localMapView=new(minBounds,maxBounds);MapHasDestination=MapPanning=mapPointerHeld=false;mapLastZoom=-1;
+		minimapPanel=FramedPanel(Vector2.Zero,0,0,148,166);minimapTitle=TextElement(Vector2.Zero,0,0,130,16,"MAP [M]",10,Gold);
+		void Feature(Vector2 point,Vector2 extent,Vector4 color){Entity icon=Panel(Vector2.Zero,0,0,1,1);Ui.SetImageColor(icon,color);minimapFeatures.Add((icon,point,extent));}
+		void Location(string name,Vector2 point,string description="",bool region=false,Vector4 bounds=default,int target=0)
 		{
-			Entity icon=hudWidgets.Own(Ui.CreateImage(canvas));Ui.SetImageColor(icon,color);Ui.SetImageCornerRadius(icon,0);
-			minimapFeatures.Add((icon,point,extent));
+			mapLocations.Add(new(){Position=point,Name=name,Description=description,Region=region,Bounds=bounds,Target=target});
 		}
-		void LabelAt(string text,Vector3 point)
+		Feature((minBounds+maxBounds)/2,maxBounds-minBounds,new(.23f,.28f,.20f,1));
+		if(root.TryGetProperty("regions",out JsonElement regions))foreach(JsonElement region in regions.EnumerateArray())
 		{
-			int number=mapLabels.Count+1;mapLandmarks+="\n\n"+number+"  "+text.Replace("Willowmere ","",StringComparison.OrdinalIgnoreCase);
-			Entity label=TextElement(Vector2.Zero,0,0,16,16,number.ToString(),11,Cream);label.SetActive(false);mapLabels.Add((label,new(point.X,point.Z)));
+			JsonElement b=region.GetProperty("bounds");Vector2 min=new(Number(b,"minX"),Number(b,"minZ")),max=new(Number(b,"maxX"),Number(b,"maxZ"));
+			Location(Text(region,"name"),(min+max)/2,Text(region,"description"),true,new(min.X,min.Y,max.X-min.X,max.Y-min.Y));
 		}
-		foreach(string kind in new[]{"water","paths","buildings"})
+		foreach(string kind in new[]{"water","paths","buildings"})if(root.TryGetProperty(kind,out JsonElement values))foreach(JsonElement value in values.EnumerateArray())
 		{
-			if(!root.TryGetProperty(kind,out JsonElement values)) continue;
-			foreach(JsonElement value in values.EnumerateArray())
+			if(kind=="paths")
 			{
-				Vector2 min=new(Number(value,"minX"),Number(value,"minZ")),max=new(Number(value,"maxX"),Number(value,"maxZ"));
-				Feature((min+max)/2,max-min,kind=="water" ? new(.14f,.30f,.34f,1) : kind=="buildings" ? new(.53f,.40f,.24f,1) : new(.38f,.33f,.21f,1));
+				if(!mapPathClip.IsValid)
+				{
+					mapPathClip=hudWidgets.Own(Ui.CreateImage(canvas));Ui.SetImageColor(mapPathClip,Vector4.Zero);Ui.SetClip(mapPathClip,true);
+				mapPathImage=hudWidgets.Own(Ui.CreateImage(mapPathClip));mapPathImage.SetParent(mapPathClip);Ui.SetImageColor(mapPathImage,Vector4.One);Ui.SetImageTexture(mapPathImage,"project://assets/textures/world-paths.png");
+				}
+				continue;
 			}
+			Vector2 min=new(Number(value,"minX"),Number(value,"minZ")),max=new(Number(value,"maxX"),Number(value,"maxZ"));Feature((min+max)/2,max-min,kind=="water" ? new(.15f,.33f,.38f,1) : kind=="buildings" ? new(.62f,.47f,.28f,1) : new(.44f,.38f,.26f,1));
 		}
-		foreach(Resource resource in resources) Feature(new(resource.Position.X,resource.Position.Z),Vector2.Zero,resource.Kind=="tree" ? new(.25f,.49f,.28f,1) : new(.69f,.49f,.32f,1));
-		Feature(new(guide.Target.X,guide.Target.Z),Vector2.Zero,Gold);LabelAt("Elowen",guide.Target);
-		Feature(new(slime.Target.X,slime.Target.Z),Vector2.Zero,HudTheme.Error);LabelAt("Meadow",slime.Target);
-		foreach(Station station in stations) {Feature(new(station.Position.X,station.Position.Z),Vector2.Zero,Gold);LabelAt(station.Name,station.Position);}
-		if(warden!=null) {Feature(new(warden.Target.X,warden.Target.Z),Vector2.Zero,new(.65f,.15f,.24f,1));LabelAt("Mire Warden",warden.Target);}
-		mapPlayerHalo=Panel(Vector2.Zero,0,0,8,8);Ui.SetImageColor(mapPlayerHalo,HudTheme.Accent);Ui.SetImageCornerRadius(mapPlayerHalo,4);
-		minimapPlayer=Panel(Vector2.Zero,0,0,4,4);Ui.SetImageColor(minimapPlayer,Vector4.One);Ui.SetImageCornerRadius(minimapPlayer,2);
-		mapLegend=TextElement(Vector2.Zero,0,0,1,1,mapLandmarks+"\n\nWhite: you\nGreen: willows\nCopper: ore\n\nClick map to travel\nM: close",11,Cream);
-		mapCloseButton=Button("Close",Vector2.Zero,0,0,54,22);UpdateMinimap();
+		foreach(Resource resource in resources)Feature(new(resource.Position.X,resource.Position.Z),Vector2.Zero,resource.Kind=="tree" ? new(.34f,.56f,.30f,1) : new(.76f,.52f,.32f,1));
+		if(root.TryGetProperty("dressing",out JsonElement dressing))foreach(JsonElement prop in dressing.EnumerateArray())Feature(new(Number(prop,"x"),Number(prop,"z")),new(2,2),Text(prop,"kind")=="tree" ? new(.12f,.19f,.12f,1) : new(.44f,.44f,.39f,1));
+		void Pin(string name,Vector3 point,string description="",int target=0){Feature(new(point.X,point.Z),Vector2.Zero,Gold);Location(name,new(point.X,point.Z),description,target:target);}
+		HashSet<int> authoredTargets=new();if(root.TryGetProperty("landmarks",out JsonElement authored))foreach(JsonElement place in authored.EnumerateArray())if(place.TryGetProperty("target",out JsonElement id))authoredTargets.Add(id.GetInt32());
+		if(!authoredTargets.Contains(guideId))Pin("Elowen",guide.Target,"Guide and supplies / Willowmere");Pin("Slime meadow",slime.Target,"Starter combat training");foreach(Station station in stations)if(!authoredTargets.Contains(station.Id))Pin(station.Name,station.Position,station.Description);
+		if(warden!=null && !authoredTargets.Contains(wardenId))Pin("Mire Warden",warden.Target,"A dangerous foe / Bring a blade and food");
+		if(root.TryGetProperty("landmarks",out JsonElement landmarks))foreach(JsonElement place in landmarks.EnumerateArray())Pin(Text(place,"name"),Position(place),place.TryGetProperty("description",out JsonElement d) ? d.GetString() ?? "" : "A place to explore",place.TryGetProperty("target",out JsonElement target) ? target.GetInt32() : 0);
+		foreach(MapLocation location in mapLocations){location.Label=TextElement(Vector2.Zero,0,0,1,1,location.Name,location.Region ? 12 : 10,location.Region ? Gold : Cream);Ui.SetTextWrap(location.Label,false);}
+		mapPlayerHalo=Panel(Vector2.Zero,0,0,8,8);Ui.SetImageColor(mapPlayerHalo,Gold);Ui.SetImageCornerRadius(mapPlayerHalo,4);minimapPlayer=Panel(Vector2.Zero,0,0,4,4);Ui.SetImageColor(minimapPlayer,Vector4.One);Ui.SetImageCornerRadius(minimapPlayer,2);
+		mapDestination=Panel(Vector2.Zero,0,0,9,9);Ui.SetImageColor(mapDestination,new(.90f,.66f,.29f,1));Ui.SetImageCornerRadius(mapDestination,4);
+		mapLegend=TextElement(Vector2.Zero,0,0,1,1,"",12,Cream);mapCloseButton=Button("Close",Vector2.Zero,0,0,54,24);
+		string[] labels={"-","+","Fit world","Find me","Objective","Travel"};for(int i=0;i<labels.Length;i++)mapControls[i]=Button(labels[i],Vector2.Zero,0,0,1,1);UpdateMinimap();
 	}
+	private Vector2 MapPlayer()=>actors.TryGetValue(PlayerId,out Actor? actor) ? new(actor.Entity.Position.X,actor.Entity.Position.Z) : (minBounds+maxBounds)/2;
 	private void SetMapExpanded(bool expanded)
 	{
-		CancelInventoryGesture();CloseContext();MapExpanded=expanded;minimapLayoutWidth=0;UpdateMinimap();
+		CancelInventoryGesture();CloseContext();if(expanded){ResetWardrobe();SelectedItem="";selectedItemSlot=-1;CameraDragging=false;}MapExpanded=expanded;MapPanning=mapPointerHeld=false;minimapLayoutWidth=0;UpdateMinimap();
+	}
+	private void SelectMapDestination(Vector2 world,MapLocation? location=null)
+	{
+		if(location?.Region==true)
+		{
+			if(location.Name=="Willowmere")world=new(.5f,-9.5f);
+			else foreach(MapLocation waypoint in mapLocations)if(!waypoint.Region && waypoint.Name==location.Name+" trail"){world=waypoint.Position;break;}
+		}
+		MapHasDestination=true;MapDestinationX=world.X;MapDestinationZ=world.Y;MapSelectionName=location?.Name ?? RegionAt(world);MapInspection=MapSelectionName;
+		mapSelectionDescription=location?.Description ?? "";
+		minimapLayoutWidth=0;
+	}
+	private MapLocation? HoverMapLocation(Vector2 pixel)
+	{
+		for(int i=mapLocations.Count-1;i>=0;i--){MapLocation location=mapLocations[i];if(location.Visible && Contains(location.LabelRect,pixel))return location;}return null;
 	}
 	private bool HandleMapInput()
 	{
-		if(!ContextOpen && !Ui.IsEditing(nameBox) && Input.IsKeyPressed(Key.M)) {SetMapExpanded(!MapExpanded);return true;}
-		if(MapExpanded && Input.IsKeyPressed(Key.Escape)) {SetMapExpanded(false);return true;}
-		VillageMapLayout layout=VillageMapLayout.Calculate(HudWidth,HudHeight,MapExpanded);Vector4 p=layout.Panel;
-		if(Input.IsMousePressed(MouseButton.Left) && !ContextOpen && Contains(p,Input.MousePosition))
+		if(atlasView==null || localMapView==null)return false;
+		if(!ContextOpen && !Ui.IsEditing(nameBox) && Input.IsKeyPressed(Key.M)){SetMapExpanded(!MapExpanded);return true;}if(MapExpanded && Input.IsKeyPressed(Key.Escape)){SetMapExpanded(false);return true;}if(ContextOpen)return false;
+		VillageMapLayout layout=VillageMapLayout.Calculate(HudWidth,HudHeight,MapExpanded);Vector4 viewport=layout.Viewport;WorldMapView view=MapExpanded ? atlasView : localMapView;MapLocation? hovered=HoverMapLocation(Input.MousePosition);MapHoverName=hovered?.Name ?? "";
+		if(MapExpanded)
 		{
-			if(Input.MousePosition.Y<p.Y+20 || MapExpanded && Ui.WasActivated(mapCloseButton)) {SetMapExpanded(!MapExpanded);return true;}
-			if(Connected && layout.TryWorldPoint(Input.MousePosition,minBounds,maxBounds,out Vector2 ground))
+			if(Ui.WasActivated(mapCloseButton)){SetMapExpanded(false);return true;}Vector2 middle=new(viewport.X+viewport.Z/2,viewport.Y+viewport.W/2);
+			if(Ui.WasActivated(mapControls[0]))view.ZoomAt(1/1.5f,middle,viewport);if(Ui.WasActivated(mapControls[1]))view.ZoomAt(1.5f,middle,viewport);
+			if(Ui.WasActivated(mapControls[2]))view.Focus((minBounds+maxBounds)/2,viewport,1);if(Ui.WasActivated(mapControls[3]))view.Focus(MapPlayer(),viewport,MathF.Max(3,view.Zoom));
+			if(Ui.WasActivated(mapControls[4]) && TryJourneyDestination(out Vector2 goal,out string title)){SelectMapDestination(goal);MapSelectionName=MapInspection=title;view.Focus(goal,viewport,3);}
+			if(Ui.WasActivated(mapControls[5]))
 			{
-				SendCommand("move",0,ground);marker.Position=new(ground.X,.08f,ground.Y);marker.SetActive(true);markerLife=1.8f;
+				if(Connected && MapHasDestination){Vector2 destination=new(MapDestinationX,MapDestinationZ);SendCommand("move",ground:destination);marker.Position=GroundMarker(destination);marker.SetActive(true);markerLife=1.8f;SetMapExpanded(false);}return true;
 			}
-			return true;
+			if(Contains(viewport,Input.MousePosition) && Input.ScrollDelta.Y!=0)view.ZoomAt(MathF.Pow(1.2f,Input.ScrollDelta.Y),Input.MousePosition,viewport);
+			if(Input.IsMousePressed(MouseButton.Left) && Contains(viewport,Input.MousePosition)){mapPointerHeld=true;MapPanning=false;mapPress=mapPrevious=Input.MousePosition;}
+			if(mapPointerHeld && Input.IsMouseDown(MouseButton.Left)){if(Vector2.DistanceSquared(mapPress,Input.MousePosition)>36)MapPanning=true;if(MapPanning)view.Pan(Input.MousePosition-mapPrevious,viewport);mapPrevious=Input.MousePosition;}
+			if(mapPointerHeld && Input.IsMouseReleased(MouseButton.Left)){if(!MapPanning && view.TryWorld(Input.MousePosition,viewport,out Vector2 world))SelectMapDestination(hovered?.Position ?? world,hovered);mapPointerHeld=MapPanning=false;}
+			if(Input.IsMousePressed(MouseButton.Right) && view.TryWorld(Input.MousePosition,viewport,out Vector2 inspected)){SelectMapDestination(hovered?.Position ?? inspected,hovered);mapPointerHeld=MapPanning=false;}return true;
 		}
-		if(MapExpanded && Ui.WasActivated(mapCloseButton)) {SetMapExpanded(false);return true;}
-		return MapExpanded;
+		if(Input.IsMousePressed(MouseButton.Left) && Contains(layout.Panel,Input.MousePosition))
+		{
+			if(Input.MousePosition.Y<viewport.Y){SetMapExpanded(true);return true;}if(Connected && view.TryWorld(Input.MousePosition,viewport,out Vector2 world)){SendCommand("move",ground:world);marker.Position=GroundMarker(world);marker.SetActive(true);markerLife=1.8f;}return true;
+		}
+		if(Input.IsMousePressed(MouseButton.Right) && Contains(viewport,Input.MousePosition) && view.TryWorld(Input.MousePosition,viewport,out Vector2 preview)){SetMapExpanded(true);SelectMapDestination(preview);atlasView.Focus(preview,VillageMapLayout.Calculate(HudWidth,HudHeight,true).Viewport,3);return true;}
+		return false;
 	}
 	private void UpdateMinimap()
 	{
-		if(!minimapPanel.IsValid) return;
-		VillageMapLayout layout=VillageMapLayout.Calculate(HudWidth,HudHeight,MapExpanded);Vector4 rect=layout.Panel,drawing=layout.Drawing;
-		if(minimapLayoutWidth!=HudWidth || minimapLayoutHeight!=HudHeight)
+		if(!minimapPanel.IsValid || atlasView==null || localMapView==null)return;
+		VillageMapLayout layout=VillageMapLayout.Calculate(HudWidth,HudHeight,MapExpanded);Vector4 panel=layout.Panel,viewport=layout.Viewport;Vector2 player=MapPlayer();CurrentRegion=RegionAt(player);Ui.SetText(titleText,CurrentRegion.ToUpperInvariant());
+		if(!MapExpanded)localMapView.Focus(player,viewport,MathF.Max(maxBounds.X-minBounds.X,maxBounds.Y-minBounds.Y)/80);WorldMapView view=MapExpanded ? atlasView : localMapView;MapZoom=atlasView.Zoom;MapCenterX=atlasView.Center.X;MapCenterZ=atlasView.Center.Y;
+		bool changed=minimapLayoutWidth!=HudWidth || minimapLayoutHeight!=HudHeight || mapLastExpanded!=MapExpanded || mapLastCenter!=view.Center || mapLastZoom!=view.Zoom;
+		if(changed)
 		{
-			minimapLayoutWidth=HudWidth;minimapLayoutHeight=HudHeight;
-			Place(minimapPanel,Vector2.Zero,rect.X,rect.Y,rect.Z,rect.W);
-			Place(minimapTitle,Vector2.Zero,rect.X+8,rect.Y+3,rect.Z-(MapExpanded ? 76 : 16),14);Ui.SetText(minimapTitle,MapExpanded ? "WILLOWMERE / NORTH UP" : "MAP [M]  N");
-			foreach(var feature in minimapFeatures)
+			minimapLayoutWidth=HudWidth;minimapLayoutHeight=HudHeight;mapLastExpanded=MapExpanded;mapLastCenter=view.Center;mapLastZoom=view.Zoom;Place(minimapPanel,Vector2.Zero,panel.X,panel.Y,panel.Z,panel.W);Place(minimapTitle,Vector2.Zero,panel.X+10,panel.Y+7,panel.Z-(MapExpanded ? 90 : 16),22);Ui.SetFontSize(minimapTitle,MapExpanded ? 14 : 9);
+			Place(mapPathClip,Vector2.Zero,viewport.X,viewport.Y,viewport.Z,viewport.W);
+			Ui.SetFont(minimapTitle,MapExpanded ? "Cinzel" : "Roboto");Ui.SetFontSize(minimapTitle,MapExpanded ? HudHeight<400 ? 15 : 20 : 11);
+			Vector2 mapLeft=view.Pixel(new(minBounds.X,maxBounds.Y),viewport),mapRight=view.Pixel(new(maxBounds.X,minBounds.Y),viewport);
+			Place(mapPathImage,Vector2.Zero,mapLeft.X-viewport.X,mapLeft.Y-viewport.Y,mapRight.X-mapLeft.X,mapRight.Y-mapLeft.Y);
+			foreach(var feature in minimapFeatures){bool visible=view.Feature(feature.Point,feature.Extent,viewport,MapExpanded ? 4 : 3,out Vector4 r);feature.Icon.SetActive(visible);if(visible)Place(feature.Icon,Vector2.Zero,r.X,r.Y,r.Z,r.W);}
+			mapLabelRects.Clear();mapLabelOrder.Clear();mapLabelOrder.AddRange(mapLocations);
+			if(MapExpanded)mapLabelOrder.Sort((a,b)=>Vector2.DistanceSquared(a.Position,view.Center).CompareTo(Vector2.DistanceSquared(b.Position,view.Center)));
+			foreach(MapLocation location in mapLabelOrder)
 			{
-				Vector2 point=VillagePresentation.MapPoint(feature.Point,minBounds,maxBounds,drawing);
-				float w=feature.Extent.X>0 ? MathF.Max(1,feature.Extent.X/(maxBounds.X-minBounds.X)*(drawing.Z-16)) : MapExpanded ? 5 : 3;
-				float h=feature.Extent.Y>0 ? MathF.Max(1,feature.Extent.Y/(maxBounds.Y-minBounds.Y)*(drawing.W-28)) : MapExpanded ? 5 : 3;
-				Place(feature.Icon,Vector2.Zero,point.X-w/2,point.Y-h/2,w,h);
+				bool compactRegion=MapExpanded && location.Region && HudHeight<400;string copy=location.Name;int longest=copy.Length,lines=1;if(compactRegion){copy=copy.Replace(" ","\n");longest=0;lines=0;foreach(string line in copy.Split('\n')){longest=Math.Max(longest,line.Length);lines++;}}
+				Vector2 p=view.Pixel(location.Position,viewport);float width=Math.Clamp(longest*(compactRegion ? 7 : 8)+16,48,210),height=compactRegion ? lines*13+4 : 24;location.LabelRect=new(p.X-width/2,p.Y-height/2,width,height);location.Visible=MapExpanded && (location.Region ? view.Zoom<2 : view.Zoom>=2) && p.X-width/2>=viewport.X && p.X+width/2<=viewport.X+viewport.Z && p.Y>=viewport.Y+height/2 && p.Y<=viewport.Y+viewport.W-height/2;
+				if(location.Visible)foreach(Vector4 used in mapLabelRects)if(location.LabelRect.X<used.X+used.Z+6 && location.LabelRect.X+width+6>used.X && location.LabelRect.Y<used.Y+used.W+4 && location.LabelRect.Y+height+4>used.Y){location.Visible=false;break;}
+				if(location.Visible)mapLabelRects.Add(location.LabelRect);
+				location.Label.SetActive(location.Visible);if(location.Visible){Place(location.Label,Vector2.Zero,location.LabelRect.X,location.LabelRect.Y,width,height);Ui.SetText(location.Label,copy);Ui.SetFontSize(location.Label,compactRegion ? 11 : location.Region ? 14 : 13);Ui.SetTextAlign(location.Label,UiHAlign.Center,UiVAlign.Middle);}
 			}
-			foreach(var label in mapLabels)
-			{
-				label.Text.SetActive(MapExpanded);Vector2 at=VillagePresentation.MapPoint(label.Point,minBounds,maxBounds,drawing);
-				Vector4 textRect=layout.Label(at);Place(label.Text,Vector2.Zero,textRect.X,textRect.Y,textRect.Z,textRect.W);Ui.SetFontSize(label.Text,layout.Panel.W<350 ? 10 : 11);
-			}
-			mapLegend.SetActive(MapExpanded);Place(mapLegend,Vector2.Zero,drawing.X+drawing.Z+8,rect.Y+30,rect.Z-drawing.Z-16,rect.W-40);Ui.SetFontSize(mapLegend,rect.W<350 ? 9 : 11);
-			string key=mapLandmarks+"\n\nWhite: you\nGreen: willows\nCopper: ore\n\nClick map to travel\nM: close";Ui.SetText(mapLegend,rect.W<350 ? key.Replace("\n\n","\n") : key);
-			SetHudActive(mapCloseButton,MapExpanded);Place(mapCloseButton,Vector2.Zero,rect.X+rect.Z-64,rect.Y+4,54,22);MapCloseX=rect.X+rect.Z-37;MapCloseY=rect.Y+15;
+			mapLegend.SetActive(MapExpanded);Vector4 info=layout.Information;Place(mapLegend,Vector2.Zero,info.X,info.Y,info.Z,info.W);Ui.SetFontSize(mapLegend,HudHeight<400 ? 11 : 14);SetHudActive(mapCloseButton,MapExpanded);Place(mapCloseButton,Vector2.Zero,panel.X+panel.Z-76,panel.Y+8,64,28);MapCloseX=panel.X+panel.Z-44;MapCloseY=panel.Y+22;
+			for(int i=0;i<6;i++){Vector4 r=layout.Control(i);SetHudActive(mapControls[i],MapExpanded);Place(mapControls[i],Vector2.Zero,r.X,r.Y,r.Z,r.W);}Vector2 Center(int i){Vector4 r=layout.Control(i);return new(r.X+r.Z/2,r.Y+r.W/2);}
+			Vector2 c=Center(0);MapZoomOutX=c.X;MapZoomOutY=c.Y;c=Center(1);MapZoomInX=c.X;MapZoomInY=c.Y;c=Center(2);MapFitX=c.X;MapFitY=c.Y;c=Center(3);MapLocateX=c.X;MapLocateY=c.Y;c=Center(4);MapObjectiveX=c.X;MapObjectiveY=c.Y;c=Center(5);MapTravelX=c.X;MapTravelY=c.Y;
 		}
-		bool present=Connected && actors.TryGetValue(PlayerId,out _);minimapPlayer.SetActive(present);mapPlayerHalo.SetActive(present);
-		if(present)
-		{
-			Vector3 at=actors[PlayerId].Entity.Position;Vector2 point=VillagePresentation.MapPoint(new(at.X,at.Z),minBounds,maxBounds,drawing);
-			Place(mapPlayerHalo,Vector2.Zero,point.X-4,point.Y-4,8,8);Place(minimapPlayer,Vector2.Zero,point.X-2,point.Y-2,4,4);
-		}
+		Ui.SetText(minimapTitle,MapExpanded ? "OATHMERE / WORLD ATLAS" : "MAP [M]");MapDestinationInfo=MapHasDestination ? MapSelectionName+"\n"+MathF.Round(Vector2.Distance(player,new(MapDestinationX,MapDestinationZ)))+" m away\n\nPreview only.\nTravel begins walking.\n\nThe route may bend around obstacles." : "EXPLORE OATHMERE\n\nWillowmere is your starting village.\n\nDrag to pan\nWheel / +/- to zoom\nClick a place to preview\nTravel to walk there\n\nWhite: you\nGold: destination\nBlue: water\nGreen: willows";Ui.SetText(mapLegend,MapDestinationInfo);
+		if(MapHasDestination && mapSelectionDescription.Length>0){MapDestinationInfo=MapSelectionName+"\n"+mapSelectionDescription+"\n\n"+MathF.Round(Vector2.Distance(player,new(MapDestinationX,MapDestinationZ)))+" m away\n\nTravel begins walking.";Ui.SetText(mapLegend,MapDestinationInfo);}
+		StylePrimary(mapControls[5]);if(hudSkins.TryGetValue(mapControls[5],out HudSkin? travel))Ui.SetText(travel.Label,MapHasDestination ? "Travel" : "Select place");
+		if(layout.CompactAtlas)Ui.SetText(mapLegend,MapHasDestination ? MapSelectionName+" / "+MathF.Round(Vector2.Distance(player,new(MapDestinationX,MapDestinationZ)))+" m / Travel to walk" : "Drag to pan / Wheel or +/- to zoom / Click to select");
+		Vector4 playerRect=default;bool present=Connected && view.Feature(player,Vector2.Zero,viewport,8,out playerRect);minimapPlayer.SetActive(present);mapPlayerHalo.SetActive(present);if(present){Place(mapPlayerHalo,Vector2.Zero,playerRect.X,playerRect.Y,playerRect.Z,playerRect.W);Place(minimapPlayer,Vector2.Zero,playerRect.X+2,playerRect.Y+2,MathF.Max(1,playerRect.Z-4),MathF.Max(1,playerRect.W-4));}
+		Vector4 destinationRect=default;bool destinationVisible=MapHasDestination && view.Feature(new(MapDestinationX,MapDestinationZ),Vector2.Zero,viewport,9,out destinationRect);mapDestination.SetActive(destinationVisible);if(destinationVisible)Place(mapDestination,Vector2.Zero,destinationRect.X,destinationRect.Y,destinationRect.Z,destinationRect.W);
 	}
 }

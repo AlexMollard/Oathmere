@@ -50,9 +50,9 @@ public sealed partial class OathmereClient
 	private void UpdateAdventure()
 	{
 		JournalObjective=Connected ? AdventureUiLogic.Journal(AdventureStage,Logs,Ore,CopperBars,CopperSwords>0 || EquippedWeapon=="copper_sword",ContractsCompleted) : "A LIGHT IN THE MIRE\nReconnect to continue your adventure.";
-		if(adventureText.IsValid) Ui.SetText(adventureText,HudLayout.ObjectiveCopy(AdventureStage)+"\nJournal [J]");
-		foreach(Station station in stations) station.Label.Track(station.Position+Vector3.UnitY*2,Connected && HudLayout.ShowWorldLabel(station.Id,hoverTarget) ? station.Name+" / "+AdventureUiLogic.StationAction(station.Id) : "");
-		if(warden!=null) warden.Label.Track(warden.Target+Vector3.UnitY*2.5f,Connected && WardenAlive && HudLayout.ShowWorldLabel(wardenId,hoverTarget,CurrentAction=="attack" && ShowTarget(wardenId,warden.Target)) ? $"Mire Warden {warden.Hp}/{warden.MaxHp}" : "");
+		if(adventureText.IsValid) Ui.SetText(adventureText,CurrentJourney().Title+"\nJournal [J]");
+		foreach(Station station in stations) station.Label.Track(station.Position+Vector3.UnitY*2,Connected && WorldLabelsVisible && HudLayout.ShowWorldLabel(station.Id,hoverTarget) ? station.Name+" / "+AdventureUiLogic.StationAction(station.Id) : "");
+		if(warden!=null) warden.Label.Track(warden.Target+Vector3.UnitY*2.5f,Connected && WorldLabelsVisible && WardenAlive && HudLayout.ShowWorldLabel(wardenId,hoverTarget,CurrentAction=="attack" && ShowTarget(wardenId,warden.Target)) ? $"Mire Warden {warden.Hp}/{warden.MaxHp}" : "");
 	}
 	private void ReadAdventureSnapshot(JsonElement root)
 	{

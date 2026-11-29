@@ -88,8 +88,12 @@ class MetricWorldTests(unittest.TestCase):
   bounds={r['model']:r for r in json.loads((assets/'vendor/kaykit/import-manifest.json').read_text())['environmentBounds']}
   for prop in placements(assets,world):
    height=bounds[prop['model']]['size'][1]*prop['scale']
-   if 'woodland' in prop['name']:self.assertTrue(5<=height<=8)
+   if prop['model']=='tree_single_A_cut.gltf':self.assertTrue(.4<=height<=.8)
+   elif prop['model'].startswith('tree_single_'):self.assertTrue(4.5<=height<=8)
+   elif prop['model'].startswith('rock_single_'):self.assertTrue(.4<=height<=2)
    elif 'water lily' in prop['name']:self.assertTrue(.02<=height<=.1)
+   elif prop['model'] in ('barrel.gltf','wheelbarrow.gltf','resource_lumber.gltf','tree_single_A_cut.gltf'):self.assertTrue(.3<=height<=1)
+   elif prop['model']=='sack.gltf':self.assertTrue(.2<=height<=.4)
    else:self.assertTrue(.3<=height<=.6)
 
  def test_authored_house_and_legacy_prop_have_visible_mass(self):

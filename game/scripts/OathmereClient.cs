@@ -84,6 +84,7 @@ public sealed partial class OathmereClient : EntityScript
 	private float targetYaw=PerspectiveCameraMath.DefaultYaw,targetPitch=PerspectiveCameraMath.DefaultPitch,targetDistance=PerspectiveCameraMath.DefaultDistance;
 	private bool receivedSnapshotThisPoll;
 	private Vector2 minBounds, maxBounds;
+	private TerrainSurface terrainSurface=TerrainSurface.Empty;
 	private Vector3 cameraFocus=new(.5f,.8f,.5f);
 	private Vector2 cameraDragPointer;
 	private string hoverCommand = "", hoverName = "";
@@ -139,6 +140,7 @@ public sealed partial class OathmereClient : EntityScript
 		string text = Assets.ReadText("project://assets/world/world.json") ?? throw new InvalidOperationException("Missing shared world data.");
 		using JsonDocument document = JsonDocument.Parse(text);
 		JsonElement root = document.RootElement;
+		terrainSurface=TerrainSurface.Read(root);
 		ReadItemsAndScenery(root);
 		ReadSkillsWorld(root);
 		ReadWardrobeWorld(root);
@@ -188,22 +190,16 @@ public sealed partial class OathmereClient : EntityScript
 		TickActivityHud(deltaTime);
 		Vector4 canvasRect=Ui.GetRect(canvas);
 		if (canvasRect.Z > 0 && canvasRect.W > 0 && ((int)canvasRect.Z != HudWidth || (int)canvasRect.W != HudHeight)) LayoutHud((int)canvasRect.Z,(int)canvasRect.W);
-		if (!ContextOpen && !contextClosedForResize)
-		{
-			if (Ui.WasActivated(reconnectButton)) Join();
-			if (Ui.WasActivated(disconnectButton)) Leave("Disconnected. Your server profile is saved; Reconnect to return.");
-			if (Ui.WasActivated(stopButton) && Connected) SendCommand("stop");
-		}
 		PollNetwork(deltaTime);
 		presentationTime.Advance(deltaTime);
-		bool itemInputConsumed=HandleWardrobeInput() || HandleMapInput() || HandleActivityInput() || HandleItemInput();
+		bool itemInputConsumed=HandleSessionInput() || HandleWardrobeInput() || HandleMapInput() || HandleActivityInput() || HandleItemInput();
 		AnimatedActorCount=ReadyAnimatedActorCount=0;
 		RemoteAnimationPlayerId=0;RemoteAnimationClip=-1;RemoteAnimationTime=-1;RemoteAnimationPose="Idle";
 		foreach (var actorPair in actors)
 		{
 			Actor a=actorPair.Value;
 			AuthoritativeMotion.SampledMotion displayed=a.Positions.Sample(presentationTime.Tick);
-			a.Entity.Position=displayed.Position+Vector3.UnitY*HouseFloorHeight(displayed.Position);
+			Vector3 grounded=displayed.Position;grounded.Y=terrainSurface.Height(grounded.X,grounded.Z)+HouseFloorHeight(grounded);a.Entity.Position=grounded;
 			UpdateAnimation(a,deltaTime,displayed.Velocity,actorPair.Key==PlayerId,simulationDeltaTime);
 		}
 		if(guide!=null)
@@ -220,16 +216,16 @@ public sealed partial class OathmereClient : EntityScript
 		foreach (var pair in actors)
 		{
 			Actor a=pair.Value;
-			bool show=pair.Key != PlayerId && Vector2.Distance(Input.MousePosition,Camera.WorldToScreen(a.Entity.Position+Vector3.UnitY))<28 || pair.Key==PlayerId && a.Hp<a.MaxHp;
+			bool show=WorldLabelsVisible && (pair.Key != PlayerId && Vector2.Distance(Input.MousePosition,Camera.WorldToScreen(a.Entity.Position+Vector3.UnitY))<28 || pair.Key==PlayerId && a.Hp<a.MaxHp);
 			a.Label.Track(a.Entity.Position+new Vector3(0,2.25f,0),show ? a.Name+(a.Hp<a.MaxHp ? $"  {a.Hp}/{a.MaxHp}" : "") : "");
 		}
-		if (guide != null) guide.Label.Track(guide.Target+new Vector3(0,2.4f,0),hoverTarget==guideId ? "Guide Elowen / Talk" : "");
-		if (slime != null && slimeAlive) slime.Label.Track(slime.Target+new Vector3(0,1.7f,0),HudLayout.ShowWorldLabel(slimeId,hoverTarget,CurrentAction=="attack" && ShowTarget(slimeId,slime.Target)) ? $"Meadow Slime  {slime.Hp}/{slime.MaxHp}" : "");
+		if (guide != null) guide.Label.Track(guide.Target+new Vector3(0,2.4f,0),WorldLabelsVisible && hoverTarget==guideId ? "Guide Elowen / Talk" : "");
+		if (slime != null && slimeAlive) slime.Label.Track(slime.Target+new Vector3(0,1.7f,0),WorldLabelsVisible && HudLayout.ShowWorldLabel(slimeId,hoverTarget,CurrentAction=="attack" && ShowTarget(slimeId,slime.Target)) ? $"Meadow Slime  {slime.Hp}/{slime.MaxHp}" : "");
 		UpdateAdventure();
 		foreach (Resource r in resources)
 		{
 			r.Label.Track(r.Position+new Vector3(0,r.Kind == "tree" ? 5.8f : 1.3f,0),
-				Connected && HudLayout.ShowWorldLabel(r.Id,hoverTarget) ? (r.Available ? (r.Kind == "tree" ? "Willow / CHOP" : "Copper / MINE") + $"  {r.Remaining}" : "Regrowing...") : "");
+				Connected && WorldLabelsVisible && HudLayout.ShowWorldLabel(r.Id,hoverTarget) ? (r.Available ? (r.Kind == "tree" ? "Willow / CHOP" : "Copper / MINE") + $"  {r.Remaining}" : "Regrowing...") : "");
 		}
 		if (Input.IsMousePressed(MouseButton.Left) && InventoryUiLogic.WorldInputAllowed(ContextOpen,itemInputConsumed) && PerspectiveCameraMath.AllowWorldClick(PointerOnHud(),CameraDragging || Input.IsMouseDown(MouseButton.Middle) || Input.IsMouseReleased(MouseButton.Middle),Connected))
 		{
@@ -239,7 +235,7 @@ public sealed partial class OathmereClient : EntityScript
 			else if (TryGround(Input.MousePosition,out Vector2 ground) && ground.X >= minBounds.X && ground.Y >= minBounds.Y && ground.X < maxBounds.X && ground.Y < maxBounds.Y)
 			{
 				SendCommand("move",0,ground);
-				marker.Position = new(ground.X,.08f,ground.Y);
+				marker.Position = GroundMarker(ground);
 				marker.SetActive(true);
 				markerLife = 1.8f;
 			}
@@ -320,14 +316,14 @@ public sealed partial class OathmereClient : EntityScript
 
 	private void UpdateCamera(float deltaTime)
 	{
-		if (ContextOpen || AppearanceOpen || SuppliesOpen) CameraDragging=false;
+		if (SessionOpen || MapExpanded || ContextOpen || AppearanceOpen || SuppliesOpen) CameraDragging=false;
 		// Arrow keys otherwise seed the first HUD selectable in UiNavigationSystem.
 		// This game enters keyboard UI navigation deliberately with Tab or a HUD click.
 		if (Input.IsKeyPressed(Key.Tab)) keyboardUiMode=true;
 		if (Input.IsMousePressed(MouseButton.Left)) keyboardUiMode=PointerOnHud() && (Ui.HasFocus || Ui.IsEditing(nameBox));
 		if ((Input.IsMousePressed(MouseButton.Left) && !ContextOpen && !PointerOnHud()) || Ui.WasSubmitted(nameBox) || Ui.WasCancelled(nameBox)) keyboardUiMode=false;
 		if (!keyboardUiMode && !Ui.IsEditing(nameBox)) Ui.ClearFocus();
-		KeyboardCaptured=Ui.HasFocus || Ui.IsEditing(nameBox);
+		KeyboardCaptured=SessionOpen || MapExpanded || AppearanceOpen || SuppliesOpen || Ui.HasFocus || Ui.IsEditing(nameBox);
 		if (!ContextOpen && !AppearanceOpen && !SuppliesOpen && PerspectiveCameraMath.AllowKeyboardOrbit(KeyboardCaptured))
 		{
 			if (Input.IsKeyPressed(Key.Home)) { targetYaw=PerspectiveCameraMath.DefaultYaw; targetPitch=PerspectiveCameraMath.DefaultPitch; targetDistance=PerspectiveCameraMath.DefaultDistance; }
@@ -363,16 +359,19 @@ public sealed partial class OathmereClient : EntityScript
 			Vector3 desired=player.Entity.Position+Vector3.UnitY*.8f;
 			cameraFocus=desired; // Follow the already-interpolated actor once, without another positional lag.
 		}
-		Vector3 renderFocus=cameraFocus;
+		Vector3 renderFocus=cameraFocus;float renderYaw=CameraYaw,renderPitch=CameraPitch,renderDistance=CameraDistance;
 		if(AppearanceOpen)
 		{
-			float yaw=CameraYaw*MathF.PI/180;Vector3 right=new(MathF.Cos(yaw),0,-MathF.Sin(yaw));
-			float offset=(2*WardrobeLiveActorX/HudWidth-1)*(float)HudWidth/HudHeight*MathF.Tan(CameraFov*MathF.PI/360)*CameraDistance;
+			renderPitch=24;renderDistance=Math.Clamp(HudHeight*.0064f,3.6f,4.8f);
+			if(actors.TryGetValue(PlayerId,out Actor? previewActor)){renderYaw=previewActor.Facing;renderFocus=previewActor.Entity.Position+Vector3.UnitY*.95f;}
+			float yaw=renderYaw*MathF.PI/180;Vector3 right=new(MathF.Cos(yaw),0,-MathF.Sin(yaw));
+			float offset=(2*WardrobeLiveActorX/HudWidth-1)*(float)HudWidth/HudHeight*MathF.Tan(CameraFov*MathF.PI/360)*renderDistance;
 			renderFocus-=right*offset;
 		}
-		Vector3 position=PerspectiveCameraMath.Position(renderFocus,CameraYaw,CameraPitch,CameraDistance);
+		Vector3 position=PerspectiveCameraMath.Position(renderFocus,renderYaw,renderPitch,renderDistance);
+		position.Y=MathF.Max(position.Y,terrainSurface.Height(position.X,position.Z)+1);
 		Camera.SetPosition(camera,position);
-		Camera.SetYawPitch(camera,CameraYaw,-CameraPitch);
+		Camera.SetYawPitch(camera,renderYaw,-renderPitch);
 		CameraTargetX=cameraFocus.X; CameraTargetZ=cameraFocus.Z;
 		CameraX=position.X; CameraY=position.Y; CameraZ=position.Z;
 	}
@@ -538,7 +537,11 @@ public sealed partial class OathmereClient : EntityScript
 	}
 
 	private bool TryGround(Vector2 pointer,out Vector2 ground)
-		=> PerspectiveCameraMath.TryGround(pointer,new(HudWidth,HudHeight),new(CameraX,CameraY,CameraZ),CameraYaw,CameraPitch,CameraFov,out ground);
+	{
+		ground=default;
+		return PerspectiveCameraMath.TryRay(pointer,new(HudWidth,HudHeight),new(CameraX,CameraY,CameraZ),CameraYaw,CameraPitch,CameraFov,out Vector3 ray) && terrainSurface.TryRay(new(CameraX,CameraY,CameraZ),ray,out ground);
+	}
+	private Vector3 GroundMarker(Vector2 ground)=>new(ground.X,terrainSurface.Height(ground.X,ground.Y)+.08f,ground.Y);
 
 	private void Pick()
 	{
@@ -598,9 +601,10 @@ public sealed partial class OathmereClient : EntityScript
 
 	private void BuildHud()
 	{
-		canvas=Ui.CreateCanvas();
+		canvas=Ui.CreateCanvas();if(!Ui.SetCanvasSortBias(canvas,0))throw new InvalidOperationException("HUD canvas layer is unavailable");
 		topPanel=FramedPanel(new(0,0),16,16,350,130);
 		titleText=TextElement(new(0,0),32,27,320,32,"WILLOWMERE",16,Gold);
+		Ui.SetFont(titleText,"Cinzel");
 		subtitleText=TextElement(new(0,0),32,62,310,24,"Willowmere / The village by the mere",16,Cream);
 		statusText=TextElement(new(0,0),32,94,310,42,Status,15,Cream);
 		statsPanel=FramedPanel(new(1,0),-276,16,260,292);
@@ -611,6 +615,7 @@ public sealed partial class OathmereClient : EntityScript
 		bottomPanel=FramedPanel(new(0,1),16,-146,710,130);
 		messageText=TextElement(new(0,1),32,-133,675,45,"",16,Cream);
 		hoverText=TextElement(new(0,1),32,-85,675,22,"Click the ground to walk. Trees: logs. Rocks: ore. Slime: combat.",15,Gold);
+		BuildSessionHud();
 		nameBox=hudWidgets.Own(Ui.CreateTextBox(canvas)); Place(nameBox,new(0,1),32,-52,180,29);Ui.SetTextBoxText(nameBox,"Traveller");Ui.SetMaxLength(nameBox,32);Ui.SetFontSize(nameBox,15);
 		reconnectButton=Button("Reconnect",new(0,1),224,-52,138,29);
 		disconnectButton=Button("Disconnect",new(0,1),374,-52,138,29);
@@ -634,18 +639,19 @@ public sealed partial class OathmereClient : EntityScript
 			Rect(entity,new(panel.X+x,panel.Y+y,panel.Z-2*x,h)); Ui.SetFontSize(entity,size);
 		}
 		Rect(topPanel,layout.Top); Rect(statsPanel,layout.Stats); Rect(bottomPanel,layout.Bottom);
-		Inside(titleText,layout.Top,8,5,18,14);
+		Inside(titleText,layout.Top,12,8,23,CompactHud ? 15 : 19);
 		subtitleText.SetActive(false);
 		Inside(subtitleText,layout.Top,12,46,24,15);
-		Inside(statusText,layout.Top,8,25,18,10);
+		Inside(statusText,layout.Top,12,32,18,CompactHud ? 11 : 13);
 		Inside(journalText,layout.Stats,12,10,22,CompactHud ? 13 : 16);
 		Inside(healthText,layout.Stats,12,CompactHud ? 36 : 44,42,CompactHud ? 12 : 15);
 		Inside(inventoryText,layout.Stats,12,CompactHud ? 81 : 99,CompactHud ? 38 : 62,CompactHud ? 12 : 15);
 		Inside(questText,layout.Stats,12,CompactHud ? 127 : 168,CompactHud ? 58 : 76,CompactHud ? 11 : 14);
-		Inside(messageText,layout.Bottom,8,7,CompactHud ? 27 : 33,CompactHud ? 10 : 12);
+		Inside(messageText,layout.Bottom,14,HudHeight<400 ? 34 : 44,HudHeight<400 ? 30 : 42,CompactHud ? 11 : 14);Ui.SetClip(messageText,true);
 		hoverText.SetActive(true);
-		Inside(hoverText,layout.Bottom,8,CompactHud ? 35 : 43,14,CompactHud ? 9 : 11);
-		Rect(nameBox,layout.Name); Rect(reconnectButton,layout.Reconnect); Rect(disconnectButton,layout.Disconnect); Rect(stopButton,layout.Stop);
+		Inside(hoverText,layout.Bottom,14,layout.Bottom.W-(HudHeight<400 ? 18 : 22),HudHeight<400 ? 12 : 16,CompactHud ? 10 : 12);Ui.SetClip(hoverText,true);
+		Rect(nameBox,layout.Name); Rect(reconnectButton,layout.Reconnect); Rect(disconnectButton,layout.Disconnect);
+		Rect(stopButton,new(layout.Bottom.X+layout.Bottom.Z-170,layout.Bottom.Y+5,76,22));
 		Ui.SetFontSize(nameBox,CompactHud ? 10 : 11);
 		ReconnectPoint=new(layout.Reconnect.X+layout.Reconnect.Z/2,layout.Reconnect.Y+layout.Reconnect.W/2);
 		DisconnectPoint=new(layout.Disconnect.X+layout.Disconnect.Z/2,layout.Disconnect.Y+layout.Disconnect.W/2);
@@ -657,6 +663,7 @@ public sealed partial class OathmereClient : EntityScript
 		LayoutAdventure();
 		LayoutActivityHud();
 		LayoutWardrobeHud();
+		LayoutSessionHud();
 	}
 	private Entity Button(string label,Vector2 anchor,float x,float y,float w,float h)
 	{
@@ -668,24 +675,30 @@ public sealed partial class OathmereClient : EntityScript
 	}
 	private Entity TextElement(Vector2 anchor,float x,float y,float w,float h,string text,float size,Vector4 color)
 	{
-		Entity e=hudWidgets.Own(Ui.CreateText(canvas,text));Place(e,anchor,x,y,w,h);Ui.SetFontSize(e,size);Ui.SetTextColor(e,color);Ui.SetTextAlign(e,UiHAlign.Left,UiVAlign.Top);return e;
+		Entity e=hudWidgets.Own(Ui.CreateText(canvas,text));Place(e,anchor,x,y,w,h);Ui.SetFont(e,"Roboto");Ui.SetFontSize(e,size);Ui.SetTextColor(e,color);Ui.SetTextAlign(e,UiHAlign.Left,UiVAlign.Top);Ui.SetTextWrap(e,true);return e;
 	}
 	private void Place(Entity e,Vector2 anchor,float x,float y,float w,float h)
 	{
 		Ui.SetAnchors(e,anchor,anchor);Ui.SetPivot(e,Vector2.Zero);Ui.SetRect(e,x,y,w,h);
 		PlaceSkin(e,anchor,x,y,w,h);
 	}
-	private bool PointerOnHud() => PointerOnWardrobe() || MapExpanded || ActivityContainsPointer() || ContextOpen || Ui.Contains(topPanel,Input.MousePosition) || Ui.Contains(statsPanel,Input.MousePosition) || Ui.Contains(bottomPanel,Input.MousePosition) || (adventurePanel.IsValid && Ui.Contains(adventurePanel,Input.MousePosition)) || (minimapPanel.IsValid && Ui.Contains(minimapPanel,Input.MousePosition));
+	private bool PointerOnHud() => SessionOpen || PointerOnWardrobe() || MapExpanded || ActivityContainsPointer() || ContextOpen || Ui.Contains(topPanel,Input.MousePosition) || Ui.Contains(statsPanel,Input.MousePosition) || Ui.Contains(bottomPanel,Input.MousePosition) || (adventurePanel.IsValid && Ui.Contains(adventurePanel,Input.MousePosition)) || (minimapPanel.IsValid && Ui.Contains(minimapPanel,Input.MousePosition));
 	private void UpdateHud()
 	{
-		if(actors.TryGetValue(PlayerId,out Actor? player)) Ui.SetText(journalText,player.Name);
-		Ui.SetText(statusText,Connected ? PlayerCount+" travellers / Online" : Status);
-		Ui.SetText(healthText,Connected ? $"HEALTH  {Health} / {MaxHealth}" : "Awaiting connection");
+		if(actors.TryGetValue(PlayerId,out Actor? player))
+		{
+			int limit=Math.Max(8,(int)((HudLayout.Calculate(HudWidth,HudHeight).Sidebar.Z-100)/(HudHeight<400 ? 6 : 9)));
+			Ui.SetText(journalText,player.Name.Length>limit ? player.Name[..(limit-3)]+"..." : player.Name);
+		}
+		Ui.SetText(statusText,Connected ? PlayerCount+" travellers / Online" : AutoReconnectPending ? "Reconnecting..." : "Offline / progress saved");Ui.SetTextWrap(statusText,false);
+		bool danger=Connected && Health>0 && HudLayout.HealthFill(Health,MaxHealth)<=.25f;
+		Ui.SetText(healthText,Connected ? (HudHeight<400 ? "HP " : danger ? "LOW HEALTH  " : "HEALTH  ")+$"{Health} / {MaxHealth}" : HudHeight<400 ? "Offline" : "Awaiting connection");
+		Ui.SetTextColor(healthText,danger ? HudTheme.Error : HudTheme.Text);
 		Ui.SetText(inventoryText,$"Bag {InventorySlotsUsed}/28");
-		Ui.SetText(questText,Connected ? CurrentAction.ToUpperInvariant()+$" / XP {Experience}" : "Server-owned progress");
+		Ui.SetText(questText,Connected ? $"Total level {TotalLevel}  /  Combat {CombatLevel}" : "Your progress is saved by the world");
 		Feedback=commandNotice.TextFor(saveWarning.Length > 0 ? saveWarning : LastMessage);
-		Ui.SetText(messageText,Feedback);
 		Ui.SetText(hoverText,hoverName.Length > 0 ? hoverName+"  /  LEFT CLICK" : "Click to walk / interact  |  Wheel to zoom");
+		UpdateSessionHud();
 	}
 	private static int Integer(JsonElement e,string name) => e.GetProperty(name).GetInt32();
 	private static string Text(JsonElement e,string name) => e.GetProperty(name).GetString() ?? "";
@@ -695,7 +708,10 @@ public sealed partial class OathmereClient : EntityScript
 		if (!float.IsFinite(value)) throw new JsonException("Nonfinite coordinate.");
 		return value;
 	}
-	private static Vector3 Position(JsonElement e) => new(Number(e,"x"),0,Number(e,"z"));
+	private Vector3 Position(JsonElement e)
+	{
+		float x=Number(e,"x"),z=Number(e,"z");return new(x,terrainSurface.Height(x,z),z);
+	}
 	private static string Quote(string value) => "\""+JsonEncodedText.Encode(value).ToString()+"\"";
 
 	public override void OnDetach()

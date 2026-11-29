@@ -54,8 +54,22 @@ records the modular characters, weathered materials and interiors. See
 art and animation provenance, and [world metrics](docs/world-scale.md) for scale.
 The [adventure qualification](docs/qualification/2026-11-08-village-adventure.md)
 records the starter quest's source and runtime evidence.
-The [latest qualification](docs/qualification/2026-11-29-final-facing-and-host-update.md)
-records conversation facing, reconnect checks and the current host recovery status.
+The [interface design pass](docs/qualification/2026-11-29-complete-ui-design.md)
+records the shared Vulkan/WebGPU interface and its qualification. The
+[host recovery report](docs/qualification/2026-11-29-final-facing-and-host-update.md)
+records the separate live-world recovery status.
+
+## A traveller's tools
+
+![Oathmere's redesigned skills panel with skill icons, levels, progress and unlocks](docs/images/oathmere-skills-redesign.png)
+
+*Train a trade and see what each level brings. Dark stone panels, brass accents
+and clear item cells carry through the backpack, journal, gear and world atlas.*
+
+![Oathmere appearance screen with a front-facing character preview and Apply and Cancel controls](docs/images/oathmere-appearance-redesign.png)
+
+*Preview your appearance before saving it. These are actual Windows Vulkan
+captures from the November 29 interface pass; the browser uses the same UI code.*
 
 ## Repository layout
 

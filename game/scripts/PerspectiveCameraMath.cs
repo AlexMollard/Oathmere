@@ -25,19 +25,23 @@ public static class PerspectiveCameraMath
 	public static bool TryGround(Vector2 pointer,Vector2 size,Vector3 position,float yaw,float pitch,float fov,out Vector2 ground)
 	{
 		ground=default;
+		if(!TryRay(pointer,size,position,yaw,pitch,fov,out Vector3 ray) || MathF.Abs(ray.Y)<.00001f)return false;
+		float distance=-position.Y/ray.Y;
+		if(!float.IsFinite(distance) || distance<=0)return false;
+		Vector3 hit=position+ray*distance;
+		if(!float.IsFinite(hit.X) || !float.IsFinite(hit.Z))return false;
+		ground=new(hit.X,hit.Z);return true;
+	}
+	public static bool TryRay(Vector2 pointer,Vector2 size,Vector3 position,float yaw,float pitch,float fov,out Vector3 ray)
+	{
+		ray=default;
 		if (!float.IsFinite(pointer.X) || !float.IsFinite(pointer.Y) || !float.IsFinite(size.X) || !float.IsFinite(size.Y)
 			|| size.X<=0 || size.Y<=0 || !float.IsFinite(position.X) || !float.IsFinite(position.Y) || !float.IsFinite(position.Z)
 			|| !float.IsFinite(yaw) || !float.IsFinite(pitch) || !float.IsFinite(fov) || fov<=0 || fov>=179) return false;
 		Vector3 forward=Forward(yaw,pitch),right=new(MathF.Cos(yaw*Radians),0,-MathF.Sin(yaw*Radians));
 		Vector3 up=Vector3.Cross(right,forward);
 		float tangent=MathF.Tan(fov*Radians/2);
-		Vector3 ray=forward+right*((2*pointer.X/size.X-1)*size.X/size.Y*tangent)+up*((1-2*pointer.Y/size.Y)*tangent);
-		if (!float.IsFinite(ray.Y) || MathF.Abs(ray.Y)<.00001f) return false;
-		float distance=-position.Y/ray.Y;
-		if (!float.IsFinite(distance) || distance<=0) return false;
-		Vector3 hit=position+ray*distance;
-		if (!float.IsFinite(hit.X) || !float.IsFinite(hit.Z)) return false;
-		ground=new(hit.X,hit.Z);
-		return true;
+		ray=forward+right*((2*pointer.X/size.X-1)*size.X/size.Y*tangent)+up*((1-2*pointer.Y/size.Y)*tangent);
+		return float.IsFinite(ray.X) && float.IsFinite(ray.Y) && float.IsFinite(ray.Z);
 	}
 }
