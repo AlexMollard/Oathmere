@@ -63,7 +63,7 @@ class WorldDensityTests(unittest.TestCase):
   placements=presentation_scene.placements(ROOT/'game/assets',self.world)
   self.assertLess(len(placements),2600)
   scene=tomllib.loads(presentation_scene.scene_additions(ROOT/'game/assets',self.world))
-  self.assertLess(sum('mesh'in entity for entity in scene.get('entities',[])),2600,'Count split canopies as real primitive instances')
+  self.assertLess(sum('mesh'in entity and entity.get('lod_level',{}).get('min_distance',0)==0 for entity in scene.get('entities',[])),2600,'Count simultaneously active near representations, including split canopies')
   self.assertGreaterEqual(len(placements),len(self.added)+len(self.world['densityFoliage']))
   self.assertTrue(all(p['model'] in bounds for p in placements))
   self.assertLess(len(json.dumps(self.world).encode()),4*1024*1024)

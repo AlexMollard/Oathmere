@@ -5,7 +5,7 @@
   "joints": 65,
   "heightMetres": 1.75,
   "prefabScale": 0.964695470444296,
-  "headCollarOverlapMetres": 0.06752868293110073,
+  "headCollarOverlapMetres": 0.03370818894247281,
   "maxBindIdentityError": 3.3306690738754696e-16,
   "parts": [
     {
@@ -18,7 +18,7 @@
       "colorRole": "skin",
       "material": 0,
       "albedo": "Q_df680cbc1967_gray.png",
-      "triangles": 3186,
+      "triangles": 2852,
       "defaultVisible": {
         "TravellerAnimated": true,
         "GuideAnimated": false
@@ -130,7 +130,7 @@
       "colorRole": "skin",
       "material": 1,
       "albedo": "Q_d366843ee7d9_gray.png",
-      "triangles": 3446,
+      "triangles": 3070,
       "defaultVisible": {
         "TravellerAnimated": false,
         "GuideAnimated": true
@@ -858,56 +858,56 @@
       "name": "Idle",
       "sourceClip": "Idle_Loop",
       "duration": 2.5,
-      "maxHandTravelMetres": 0.0496156263332443,
+      "maxHandTravelMetres": 0.04318020301358631,
       "maxRootPlanarTravel": 0.0
     },
     {
       "name": "Walk",
       "sourceClip": "Walk_Loop",
       "duration": 1.3333333730697632,
-      "maxHandTravelMetres": 0.3385864847554558,
+      "maxHandTravelMetres": 0.3472129603688893,
       "maxRootPlanarTravel": 0.0
     },
     {
       "name": "Run",
       "sourceClip": "Jog_Fwd_Loop",
       "duration": 0.9333333373069763,
-      "maxHandTravelMetres": 0.7854296972290069,
+      "maxHandTravelMetres": 0.7250011102703975,
       "maxRootPlanarTravel": 0.0
     },
     {
       "name": "Chop",
       "sourceClip": "TreeChopping_Loop",
       "duration": 0.9666666388511658,
-      "maxHandTravelMetres": 1.1180076667567422,
+      "maxHandTravelMetres": 1.1307523328801323,
       "maxRootPlanarTravel": 0.0
     },
     {
       "name": "Mine",
       "sourceClip": "Pickaxing",
       "duration": 3.7333333492279053,
-      "maxHandTravelMetres": 0.5969154164781232,
+      "maxHandTravelMetres": 0.5969154164781233,
       "maxRootPlanarTravel": 0.0
     },
     {
       "name": "Attack",
       "sourceClip": "Sword_Attack",
       "duration": 1.5333333015441895,
-      "maxHandTravelMetres": 1.379713491299006,
+      "maxHandTravelMetres": 1.2175584871079628,
       "maxRootPlanarTravel": 0.0
     },
     {
       "name": "Hit",
       "sourceClip": "Hit_Chest",
       "duration": 0.3333333432674408,
-      "maxHandTravelMetres": 0.09737766350964859,
+      "maxHandTravelMetres": 0.11324019670613275,
       "maxRootPlanarTravel": 0.0
     },
     {
       "name": "Work",
       "sourceClip": "Working_A",
       "duration": 1.5,
-      "maxHandTravelMetres": 0.19394829920686366,
+      "maxHandTravelMetres": 0.19394829920686368,
       "maxRootPlanarTravel": 0.0
     },
     {
@@ -921,7 +921,7 @@
       "name": "Death",
       "sourceClip": "Death01",
       "duration": 2.4000000953674316,
-      "maxHandTravelMetres": 1.2040247811051024,
+      "maxHandTravelMetres": 1.6754304745024522,
       "maxRootPlanarTravel": 0.0
     }
   ],
@@ -1038,13 +1038,13 @@
     },
     {
       "path": "assets/vendor/quaternius/OathmereAdultModular.bin",
-      "sha256": "ac52e0f4077d7452e62c337f99a0525dc7403aca0088ba5179bf279748c59226",
-      "bytes": 7250164
+      "sha256": "3e1a20205450383855eb13eef8b2e8fce4a49b2bb82eed700b03cdc3c7604f81",
+      "bytes": 7216892
     },
     {
       "path": "assets/vendor/quaternius/OathmereAdultModular.gltf",
-      "sha256": "d80ca8e927dbbaef75b43bb4d846a80fa5a11b6f61b7a53064a11b3b57c2e84b",
-      "bytes": 221036
+      "sha256": "496f00452560f1645df55ba133fd3e21b06f27e777370b4bf70da63c6f29265e",
+      "bytes": 221332
     },
     {
       "path": "assets/vendor/quaternius/Q_0019ae4ae3f1.png",

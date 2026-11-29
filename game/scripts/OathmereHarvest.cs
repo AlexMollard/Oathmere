@@ -56,6 +56,12 @@ public sealed partial class OathmereClient
 			Entity canopy=Scene.Find(resource.VisualName);
 			if(!resource.Entity.IsValid || !canopy.IsValid)throw new InvalidOperationException("Missing authored woodland tree "+resource.Id);
 			resource.Trunks.Add(new(resource.Entity));resource.Leaves.Add(new(canopy));
+			Entity distantTrunk=Scene.Find("Trunk_"+resource.Id+"_LOD1"),distantCanopy=Scene.Find(resource.VisualName+"_LOD1");
+			if(distantTrunk.IsValid || distantCanopy.IsValid)
+			{
+				if(!distantTrunk.IsValid || !distantCanopy.IsValid)throw new InvalidOperationException("Incomplete authored woodland LOD "+resource.Id);
+				resource.Trunks.Add(new(distantTrunk));resource.Leaves.Add(new(distantCanopy));
+			}
 		}
 		else if(resource.Visual=="village_oak")
 		{

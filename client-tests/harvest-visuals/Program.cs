@@ -64,6 +64,18 @@ public sealed partial class OathmereClient
 		Check(Scene.Instantiations==2 && willow.OwnsVisual && copper.OwnsVisual,"only legacy Willow/Copper resources instantiate owned visuals");
 		client.ResetHarvestVisuals();Check(trunk.Position==position && trunk.Scale==scale && leaf.State.Visible && wood.Position==position && wood.Scale==scale && foliage.State.Visible && !dark.State.Visible,"detach restores exact authored static transforms and visibility");
 		Check(Scene.Destroyed.SetEquals([willow.Entity.Id,copper.Entity.Id]) && !Scene.Destroyed.Contains(trunk.Id) && !Scene.Destroyed.Contains(oak.Id),"detach destroys only owned prefab roots");
+		Entity nearTrunk=Scene.Add("Trunk_40",position,scale,euler),nearLeaf=Scene.Add("Canopy_40",position,scale,euler);
+		Entity farTrunk=Scene.Add("Trunk_40_LOD1",position,scale,euler),farLeaf=Scene.Add("Canopy_40_LOD1",position,scale,euler);
+		Resource lodTree=client.Bind("{\"id\":40,\"visual\":\"woodland\"}",ground);
+		Check(lodTree.Trunks.Count==2 && lodTree.Leaves.Count==2,"all LOD representations share one harvest owner");
+		ApplyResourceState(lodTree,false,0);
+		Check(!nearLeaf.State.Visible && !farLeaf.State.Visible && nearTrunk.Position==farTrunk.Position && nearTrunk.Scale==farTrunk.Scale,"depletion hides every canopy and gives every LOD the same grounded stump");
+		ApplyResourceState(lodTree,true,3);
+		Check(new[]{nearTrunk,farTrunk}.All(p=>p.Position==position && p.Scale==scale && p.EulerDegrees==euler) && nearLeaf.State.Visible && farLeaf.State.Visible,"regrowth restores exact transforms in every LOD");
+		client.Connected=true;client.UpdateCanopies();Check(!nearLeaf.State.Visible && !farLeaf.State.Visible,"foreground canopy clearing includes distant representations");
+		client.ResetHarvestVisuals();Check(nearLeaf.State.Visible && farLeaf.State.Visible && farTrunk.Position==position,"detach restores every LOD representation");
+		Scene.Add("Trunk_41",position,scale,euler);Scene.Add("Canopy_41",position,scale,euler);Scene.Add("Trunk_41_LOD1",position,scale,euler);
+		bool incomplete=false;try{client.Bind("{\"id\":41,\"visual\":\"woodland\"}",ground);}catch(InvalidOperationException){incomplete=true;}Check(incomplete,"partial LOD bindings fail instead of leaving an uncuttable representation");
 		bool missing=false;try{client.Bind("{\"id\":999,\"visual\":\"woodland\"}",Vector3.Zero);}catch(InvalidOperationException){missing=true;}Check(missing,"missing authored binding fails setup rather than duplicating scenery");
 		Console.WriteLine($"Harvest visual integration: {checks} checks passed.");
 	}

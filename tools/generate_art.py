@@ -924,6 +924,9 @@ def generate_terrain():
    if error.name!='tree_interactions':raise
    from tools.tree_interactions import generate_village_oak
  generate_village_oak(ASSETS,world)
+ if __package__:from .geometry_lod import generate as generate_lod
+ else:from geometry_lod import generate as generate_lod
+ generate_lod(ASSETS)
  if __package__:from .ground_grass import generate as generate_grass
  else:
   try:from ground_grass import generate as generate_grass
@@ -995,6 +998,7 @@ def digest(world_only=False):
  if world_only:
   files=[ASSETS/'models'/f'{name}.{extension}' for name in ('Village','CountrysideHorizon','WillowTree','CopperRock','VillageOak','GrassGrowth','GrassExclusions') for extension in ('gltf','bin')]
   files.extend(sorted((ASSETS/'models').glob('WillowmereHouse*.*')))
+  files.extend(sorted((ASSETS/'models').glob('WoodlandTreeB_Lod1.*')))
   files.extend(sorted((ASSETS/'prefabs').glob('WillowmereHouse*.prefab.toml')))
   files.extend(ASSETS/'prefabs'/f'{name}.prefab.toml' for name in ('WillowTree','CopperRock'))
  else:

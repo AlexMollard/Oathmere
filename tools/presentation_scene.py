@@ -66,6 +66,8 @@ def scene_additions(assets,world):
   if resource.get('visual')=='village_oak':
    lines+=['','[[prefab_instances]]','name = '+json.dumps(resource['entityName']),'prefab = "VillageOak"',
     'position = '+json.dumps([resource['x'],0,resource['z']]),'euler = [0,0,0]','scale = '+json.dumps([resource['visualScale']]*3)]
+ if __package__:from .geometry_lod import levels
+ else:from geometry_lod import levels
  for p in placements(assets,world):
   kenney=p['assetVendor']=='kenney'
   relative=Path('vendor/kenney_nature/models' if kenney else 'vendor/kaykit/environment')/p['model'];g=json.loads((assets/relative).read_text());primitive=g['meshes'][0]['primitives'][0]
@@ -79,17 +81,19 @@ def scene_additions(assets,world):
   if len(tint)==3:tint=[*tint,1]
   parts=g.get('extras',{}).get('oathmereTreeParts',{'Whole':0})
   if p['model'] in ('tree_single_A.gltf','tree_single_B.gltf') and parts!={'Trunk':0,'Canopy':1}:raise ValueError('Tree canopy import must precede scene generation')
-  for role,index in parts.items():
-   name=p['name'] if role=='Whole' else role+'_'+str(p['instanceKey'])
-   part_tint=tint;part_albedo=albedo
-   if role=='Canopy':
-    palette=((.12,.17,.085,1),(.15,.20,.10,1),(.10,.15,.08,1),(.14,.18,.09,1))
-    part_tint=palette[sum(map(ord,str(p['instanceKey'])))%len(palette)]
-    part_albedo=None
-   lines+=['','[[entities]]','name = '+json.dumps(name),'position = '+json.dumps(p['position']),'euler = '+json.dumps([0,p['yaw'],0]),'scale = '+json.dumps([p['scale']]*3),'mesh_renderer = true',
-           '[entities.mesh]',"kind = 'model'",'path = '+json.dumps('project://assets/'+relative.as_posix()),'index = '+str(index),'[entities.material]','base_color = '+json.dumps(part_tint)]
-   if part_albedo is not None:lines.append('albedo = '+json.dumps(part_albedo))
-   lines+=['roughness = '+str(.95 if kenney else .88),'metallic = 0','receive_shadows = true']
+  for suffix,model_path,minimum,maximum in levels(relative):
+   for role,index in parts.items():
+    name=(p['name'] if role=='Whole' else role+'_'+str(p['instanceKey']))+suffix
+    part_tint=tint;part_albedo=albedo
+    if role=='Canopy':
+     palette=((.12,.17,.085,1),(.15,.20,.10,1),(.10,.15,.08,1),(.14,.18,.09,1))
+     part_tint=palette[sum(map(ord,str(p['instanceKey'])))%len(palette)]
+     part_albedo=None
+    lines+=['','[[entities]]','name = '+json.dumps(name),'position = '+json.dumps(p['position']),'euler = '+json.dumps([0,p['yaw'],0]),'scale = '+json.dumps([p['scale']]*3),'mesh_renderer = true',
+            '[entities.mesh]',"kind = 'model'",'path = '+json.dumps('project://assets/'+model_path.as_posix()),'index = '+str(index),'[entities.material]','base_color = '+json.dumps(part_tint)]
+    if part_albedo is not None:lines.append('albedo = '+json.dumps(part_albedo))
+    lines+=['roughness = '+str(.95 if kenney else .88),'metallic = 0','receive_shadows = true']
+    if minimum or maximum:lines+=['[entities.lod_level]','min_distance = '+str(minimum),'max_distance = '+str(maximum)]
  village_lights=(('Inn doorway',[-8.80,1.85,-2.05],2.2,3),('Store doorway',[8.80,1.85,-3.95],2.2,3),('Cottage lantern',[.95,1.85,9.8],1.8,2.8),('Forge hearth',[13,.65,-4.0],.65,2.5),('Inn hearth',[-14.3,.7,-4.7],1.0,2.2))
  for name,position,intensity,radius in (*village_lights,*doorway_lights):
   lines+=['','[[entities]]','name = '+json.dumps('Warm '+name),'position = '+json.dumps(position),'[entities.point_light]','color = [1.0,0.55,0.23]','intensity = '+str(intensity),'radius = '+str(radius),'shadow = false']

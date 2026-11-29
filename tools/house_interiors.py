@@ -71,7 +71,7 @@ def furnish_countryside_room(structure):
   x,z=(x0+x1)/2,(z0+z1)/2
   w,d=x1-x0,z1-z0
   if name=='bed':
-   structure.box((x,.24,z),(w,.40,d),'wood')
+   structure.box((x,.24,z),(w-.08,.40,d-.12),'wood')
    structure.box((x,.49,z),(w-.07,.16,d-.08),'cream')
    structure.box((x,.59,z+.30),(w-.06,.06,d-.65),'blue')
    structure.box((x,.61,z-.71),(w-.20,.16,.40),'cream')
@@ -86,7 +86,7 @@ def furnish_countryside_room(structure):
    structure.box((x,.43,z),(w,.08,d),'woodlight')
    for dx in (-w/2+.06,w/2-.06):
     for dz in (-d/2+.06,d/2-.06):structure.box((x+dx,.22,z+dz),(.07,.36,.07),'wood')
-   structure.box((x,.73,z+d/2-.045),(w,.60,.07),'wood')
+   structure.box((x,.73,z+d/2-.045),(w-.04,.60,.07),'wood')
   elif name=='cupboard':
    structure.box((x,.89,z-.02),(w,1.70,d-.04),'wood')
    for dx in (-w/4,w/4):structure.box((x+dx,.90,z+d/2-.02),(w/2-.025,1.56,.035),'woodlight')
@@ -97,17 +97,19 @@ def meshes(building):
  height={301:2.55,302:2.45,303:2.60}.get(identifier,building.get('wallHeight',2.5));peak=height+1.35
  # The scene places the root at the foundation height. The local floor still
  # clears the grass, earth and path layers at the doorstep.
- structure.box((0,.03,0),(5.52,.02,5.52),'woodlight')
- structure.box((0,height/2,-2.88),(6,height,.24),'plaster')
- for x in (-2.88,2.88):structure.box((x,height/2,0),(.24,height,5.52),'plaster')
- for x in (-1.85,1.85):structure.box((x,height/2,2.88),(2.30,height,.24),'plaster')
+ structure.box((0,.03,0),(5.50,.02,5.50),'woodlight')
+ # Foundation and plaster are stacked solids, with no hidden second wall skin.
+ wall_bottom=.28;wall_center=(height+wall_bottom)/2;wall_height=height-wall_bottom
+ structure.box((0,wall_center,-2.88),(6,wall_height,.24),'plaster')
+ for x in (-2.88,2.88):structure.box((x,wall_center,0),(.24,wall_height,5.52),'plaster')
+ for x in (-1.85,1.85):structure.box((x,wall_center,2.88),(2.30,wall_height,.24),'plaster')
  structure.box((0,(height+2.10)/2,2.88),(1.40,height-2.10,.24),'plaster')
  # Low stone skirting follows the actual wall segments, never spans the door.
- for x in (-2.88,2.88):structure.box((x,.14,0),(.255,.28,5.52),'stonedark')
- structure.box((0,.14,-2.88),(6,.28,.255),'stonedark')
- for x in (-1.85,1.85):structure.box((x,.14,2.88),(2.30,.28,.255),'stonedark')
+ for x in (-2.88,2.88):structure.box((x,.14,0),(.24,.28,5.52),'stonedark')
+ structure.box((0,.14,-2.88),(6,.28,.24),'stonedark')
+ for x in (-1.85,1.85):structure.box((x,.14,2.88),(2.30,.28,.24),'stonedark')
  for x in (-2.77,2.77):
-  for z in (-2.77,2.77):structure.box((x,height/2,z),(.15,height,.15),'wood')
+  for z in (-2.77,2.77):structure.box((x,(height-.02)/2,z),(.15,height-.02,.15),'wood')
  for z in (-2.74,2.74):structure.box((0,height-.12,z),(5.52,.18,.13),'wood')
  # Door is folded flat onto the outer wall, leaving the entire passage clear.
  structure.box((1.38,1.025,3.055),(1.30,2.05,.085),'woodlight')
@@ -121,8 +123,10 @@ def meshes(building):
  for sign in (-1,1):
   structure.box((sign*3.006,1.48,0),(.012,.88,1.02),'wood')
   structure.box((sign*3.018,1.48,0),(.012,.65,.79),'eye')
-  structure.box((sign*3.030,1.48,0),(.016,.65,.045),'woodlight')
-  structure.box((sign*3.030,1.48,0),(.016,.045,.79),'woodlight')
+  # Joined mullions are separate from the glass and from each other.
+  structure.box((sign*3.034,1.48,0),(.012,.61,.045),'woodlight')
+  for z in (-(.79+.045)/4,(.79+.045)/4):
+   structure.box((sign*3.034,1.48,z),(.012,.045,(.79-.045)/2),'woodlight')
  # Both gables belong to Roof_: hidden ceilings must not leave opaque wedges.
  for z in (-3,3):
   points=[(-3,height,z),(3,height,z),(0,peak,z)]
@@ -159,9 +163,9 @@ def meshes(building):
    structure.box((x,.43,z),(w,.08,d),'woodlight')
    for dx in (-w/2+.05,w/2-.05):
     for dz in (-d/2+.05,d/2-.05):structure.box((x+dx,.20,z+dz),(.07,.40,.07),'wood')
-   if number!=7009:structure.box((x,.73,z+d/2-.045),(w,.60,.07),'wood')
+   if number!=7009:structure.box((x,.73,z+d/2-.045),(w-.04,.60,.07),'wood')
   elif number==7006:
-   structure.box((x,.24,z),(w,.40,d),'wood');structure.box((x,.49,z),(w-.07,.16,d-.08),'cream')
+   structure.box((x,.24,z),(w-.08,.40,d-.12),'wood');structure.box((x,.49,z),(w-.07,.16,d-.08),'cream')
    structure.box((x,.59,z+.30),(w-.06,.06,d-.65),'blue')
    structure.box((x,.61,z-.71),(w-.20,.16,.40),'cream')
    for zz in (-d/2+.04,d/2-.04):structure.box((x,.45,z+zz),(w,.8,.08),'wood')
@@ -170,8 +174,8 @@ def meshes(building):
    for dx in (-w/4,w/4):structure.box((x+dx,.90,z-d/2-.012),(w/2-.025,1.56,.035),'woodlight')
   elif number==7004:
    structure.box((x,.16,z),(w,.32,d),'stonedark')
-   for dz in (-d/2+.10,d/2-.10):structure.box((x,.62,z+dz),(w,1.0,.2),'stone')
-   structure.box((x,1.18,z),(w,.16,d),'stone')
+   for dz in (-d/2+.10,d/2-.10):structure.box((x,.71,z+dz),(w,.78,.2),'stone')
+   structure.box((x,1.18,z),(w+.04,.16,d+.04),'stone')
    structure.box((x+.12,.40,z),(.10,.14,d-.50),'ember')
   elif number==7012:
    for dx in (-w/2+.07,w/2-.07):structure.box((x+dx,.85,z),(.10,1.7,d),'wood')

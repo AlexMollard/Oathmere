@@ -38,6 +38,14 @@ def matrixq(m):
     return qnorm(q)
 def retarget_world_rotation(source_rest,source_animated,target_rest):return qmul(qmul(source_animated,qinv(source_rest)),target_rest)
 
+def retarget_world_translation(source_rest,source_animated,target_rest,parent_world,scale,lock_planar=False):
+    # A glTF rig's parent axes need not match world axes (the canonical root
+    # rotates local Y into world Z). Transfer motion in world space first.
+    offset=(source_animated[:3,3]-source_rest[:3,3])*scale
+    if lock_planar:offset[[0,2]]=0
+    wanted=target_rest[:3,3]+offset
+    return (np.linalg.inv(parent_world)@np.r_[wanted,1])[:3]
+
 def warp_vertices(positions,normals,joints,weights,source_world,target_world):
     transforms=np.array([b@np.linalg.inv(a)for a,b in zip(source_world,target_world)])
     blend=np.sum(transforms[joints]*weights[:,:,None,None],axis=1)
@@ -104,6 +112,13 @@ def subset(g,triangles):
     idx=np.asarray(g['indices']).reshape(-1,3)[triangles].ravel();unique,inv=np.unique(idx,return_inverse=True)
     out={k:[g[k][i]for i in unique]for k in g if k!='indices'};out['indices']=inv.tolist();return out
 
+def head_geometry(g,names):
+    """Keep the anatomical neck/head, omitting the full-body shoulder skin."""
+    joints=np.asarray(g['JOINTS_0'],int);weights=np.asarray(g['WEIGHTS_0'],float)
+    dominant=joints[np.arange(len(joints)),np.argmax(weights,axis=1)]
+    neck=np.isin(dominant,[names.index('neck_01'),names.index('Head')])
+    return subset(g,np.all(neck[np.asarray(g['indices']).reshape(-1,3)],axis=1))
+
 def large_surface_triangles(positions,triangles,minimum=500):
     """Keep continuous arm surfaces, excluding separate cuff buckles/straps."""
     parents=list(range(len(positions)));weld={}
@@ -150,10 +165,10 @@ def motion(doc,canonical,asset,label,original):
             if source in pose and source in byname:
                 wanted=retarget_world_rotation(matrixq(byname[source]),matrixq(pose[source]),matrixq(target_world[j]));local[:3,:3]=qmatrix(qmul(qinv(matrixq(pw)),wanted))[:3,:3]
                 if name in ('root','pelvis'):
-                    local[1,3]+=float(pose[source][1,3]-byname[source][1,3])*scale
+                    local[:3,3]=retarget_world_translation(byname[source],pose[source],target_world[j],pw,scale,name=='root')
             posed.append(pw@local);rotations[j].append(matrixq(local).tolist());translations[j].append(local[:3,3].tolist())
         hands.append(posed[target_names.index('hand_r')][:3,3])
-    new={'name':label,'channels':[],'samplers':[],'extras':{'sourceClip':original,'retarget':'anatomical world rotation delta, target rest bone lengths, root XZ locked'}}
+    new={'name':label,'channels':[],'samplers':[],'extras':{'sourceClip':original,'retarget':'anatomical world rotation and pelvis translation deltas, target rest bone lengths, world root XZ locked'}}
     input_index=doc.accessor([(float(t),)for t in times],'SCALAR',bounds=True)
     for j,node in enumerate(target_nodes):
         for path,keys,kind in [('rotation',rotations[j],'VEC4')]+([('translation',translations[j],'VEC3')]if target_names[j]in ('root','pelvis')else []):
@@ -211,9 +226,8 @@ def import_assets(staging,project):
     heads=[]
     for sex,base,body in [('Male',base_m,0),('Female',base_f,1)]:
         path=find(source,'Superhero_'+sex+'_FullBody.gltf');p=base.doc['meshes'][2]['primitives'][0];g=geometry(base,p,canonical);pos=np.asarray(g['POSITION']);tri=np.asarray(g['indices']).reshape(-1,3)
-        # A low collar ring overlaps the shirt; the hidden shoulder surface is omitted.
-        selected=np.all(pos[tri,1]>1.45,axis=1)&np.all(np.abs(pos[tri,0])<.19,axis=1)
-        heads.append((sex,base,path,subset(g,selected),material(base,path,p['material'],'skin'),body))
+        # Coordinate cuts retained clavicle/upper-arm skin that pierced clothing.
+        heads.append((sex,base,path,head_geometry(g,names),material(base,path,p['material'],'skin'),body))
     sex,base,path,g,mi,body=heads[0];add('Model',g,mi,0,role='skin')
     # Preserve legacy tool indices. Recreate original KayKit source transforms.
     kay=ROOT/'third_party/kaykit/source'
@@ -281,9 +295,15 @@ def import_assets(staging,project):
     (out/'CREDITS.txt').write_text('Adult models, textures and UAL motion: Quaternius, CC0-1.0. Tools and Pickaxing/Working_A/Hammering: Kay Lousberg / KayKit, CC0-1.0. Adapted offline with rest-aware retargeting; originals outside assets in third_party.\n')
     bind_error=max(float(np.max(np.abs(w@np.linalg.inv(w)-np.eye(4))))for w in tw)
     avatar=Asset.load(out/(MODEL+'.gltf'));icons=[]
+    collar_overlaps=[]
+    for sex,head in [('Male','Model'),('Female','FemaleHead')]:
+        def positions(name):
+            part=next(p for p in parts if p['name']==name)
+            return np.asarray(avatar.read(avatar.doc['meshes'][0]['primitives'][part['index']]['attributes']['POSITION']))
+        collar_overlaps.append(float((positions(sex+'PeasantBody')[:,1].max()-positions(head)[:,1].min())*scale))
     for item,wanted in [('ranger_hood',['MaleRangerHeadHood']),('ranger_body',['MaleRangerBody','MaleRangerBodyBelt1','MaleRangerBodyBelt2','MaleRangerAccPauldron']),('ranger_legs',['MaleRangerLegs']),('ranger_boots',['MaleRangerFeetBoots'])]:
         path=project/'assets/ui/items'/(item+'.png');render_icon(avatar,parts,[p['index']for p in parts if p['name']in wanted],out,path);icons.append(path)
-    report={'schemaVersion':1,'model':MODEL+'.gltf','license':'CC0-1.0','joints':65,'heightMetres':1.75,'prefabScale':scale,'headCollarOverlapMetres':.07*scale,'maxBindIdentityError':bind_error,'parts':parts,'clips':CLIPS,'motionChecks':checks,'skinColors':SKIN_COLORS,'hairColors':HAIR_COLORS,'colorways':colorways,'femaleSkinSplits':female_skin_splits,'sourceManifestSha256':digest((source/'source-manifest.json').read_bytes()),'kaykitManifestSha256':digest((kay/'source-manifest.json').read_bytes()),'outputs':[]}
+    report={'schemaVersion':1,'model':MODEL+'.gltf','license':'CC0-1.0','joints':65,'heightMetres':1.75,'prefabScale':scale,'headCollarOverlapMetres':min(collar_overlaps),'maxBindIdentityError':bind_error,'parts':parts,'clips':CLIPS,'motionChecks':checks,'skinColors':SKIN_COLORS,'hairColors':HAIR_COLORS,'colorways':colorways,'femaleSkinSplits':female_skin_splits,'sourceManifestSha256':digest((source/'source-manifest.json').read_bytes()),'kaykitManifestSha256':digest((kay/'source-manifest.json').read_bytes()),'outputs':[]}
     for path in sorted(out.rglob('*')):
         if path.is_file()and path.name!='import-manifest.json':report['outputs'].append({'path':path.relative_to(project).as_posix(),'sha256':digest(path.read_bytes()),'bytes':path.stat().st_size})
     for path in icons:report['outputs'].append({'path':path.relative_to(project).as_posix(),'sha256':digest(path.read_bytes()),'bytes':path.stat().st_size})

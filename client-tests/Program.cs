@@ -2,6 +2,12 @@ using System.Numerics;
 using System.Text.Json;
 
 static void Check(bool ok, string what) { if (!ok) throw new Exception(what); }
+Vector2 downwardOrbit=PerspectiveCameraMath.OrbitDrag(new(40,40));
+Check(downwardOrbit==new Vector2(10,-10),"downward mouse drag lowers orbit elevation while horizontal direction stays unchanged");
+Vector2 upwardOrbit=PerspectiveCameraMath.OrbitDrag(new(0,-40));
+Check(upwardOrbit==new Vector2(0,10),"upward mouse drag raises orbit elevation");
+Check(PerspectiveCameraMath.OrbitDrag(Vector2.Zero)==Vector2.Zero,"stationary camera gesture does not drift");
+Check(PerspectiveCameraMath.ClampPitch(15+downwardOrbit.Y)==15 && PerspectiveCameraMath.ClampPitch(70+upwardOrbit.Y)==70,"reversed vertical drag retains pitch limits");
 AdventureChecks.Run();
 AvatarChecks.Run();
 SkillChecks.Run();

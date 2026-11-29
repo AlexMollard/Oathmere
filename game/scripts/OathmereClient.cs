@@ -346,8 +346,9 @@ public sealed partial class OathmereClient : EntityScript
 			// Absolute unlocked pointer coordinates share render-target pixels on both backends.
 			if (float.IsFinite(movement.X) && float.IsFinite(movement.Y) && MathF.Abs(movement.X)<HudWidth && MathF.Abs(movement.Y)<HudHeight)
 			{
-				targetYaw+=movement.X*.25f;
-				targetPitch+=movement.Y*.25f;
+				Vector2 orbit=PerspectiveCameraMath.OrbitDrag(movement);
+				targetYaw+=orbit.X;
+				targetPitch+=orbit.Y;
 			}
 		}
 		if (!Input.IsMouseDown(MouseButton.Middle)) CameraDragging=false;

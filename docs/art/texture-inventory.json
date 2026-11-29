@@ -362,7 +362,7 @@
       "height": 1024,
       "mode": "RGBA",
       "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
-      "referenceCount": 1257,
+      "referenceCount": 1493,
       "referenceStatus": "reference-only",
       "roles": [
         "albedo"
@@ -1944,6 +1944,15 @@
       "source": "assets/models/WillowmereHouse316Structure.gltf",
       "status": "referenced",
       "uri": "../vendor/polyhaven/weathered_brown_planks.png"
+    },
+    {
+      "detail": "material 0",
+      "evidence": "gltf-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "assets/models/WoodlandTreeB_Lod1.gltf",
+      "status": "referenced",
+      "uri": "../vendor/kaykit/environment/hexagons_medieval.png"
     },
     {
       "detail": "albedo",
@@ -4923,6 +4932,2121 @@
       "source": "assets/world/world.json",
       "status": "referenced",
       "uri": "project://assets/ui/items/willow_logs.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
     },
     {
       "detail": "albedo",

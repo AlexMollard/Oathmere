@@ -24,6 +24,15 @@ class RetargetTests(unittest.TestCase):
         out=m.retarget_world_rotation(rest,m.qmul(q,rest),[0,0,0,1])
         np.testing.assert_allclose(m.qmatrix(out),m.qmatrix(q),atol=1e-6)
 
+    def test_pelvis_translation_respects_rotated_parent_axes(self):
+        source_rest=np.eye(4);source_animated=np.eye(4);source_animated[:3,3]=[.04,.02,-.03]
+        target_rest=np.eye(4);target_rest[:3,3]=[.1,.95,-.04]
+        parent=m.qmatrix(m.qaxis([1,0,0],-np.pi/2))
+        local=m.retarget_world_translation(source_rest,source_animated,target_rest,parent,2)
+        np.testing.assert_allclose((parent@np.r_[local,1])[:3],[.18,.99,-.10],atol=1e-7)
+        root=m.retarget_world_translation(source_rest,source_animated,target_rest,parent,2,True)
+        np.testing.assert_allclose((parent@np.r_[root,1])[:3],[.1,.99,-.04],atol=1e-7)
+
     def test_output_contract_and_measured_bind(self):
         root=Path(__file__).resolve().parents[2]
         manifest=m.json.loads((root/'game/assets/vendor/quaternius/import-manifest.json').read_text())
@@ -48,16 +57,26 @@ class RetargetTests(unittest.TestCase):
         for node,ib in zip(skin['joints'],inverse):np.testing.assert_allclose(np.array(world[node]).reshape(4,4,order='F')@ib,np.eye(4),atol=2e-6)
         manifest=m.json.loads((folder/'import-manifest.json').read_text());parts={p['name']:p for p in manifest['parts']};primitives=d['meshes'][0]['primitives']
         head=np.array(a.read(primitives[parts['Model']['index']]['attributes']['POSITION']));body=np.array(a.read(primitives[parts['MalePeasantBody']['index']]['attributes']['POSITION']));feet=np.array(a.read(primitives[parts['MalePeasantFeet']['index']]['attributes']['POSITION']))
-        self.assertGreater(body[:,1].max()-head[:,1].min(),.05)
+        self.assertGreater(body[:,1].max()-head[:,1].min(),.02)
         self.assertAlmostEqual((head[:,1].max()-feet[:,1].min())*manifest['prefabScale'],1.75,places=5)
         motion_signatures=set()
         for clip in d['animations']:
             duration=max(a.read(s['input'])[-1][0]for s in clip['samplers']);poses=[m.sample(a,clip,t*duration)for t in [0,.25,.5,.75,1]]
             hand=np.array([p['hand_r'][:3,3]for p in poses]);self.assertGreater(np.ptp(hand,axis=0).max(),.001)
             motion_signatures.add(tuple(np.round(hand.ravel(),4)))
-            for channel in clip['channels']:
-                if channel['target']['path']=='translation':
-                    keys=np.array(a.read(clip['samplers'][channel['sampler']]['output']));np.testing.assert_allclose(keys[:,[0,2]],np.tile(keys[0,[0,2]],(len(keys),1)),atol=1e-7)
+            # Root motion is locked in world XZ, not in a rotated parent's
+            # local axes. Pelvis weight shifts remain part of the authored pose.
+            root_positions=np.array([p['root'][:3,3]for p in poses])
+            np.testing.assert_allclose(root_positions[:,[0,2]],np.tile(root_positions[0,[0,2]],(len(poses),1)),atol=1e-7)
+            if clip['name']=='Idle':
+                source=m.Asset.load(m.find(root/'third_party/quaternius/source','UAL1_Standard.glb'))
+                original=next(c for c in source.doc['animations']if c['name']=='Idle_Loop')
+                source_pose=[m.sample(source,original,t*duration)for t in [0,.25,.5,.75,1]]
+                source_rig=m.rig(source);target_rig=m.rig(a)
+                scale=target_rig[1][1][1,3]/abs(source_rig[1][1][1,3])
+                expected=np.array([p['pelvis'][:3,3]for p in source_pose])*scale
+                actual=np.array([p['pelvis'][:3,3]for p in poses])
+                np.testing.assert_allclose(actual-actual[0],expected-expected[0],atol=3e-4)
             # Actual FK skinning of a head vertex remains finite and bounded in
             # every action, catching wrongly addressed joints or inverse binds.
             primitive=primitives[0];joints=a.read(primitive['attributes']['JOINTS_0']);weights=a.read(primitive['attributes']['WEIGHTS_0']);position=np.r_[head[0],1]
@@ -80,7 +99,7 @@ class RetargetTests(unittest.TestCase):
         for sex,head_name in [('Male','Model'),('Female','FemaleHead')]:
             head=np.array(a.read(primitive(head_name)['attributes']['POSITION']));body=np.array(a.read(primitive(sex+'PeasantBody')['attributes']['POSITION']))
             overlap=(body[:,1].max()-head[:,1].min())*report['prefabScale']
-            self.assertGreater(overlap,.05,sex+' collar must overlap its actual shirt neckline')
+            self.assertGreater(overlap,.02,sex+' anatomical neck must overlap its actual shirt neckline')
             eyes=primitive(sex+'Eyes');pos=np.array(a.read(eyes['attributes']['POSITION']));joints=np.array(a.read(eyes['attributes']['JOINTS_0']));weights=np.array(a.read(eyes['attributes']['WEIGHTS_0']))
             self.assertTrue(np.isfinite(pos).all());self.assertGreater(len(pos),100)
             np.testing.assert_allclose(np.sum(weights*(joints==names.index('Head')),axis=1),1,atol=1e-5)

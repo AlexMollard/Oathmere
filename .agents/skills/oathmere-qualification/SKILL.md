@@ -18,6 +18,10 @@ description: Qualify matching Oathmere Vulkan/WebGPU builds and update the owned
    work and confirm the engine pin is published. Define acceptance criteria first.
 2. Inspect tool argument definitions. Use existing build, host and measurement
    helpers. Build server targets in their own CMake tree and run source tests.
+   On Windows, verify the agent environment includes `OS=Windows_NT` before
+   invoking the managed Web toolchain. Its MSBuild targets otherwise join PATH
+   with Unix colons and can select the workload's older Emscripten despite the
+   correct explicit SDK paths. Set the missing value for that process only.
 3. Publish both platforms from frozen game sources. Record publish IDs, source
    hashes and Web manifest/pak/managed-WASM hashes. Never save QA overrides into
    canonical sources from an Editor session.
@@ -72,6 +76,13 @@ description: Qualify matching Oathmere Vulkan/WebGPU builds and update the owned
    For depletion, inspect actual mesh children; an empty prefab parent cannot
    shrink children whose transforms are world-space. Test exact restoration on
    regrowth and detach, plus owner/observer rewards and private state isolation.
+   For mesh LOD, cross a real camera-distance threshold and verify near/far
+   silhouettes, shadows and depletion/regrowth in every representation. Keep
+   the player inside the server's resource interest radius while moving the
+   camera farther away; absent snapshot fields do not establish failed rendering.
+   Separate per-tree geometry evidence from changing whole-scene/grass totals.
+   Triangle diagnostics must include skinned and custom meshes that bypass
+   conservative bounds culling; test an isolated character preview explicitly.
 5. Check automatic recovery across three owned host restarts. Compare complete
    profiles, appearance, gear, inventory and position; assert no command replay.
    Test browser freeze/resume and manual-disconnect quiet behavior. Filter only
