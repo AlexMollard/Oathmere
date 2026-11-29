@@ -21,6 +21,9 @@ description: Qualify matching Oathmere Vulkan/WebGPU builds and update the owned
 3. Publish both platforms from frozen game sources. Record publish IDs, source
    hashes and Web manifest/pak/managed-WASM hashes. Never save QA overrides into
    canonical sources from an Editor session.
+   Native configuration comes from the publisher's compiled configuration and
+   adjacent runtime. Rebuild and run the Release publisher for a Release export;
+   substituting an executable into a Debug export does not create a Release package.
 4. Use a separate owned QA world. Verify ordinary input on Vulkan and hardware
    WebGPU, including a regression and an edge case. Identify actors by entity or
    profile identity, not shared names. Retain failed routes and valid-route reruns.
