@@ -24,8 +24,23 @@ FURNITURE=(
  (7013,303,'Forge tool table',10.3,11.7,-1.35,-.65),
 )
 
-def furniture_records():
- return [dict(id=identifier,kind='prop',name=name,examine={
+# Room furnishings are authored in the same doorway-relative coordinates as the shell.
+# Each footprint leaves clearance around the walls and an open route down the middle.
+COUNTRYSIDE_FURNITURE=(
+ ('bed',-2.52,-1.42,-2.54,-.54,'A wool blanket is folded back over a narrow bed.'),
+ ('table',-2.45,-.90,.72,1.54,'A stout table with an oil lamp and room for the day\'s work.'),
+ ('chair',-1.99,-1.47,2.06,2.58,'A chair pulled out from the table.'),
+ ('cupboard',1.56,2.45,-2.52,-1.88,'A latched cupboard keeps supplies dry.'),
+)
+
+
+def rotate_for_door(point,facing):
+ x,y,z=point
+ return {'north':(x,y,z),'east':(z,y,-x),'south':(-x,y,-z),'west':(-z,y,x)}[facing]
+
+
+def furniture_records(world=None):
+ records=[dict(id=identifier,kind='prop',name=name,examine={
   7001:'A worn inn table.',7002:'A sturdy wooden chair.',7003:'A sturdy wooden chair.',
   7004:'A small stone hearth warms the inn.',7005:'Mara sells bread from this counter.',
   7006:'A full-sized bed with a worn wool blanket.',7007:'A tall cupboard for clothes and linen.',
@@ -35,13 +50,53 @@ def furniture_records():
   x=(x0+x1)/2,z=(z0+z1)/2,radius=math.hypot(x1-x0,z1-z0)/2,
   minX=x0,maxX=x1,minZ=z0,maxZ=z1,blocksMovement=True)
   for identifier,house,name,x0,x1,z0,z1 in FURNITURE]
+ for building in (world or {}).get('buildings',[]):
+  house=building['id']
+  if not 310<=house<=316 or not building.get('enterable'):continue
+  cx=(building['minX']+building['maxX'])/2
+  cz=(building['minZ']+building['maxZ'])/2
+  facing=building.get('facing','north')
+  for index,(name,x0,x1,z0,z1,examine) in enumerate(COUNTRYSIDE_FURNITURE):
+   corners=[rotate_for_door((x,0,z),facing) for x in (x0,x1) for z in (z0,z1)]
+   min_x,max_x=min(p[0] for p in corners)+cx,max(p[0] for p in corners)+cx
+   min_z,max_z=min(p[2] for p in corners)+cz,max(p[2] for p in corners)+cz
+   records.append(dict(id=7400+4*(house-310)+index,houseId=house,kind='prop',name=building['name']+' '+name,examine=examine,
+                       x=(min_x+max_x)/2,z=(min_z+max_z)/2,radius=math.hypot(max_x-min_x,max_z-min_z)/2,
+                       minX=min_x,maxX=max_x,minZ=min_z,maxZ=max_z,blocksMovement=True))
+ return records
+
+
+def furnish_countryside_room(structure):
+ for name,x0,x1,z0,z1,_ in COUNTRYSIDE_FURNITURE:
+  x,z=(x0+x1)/2,(z0+z1)/2
+  w,d=x1-x0,z1-z0
+  if name=='bed':
+   structure.box((x,.24,z),(w,.40,d),'wood')
+   structure.box((x,.49,z),(w-.07,.16,d-.08),'cream')
+   structure.box((x,.59,z+.30),(w-.06,.06,d-.65),'blue')
+   structure.box((x,.61,z-.71),(w-.20,.16,.40),'cream')
+   for zz in (-d/2+.04,d/2-.04):structure.box((x,.45,z+zz),(w,.8,.08),'wood')
+  elif name=='table':
+   structure.box((x,.72,z),(w,.08,d),'woodlight')
+   for dx in (-w/2+.08,w/2-.08):
+    for dz in (-d/2+.08,d/2-.08):structure.box((x+dx,.36,z+dz),(.09,.64,.09),'wood')
+   structure.box((x-.45,.80,z+.15),(.21,.08,.19),'iron')
+   structure.box((x-.45,.91,z+.15),(.095,.14,.09),'ember')
+  elif name=='chair':
+   structure.box((x,.43,z),(w,.08,d),'woodlight')
+   for dx in (-w/2+.06,w/2-.06):
+    for dz in (-d/2+.06,d/2-.06):structure.box((x+dx,.22,z+dz),(.07,.36,.07),'wood')
+   structure.box((x,.73,z+d/2-.045),(w,.60,.07),'wood')
+  elif name=='cupboard':
+   structure.box((x,.89,z-.02),(w,1.70,d-.04),'wood')
+   for dx in (-w/4,w/4):structure.box((x+dx,.90,z+d/2-.02),(w/2-.025,1.56,.035),'woodlight')
 
 def meshes(building):
- """Shell is authored facing +Z then rotated. Furniture uses world orientation."""
+ """Rotate the shell and new furnishings together. Legacy furniture is in world coordinates."""
  structure=art.Mesh();roof=art.Mesh();identifier=building['id']
- height={301:2.55,302:2.45,303:2.60}[identifier];peak=height+1.35
- # Navigation stays at y=0. The visual floor clears grass(0), earth(.012) and
- # path(.024) by at least16mm, including shoulders just inside the doorway.
+ height={301:2.55,302:2.45,303:2.60}.get(identifier,building.get('wallHeight',2.5));peak=height+1.35
+ # The scene places the root at the foundation height. The local floor still
+ # clears the grass, earth and path layers at the doorstep.
  structure.box((0,.03,0),(5.52,.02,5.52),'woodlight')
  structure.box((0,height/2,-2.88),(6,height,.24),'plaster')
  for x in (-2.88,2.88):structure.box((x,height/2,0),(.24,height,5.52),'plaster')
@@ -87,9 +142,9 @@ def meshes(building):
     if sign<0:points.reverse()
     roof.quad(*points,'rooflight' if (row+column)%5==0 else 'roof')
  roof.beam((0,peak+.03,-3.3),(0,peak+.03,3.3),.09,'roofdark',6)
- turn={'north':0,'east':1,'south':2,'west':3}[building.get('facing','north')]
- def rotate(p):
-  x,y,z=p;return ((x,y,z),(z,y,-x),(-x,y,-z),(-z,y,x))[turn]
+ if 310<=identifier<=316 and building.get('enterable'):furnish_countryside_room(structure)
+ facing=building.get('facing','north')
+ def rotate(p):return rotate_for_door(p,facing)
  structure.transform_positions(rotate);roof.transform_positions(rotate)
  cx=(building['minX']+building['maxX'])/2;cz=(building['minZ']+building['maxZ'])/2
  for record in FURNITURE:

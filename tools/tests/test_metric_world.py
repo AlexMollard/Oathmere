@@ -110,9 +110,10 @@ class MetricWorldTests(unittest.TestCase):
  def test_doorway_lights_have_small_visible_lantern_sources(self):
   from tools.house_interiors import meshes
   world=json.loads((ROOT/'game/assets/world/world.json').read_text())
-  glass=[v for building in world['buildings'] for v in meshes(building)[0].parts['ember'] if v[1]>1.6]
-  self.assertTrue(all(1.6<v[1]<2.1 for v in glass))
-  self.assertEqual(len(glass),108)
+  for building in world['buildings']:
+   glass=[v for v in meshes(building)[0].parts['ember'] if v[1]>1.6]
+   self.assertTrue(all(1.6<v[1]<2.1 for v in glass))
+   self.assertEqual(len(glass),36,'Each doorway has one small lantern source')
 
  def test_willow_canopy_grows_without_widening_trunk_roots(self):
   mesh=art.willow(); self.assertTrue(5<=max(v[1] for v in vertices(mesh))<=6)

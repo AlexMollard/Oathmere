@@ -83,11 +83,12 @@ public static class VillageProtocol
 		if (type != "state") throw new JsonException("Unknown server packet type.");
 		if (localPlayer <= 0 || Int(root,"you") != localPlayer) throw new JsonException("Snapshot identity mismatch.");
 		Nonnegative(root,"tick");
+		LocalStoryRules.ValidateSnapshot(root);
 		HashSet<int> players=new();
 		JsonElement array=Array(root,"players",256);
 		foreach (JsonElement player in array.EnumerateArray())
 		{
-			if(player.TryGetProperty("movement",out _) || player.TryGetProperty("bagSlots",out _) || player.TryGetProperty("skills",out _) || player.TryGetProperty("legacyXp",out _) || player.TryGetProperty("adventureStage",out _) || player.TryGetProperty("contractsCompleted",out _)) throw new JsonException("Progression must be private top-level fields.");
+			if(player.TryGetProperty("localStories",out _) || player.TryGetProperty("conversation",out _) || player.TryGetProperty("movement",out _) || player.TryGetProperty("bagSlots",out _) || player.TryGetProperty("skills",out _) || player.TryGetProperty("legacyXp",out _) || player.TryGetProperty("adventureStage",out _) || player.TryGetProperty("contractsCompleted",out _)) throw new JsonException("Progression must be private top-level fields.");
 			int id=Positive(player,"id");
 			if (!players.Add(id)) throw new JsonException("Duplicate player ID.");
 			Text(player,"name",128,true); Coordinates(player); Health(player); Text(player,"action",64);

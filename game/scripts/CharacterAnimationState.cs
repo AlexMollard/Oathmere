@@ -12,6 +12,7 @@ public sealed class CharacterAnimationState
 	private float hitRemaining, hitCooldown;
 	public int HitCount { get; private set; }
 	public CharacterPose Pose { get; private set; }
+	public void Reset(){tick=-1;health=0;action="idle";hitRemaining=hitCooldown=0;Pose=CharacterPose.Idle;}
 
 	public void ObserveSnapshot(int snapshotTick,int hp,string receivedAction)
 	{

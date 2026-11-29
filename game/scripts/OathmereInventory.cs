@@ -197,7 +197,7 @@ public sealed partial class OathmereClient
 		if(HoverItem!=previousHover || slot!=previousHoverSlot) {previousHover=HoverItem;previousHoverSlot=slot;hoverStarted=inventoryUiClock;}
 		InventoryActionHint=HoverItem.Length==0 || ContextOpen || inventoryGesture.Active ? "" : (slot<0 ? "Unequip" : InventoryUiLogic.IsEquipment(HoverItem) ? "Equip" : InventoryUiLogic.IsFood(HoverItem) ? "Eat" : "Use")+" "+ItemName(HoverItem)+" / right-click for more";
 		if(InventoryActionHint.Length>0) Ui.SetText(hoverText,InventoryActionHint);
-		bool show=HoverItem.Length>0 && !MapExpanded && !SessionOpen && !AppearanceOpen && !SuppliesOpen && !ContextOpen && !inventoryGesture.Active && inventoryUiClock-hoverStarted>=.3f;
+		bool show=HoverItem.Length>0 && !DialogueOpen && !MapExpanded && !SessionOpen && !AppearanceOpen && !SuppliesOpen && !ContextOpen && !inventoryGesture.Active && inventoryUiClock-hoverStarted>=.3f;
 		SetHudActive(tooltipPanel,show);tooltipText.SetActive(show);tooltipCanvas.SetActive(show);
 		if(!show) return;
 		bool compact=HudLayout.Calculate(HudWidth,HudHeight).Compact;float width=MathF.Min(compact ? 248 : 316,HudWidth),font=compact ? 11 : 14;
@@ -278,7 +278,7 @@ public sealed partial class OathmereClient
 			if(resource.Available) actions.Add(new(resource.Kind=="tree" ? "Chop" : "Mine","gather",Target:resource.Id));
 		}
 		if(hoverTarget==guideId) {title=guide.Name;description="Elowen welcomes travellers and needs five willow logs.";actions.Add(new("Talk-to","talk",Target:guideId));actions.Add(new("Trade","shop",Target:guideId));}
-		else if(TryResident(hoverTarget,out Actor? resident)) {title=resident.Name;description="A resident of Willowmere.";actions.Add(new("Talk-to","talk",Target:hoverTarget));}
+		else if(TryResident(hoverTarget,out Actor? resident)) {title=resident.Name;description=ResidentDescription(hoverTarget);actions.Add(new("Talk-to","talk",Target:hoverTarget));}
 		else if(hoverTarget==slimeId && slimeAlive) {title=slime.Name;description="A restless creature from the meadow.";actions.Add(new("Attack","attack",Target:slimeId));}
 		else if(hoverTarget==wardenId && WardenAlive && warden!=null) {title=warden.Name;description="The Mire Warden guards the southeast mire. Speak with Elowen, then equip a copper sword or an unlocked stronger blade.";actions.Add(new("Attack","attack",Target:wardenId));}
 		else if(groundItems.TryGetValue(hoverTarget,out GroundDrop? drop)) {title=ItemName(drop.Item);description=ItemExamine(drop.Item);actions.Add(new("Take","pickup",Target:drop.Id));}

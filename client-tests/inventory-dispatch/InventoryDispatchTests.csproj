@@ -19,4 +19,11 @@
     <Compile Include="../../game/scripts/UiTextureAssignmentCache.cs" Link="UiTextureAssignmentCache.cs" />
     <Compile Include="../../game/scripts/UiWidgetOwnership.cs" Link="UiWidgetOwnership.cs" />
   <Compile Include="../../game/scripts/OathmereWardrobe.cs" Link="OathmereWardrobe.cs" /><Compile Include="../../game/scripts/WardrobeUiLogic.cs" Link="WardrobeUiLogic.cs" /><Compile Include="../../game/scripts/AvatarRules.cs" Link="AvatarRules.cs" /></ItemGroup>
+  <ItemGroup><Compile Include="../../game/scripts/LocalStoryRules.cs" Link="LocalStoryRules.cs" /></ItemGroup>
+  <ItemGroup>
+    <Compile Include="../../game/scripts/OathmereStories.cs" Link="OathmereStories.cs" />
+    <Compile Include="../../game/scripts/OathmereJourney.cs" Link="OathmereJourney.cs" />
+    <Compile Include="../../game/scripts/WorldMapView.cs" Link="WorldMapView.cs" />
+    <Compile Include="../../game/scripts/VillageMapLayout.cs" Link="VillageMapLayout.cs" />
+  </ItemGroup>
 </Project>

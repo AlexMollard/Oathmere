@@ -19,4 +19,5 @@
 <ItemGroup><Compile Include="../game/scripts/WardrobeUiLogic.cs" Link="WardrobeUiLogic.cs" /></ItemGroup>
   <ItemGroup><Compile Include="../game/scripts/ConversationFacing.cs" Link="ConversationFacing.cs" /></ItemGroup>
   <ItemGroup><Compile Include="../game/scripts/WorldMapView.cs" Link="WorldMapView.cs" /></ItemGroup>
+  <ItemGroup><Compile Include="../game/scripts/LocalStoryRules.cs" Link="LocalStoryRules.cs" /></ItemGroup>
 </Project>

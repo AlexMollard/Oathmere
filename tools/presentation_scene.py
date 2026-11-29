@@ -53,11 +53,19 @@ def placements(assets,world):
 
 def scene_additions(assets,world):
  assets=Path(assets);lines=[]
+ if __package__:
+  from .house_interiors import rotate_for_door
+ else:
+  from house_interiors import rotate_for_door
+ doorway_lights=[]
  for building in world['buildings']:
-  identifier=building['id'];position=[(building['minX']+building['maxX'])/2,0,(building['minZ']+building['maxZ'])/2]
+  identifier=building['id'];position=[(building['minX']+building['maxX'])/2,building.get('baseHeight',0),(building['minZ']+building['maxZ'])/2]
   lines+=['','[[prefab_instances]]','name = '+json.dumps('House_'+str(identifier)),
           'prefab = '+json.dumps('WillowmereHouse'+str(identifier)),
           'position = '+json.dumps(position),'euler = [0,0,0]','scale = [1,1,1]']
+  if 310<=identifier<=316 and building.get('enterable'):
+   offset=rotate_for_door((-.95,1.85,3.21),building.get('facing','north'))
+   doorway_lights.append((building['name']+' doorway',[a+b for a,b in zip(position,offset)],1.55,2.75))
  for p in placements(assets,world):
   relative=Path('vendor/kaykit/environment')/p['model'];g=json.loads((assets/relative).read_text());primitive=g['meshes'][0]['primitives'][0]
   material=g['materials'][primitive.get('material',0)];texture=material['pbrMetallicRoughness']['baseColorTexture']['index'];image=g['images'][g['textures'][texture]['source']]['uri']
@@ -67,6 +75,7 @@ def scene_additions(assets,world):
   tint=[.60,.72,.51,1] if foliage else [.76,.70,.61,1]
   lines+=['','[[entities]]','name = '+json.dumps(p['name']),'position = '+json.dumps(p['position']),'euler = '+json.dumps([0,p['yaw'],0]),'scale = '+json.dumps([p['scale']]*3),'mesh_renderer = true',
           '[entities.mesh]',"kind = 'model'",'path = '+json.dumps('project://assets/'+relative.as_posix()),'index = 0','[entities.material]','base_color = '+json.dumps(tint),'albedo = '+json.dumps(albedo),'roughness = 0.88','metallic = 0','receive_shadows = true']
- for name,position,intensity,radius in (('Inn doorway',[-8.80,1.85,-2.05],2.2,3),('Store doorway',[8.80,1.85,-3.95],2.2,3),('Cottage lantern',[.95,1.85,9.8],1.8,2.8),('Forge hearth',[13,.65,-4.0],.65,2.5),('Inn hearth',[-14.3,.7,-4.7],1.0,2.2)):
+ village_lights=(('Inn doorway',[-8.80,1.85,-2.05],2.2,3),('Store doorway',[8.80,1.85,-3.95],2.2,3),('Cottage lantern',[.95,1.85,9.8],1.8,2.8),('Forge hearth',[13,.65,-4.0],.65,2.5),('Inn hearth',[-14.3,.7,-4.7],1.0,2.2))
+ for name,position,intensity,radius in (*village_lights,*doorway_lights):
   lines+=['','[[entities]]','name = '+json.dumps('Warm '+name),'position = '+json.dumps(position),'[entities.point_light]','color = [1.0,0.55,0.23]','intensity = '+str(intensity),'radius = '+str(radius),'shadow = false']
  return '\n'.join(lines)+'\n'

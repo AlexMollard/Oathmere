@@ -31,7 +31,10 @@ class CountrysideTests(unittest.TestCase):
   for route in routes:
    if route['name'].removeprefix('Countryside ') in ('Greywatch pilgrim road','King road','Fen causeway','Quarry cart road'):
     self.assertLessEqual(min(art.path_distance(*route['points'][0],p) for p in legacy),0,route['name'])
-  self.assertTrue(all(len(p['points'])>=4 and 2<=p['width']<=4 for p in routes))
+  through=[p for p in routes if not p.get('livedWorld')];foot=[p for p in routes if p.get('livedWorld')]
+  self.assertGreaterEqual(len(through),7);self.assertEqual(len(foot),7)
+  self.assertTrue(all(len(p['points'])>=4 and 2<=p['width']<=4 for p in through))
+  self.assertTrue(all(len(p['points'])>=3 and p['width']==1.8 for p in foot))
   self.assertGreaterEqual(len(first['groundCover']),5)
   props=[p for p in first['dressing'] if p.get('vignette')]
   self.assertTrue({'resource_lumber','barrel','sack','wheelbarrow','tree_single_A_cut'}<=set(p['model'] for p in props))

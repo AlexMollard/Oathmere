@@ -10,6 +10,7 @@ new OathmereClient().CheckWorldDrops();
 new OathmereClient().CheckActivityInputs();
 new OathmereClient().CheckConversationCancellation();
 new OathmereClient().CheckOverlayDismissal();
+new OathmereClient().CheckStoryAcknowledgementsAndJournalModals();
 Console.WriteLine("Actual inventory input/menu command dispatch checks passed.");
 
 public sealed partial class OathmereClient
@@ -194,7 +195,7 @@ public sealed partial class OathmereClient
 		CloseContext();groundAvailable=false;
 	}
 	private sealed class Actor {public string Name="";public Vector3 Target;public Entity Entity;}
-	private bool TryResident(int id,[System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out Actor? resident){resident=null;return false;}
+	private bool TryResident(int id,[System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out Actor? resident)=>residents.TryGetValue(id,out resident);
 	private sealed class Resource {public int Id;public string Kind="";public bool Available;}
 	private sealed class Station {public int Id;public string Name="",Description="";}
 	private readonly List<Resource> resources=new();private readonly List<Station> stations=new();private readonly Dictionary<int,Actor> actors=new();
@@ -207,9 +208,6 @@ public sealed partial class OathmereClient
 	private Entity canvas,statsPanel,journalText,healthText,questText,inventoryText,hoverText,nameBox,coinsText,levelUpPanel;
 	private string JournalObjective="",CurrentAction="idle";
 	private int Health=100,MaxHealth=100,Bread,AdventureStage;
-	private static void BuildJourneyHud(){}
-	private static void UpdateJourneyHud(){}
-	private JourneyGoal CurrentJourney()=>AdventureUiLogic.NextStep(AdventureStage,0,0,0,false,false);
 	private static void BuildPlayerHeader(){}
 	private static void LayoutPlayerHeader(){}
 	private static void StyleTab(Entity entity,bool selected){}
@@ -247,7 +245,7 @@ namespace AetherCore
 {
 	public enum UiHAlign {Left,Center,Right}
 	public enum UiVAlign {Top,Middle,Bottom}
-	public record struct Entity(uint Id) {public string Name {get;set;}=""; public Vector3 Position {get;set;} public bool ActiveInHierarchy=>true;public void SetActive(bool b){}}
+	public record struct Entity(uint Id) {public string Name {get;set;}=""; public Vector3 Position {get;set;} public bool IsValid=>Id!=0;public bool ActiveInHierarchy=>true;public static readonly Dictionary<uint,bool> Visibility=new();public void SetActive(bool b){Visibility[Id]=b;}}
 	public enum Key {Escape,K,J}
 	public enum MouseButton {Left,Right}
 	public static class Input
@@ -272,6 +270,7 @@ namespace AetherCore
 		public static void SetImageColor(Entity e,Vector4 c){}public static void SetImagePixelArt(Entity e,bool b){}
 		public static void SetFontSize(Entity e,float size){}public static void SetText(Entity e,string text){}
 		public static void SetFont(Entity e,string font){}public static void SetTextWrap(Entity e,bool wrap){}
+		public static void SetClip(Entity e,bool enabled,float padding=0){}
 		public static void SetTextAlign(Entity e,UiHAlign horizontal,UiVAlign vertical){}
 		public static void SetImageTexture(Entity e,string text){}public static void SetTextColor(Entity e,Vector4 c){}
 		public static void SetImageCornerRadius(Entity e,float radius){}

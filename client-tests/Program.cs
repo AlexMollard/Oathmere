@@ -9,6 +9,7 @@ BackpackChecks.Run();
 ConversationChecks.Run();
 HudChecks.Run();
 TerrainChecks.Run();
+LocalStoryChecks.Run();
 var realFrameClock=new PresentationFrameClock();realFrameClock.Reset(10);
 Check(MathF.Abs(realFrameClock.Advance(10.2f,1f/30)-.2f)<.00001f,"real SDK clock preserves 200ms frames despite simulation dt capped to 1/30");
 Check(MathF.Abs(PresentationFrameClock.AnimationMultiplier(.2f,1f/30)-6)<.00001f,"skeletal playback compensates capped simulation time at 5FPS");

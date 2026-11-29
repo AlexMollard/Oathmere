@@ -462,6 +462,18 @@ def terrain_height(x,z,world):
   if r2<1:height+=hill['height']*(1-r2)**3
  height*=smoothstep(margin/16)
  for water in world.get('water',[]):height*=smoothstep(rectangle_distance(x,z,water)/24)
+ if not terrain.get('pads'):return height
+ shore=max(0,min((rectangle_distance(x,z,water) for water in world.get('water',[])),default=math.inf))
+ # Normalize overlapping aprons so another home cannot repaint a flat core.
+ # Bound shore height by distance; a short multiplicative fade creates cliffs.
+ total=1;weighted=height;flat_mask=smoothstep(margin/8)
+ for pad in terrain.get('pads',[]):
+  rect=dict(minX=pad['x']-pad['width']/2,maxX=pad['x']+pad['width']/2,minZ=pad['z']-pad['depth']/2,maxZ=pad['z']+pad['depth']/2)
+  blend=1-smoothstep(max(0,rectangle_distance(x,z,rect))/pad['feather'])
+  if blend==1:return min(pad['height']*flat_mask,shore*.45)
+  weight=blend/(1-blend)
+  total+=weight;weighted+=weight*pad['height']*flat_mask
+ height=min(weighted/total,shore*.45)
  return height
 
 
@@ -479,6 +491,11 @@ def terrain_axes(world):
   for water in world.get('water',[]):
    for value in (water['min'+name],water['max'+name]):
     if low<=value<=high:values.add(value)
+  for pad in world.get('terrain',{}).get('pads',[]):
+   half=pad['width' if name=='X' else 'depth']/2
+   for distance in (3,half,half+pad['feather']):
+    for value in (pad['x' if name=='X' else 'z']-distance,pad['x' if name=='X' else 'z']+distance):
+     if low<=value<=high:values.add(value)
   return sorted(values)
  return axis('X'),axis('Z')
 
@@ -614,7 +631,8 @@ def village(world):
  flat=world.get('terrain',{}).get('flatBounds',dict(minX=-40,maxX=40,minZ=-40,maxZ=40))
  m.label('Willowmere meadow','A market green, old lanes and quiet willow banks beneath an open summer sky.',0,0,kind='ground',**flat)
  terrain(m,world); landscape(m,world)
- for house in world['buildings']:building(m,house,geometry=False)
+ for house in world['buildings']:
+  if house['id']<310:building(m,house,geometry=False)
  # Historical prop records retain IDs and positions when shells become prefabs.
  for name,x,z in (('Barrel',-8.42,-.85),('Crate',8.42,-.85),('Barrel',14.7,-.8)):
   prop=Mesh()
@@ -679,6 +697,33 @@ def village(world):
    m.scenery.append(record)
  for prop in world.get('dressing',[]):
   m.label(prop['name'],prop.get('description','An old oak. Cut the drooping willows beside water for logs.' if prop['kind']=='tree' else 'Weather and lichen have softened this ancient stone.'),prop['x'],prop['z'],prop['radius'],id=prop['id'],blocksMovement=True)
+ # New room labels and furniture are appended after every historical scenery
+ # record; inserting them above would renumber old automatic 5000-series IDs.
+ for house in world['buildings']:
+  if house['id']>=310:
+   cx=(house['minX']+house['maxX'])/2;cz=(house['minZ']+house['maxZ'])/2
+   m.label(house['name'],house.get('description','A lived-in home on the same open map.'),cx,cz,kind='building',id=house['id'],
+           minX=house['minX'],maxX=house['maxX'],minZ=house['minZ'],maxZ=house['maxZ'],livedWorld=True)
+ m.scenery.extend(record for record in furniture_records(world) if record['id']>=7400)
+ for clue in world.get('storyClues',[]):
+  extra=Mesh();trail_sign(extra,0,0,clue['text']);x=clue['x'];z=clue['z'];y=triangulated_ground_height(x,z,world)
+  extra.transform_positions(lambda p:(p[0]+x,p[1]+y,p[2]+z))
+  for color,vertices in extra.parts.items():m.parts.setdefault(color,[]).extend(vertices)
+  m.label(clue['name'],clue['text'],x,z,clue.get('radius',.3),id=clue['id'],blocksMovement=clue.get('blocksMovement',False),livedWorld=True)
+ for garden in world.get('gardens',[]):
+  x0,x1,z0,z1=(garden[k] for k in ('minX','maxX','minZ','maxZ'))
+  nx=max(1,math.ceil((x1-x0)/.4));nz=max(1,math.ceil((z1-z0)/.4))
+  for ix in range(nx):
+   for iz in range(nz):
+    corners=[(x0+(ix+dx)*(x1-x0)/nx,z0+(iz+dz)*(z1-z0)/nz) for dx,dz in ((0,0),(0,1),(1,1),(1,0))]
+    m.quad(*[(x,triangulated_ground_height(x,z,world)+.065,z) for x,z in corners],'soil')
+  corners=[(x0,z0),(x1,z0),(x1,z1),(x0,z1)]
+  for a,b in zip(corners,corners[1:]+corners[:1]):m.beam((a[0],triangulated_ground_height(*a,world)+.12,a[1]),(b[0],triangulated_ground_height(*b,world)+.12,b[1]),.045,'wood',6)
+  for ix in range(6):
+   for iz in range(3):
+    x=x0+.35+ix*(x1-x0-.7)/5;z=z0+.35+iz*(z1-z0-.7)/2;y=triangulated_ground_height(x,z,world)
+    m.rock((x,y+.18,z),(.13,.16,.13),'leaf' if ix%2 else 'leaflight',5)
+  m.label(garden['name'],garden['description'],garden['x'],garden['z'],math.hypot(x1-x0,z1-z0)/2,id=garden['id'],minX=x0,maxX=x1,minZ=z0,maxZ=z1,blocksMovement=garden.get('blocksMovement',True),livedWorld=True)
  return m
 
 
@@ -717,7 +762,7 @@ def validate():
   if resource['kind']=='tree' and resource['id'] in expected:
    x,z=resource['x'],resource['z']; assert not(p['minX']<=x<p['maxX'] and p['minZ']<=z<p['maxZ'])
    dx=max(p['minX']-x,0,x-p['maxX']); dz=max(p['minZ']-z,0,z-p['maxZ']); assert math.hypot(dx,dz)<=1
- assert [(b['id'],b['minX'],b['maxX'],b['minZ'],b['maxZ']) for b in world['buildings']]==[(301,-15,-9,-6,0),(302,-3,3,10,16),(303,9,15,-6,0)]
+ assert [(b['id'],b['minX'],b['maxX'],b['minZ'],b['maxZ']) for b in world['buildings'] if b['id'] in (301,302,303)]==[(301,-15,-9,-6,0),(302,-3,3,10,16),(303,9,15,-6,0)]
  assert world['bounds']=={'minX':-120,'maxX':120,'minZ':-120,'maxZ':120,'cellSize':1}
  assert world['spawn']=={'x':.5,'z':-9.5}
  assert world['guide']=={'id':101,'name':'Guide Elowen','x':2.5,'z':1.5}
@@ -848,6 +893,9 @@ def static_world_prefabs():
 def generate_world():
  """Reconcile owned canonical scenery and static resources, leaving actors alone."""
  path=ASSETS/'world/world.json'; world=json.loads(path.read_text(encoding='utf-8'))
+ if __package__:from .lived_world import compose
+ else:from lived_world import compose
+ world=compose(world)
  prepare_terrain(world)
  world['scenery']=village(world).scenery
  if __package__:from .countryside import atlas_paths

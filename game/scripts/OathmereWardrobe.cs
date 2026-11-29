@@ -99,7 +99,7 @@ public sealed partial class OathmereClient
 	private void UpdateWardrobeHud()
 	{
 		if(!wardrobeReady)return;
-		if(canvas.ActiveInHierarchy==AppearanceOpen)Ui.ClearFocus();canvas.SetActive(!AppearanceOpen);appearanceCanvas.SetActive(AppearanceOpen);
+		bool hudVisible=!AppearanceOpen && !DialogueOpen;if(canvas.ActiveInHierarchy!=hudVisible)Ui.ClearFocus();canvas.SetActive(hudVisible);appearanceCanvas.SetActive(AppearanceOpen);
 		EquippedHead=EquipmentAt("head");EquippedBody=EquipmentAt("body");EquippedLegs=EquipmentAt("legs");EquippedFeet=EquipmentAt("feet");
 		bool gear=GearOpen && !AppearanceOpen && !SuppliesOpen;
 		SetHudActive(gearToggle,!MapExpanded);SetHudActive(gearPanel,gear);gearTitle.SetActive(gear);SetHudActive(gearClose,gear);SetHudActive(appearanceToggle,gear);SetHudActive(suppliesToggle,gear);

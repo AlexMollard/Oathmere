@@ -36,6 +36,7 @@ public sealed partial class OathmereClient : EntityScript
 		public string Name = "";
 		public int Hp, MaxHp;
 		public string Action="idle";
+		public string NpcWorkKind="";
 		public float Facing;
 		public readonly ConversationFacing Conversation=new();
 		public readonly CharacterAnimationState Motion=new();
@@ -111,6 +112,7 @@ public sealed partial class OathmereClient : EntityScript
 		{
 			ReadWorld();
 			BuildWardrobeHud();
+			BuildStoriesHud();
 			worldReady = true;
 			UpdateCamera(0);
 		}
@@ -175,6 +177,7 @@ public sealed partial class OathmereClient : EntityScript
 		slime.Entity.SetActive(false);
 		ReadAdventure(root);
 		ReadHouses(root);
+		ReadLocalStories(root);
 		BuildMinimap(root);
 		LastMessage = "Welcome to Willowmere. Meet Guide Elowen beside the fountain.";
 	}
@@ -192,7 +195,7 @@ public sealed partial class OathmereClient : EntityScript
 		if (canvasRect.Z > 0 && canvasRect.W > 0 && ((int)canvasRect.Z != HudWidth || (int)canvasRect.W != HudHeight)) LayoutHud((int)canvasRect.Z,(int)canvasRect.W);
 		PollNetwork(deltaTime);
 		presentationTime.Advance(deltaTime);
-		bool itemInputConsumed=HandleSessionInput() || HandleWardrobeInput() || HandleMapInput() || HandleActivityInput() || HandleItemInput();
+		bool itemInputConsumed=HandleDialogueInput() || HandleSessionInput() || HandleWardrobeInput() || HandleMapInput() || HandleActivityInput() || HandleItemInput();
 		AnimatedActorCount=ReadyAnimatedActorCount=0;
 		RemoteAnimationPlayerId=0;RemoteAnimationClip=-1;RemoteAnimationTime=-1;RemoteAnimationPose="Idle";
 		foreach (var actorPair in actors)
@@ -250,6 +253,7 @@ public sealed partial class OathmereClient : EntityScript
 		UpdateItemHud();
 		UpdateActivityHud();
 		UpdateWardrobeHud();
+		UpdateDialogue(deltaTime);
 		UpdateHudSkins();
 	}
 
@@ -277,7 +281,7 @@ public sealed partial class OathmereClient : EntityScript
 				if(index>=0) workStation=stations[index];
 			}
 		}
-		CharacterPose pose=actor.Motion.Step(deltaTime,velocity,nearest?.Kind ?? "",local ? ActionTarget : workStation?.Id ?? 0);
+		CharacterPose pose=actor.Motion.Step(deltaTime,velocity,actor.NpcWorkKind.Length>0 ? actor.NpcWorkKind : nearest?.Kind ?? "",local ? ActionTarget : actor.NpcWorkKind=="smith" ? 602 : workStation?.Id ?? 0);
 		Vector3 direction=velocity;
 		if(pose is not (CharacterPose.Walk or CharacterPose.Run))
 		{
@@ -316,14 +320,14 @@ public sealed partial class OathmereClient : EntityScript
 
 	private void UpdateCamera(float deltaTime)
 	{
-		if (SessionOpen || MapExpanded || ContextOpen || AppearanceOpen || SuppliesOpen) CameraDragging=false;
+		if (DialogueOpen || SessionOpen || MapExpanded || ContextOpen || AppearanceOpen || SuppliesOpen) CameraDragging=false;
 		// Arrow keys otherwise seed the first HUD selectable in UiNavigationSystem.
 		// This game enters keyboard UI navigation deliberately with Tab or a HUD click.
 		if (Input.IsKeyPressed(Key.Tab)) keyboardUiMode=true;
 		if (Input.IsMousePressed(MouseButton.Left)) keyboardUiMode=PointerOnHud() && (Ui.HasFocus || Ui.IsEditing(nameBox));
 		if ((Input.IsMousePressed(MouseButton.Left) && !ContextOpen && !PointerOnHud()) || Ui.WasSubmitted(nameBox) || Ui.WasCancelled(nameBox)) keyboardUiMode=false;
 		if (!keyboardUiMode && !Ui.IsEditing(nameBox)) Ui.ClearFocus();
-		KeyboardCaptured=SessionOpen || MapExpanded || AppearanceOpen || SuppliesOpen || Ui.HasFocus || Ui.IsEditing(nameBox);
+		KeyboardCaptured=DialogueOpen || SessionOpen || MapExpanded || AppearanceOpen || SuppliesOpen || Ui.HasFocus || Ui.IsEditing(nameBox);
 		if (!ContextOpen && !AppearanceOpen && !SuppliesOpen && PerspectiveCameraMath.AllowKeyboardOrbit(KeyboardCaptured))
 		{
 			if (Input.IsKeyPressed(Key.Home)) { targetYaw=PerspectiveCameraMath.DefaultYaw; targetPitch=PerspectiveCameraMath.DefaultPitch; targetDistance=PerspectiveCameraMath.DefaultDistance; }
@@ -416,6 +420,7 @@ public sealed partial class OathmereClient : EntityScript
 		{
 			commandNotice.Show(Text(root,"message"));
 			RejectWardrobeCommand();
+			storyPending=0;if(DialogueOpen)conversationText=Text(root,"message");
 			return;
 		}
 		int tick = Integer(root,"tick");
@@ -491,6 +496,8 @@ public sealed partial class OathmereClient : EntityScript
 		ReadBagSnapshot(root);
 		ReadActivitySnapshot(root);
 		ReadGroundItems(root);
+		ReadResidentSnapshot(root,tick);
+		ReadStorySnapshot(root);
 	}
 
 	private void SendCommand(string type,int target=0,Vector2 ground=default)
@@ -500,6 +507,7 @@ public sealed partial class OathmereClient : EntityScript
 		string extra=type == "move" ? ",\"x\":"+ground.X.ToString("R",CultureInfo.InvariantCulture)+",\"z\":"+ground.Y.ToString("R",CultureInfo.InvariantCulture) : target != 0 ? ",\"target\":"+target : "";
 		if (!connection.Send("{\"v\":1,\"type\":"+Quote(type)+",\"seq\":"+(++sequence)+extra+"}")) {LoseConnection("Send failed: "+connection.LastError);return;}
 		CancelConversationFacing();
+		if(type!="talk")CloseDialogue();
 		if(type=="talk" && actors.TryGetValue(PlayerId,out Actor? speaker))
 		{
 			// Talk can complete with only an idle snapshot, before the visual turn finishes.
@@ -664,6 +672,7 @@ public sealed partial class OathmereClient : EntityScript
 		LayoutActivityHud();
 		LayoutWardrobeHud();
 		LayoutSessionHud();
+		LayoutStoriesHud();
 	}
 	private Entity Button(string label,Vector2 anchor,float x,float y,float w,float h)
 	{
@@ -682,7 +691,7 @@ public sealed partial class OathmereClient : EntityScript
 		Ui.SetAnchors(e,anchor,anchor);Ui.SetPivot(e,Vector2.Zero);Ui.SetRect(e,x,y,w,h);
 		PlaceSkin(e,anchor,x,y,w,h);
 	}
-	private bool PointerOnHud() => SessionOpen || PointerOnWardrobe() || MapExpanded || ActivityContainsPointer() || ContextOpen || Ui.Contains(topPanel,Input.MousePosition) || Ui.Contains(statsPanel,Input.MousePosition) || Ui.Contains(bottomPanel,Input.MousePosition) || (adventurePanel.IsValid && Ui.Contains(adventurePanel,Input.MousePosition)) || (minimapPanel.IsValid && Ui.Contains(minimapPanel,Input.MousePosition));
+	private bool PointerOnHud() => DialogueOpen || SessionOpen || PointerOnWardrobe() || MapExpanded || ActivityContainsPointer() || ContextOpen || Ui.Contains(topPanel,Input.MousePosition) || Ui.Contains(statsPanel,Input.MousePosition) || Ui.Contains(bottomPanel,Input.MousePosition) || (adventurePanel.IsValid && Ui.Contains(adventurePanel,Input.MousePosition)) || (minimapPanel.IsValid && Ui.Contains(minimapPanel,Input.MousePosition));
 	private void UpdateHud()
 	{
 		if(actors.TryGetValue(PlayerId,out Actor? player))

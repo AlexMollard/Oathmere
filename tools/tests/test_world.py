@@ -33,7 +33,7 @@ class WorldTests(unittest.TestCase):
   self.assertEqual(len(world['resources']),23)
   self.assertEqual(len(world['regions']),9)
   self.assertEqual(world['bounds'],dict(minX=-120,maxX=120,minZ=-120,maxZ=120,cellSize=1))
-  self.assertEqual({b['id'] for b in world['buildings']},{301,302,303})
+  self.assertEqual({b['id'] for b in world['buildings']},{301,302,303,*range(310,317)})
   self.assertEqual((world['guide']['id'],world['slime']['id']),(101,201))
   self.assertEqual({i['id'] for i in world['items']},{'log','ore','coin','bronze_axe','bronze_pickaxe','bronze_sword','copper_bar','copper_sword','bread','tempered_sword','warden_blade','ranger_hood','ranger_body','ranger_legs','ranger_boots'})
   self.assertGreaterEqual(len(world.get('paths',[])),12)
@@ -110,11 +110,11 @@ class WorldTests(unittest.TestCase):
   from tools.presentation_scene import scene_preamble,scene_additions
   scene=tomllib.loads(scene_preamble()+scene_additions(ROOT/'game/assets',self.world))
   instances=scene['prefab_instances']
-  self.assertEqual({p['name'] for p in instances},{'House_301','House_302','House_303'})
+  self.assertEqual({p['name'] for p in instances},{'House_'+str(b['id']) for b in self.world['buildings']})
   for instance in instances:
    identifier=int(instance['name'].split('_')[1]);building=next(b for b in self.world['buildings'] if b['id']==identifier)
    self.assertEqual(instance['prefab'],'WillowmereHouse'+str(identifier))
-   self.assertEqual(instance['position'],[(building['minX']+building['maxX'])/2,0,(building['minZ']+building['maxZ'])/2])
+   self.assertEqual(instance['position'],[(building['minX']+building['maxX'])/2,building.get('baseHeight',0),(building['minZ']+building['maxZ'])/2])
 
  def test_distant_landscape_surrounds_flat_playable_ground_without_a_close_edge(self):
   mesh=art.village(self.world)
@@ -212,7 +212,7 @@ class WorldTests(unittest.TestCase):
      'assets/models/WillowTree.gltf','assets/models/WillowTree.bin','assets/models/CopperRock.gltf','assets/models/CopperRock.bin',
      'assets/prefabs/WillowTree.prefab.toml','assets/prefabs/CopperRock.prefab.toml','scenes/Willowmere.scene.toml',
      'assets/models/characters/TravellerAnimated.bin'}
-    for identifier in (301,302,303):
+    for identifier in (b['id'] for b in self.world['buildings']):
      expected.add(f'assets/prefabs/WillowmereHouse{identifier}.prefab.toml')
      for part in ('Structure','Roof'):
       for extension in ('gltf','bin'):expected.add(f'assets/models/WillowmereHouse{identifier}{part}.{extension}')

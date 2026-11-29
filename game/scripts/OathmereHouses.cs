@@ -17,6 +17,9 @@ public sealed partial class OathmereClient
 	}
 	private readonly List<VillageHouse> houses=new();
 	private readonly Dictionary<int,Actor> residents=new();
+	private readonly HashSet<int> observedResidents=new();
+	public int ResidentMovingCount,ResidentWorkingCount;
+	public string ResidentMotionSummary="";
 	private float houseDiscoveryRetry;
 	public int InsideHouseId,HiddenRoofCount,ResidentCount;
 	private float HouseFloorHeight(Vector3 position)
@@ -90,22 +93,51 @@ public sealed partial class OathmereClient
 			house.Hidden=hide;
 			foreach(Entity roof in house.Roofs)if(World.IsValid(roof))MeshRenderer.SetVisible(roof,!hide);
 		}
-		foreach(Actor resident in residents.Values)if(World.IsValid(resident.Entity))UpdateAnimation(resident,deltaTime,Vector3.Zero,false,simulationDeltaTime);
+		ResidentMovingCount=ResidentWorkingCount=0;List<string> motion=new();
+		foreach(var pair in residents)if(World.IsValid(pair.Value.Entity))
+		{
+			Actor resident=pair.Value;Vector3 velocity=Vector3.Zero;
+			if(Connected && observedResidents.Contains(pair.Key))
+			{
+				var sampled=resident.Positions.Sample(presentationTime.Tick);Vector3 grounded=sampled.Position;
+				grounded.Y=terrainSurface.Height(grounded.X,grounded.Z)+HouseFloorHeight(grounded);resident.Entity.Position=grounded;velocity=sampled.Velocity;
+			}
+			UpdateAnimation(resident,deltaTime,velocity,false,simulationDeltaTime);
+			if(resident.Motion.Pose is CharacterPose.Walk or CharacterPose.Run)ResidentMovingCount++;
+			if(resident.Motion.Pose is CharacterPose.Work or CharacterPose.Hammer or CharacterPose.Chop or CharacterPose.Mine)ResidentWorkingCount++;
+			motion.Add(pair.Key+":"+resident.Entity.Position.X.ToString("0.00",System.Globalization.CultureInfo.InvariantCulture)+","+resident.Entity.Position.Z.ToString("0.00",System.Globalization.CultureInfo.InvariantCulture)+":"+resident.Motion.Pose);
+		}
+		ResidentMotionSummary=string.Join("|",motion);
+	}
+	private void ReadResidentSnapshot(JsonElement root,int tick)
+	{
+		if(!root.TryGetProperty("residents",out var snapshot))return;
+		observedResidents.Clear();
+		foreach(var value in snapshot.EnumerateArray())
+		{
+			int id=Integer(value,"id");if(!residents.TryGetValue(id,out Actor? actor))throw new JsonException("Unknown resident snapshot");
+			Vector3 position=Position(value);if(actor.Target!=position)minimapLayoutWidth=0;
+			actor.Target=position;actor.Positions.Observe(tick,actor.Target);actor.Action=Text(value,"action");actor.NpcWorkKind=value.TryGetProperty("kind",out var kind) ? kind.GetString() ?? "" : "";
+			actor.Motion.ObserveSnapshot(tick,100,actor.Action);observedResidents.Add(id);
+			foreach(MapLocation location in mapLocations)if(location.Target==id)location.Position=new(actor.Target.X,actor.Target.Z);
+			if(residentMapFeatures.TryGetValue(id,out int index)){var feature=minimapFeatures[index];minimapFeatures[index]=(feature.Icon,new(actor.Target.X,actor.Target.Z),feature.Extent);}
+		}
 	}
 
 	private void UpdateResidentLabels()
 	{
-		foreach(var pair in residents)pair.Value.Label.Track(pair.Value.Target+new Vector3(0,2.3f,0),Connected && WorldLabelsVisible && hoverTarget==pair.Key ? pair.Value.Name+" / Talk" : "");
+		foreach(var pair in residents)pair.Value.Label.Track(pair.Value.Entity.Position+new Vector3(0,2.3f,0),Connected && WorldLabelsVisible && hoverTarget==pair.Key ? pair.Value.Name+" / Talk" : "");
 	}
 	private void PickResidents(Action<Vector3,int,string,string,float> candidate)
 	{
-		foreach(var pair in residents)candidate(pair.Value.Target+Vector3.UnitY,pair.Key,"talk","Talk to "+pair.Value.Name,35);
+		foreach(var pair in residents)candidate(pair.Value.Entity.Position+Vector3.UnitY,pair.Key,"talk","Talk to "+pair.Value.Name,35);
 	}
 	private bool TryResident(int id,[NotNullWhen(true)] out Actor? resident)=>residents.TryGetValue(id,out resident);
 	private Vector3? ResidentDestination(int id)=>residents.TryGetValue(id,out Actor? resident) ? resident.Target : null;
 
 	private void ResetHouses()
 	{
+		ResetStories();observedResidents.Clear();foreach(Actor resident in residents.Values){resident.Positions.Reset();resident.Motion.Reset();}
 		InsideHouseId=HiddenRoofCount=0;
 		foreach(VillageHouse house in houses)
 		{

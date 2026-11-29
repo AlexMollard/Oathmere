@@ -29,6 +29,7 @@ public sealed partial class OathmereClient
 	private readonly List<MapLocation> mapLocations=new();
 	private readonly List<MapLocation> mapLabelOrder=new();
 	private readonly List<Vector4> mapLabelRects=new();
+	private readonly Dictionary<int,int> residentMapFeatures=new();
 	private string RegionAt(Vector2 point)
 	{
 		foreach(MapLocation region in mapLocations)if(region.Region && Contains(region.Bounds,point))return region.Name;
@@ -36,7 +37,7 @@ public sealed partial class OathmereClient
 	}
 	private void BuildMinimap(JsonElement root)
 	{
-		minimapFeatures.Clear();mapLocations.Clear();minimapLayoutWidth=minimapLayoutHeight=0;
+		minimapFeatures.Clear();mapLocations.Clear();residentMapFeatures.Clear();minimapLayoutWidth=minimapLayoutHeight=0;
 		atlasView=new(minBounds,maxBounds);localMapView=new(minBounds,maxBounds);MapHasDestination=MapPanning=mapPointerHeld=false;mapLastZoom=-1;
 		minimapPanel=FramedPanel(Vector2.Zero,0,0,148,166);minimapTitle=TextElement(Vector2.Zero,0,0,130,16,"MAP [M]",10,Gold);
 		void Feature(Vector2 point,Vector2 extent,Vector4 color){Entity icon=Panel(Vector2.Zero,0,0,1,1);Ui.SetImageColor(icon,color);minimapFeatures.Add((icon,point,extent));}
@@ -65,7 +66,7 @@ public sealed partial class OathmereClient
 		}
 		foreach(Resource resource in resources)Feature(new(resource.Position.X,resource.Position.Z),Vector2.Zero,resource.Kind=="tree" ? new(.34f,.56f,.30f,1) : new(.76f,.52f,.32f,1));
 		if(root.TryGetProperty("dressing",out JsonElement dressing))foreach(JsonElement prop in dressing.EnumerateArray())Feature(new(Number(prop,"x"),Number(prop,"z")),new(2,2),Text(prop,"kind")=="tree" ? new(.12f,.19f,.12f,1) : new(.44f,.44f,.39f,1));
-		void Pin(string name,Vector3 point,string description="",int target=0){Feature(new(point.X,point.Z),Vector2.Zero,Gold);Location(name,new(point.X,point.Z),description,target:target);}
+		void Pin(string name,Vector3 point,string description="",int target=0){if(residents.ContainsKey(target))residentMapFeatures[target]=minimapFeatures.Count;Feature(new(point.X,point.Z),Vector2.Zero,Gold);Location(name,new(point.X,point.Z),description,target:target);}
 		HashSet<int> authoredTargets=new();if(root.TryGetProperty("landmarks",out JsonElement authored))foreach(JsonElement place in authored.EnumerateArray())if(place.TryGetProperty("target",out JsonElement id))authoredTargets.Add(id.GetInt32());
 		if(!authoredTargets.Contains(guideId))Pin("Elowen",guide.Target,"Guide and supplies / Willowmere");Pin("Slime meadow",slime.Target,"Starter combat training");foreach(Station station in stations)if(!authoredTargets.Contains(station.Id))Pin(station.Name,station.Position,station.Description);
 		if(warden!=null && !authoredTargets.Contains(wardenId))Pin("Mire Warden",warden.Target,"A dangerous foe / Bring a blade and food");

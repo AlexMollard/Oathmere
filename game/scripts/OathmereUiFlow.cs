@@ -7,7 +7,7 @@ public sealed partial class OathmereClient
 	public bool SessionOpen;
 	public float SessionToggleX,SessionToggleY;
 	public string FeedbackHeading="VILLAGE",FeedbackBody="";
-	private bool WorldLabelsVisible=>!MapExpanded && !SessionOpen && !GearOpen && !AppearanceOpen && !SuppliesOpen && !ContextOpen && HoverItem.Length==0;
+	private bool WorldLabelsVisible=>!DialogueOpen && !MapExpanded && !SessionOpen && !GearOpen && !AppearanceOpen && !SuppliesOpen && !ContextOpen && HoverItem.Length==0;
 	private Entity sessionToggle,sessionPanel,sessionTitle,sessionDetail,sessionNameLabel,feedbackHeading;
 	private void BuildSessionHud()
 	{

@@ -79,7 +79,10 @@ def expand(world):
  for name,x,z,description in [('Greywatch stones',-2,-87,'Four worn stones crown the old northern road.'),('Copper Scar',75,-71,'A sheltered copper cutting beneath the Slate Hills.'),('Rook Pool',-88,-70,'Willows shelter a quiet pool below the old woodland.'),('Briar grove',-68,83,'A grove above the southern mere.'),('Blackmere shore',95,94,'The road rises above dark reed beds.')]:pin(name,x,z,description)
  if __package__:from .countryside import compose
  else:from countryside import compose
- return compose(world)
+ world=compose(world)
+ if __package__:from .lived_world import compose as live
+ else:from lived_world import compose as live
+ return live(world)
 
 if __name__=='__main__':
  path=ROOT/'game/assets/world/world.json'

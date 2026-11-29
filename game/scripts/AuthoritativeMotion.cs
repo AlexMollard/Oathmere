@@ -32,6 +32,7 @@ public sealed class AuthoritativeMotion
 {
 	private readonly record struct Snapshot(int Tick,Vector3 Position);
 	private readonly List<Snapshot> history=new(32);
+	public void Reset()=>history.Clear();
 	public readonly record struct SampledMotion(Vector3 Position,Vector3 Velocity);
 	public void Observe(int tick,Vector3 position)
 	{
