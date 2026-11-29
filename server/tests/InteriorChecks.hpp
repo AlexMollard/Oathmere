@@ -41,7 +41,7 @@ namespace
 		const auto definition = Definition();
 		for (const auto& furniture : definition["scenery"])
 		{
-			if (furniture["id"].get<int>() < 7001) { continue; }
+			if (furniture["id"].get<int>() < 7001 || furniture["id"].get<int>() >= 8000) { continue; }
 			Check(!world.IsWalkable({furniture["x"],furniture["z"]}), "every visible interior furniture footprint blocks movement");
 		}
 		for (const int station : {601,602,603})

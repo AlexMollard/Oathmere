@@ -127,6 +127,8 @@ namespace willowmere
 			std::uint64_t gatherStartedAt = 0;
 			int gatherInterval = 0;
 			std::uint64_t residentRepathAt = 0;
+			std::string pendingStory;
+			std::string pendingStoryStep;
 			Json conversation = nullptr;
 		};
 		struct Resource
@@ -249,6 +251,7 @@ namespace willowmere
 		std::string ResidentDialogue(const Profile& profile, int target) const;
 		void OpenConversation(Session& session, int target, const std::string& text) const;
 		bool StoryExchange(Profile& profile, Session& session, const std::string& id, const std::string& step, std::string& error);
+		bool CheckStory(const Profile& profile, const std::string& id, const std::string& step, int& target, std::string& error) const;
 		std::map<std::string, LocalStory> m_local_stories;
 		std::map<int, Resident> m_residents;
 		std::map<int, GroundItem> m_ground_items;

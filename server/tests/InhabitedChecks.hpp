@@ -40,7 +40,11 @@ namespace
 			return Command(world, {{"type", "story"}, {"seq", sequence}, {"story", "hearth"}, {"step", step}}, peer);
 		};
 		World world = make(); const auto welcome = Hello(world); Hello(world, 2);
-		Check(!story(world, 1, ""), "a distant resident cannot accept an errand");
+		World approaching = make(); Hello(approaching);
+		Check(story(approaching, 1, ""), "a valid remote offer queues an authoritative approach");
+		Check(approaching.Snapshot(1)["localStories"].empty() && approaching.Snapshot(1)["conversation"].is_null(), "queued offer does not grant progress or a remote conversation");
+		AdvanceUntil(approaching, [&] { return !approaching.Snapshot(1)["localStories"].empty(); }, "queued offer completes after actual travel");
+		Check(std::hypot(Self(approaching)["x"].get<double>() - 2.5, Self(approaching)["z"].get<double>() - .5) <= 1.6, "offer acceptance occurs at actual giver proximity");
 		Check(!Command(world, {{"type", "story"}, {"seq", 1}, {"story", "hearth"}, {"step", ""}, {"rewardCoins", 999}}), "story rewards cannot be injected");
 		Check(Command(world, {{"type", "talk"}, {"seq", 1}, {"target", 102}}), "resident talk starts approach without accepting the offer");
 		AdvanceUntil(world, [&] { return !world.Snapshot(1)["conversation"].is_null(); }, "conversation opens only after approach");
@@ -48,9 +52,10 @@ namespace
 		Check(opened["conversation"]["revision"] == 1 && opened["conversation"]["target"] == 102 && Self(world)["action"] == "idle", "Stop preserves the freshly opened bounded conversation");
 		Check(opened["localStories"].empty() && world.Snapshot(2)["conversation"].is_null(), "talk does not accept and conversation is private");
 		Check(story(world, 2, ""), "explicit nearby offer acceptance succeeds");
+		Check(world.Snapshot(1)["localStories"].empty() && world.Snapshot(1)["conversation"].is_null(), "even a nearby accepted command awaits authoritative interaction and clears the old modal snapshot");
+		AdvanceUntil(world, [&] { return !world.Snapshot(1)["localStories"].empty(); }, "nearby acceptance waits for the existing action cooldown");
 		Check(world.Snapshot(1)["localStories"][0]["step"] == "hear_iven" && world.Snapshot(2)["localStories"].empty(), "story progress is per profile");
 		Check(!story(world, 2, "") && !story(world, 3, ""), "same-sequence replay and new-sequence duplicate offer cannot advance");
-		Check(!story(world, 3, "hear_iven"), "errand step requires proximity to its own resident");
 		Check(Command(world, {{"type", "talk"}, {"seq", 3}, {"target", 103}}), "moving resident can be pursued");
 		Check(world.Snapshot(1)["conversation"].is_null(), "a replacement ordinary intent closes the old conversation");
 		bool walked = false, worked = false, gathered = false;
@@ -66,10 +71,18 @@ namespace
 		}
 		Check(walked && worked && gathered, "authored routine includes travel and distinct work/leisure dwell states");
 		Check(!world.Snapshot(1)["conversation"].is_null() && world.Snapshot(1)["conversation"]["target"] == 103, "bounded pursuit reaches a moving conversation target");
-		// The resident can move away after speaking; pursue it again before acknowledging the step.
-		Check(Command(world, {{"type", "talk"}, {"seq", 4}, {"target", 103}}), "moving resident may be approached again");
-		AdvanceUntil(world, [&] { return !world.Snapshot(1)["conversation"].is_null(); }, "repeat pursuit finishes");
-		Check(story(world, 5, "hear_iven") && !story(world, 6, "hear_iven"), "one receipt advances exactly one stable step even with a new sequence");
+		// Reading dialogue takes time; a resident may leave before the player presses Continue.
+		AdvanceUntil(world, [&]
+		{
+			const auto actor = Self(world), resident = world.Snapshot(1)["residents"][1];
+			return std::hypot(actor["x"].get<double>() - resident["x"].get<double>(), actor["z"].get<double>() - resident["z"].get<double>()) > 1.8;
+		}, "resident walks away while the player reads");
+		Check(story(world, 4, "hear_iven"), "Continue pursues a resident who has walked away");
+		Check(world.Snapshot(1)["localStories"][0]["step"] == "hear_iven" && world.Snapshot(1)["conversation"].is_null(), "queued Continue consumes nothing and suppresses the old conversation");
+		AdvanceUntil(world, [&] { return world.Snapshot(1)["localStories"][0]["step"] == "bring_logs"; }, "queued Continue revalidates and advances at moving-target proximity");
+		const auto playerAtReceipt = Self(world), residentAtReceipt = world.Snapshot(1)["residents"][1];
+		Check(std::hypot(playerAtReceipt["x"].get<double>() - residentAtReceipt["x"].get<double>(), playerAtReceipt["z"].get<double>() - residentAtReceipt["z"].get<double>()) <= 1.6 && world.Snapshot(1)["conversation"]["revision"] == 4, "receipt identifies the queued command and actual nearby resident");
+		Check(!story(world, 5, "hear_iven"), "a new-sequence duplicate cannot advance the following step");
 		Check(Command(world, {{"type", "talk"}, {"seq", 6}, {"target", 102}}), "return to the giver");
 		AdvanceUntil(world, [&] { return !world.Snapshot(1)["conversation"].is_null(); }, "return conversation finishes");
 		const auto withoutItems = Self(world);
@@ -96,11 +109,16 @@ namespace
 		}
 		write(directory / "funded", funded); World bounded(definition); bounded.Load(directory / "funded"); Hello(bounded, 1, welcome["resume"]);
 		const auto before = bounded.Snapshot(1);
-		Check(!story(bounded, 1, "bring_logs") && bounded.Snapshot(1) == before, "pending-coin overflow rolls back material consumption, XP, progress and conversation");
+		Check(story(bounded, 1, "bring_logs"), "valid supplies may queue before final reward admission");
+		AdvanceUntil(bounded, [&] { return !bounded.Snapshot(1)["conversation"].is_null(); }, "arrival reports a bounded reward-admission failure");
+		Check(Self(bounded) == before["players"][0] && bounded.Snapshot(1)["localStories"] == before["localStories"] && bounded.Snapshot(1)["skills"] == before["skills"], "failed arrival rolls back all materials, XP, pending rewards and story progress");
+		Check(bounded.Snapshot(1)["conversation"]["text"].get<std::string>().find("pending") != std::string::npos, "arrival failure acknowledges the pending UI request without granting its rewards");
 		for (auto& profile : funded["profiles"]) { if (profile["token"] == welcome["resume"]) { profile["pendingCoins"] = 0; } }
 		write(directory / "funded", funded); World paid(definition); paid.Load(directory / "funded"); Hello(paid, 1, welcome["resume"]);
 		const int xpBefore = Self(paid)["xp"];
 		Check(story(paid, 1, "bring_logs"), "valid exact exchange completes the errand");
+		Check(Items(paid, "log") == 3 && Self(paid)["pendingCoins"] == 0, "accepting a turn-in never predicts payment");
+		AdvanceUntil(paid, [&] { return paid.Snapshot(1)["localStories"][0]["step"] == "complete"; }, "queued turn-in commits once at arrival");
 		Check(Items(paid, "log") == 1 && Self(paid)["pendingCoins"] == 7 && Self(paid)["xp"] == xpBefore + 25 && paid.Snapshot(1)["skills"]["woodcutting"] == 25 && paid.Snapshot(1)["localStories"][0]["step"] == "complete", "payment, queued coins, skill XP and terminal state commit together");
 		Check(!story(paid, 2, "bring_logs") && !story(paid, 2, ""), "completed stories cannot pay again or restart");
 		paid.Save(directory / "completed"); World completed(definition); completed.Load(directory / "completed"); Hello(completed, 1, welcome["resume"]);
@@ -135,11 +153,25 @@ namespace
 		}
 		// Exercise the real authored catalog at the supported crowded snapshot boundary.
 		World interrupted = make(); Hello(interrupted);
-		Check(Command(interrupted, {{"type", "talk"}, {"seq", 1}, {"target", 103}}), "pursuit begins before stop test"); Advance(interrupted, 10);
+		Check(story(interrupted, 1, ""), "queued offer begins before stop test");
 		Check(Command(interrupted, {{"type", "stop"}, {"seq", 2}}), "stop interrupts pursuit"); const auto stopped = Self(interrupted);
-		Advance(interrupted, 100); Check(Self(interrupted)["x"] == stopped["x"] && Self(interrupted)["z"] == stopped["z"] && Self(interrupted)["action"] == "idle", "no stale pursuit restarts after stop");
-		Check(Command(interrupted, {{"type", "talk"}, {"seq", 3}, {"target", 103}}) && Command(interrupted, {{"type", "move"}, {"seq", 4}, {"x", -.5}, {"z", .5}}), "new movement replaces pursuit");
+		Advance(interrupted, 100); Check(Self(interrupted)["x"] == stopped["x"] && Self(interrupted)["z"] == stopped["z"] && Self(interrupted)["action"] == "idle" && interrupted.Snapshot(1)["localStories"].empty(), "Stop cancels both pursuit and the unapplied exchange");
+		Check(story(interrupted, 3, "") && Command(interrupted, {{"type", "move"}, {"seq", 4}, {"x", -.5}, {"z", .5}}), "new movement replaces a queued offer");
 		Advance(interrupted, 150); Check(At(interrupted, {-.5, .5}), "replacement movement completes without chasing the old resident");
+		Check(interrupted.Snapshot(1)["localStories"].empty(), "replacement movement never performs the canceled exchange");
+		World preference = make(); Hello(preference);
+		Check(story(preference, 1, "") && Command(preference, {{"type", "run"}, {"seq", 2}, {"enabled", true}}), "an accepted ordinary preference replaces the queued story intent");
+		Advance(preference, 100); Check(preference.Snapshot(1)["localStories"].empty(), "an ordinary intent which preserves movement still clears the pending economic exchange");
+		World invalidIntent = make(); Hello(invalidIntent);
+		Check(story(invalidIntent, 1, "") && !Command(invalidIntent, {{"type", "move"}, {"seq", 2}, {"x", 1000000}, {"z", 0}}), "an invalid replacement is rejected");
+		AdvanceUntil(invalidIntent, [&] { return !invalidIntent.Snapshot(1)["localStories"].empty(); }, "a rejected packet does not cancel an accepted queued offer");
+		World disconnected = make(); const auto disconnectedWelcome = Hello(disconnected);
+		Check(story(disconnected, 1, ""), "offer queues before disconnect"); disconnected.Disconnect(1); Advance(disconnected, 100); Hello(disconnected, 2, disconnectedWelcome["resume"]);
+		Check(disconnected.Snapshot(2)["localStories"].empty(), "disconnected sessions cannot retain or replay an unapplied offer");
+		auto divided = definition; divided["water"] = Json::array({{{"id", 401}, {"name", "Barrier"}, {"minX", 40}, {"maxX", 42}, {"minZ", -120}, {"maxZ", 120}}});
+		World island(divided); const auto islandWelcome = Hello(island); island.Save(directory / "island"); auto islandSave = read(directory / "island"); islandSave["profiles"][0]["x"] = 60; islandSave["profiles"][0]["z"] = .5; write(directory / "island", islandSave);
+		World stranded(divided); stranded.Load(directory / "island"); Hello(stranded, 1, islandWelcome["resume"]);
+		Check(!story(stranded, 1, "") && Command(stranded, {{"type", "stop"}, {"seq", 1}}), "an unreachable story rejects without consuming the command sequence");
 		auto canonical = Definition(); World crowded(canonical, [number = 0]() mutable { return "inhabited-crowd-token-" + std::to_string(++number); });
 		for (PeerId peer = 1; peer <= 64; ++peer) { Hello(crowded, peer); }
 		crowded.Save(directory / "crowd"); auto crowdSave = read(directory / "crowd");

@@ -433,11 +433,9 @@ namespace willowmere
 	{
 		for (const auto& [id, story] : m_local_stories)
 		{
-			const auto active = profile.localStories.find(id);
-			if (active == profile.localStories.end()) { continue; }
-			for (const auto& step : story.steps) { if (step.id == active->second && step.resident == target) { return step.text; } }
+			const auto progress = profile.localStories.find(id);
+			if (progress != profile.localStories.end() && progress->second == "complete" && story.giver == target) { return "Your help with " + story.title + " is remembered here. " + m_residents.at(target).dialogue; }
 		}
-		for (const auto& [id, story] : m_local_stories) { if (story.giver == target && !profile.localStories.contains(id)) { return story.intro; } }
 		return m_residents.at(target).dialogue;
 	}
 
@@ -447,7 +445,7 @@ namespace willowmere
 		session.message = m_residents.at(target).name + ": " + text;
 	}
 
-	bool World::StoryExchange(Profile& profile, Session& session, const std::string& id, const std::string& expected, std::string& error)
+	bool World::CheckStory(const Profile& profile, const std::string& id, const std::string& expected, int& target, std::string& error) const
 	{
 		const auto found = m_local_stories.find(id);
 		if (found == m_local_stories.end()) { error = "Unknown local story"; return false; }
@@ -461,14 +459,33 @@ namespace willowmere
 			while (index < story.steps.size() && story.steps[index].id != current) { ++index; }
 			if (index == story.steps.size()) { error = "Unknown story step"; return false; }
 		}
-		const int target = current.empty() ? story.giver : story.steps[index].resident;
+		target = current.empty() ? story.giver : story.steps[index].resident;
+		if (!current.empty())
+		{
+			for (const auto& [item, count] : story.steps[index].items)
+			{
+				const auto owned = profile.inventory.find(item);
+				if (owned == profile.inventory.end() || owned->second < count) { error = "Bring the required items before continuing"; return false; }
+			}
+		}
+		return true;
+	}
+
+	bool World::StoryExchange(Profile& profile, Session& session, const std::string& id, const std::string& expected, std::string& error)
+	{
+		int target = 0;
+		if (!CheckStory(profile, id, expected, target, error)) { return false; }
+		const auto& story = m_local_stories.at(id);
+		const auto& current = expected;
+		std::size_t index = 0;
+		if (!current.empty()) { while (story.steps[index].id != current) { ++index; } }
 		if (Distance(profile.position, m_residents.at(target).position) > kReach) { error = "Stand near the resident to continue"; return false; }
 		auto replacement = profile;
 		std::string receipt;
 		if (current.empty())
 		{
 			replacement.localStories[id] = story.steps.front().id;
-			receipt = "Accepted: " + story.title + ". " + story.steps.front().text;
+			receipt = "I'll count on you. " + story.steps.front().text;
 		}
 		else
 		{
@@ -482,7 +499,7 @@ namespace willowmere
 			if (index + 1 < story.steps.size())
 			{
 				replacement.localStories[id] = story.steps[index + 1].id;
-				receipt = "Step complete. " + story.steps[index + 1].text;
+				receipt = "Thank you. " + story.steps[index + 1].text;
 			}
 			else
 			{
@@ -962,6 +979,18 @@ namespace willowmere
 			if (!packet.contains("seq") || !Integer(packet["seq"]) || (packet["seq"].is_number_integer() && !packet["seq"].is_number_unsigned() && packet["seq"].get<std::int64_t>() <= 0)) { return {false, "Invalid command sequence", {}}; }
 			const auto sequence = packet["seq"].get<std::uint64_t>();
 			if (sequence <= session.sequence) { return {false, "Stale command sequence", {}}; }
+			// Only a committed ordinary intent cancels a queued exchange. Rejected
+			// packets leave its pursuit intact; a replacement story sets its own queue.
+			struct AcceptedIntent
+			{
+				Session& session;
+				std::uint64_t sequence;
+				bool story;
+				~AcceptedIntent()
+				{
+					if (!story && session.sequence == sequence) { session.pendingStory.clear(); session.pendingStoryStep.clear(); }
+				}
+			} acceptedIntent{session, sequence, type == "story"};
 			auto& profile = m_profiles.at(session.token);
 			ReconcileBag(profile);
 			if (type == "story")
@@ -969,9 +998,14 @@ namespace willowmere
 				if (!Keys(packet, {"v", "type", "seq", "story", "step"}) || !packet.at("story").is_string() || !packet.at("step").is_string()) { return {false, "Invalid story fields", {}}; }
 				const auto story = packet.at("story").get<std::string>(); const auto step = packet.at("step").get<std::string>();
 				if (!StableStoryId(story) || (!step.empty() && !StableStoryId(step))) { return {false, "Invalid story identity", {}}; }
-				std::string error;
-				const auto previousSequence = session.sequence; session.sequence = sequence;
-				if (!StoryExchange(profile, session, story, step, error)) { session.sequence = previousSequence; return {false, error, {}, false}; }
+				std::string error; int target = 0;
+				if (!CheckStory(profile, story, step, target, error)) { return {false, error, {}, false}; }
+				auto path = FindPath(profile.position, m_residents.at(target).position, kReach);
+				if (path.empty()) { return {false, "The resident cannot be reached from here", {}, false}; }
+				Stop(session);
+				session.pendingStory = story; session.pendingStoryStep = step;
+				session.target = target; session.action = "talk"; session.path = std::move(path);
+				session.sequence = sequence; session.conversation = nullptr;
 				return {true, {}, {}};
 			}
 			session.conversation = nullptr;
@@ -1183,11 +1217,24 @@ namespace willowmere
 		session.waypoint = 0;
 		session.target = 0;
 		session.residentRepathAt = 0;
+		session.pendingStory.clear(); session.pendingStoryStep.clear();
 	}
 
 	void World::Interact(Profile& profile, Session& session)
 	{
 		if (m_tick < profile.nextAction) { return; }
+		if (!session.pendingStory.empty())
+		{
+			const int target = session.target;
+			if (Distance(profile.position, m_residents.at(target).position) > kReach) { return; }
+			const auto id = session.pendingStory, step = session.pendingStoryStep;
+			std::string error;
+			if (!StoryExchange(profile, session, id, step, error))
+			{
+				Stop(session); OpenConversation(session, target, error);
+			}
+			return;
+		}
 		if (session.action == "interact" || session.action == "work")
 		{
 			const auto station = m_stations.find(session.target);
