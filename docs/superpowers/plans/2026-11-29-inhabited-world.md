@@ -30,10 +30,10 @@ leave deliberate wilderness and walking aisles rather than scattering filler.
 - [x] Add readable modal conversations, local story journal selection, live NPC
       Track targets and snapshot-driven resident animation. Block camera/world
       input while talking; previews and About text never issue world commands.
-- [ ] Prove wrong-step/replay/insufficient-items/full-reward failures, legacy and
+- [x] Prove wrong-step/replay/insufficient-items/full-reward failures, legacy and
       new save reloads, shared resident positions with independent player stories,
       terrain/doorway/path safety, compact UI and ordinary Vulkan/WebGPU play.
-- [ ] Publish matching packages, capture actual inhabited sites, qualify isolated
+- [x] Publish matching packages, capture actual inhabited sites, qualify isolated
       host and commit each complete milestone. No main-world restore or push.
 
 ## Acceptance examples

@@ -43,6 +43,16 @@ scale, Internet capacity or complete platform parity.
 
 ## In the village
 
+![Wren explains how Rookwood timber connects to the unsafe quarry, beside the willow pool](docs/images/oathmere-wren-story.png)
+
+*Wren's story links the timber crew, stranded carters and quarry workers. Residents
+follow shared work routines, and local story progress belongs to your character.*
+
+![A traveller enters the furnished Rookwood Lodge with its roof hidden](docs/images/oathmere-rookwood-interior.png)
+
+*Rookwood Lodge is one of seven new countryside homes, entered directly from the
+same landscape. Native Vulkan gameplay at the normal camera angle.*
+
 ![Willowmere gameplay: a house roof hidden while the player visits its furnished interior](docs/images/willowmere-interior.png)
 
 *A continuous interior in the playable village. Screenshots show the game running,
@@ -61,6 +71,8 @@ The [adventure qualification](docs/qualification/2026-11-08-village-adventure.md
 records the starter quest's source and runtime evidence.
 The [interface design pass](docs/qualification/2026-11-29-complete-ui-design.md)
 records the shared Vulkan/WebGPU interface and its qualification. The
+[inhabited frontier qualification](docs/qualification/2026-11-29-inhabited-frontier.md)
+records resident routines, connected local stories and continuous countryside homes. The
 [texture audit](docs/art/2026-11-29-texture-theme.md) records every image family,
 licensed sources and the frontier palette. The
 [host recovery report](docs/qualification/2026-11-29-final-facing-and-host-update.md)

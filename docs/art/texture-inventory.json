@@ -36,7 +36,7 @@
     },
     {
       "decodedRgba8Bytes": 16777216,
-      "encodedBytes": 29177,
+      "encodedBytes": 30569,
       "family": "world-map",
       "fullMipRgba8Bytes": 22369620,
       "height": 2048,
@@ -47,7 +47,7 @@
       "roles": [
         "ui"
       ],
-      "sha256": "f381b80b9fcfc0db966921c929f1732c5e4c1abc0e6e47fdb96b2c3764331535",
+      "sha256": "74c3d59150fe42c26a06e206b183dfa3167af47e99324aa171f487d8fb59956e",
       "width": 2048
     },
     {
@@ -362,7 +362,7 @@
       "height": 1024,
       "mode": "RGBA",
       "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
-      "referenceCount": 196,
+      "referenceCount": 207,
       "referenceStatus": "reference-only",
       "roles": [
         "albedo"
@@ -410,7 +410,7 @@
       "height": 512,
       "mode": "RGB",
       "path": "assets/vendor/polyhaven/medieval_blocks_03.png",
-      "referenceCount": 34,
+      "referenceCount": 48,
       "referenceStatus": "reference-only",
       "roles": [
         "albedo"
@@ -442,7 +442,7 @@
       "height": 1024,
       "mode": "RGB",
       "path": "assets/vendor/polyhaven/roof_09.jpg",
-      "referenceCount": 24,
+      "referenceCount": 66,
       "referenceStatus": "reference-only",
       "roles": [
         "albedo"
@@ -458,7 +458,7 @@
       "height": 512,
       "mode": "RGB",
       "path": "assets/vendor/polyhaven/rough_plaster_03.png",
-      "referenceCount": 14,
+      "referenceCount": 42,
       "referenceStatus": "reference-only",
       "roles": [
         "albedo",
@@ -475,7 +475,7 @@
       "height": 512,
       "mode": "RGB",
       "path": "assets/vendor/polyhaven/weathered_brown_planks.png",
-      "referenceCount": 36,
+      "referenceCount": 64,
       "referenceStatus": "reference-only",
       "roles": [
         "albedo"
@@ -1425,6 +1425,510 @@
       "uri": "../vendor/polyhaven/weathered_brown_planks.png"
     },
     {
+      "detail": "material 1",
+      "evidence": "gltf-material",
+      "path": "assets/vendor/polyhaven/roof_09.jpg",
+      "role": "albedo",
+      "source": "assets/models/WillowmereHouse310Roof.gltf",
+      "status": "referenced",
+      "uri": "../vendor/polyhaven/roof_09.jpg"
+    },
+    {
+      "detail": "material 2",
+      "evidence": "gltf-material",
+      "path": "assets/vendor/polyhaven/roof_09.jpg",
+      "role": "albedo",
+      "source": "assets/models/WillowmereHouse310Roof.gltf",
+      "status": "referenced",
+      "uri": "../vendor/polyhaven/roof_09.jpg"
+    },
+    {
+      "detail": "material 3",
+      "evidence": "gltf-material",
+      "path": "assets/vendor/polyhaven/roof_09.jpg",
+      "role": "albedo",
+      "source": "assets/models/WillowmereHouse310Roof.gltf",
+      "status": "referenced",
+      "uri": "../vendor/polyhaven/roof_09.jpg"
+    },
+    {
+      "detail": "material 0",
+      "evidence": "gltf-material",
+      "path": "assets/vendor/polyhaven/rough_plaster_03.png",
+      "role": "albedo",
+      "source": "assets/models/WillowmereHouse310Roof.gltf",
+      "status": "referenced",
+      "uri": "../vendor/polyhaven/rough_plaster_03.png"
+    },
+    {
+      "detail": "material 2",
+      "evidence": "gltf-material",
+      "path": "assets/vendor/polyhaven/medieval_blocks_03.png",
+      "role": "albedo",
+      "source": "assets/models/WillowmereHouse310Structure.gltf",
+      "status": "referenced",
+      "uri": "../vendor/polyhaven/medieval_blocks_03.png"
+    },
+    {
+      "detail": "material 1",
+      "evidence": "gltf-material",
+      "path": "assets/vendor/polyhaven/rough_plaster_03.png",
+      "role": "albedo",
+      "source": "assets/models/WillowmereHouse310Structure.gltf",
+      "status": "referenced",
+      "uri": "../vendor/polyhaven/rough_plaster_03.png"
+    },
+    {
+      "detail": "material 0",
+      "evidence": "gltf-material",
+      "path": "assets/vendor/polyhaven/weathered_brown_planks.png",
+      "role": "albedo",
+      "source": "assets/models/WillowmereHouse310Structure.gltf",
+      "status": "referenced",
+      "uri": "../vendor/polyhaven/weathered_brown_planks.png"
+    },
+    {
+      "detail": "material 3",
+      "evidence": "gltf-material",
+      "path": "assets/vendor/polyhaven/weathered_brown_planks.png",
+      "role": "albedo",
+      "source": "assets/models/WillowmereHouse310Structure.gltf",
+      "status": "referenced",
+      "uri": "../vendor/polyhaven/weathered_brown_planks.png"
+    },
+    {
+      "detail": "material 1",
+      "evidence": "gltf-material",
+      "path": "assets/vendor/polyhaven/roof_09.jpg",
+      "role": "albedo",
+      "source": "assets/models/WillowmereHouse311Roof.gltf",
+      "status": "referenced",
+      "uri": "../vendor/polyhaven/roof_09.jpg"
+    },
+    {
+      "detail": "material 2",
+      "evidence": "gltf-material",
+      "path": "assets/vendor/polyhaven/roof_09.jpg",
+      "role": "albedo",
+      "source": "assets/models/WillowmereHouse311Roof.gltf",
+      "status": "referenced",
+      "uri": "../vendor/polyhaven/roof_09.jpg"
+    },
+    {
+      "detail": "material 3",
+      "evidence": "gltf-material",
+      "path": "assets/vendor/polyhaven/roof_09.jpg",
+      "role": "albedo",
+      "source": "assets/models/WillowmereHouse311Roof.gltf",
+      "status": "referenced",
+      "uri": "../vendor/polyhaven/roof_09.jpg"
+    },
+    {
+      "detail": "material 0",
+      "evidence": "gltf-material",
+      "path": "assets/vendor/polyhaven/rough_plaster_03.png",
+      "role": "albedo",
+      "source": "assets/models/WillowmereHouse311Roof.gltf",
+      "status": "referenced",
+      "uri": "../vendor/polyhaven/rough_plaster_03.png"
+    },
+    {
+      "detail": "material 2",
+      "evidence": "gltf-material",
+      "path": "assets/vendor/polyhaven/medieval_blocks_03.png",
+      "role": "albedo",
+      "source": "assets/models/WillowmereHouse311Structure.gltf",
+      "status": "referenced",
+      "uri": "../vendor/polyhaven/medieval_blocks_03.png"
+    },
+    {
+      "detail": "material 1",
+      "evidence": "gltf-material",
+      "path": "assets/vendor/polyhaven/rough_plaster_03.png",
+      "role": "albedo",
+      "source": "assets/models/WillowmereHouse311Structure.gltf",
+      "status": "referenced",
+      "uri": "../vendor/polyhaven/rough_plaster_03.png"
+    },
+    {
+      "detail": "material 0",
+      "evidence": "gltf-material",
+      "path": "assets/vendor/polyhaven/weathered_brown_planks.png",
+      "role": "albedo",
+      "source": "assets/models/WillowmereHouse311Structure.gltf",
+      "status": "referenced",
+      "uri": "../vendor/polyhaven/weathered_brown_planks.png"
+    },
+    {
+      "detail": "material 3",
+      "evidence": "gltf-material",
+      "path": "assets/vendor/polyhaven/weathered_brown_planks.png",
+      "role": "albedo",
+      "source": "assets/models/WillowmereHouse311Structure.gltf",
+      "status": "referenced",
+      "uri": "../vendor/polyhaven/weathered_brown_planks.png"
+    },
+    {
+      "detail": "material 1",
+      "evidence": "gltf-material",
+      "path": "assets/vendor/polyhaven/roof_09.jpg",
+      "role": "albedo",
+      "source": "assets/models/WillowmereHouse312Roof.gltf",
+      "status": "referenced",
+      "uri": "../vendor/polyhaven/roof_09.jpg"
+    },
+    {
+      "detail": "material 2",
+      "evidence": "gltf-material",
+      "path": "assets/vendor/polyhaven/roof_09.jpg",
+      "role": "albedo",
+      "source": "assets/models/WillowmereHouse312Roof.gltf",
+      "status": "referenced",
+      "uri": "../vendor/polyhaven/roof_09.jpg"
+    },
+    {
+      "detail": "material 3",
+      "evidence": "gltf-material",
+      "path": "assets/vendor/polyhaven/roof_09.jpg",
+      "role": "albedo",
+      "source": "assets/models/WillowmereHouse312Roof.gltf",
+      "status": "referenced",
+      "uri": "../vendor/polyhaven/roof_09.jpg"
+    },
+    {
+      "detail": "material 0",
+      "evidence": "gltf-material",
+      "path": "assets/vendor/polyhaven/rough_plaster_03.png",
+      "role": "albedo",
+      "source": "assets/models/WillowmereHouse312Roof.gltf",
+      "status": "referenced",
+      "uri": "../vendor/polyhaven/rough_plaster_03.png"
+    },
+    {
+      "detail": "material 2",
+      "evidence": "gltf-material",
+      "path": "assets/vendor/polyhaven/medieval_blocks_03.png",
+      "role": "albedo",
+      "source": "assets/models/WillowmereHouse312Structure.gltf",
+      "status": "referenced",
+      "uri": "../vendor/polyhaven/medieval_blocks_03.png"
+    },
+    {
+      "detail": "material 1",
+      "evidence": "gltf-material",
+      "path": "assets/vendor/polyhaven/rough_plaster_03.png",
+      "role": "albedo",
+      "source": "assets/models/WillowmereHouse312Structure.gltf",
+      "status": "referenced",
+      "uri": "../vendor/polyhaven/rough_plaster_03.png"
+    },
+    {
+      "detail": "material 0",
+      "evidence": "gltf-material",
+      "path": "assets/vendor/polyhaven/weathered_brown_planks.png",
+      "role": "albedo",
+      "source": "assets/models/WillowmereHouse312Structure.gltf",
+      "status": "referenced",
+      "uri": "../vendor/polyhaven/weathered_brown_planks.png"
+    },
+    {
+      "detail": "material 3",
+      "evidence": "gltf-material",
+      "path": "assets/vendor/polyhaven/weathered_brown_planks.png",
+      "role": "albedo",
+      "source": "assets/models/WillowmereHouse312Structure.gltf",
+      "status": "referenced",
+      "uri": "../vendor/polyhaven/weathered_brown_planks.png"
+    },
+    {
+      "detail": "material 1",
+      "evidence": "gltf-material",
+      "path": "assets/vendor/polyhaven/roof_09.jpg",
+      "role": "albedo",
+      "source": "assets/models/WillowmereHouse313Roof.gltf",
+      "status": "referenced",
+      "uri": "../vendor/polyhaven/roof_09.jpg"
+    },
+    {
+      "detail": "material 2",
+      "evidence": "gltf-material",
+      "path": "assets/vendor/polyhaven/roof_09.jpg",
+      "role": "albedo",
+      "source": "assets/models/WillowmereHouse313Roof.gltf",
+      "status": "referenced",
+      "uri": "../vendor/polyhaven/roof_09.jpg"
+    },
+    {
+      "detail": "material 3",
+      "evidence": "gltf-material",
+      "path": "assets/vendor/polyhaven/roof_09.jpg",
+      "role": "albedo",
+      "source": "assets/models/WillowmereHouse313Roof.gltf",
+      "status": "referenced",
+      "uri": "../vendor/polyhaven/roof_09.jpg"
+    },
+    {
+      "detail": "material 0",
+      "evidence": "gltf-material",
+      "path": "assets/vendor/polyhaven/rough_plaster_03.png",
+      "role": "albedo",
+      "source": "assets/models/WillowmereHouse313Roof.gltf",
+      "status": "referenced",
+      "uri": "../vendor/polyhaven/rough_plaster_03.png"
+    },
+    {
+      "detail": "material 2",
+      "evidence": "gltf-material",
+      "path": "assets/vendor/polyhaven/medieval_blocks_03.png",
+      "role": "albedo",
+      "source": "assets/models/WillowmereHouse313Structure.gltf",
+      "status": "referenced",
+      "uri": "../vendor/polyhaven/medieval_blocks_03.png"
+    },
+    {
+      "detail": "material 1",
+      "evidence": "gltf-material",
+      "path": "assets/vendor/polyhaven/rough_plaster_03.png",
+      "role": "albedo",
+      "source": "assets/models/WillowmereHouse313Structure.gltf",
+      "status": "referenced",
+      "uri": "../vendor/polyhaven/rough_plaster_03.png"
+    },
+    {
+      "detail": "material 0",
+      "evidence": "gltf-material",
+      "path": "assets/vendor/polyhaven/weathered_brown_planks.png",
+      "role": "albedo",
+      "source": "assets/models/WillowmereHouse313Structure.gltf",
+      "status": "referenced",
+      "uri": "../vendor/polyhaven/weathered_brown_planks.png"
+    },
+    {
+      "detail": "material 3",
+      "evidence": "gltf-material",
+      "path": "assets/vendor/polyhaven/weathered_brown_planks.png",
+      "role": "albedo",
+      "source": "assets/models/WillowmereHouse313Structure.gltf",
+      "status": "referenced",
+      "uri": "../vendor/polyhaven/weathered_brown_planks.png"
+    },
+    {
+      "detail": "material 1",
+      "evidence": "gltf-material",
+      "path": "assets/vendor/polyhaven/roof_09.jpg",
+      "role": "albedo",
+      "source": "assets/models/WillowmereHouse314Roof.gltf",
+      "status": "referenced",
+      "uri": "../vendor/polyhaven/roof_09.jpg"
+    },
+    {
+      "detail": "material 2",
+      "evidence": "gltf-material",
+      "path": "assets/vendor/polyhaven/roof_09.jpg",
+      "role": "albedo",
+      "source": "assets/models/WillowmereHouse314Roof.gltf",
+      "status": "referenced",
+      "uri": "../vendor/polyhaven/roof_09.jpg"
+    },
+    {
+      "detail": "material 3",
+      "evidence": "gltf-material",
+      "path": "assets/vendor/polyhaven/roof_09.jpg",
+      "role": "albedo",
+      "source": "assets/models/WillowmereHouse314Roof.gltf",
+      "status": "referenced",
+      "uri": "../vendor/polyhaven/roof_09.jpg"
+    },
+    {
+      "detail": "material 0",
+      "evidence": "gltf-material",
+      "path": "assets/vendor/polyhaven/rough_plaster_03.png",
+      "role": "albedo",
+      "source": "assets/models/WillowmereHouse314Roof.gltf",
+      "status": "referenced",
+      "uri": "../vendor/polyhaven/rough_plaster_03.png"
+    },
+    {
+      "detail": "material 2",
+      "evidence": "gltf-material",
+      "path": "assets/vendor/polyhaven/medieval_blocks_03.png",
+      "role": "albedo",
+      "source": "assets/models/WillowmereHouse314Structure.gltf",
+      "status": "referenced",
+      "uri": "../vendor/polyhaven/medieval_blocks_03.png"
+    },
+    {
+      "detail": "material 1",
+      "evidence": "gltf-material",
+      "path": "assets/vendor/polyhaven/rough_plaster_03.png",
+      "role": "albedo",
+      "source": "assets/models/WillowmereHouse314Structure.gltf",
+      "status": "referenced",
+      "uri": "../vendor/polyhaven/rough_plaster_03.png"
+    },
+    {
+      "detail": "material 0",
+      "evidence": "gltf-material",
+      "path": "assets/vendor/polyhaven/weathered_brown_planks.png",
+      "role": "albedo",
+      "source": "assets/models/WillowmereHouse314Structure.gltf",
+      "status": "referenced",
+      "uri": "../vendor/polyhaven/weathered_brown_planks.png"
+    },
+    {
+      "detail": "material 3",
+      "evidence": "gltf-material",
+      "path": "assets/vendor/polyhaven/weathered_brown_planks.png",
+      "role": "albedo",
+      "source": "assets/models/WillowmereHouse314Structure.gltf",
+      "status": "referenced",
+      "uri": "../vendor/polyhaven/weathered_brown_planks.png"
+    },
+    {
+      "detail": "material 1",
+      "evidence": "gltf-material",
+      "path": "assets/vendor/polyhaven/roof_09.jpg",
+      "role": "albedo",
+      "source": "assets/models/WillowmereHouse315Roof.gltf",
+      "status": "referenced",
+      "uri": "../vendor/polyhaven/roof_09.jpg"
+    },
+    {
+      "detail": "material 2",
+      "evidence": "gltf-material",
+      "path": "assets/vendor/polyhaven/roof_09.jpg",
+      "role": "albedo",
+      "source": "assets/models/WillowmereHouse315Roof.gltf",
+      "status": "referenced",
+      "uri": "../vendor/polyhaven/roof_09.jpg"
+    },
+    {
+      "detail": "material 3",
+      "evidence": "gltf-material",
+      "path": "assets/vendor/polyhaven/roof_09.jpg",
+      "role": "albedo",
+      "source": "assets/models/WillowmereHouse315Roof.gltf",
+      "status": "referenced",
+      "uri": "../vendor/polyhaven/roof_09.jpg"
+    },
+    {
+      "detail": "material 0",
+      "evidence": "gltf-material",
+      "path": "assets/vendor/polyhaven/rough_plaster_03.png",
+      "role": "albedo",
+      "source": "assets/models/WillowmereHouse315Roof.gltf",
+      "status": "referenced",
+      "uri": "../vendor/polyhaven/rough_plaster_03.png"
+    },
+    {
+      "detail": "material 2",
+      "evidence": "gltf-material",
+      "path": "assets/vendor/polyhaven/medieval_blocks_03.png",
+      "role": "albedo",
+      "source": "assets/models/WillowmereHouse315Structure.gltf",
+      "status": "referenced",
+      "uri": "../vendor/polyhaven/medieval_blocks_03.png"
+    },
+    {
+      "detail": "material 1",
+      "evidence": "gltf-material",
+      "path": "assets/vendor/polyhaven/rough_plaster_03.png",
+      "role": "albedo",
+      "source": "assets/models/WillowmereHouse315Structure.gltf",
+      "status": "referenced",
+      "uri": "../vendor/polyhaven/rough_plaster_03.png"
+    },
+    {
+      "detail": "material 0",
+      "evidence": "gltf-material",
+      "path": "assets/vendor/polyhaven/weathered_brown_planks.png",
+      "role": "albedo",
+      "source": "assets/models/WillowmereHouse315Structure.gltf",
+      "status": "referenced",
+      "uri": "../vendor/polyhaven/weathered_brown_planks.png"
+    },
+    {
+      "detail": "material 3",
+      "evidence": "gltf-material",
+      "path": "assets/vendor/polyhaven/weathered_brown_planks.png",
+      "role": "albedo",
+      "source": "assets/models/WillowmereHouse315Structure.gltf",
+      "status": "referenced",
+      "uri": "../vendor/polyhaven/weathered_brown_planks.png"
+    },
+    {
+      "detail": "material 1",
+      "evidence": "gltf-material",
+      "path": "assets/vendor/polyhaven/roof_09.jpg",
+      "role": "albedo",
+      "source": "assets/models/WillowmereHouse316Roof.gltf",
+      "status": "referenced",
+      "uri": "../vendor/polyhaven/roof_09.jpg"
+    },
+    {
+      "detail": "material 2",
+      "evidence": "gltf-material",
+      "path": "assets/vendor/polyhaven/roof_09.jpg",
+      "role": "albedo",
+      "source": "assets/models/WillowmereHouse316Roof.gltf",
+      "status": "referenced",
+      "uri": "../vendor/polyhaven/roof_09.jpg"
+    },
+    {
+      "detail": "material 3",
+      "evidence": "gltf-material",
+      "path": "assets/vendor/polyhaven/roof_09.jpg",
+      "role": "albedo",
+      "source": "assets/models/WillowmereHouse316Roof.gltf",
+      "status": "referenced",
+      "uri": "../vendor/polyhaven/roof_09.jpg"
+    },
+    {
+      "detail": "material 0",
+      "evidence": "gltf-material",
+      "path": "assets/vendor/polyhaven/rough_plaster_03.png",
+      "role": "albedo",
+      "source": "assets/models/WillowmereHouse316Roof.gltf",
+      "status": "referenced",
+      "uri": "../vendor/polyhaven/rough_plaster_03.png"
+    },
+    {
+      "detail": "material 2",
+      "evidence": "gltf-material",
+      "path": "assets/vendor/polyhaven/medieval_blocks_03.png",
+      "role": "albedo",
+      "source": "assets/models/WillowmereHouse316Structure.gltf",
+      "status": "referenced",
+      "uri": "../vendor/polyhaven/medieval_blocks_03.png"
+    },
+    {
+      "detail": "material 1",
+      "evidence": "gltf-material",
+      "path": "assets/vendor/polyhaven/rough_plaster_03.png",
+      "role": "albedo",
+      "source": "assets/models/WillowmereHouse316Structure.gltf",
+      "status": "referenced",
+      "uri": "../vendor/polyhaven/rough_plaster_03.png"
+    },
+    {
+      "detail": "material 0",
+      "evidence": "gltf-material",
+      "path": "assets/vendor/polyhaven/weathered_brown_planks.png",
+      "role": "albedo",
+      "source": "assets/models/WillowmereHouse316Structure.gltf",
+      "status": "referenced",
+      "uri": "../vendor/polyhaven/weathered_brown_planks.png"
+    },
+    {
+      "detail": "material 3",
+      "evidence": "gltf-material",
+      "path": "assets/vendor/polyhaven/weathered_brown_planks.png",
+      "role": "albedo",
+      "source": "assets/models/WillowmereHouse316Structure.gltf",
+      "status": "referenced",
+      "uri": "../vendor/polyhaven/weathered_brown_planks.png"
+    },
+    {
       "detail": "albedo",
       "evidence": "scene-prefab-material",
       "path": "assets/vendor/polyhaven/medieval_blocks_03.png",
@@ -2825,6 +3329,510 @@
       "path": "assets/vendor/polyhaven/weathered_brown_planks.png",
       "role": "albedo",
       "source": "assets/prefabs/WillowmereHouse303.prefab.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/polyhaven/weathered_brown_planks.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/polyhaven/medieval_blocks_03.png",
+      "role": "albedo",
+      "source": "assets/prefabs/WillowmereHouse310.prefab.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/polyhaven/medieval_blocks_03.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/polyhaven/roof_09.jpg",
+      "role": "albedo",
+      "source": "assets/prefabs/WillowmereHouse310.prefab.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/polyhaven/roof_09.jpg"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/polyhaven/roof_09.jpg",
+      "role": "albedo",
+      "source": "assets/prefabs/WillowmereHouse310.prefab.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/polyhaven/roof_09.jpg"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/polyhaven/roof_09.jpg",
+      "role": "albedo",
+      "source": "assets/prefabs/WillowmereHouse310.prefab.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/polyhaven/roof_09.jpg"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/polyhaven/rough_plaster_03.png",
+      "role": "albedo",
+      "source": "assets/prefabs/WillowmereHouse310.prefab.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/polyhaven/rough_plaster_03.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/polyhaven/rough_plaster_03.png",
+      "role": "albedo",
+      "source": "assets/prefabs/WillowmereHouse310.prefab.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/polyhaven/rough_plaster_03.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/polyhaven/weathered_brown_planks.png",
+      "role": "albedo",
+      "source": "assets/prefabs/WillowmereHouse310.prefab.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/polyhaven/weathered_brown_planks.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/polyhaven/weathered_brown_planks.png",
+      "role": "albedo",
+      "source": "assets/prefabs/WillowmereHouse310.prefab.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/polyhaven/weathered_brown_planks.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/polyhaven/medieval_blocks_03.png",
+      "role": "albedo",
+      "source": "assets/prefabs/WillowmereHouse311.prefab.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/polyhaven/medieval_blocks_03.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/polyhaven/roof_09.jpg",
+      "role": "albedo",
+      "source": "assets/prefabs/WillowmereHouse311.prefab.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/polyhaven/roof_09.jpg"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/polyhaven/roof_09.jpg",
+      "role": "albedo",
+      "source": "assets/prefabs/WillowmereHouse311.prefab.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/polyhaven/roof_09.jpg"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/polyhaven/roof_09.jpg",
+      "role": "albedo",
+      "source": "assets/prefabs/WillowmereHouse311.prefab.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/polyhaven/roof_09.jpg"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/polyhaven/rough_plaster_03.png",
+      "role": "albedo",
+      "source": "assets/prefabs/WillowmereHouse311.prefab.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/polyhaven/rough_plaster_03.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/polyhaven/rough_plaster_03.png",
+      "role": "albedo",
+      "source": "assets/prefabs/WillowmereHouse311.prefab.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/polyhaven/rough_plaster_03.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/polyhaven/weathered_brown_planks.png",
+      "role": "albedo",
+      "source": "assets/prefabs/WillowmereHouse311.prefab.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/polyhaven/weathered_brown_planks.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/polyhaven/weathered_brown_planks.png",
+      "role": "albedo",
+      "source": "assets/prefabs/WillowmereHouse311.prefab.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/polyhaven/weathered_brown_planks.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/polyhaven/medieval_blocks_03.png",
+      "role": "albedo",
+      "source": "assets/prefabs/WillowmereHouse312.prefab.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/polyhaven/medieval_blocks_03.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/polyhaven/roof_09.jpg",
+      "role": "albedo",
+      "source": "assets/prefabs/WillowmereHouse312.prefab.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/polyhaven/roof_09.jpg"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/polyhaven/roof_09.jpg",
+      "role": "albedo",
+      "source": "assets/prefabs/WillowmereHouse312.prefab.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/polyhaven/roof_09.jpg"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/polyhaven/roof_09.jpg",
+      "role": "albedo",
+      "source": "assets/prefabs/WillowmereHouse312.prefab.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/polyhaven/roof_09.jpg"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/polyhaven/rough_plaster_03.png",
+      "role": "albedo",
+      "source": "assets/prefabs/WillowmereHouse312.prefab.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/polyhaven/rough_plaster_03.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/polyhaven/rough_plaster_03.png",
+      "role": "albedo",
+      "source": "assets/prefabs/WillowmereHouse312.prefab.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/polyhaven/rough_plaster_03.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/polyhaven/weathered_brown_planks.png",
+      "role": "albedo",
+      "source": "assets/prefabs/WillowmereHouse312.prefab.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/polyhaven/weathered_brown_planks.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/polyhaven/weathered_brown_planks.png",
+      "role": "albedo",
+      "source": "assets/prefabs/WillowmereHouse312.prefab.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/polyhaven/weathered_brown_planks.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/polyhaven/medieval_blocks_03.png",
+      "role": "albedo",
+      "source": "assets/prefabs/WillowmereHouse313.prefab.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/polyhaven/medieval_blocks_03.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/polyhaven/roof_09.jpg",
+      "role": "albedo",
+      "source": "assets/prefabs/WillowmereHouse313.prefab.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/polyhaven/roof_09.jpg"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/polyhaven/roof_09.jpg",
+      "role": "albedo",
+      "source": "assets/prefabs/WillowmereHouse313.prefab.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/polyhaven/roof_09.jpg"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/polyhaven/roof_09.jpg",
+      "role": "albedo",
+      "source": "assets/prefabs/WillowmereHouse313.prefab.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/polyhaven/roof_09.jpg"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/polyhaven/rough_plaster_03.png",
+      "role": "albedo",
+      "source": "assets/prefabs/WillowmereHouse313.prefab.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/polyhaven/rough_plaster_03.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/polyhaven/rough_plaster_03.png",
+      "role": "albedo",
+      "source": "assets/prefabs/WillowmereHouse313.prefab.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/polyhaven/rough_plaster_03.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/polyhaven/weathered_brown_planks.png",
+      "role": "albedo",
+      "source": "assets/prefabs/WillowmereHouse313.prefab.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/polyhaven/weathered_brown_planks.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/polyhaven/weathered_brown_planks.png",
+      "role": "albedo",
+      "source": "assets/prefabs/WillowmereHouse313.prefab.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/polyhaven/weathered_brown_planks.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/polyhaven/medieval_blocks_03.png",
+      "role": "albedo",
+      "source": "assets/prefabs/WillowmereHouse314.prefab.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/polyhaven/medieval_blocks_03.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/polyhaven/roof_09.jpg",
+      "role": "albedo",
+      "source": "assets/prefabs/WillowmereHouse314.prefab.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/polyhaven/roof_09.jpg"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/polyhaven/roof_09.jpg",
+      "role": "albedo",
+      "source": "assets/prefabs/WillowmereHouse314.prefab.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/polyhaven/roof_09.jpg"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/polyhaven/roof_09.jpg",
+      "role": "albedo",
+      "source": "assets/prefabs/WillowmereHouse314.prefab.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/polyhaven/roof_09.jpg"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/polyhaven/rough_plaster_03.png",
+      "role": "albedo",
+      "source": "assets/prefabs/WillowmereHouse314.prefab.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/polyhaven/rough_plaster_03.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/polyhaven/rough_plaster_03.png",
+      "role": "albedo",
+      "source": "assets/prefabs/WillowmereHouse314.prefab.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/polyhaven/rough_plaster_03.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/polyhaven/weathered_brown_planks.png",
+      "role": "albedo",
+      "source": "assets/prefabs/WillowmereHouse314.prefab.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/polyhaven/weathered_brown_planks.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/polyhaven/weathered_brown_planks.png",
+      "role": "albedo",
+      "source": "assets/prefabs/WillowmereHouse314.prefab.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/polyhaven/weathered_brown_planks.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/polyhaven/medieval_blocks_03.png",
+      "role": "albedo",
+      "source": "assets/prefabs/WillowmereHouse315.prefab.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/polyhaven/medieval_blocks_03.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/polyhaven/roof_09.jpg",
+      "role": "albedo",
+      "source": "assets/prefabs/WillowmereHouse315.prefab.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/polyhaven/roof_09.jpg"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/polyhaven/roof_09.jpg",
+      "role": "albedo",
+      "source": "assets/prefabs/WillowmereHouse315.prefab.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/polyhaven/roof_09.jpg"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/polyhaven/roof_09.jpg",
+      "role": "albedo",
+      "source": "assets/prefabs/WillowmereHouse315.prefab.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/polyhaven/roof_09.jpg"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/polyhaven/rough_plaster_03.png",
+      "role": "albedo",
+      "source": "assets/prefabs/WillowmereHouse315.prefab.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/polyhaven/rough_plaster_03.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/polyhaven/rough_plaster_03.png",
+      "role": "albedo",
+      "source": "assets/prefabs/WillowmereHouse315.prefab.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/polyhaven/rough_plaster_03.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/polyhaven/weathered_brown_planks.png",
+      "role": "albedo",
+      "source": "assets/prefabs/WillowmereHouse315.prefab.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/polyhaven/weathered_brown_planks.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/polyhaven/weathered_brown_planks.png",
+      "role": "albedo",
+      "source": "assets/prefabs/WillowmereHouse315.prefab.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/polyhaven/weathered_brown_planks.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/polyhaven/medieval_blocks_03.png",
+      "role": "albedo",
+      "source": "assets/prefabs/WillowmereHouse316.prefab.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/polyhaven/medieval_blocks_03.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/polyhaven/roof_09.jpg",
+      "role": "albedo",
+      "source": "assets/prefabs/WillowmereHouse316.prefab.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/polyhaven/roof_09.jpg"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/polyhaven/roof_09.jpg",
+      "role": "albedo",
+      "source": "assets/prefabs/WillowmereHouse316.prefab.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/polyhaven/roof_09.jpg"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/polyhaven/roof_09.jpg",
+      "role": "albedo",
+      "source": "assets/prefabs/WillowmereHouse316.prefab.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/polyhaven/roof_09.jpg"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/polyhaven/rough_plaster_03.png",
+      "role": "albedo",
+      "source": "assets/prefabs/WillowmereHouse316.prefab.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/polyhaven/rough_plaster_03.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/polyhaven/rough_plaster_03.png",
+      "role": "albedo",
+      "source": "assets/prefabs/WillowmereHouse316.prefab.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/polyhaven/rough_plaster_03.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/polyhaven/weathered_brown_planks.png",
+      "role": "albedo",
+      "source": "assets/prefabs/WillowmereHouse316.prefab.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/polyhaven/weathered_brown_planks.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/polyhaven/weathered_brown_planks.png",
+      "role": "albedo",
+      "source": "assets/prefabs/WillowmereHouse316.prefab.toml",
       "status": "referenced",
       "uri": "project://assets/vendor/polyhaven/weathered_brown_planks.png"
     },
@@ -5486,6 +6494,105 @@
     {
       "detail": "albedo",
       "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
+      "path": "assets/vendor/kaykit/environment/hexagons_medieval.png",
+      "role": "albedo",
+      "source": "scenes/Willowmere.scene.toml",
+      "status": "referenced",
+      "uri": "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+    },
+    {
+      "detail": "albedo",
+      "evidence": "scene-prefab-material",
       "path": "assets/vendor/polyhaven/dirt.png",
       "role": "albedo",
       "source": "scenes/Willowmere.scene.toml",
@@ -5619,7 +6726,7 @@
       "uri": "project://assets/vendor/polyhaven/rough_plaster_03.png"
     },
     {
-      "detail": "line 60",
+      "detail": "line 61",
       "evidence": "ui-texture-literal",
       "path": "assets/textures/world-paths.png",
       "role": "ui",
@@ -5633,7 +6740,7 @@
   "status": "passed",
   "totals": {
     "decodedRgba8Bytes": 125439760,
-    "encodedBytes": 18497989,
+    "encodedBytes": 18499381,
     "fullMipRgba8Bytes": 167228836,
     "images": 52
   }
