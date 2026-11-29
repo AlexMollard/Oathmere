@@ -13,7 +13,7 @@ public sealed partial class OathmereClient
 		Entity shadow=hudWidgets.Own(Ui.CreateImage(canvas)),trim=hudWidgets.Own(Ui.CreateImage(canvas)),body=hudWidgets.Own(Ui.CreateImage(canvas));
 		Ui.SetImageColor(shadow,new(0,0,0,.4f));
 		Ui.SetImageColor(trim,HudTheme.Trim);Ui.SetImageColor(body,HudTheme.Body);
-		Ui.SetImageTexture(body,"project://assets/vendor/polyhaven/rough_plaster_03.png");
+		Ui.SetImageTexture(body,button ? "" : "project://assets/vendor/polyhaven/rough_plaster_03.png");
 		Ui.SetImageCornerRadius(trim,0);Ui.SetImageCornerRadius(body,0);
 		Entity text=default;
 		if(button) {Ui.SetButtonLabel(entity,"");text=hudWidgets.Own(Ui.CreateText(canvas,label));Ui.SetTextColor(text,HudTheme.Text);Ui.SetTextAlign(text,UiHAlign.Center,UiVAlign.Middle);Ui.SetTextWrap(text,false);Ui.SetFont(text,"Roboto");Ui.SetFontSize(text,13);}

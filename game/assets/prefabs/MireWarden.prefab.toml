@@ -16,7 +16,7 @@ kind = 'model'
 path = 'project://assets/models/MireWarden.gltf'
 index = 0
 [entities.material]
-base_color = [0.62,0.65,0.6,1]
+base_color = [0.53,0.59,0.57,1]
 roughness = 0.93
 metallic = 0
 albedo = 'project://assets/vendor/polyhaven/medieval_blocks_03.png'
@@ -31,7 +31,7 @@ kind = 'model'
 path = 'project://assets/models/MireWarden.gltf'
 index = 1
 [entities.material]
-base_color = [0.63,0.59,0.51,1]
+base_color = [0.58,0.52,0.43,1]
 roughness = 0.93
 metallic = 0
 albedo = 'project://assets/vendor/polyhaven/weathered_brown_planks.png'
@@ -46,7 +46,7 @@ kind = 'model'
 path = 'project://assets/models/MireWarden.gltf'
 index = 2
 [entities.material]
-base_color = [1,1,1,1]
+base_color = [0.84,0.88,0.85,1]
 roughness = 0.93
 metallic = 0
 albedo = 'project://assets/vendor/polyhaven/medieval_blocks_03.png'

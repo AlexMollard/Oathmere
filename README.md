@@ -7,10 +7,10 @@ Begin in Willowmere, a settlement of weathered stone, timber houses and warm
 hearths beside the mere. Gather what you need, learn a trade, forge your equipment
 and take on the Mire Warden.
 
-![Oathmere gameplay: three characters beside Willowmere's market stall, well and stone houses](docs/images/oathmere-hero.png)
+![Oathmere gameplay: a traveller beside Willowmere's worn green ground, stone paths and weathered houses](docs/images/oathmere-frontier-textures.png)
 
-*Browser WebGPU gameplay: armored travellers at the village market, with the
-backpack, minimap and activity HUD visible.*
+*Native Vulkan gameplay from the November 29 texture pass: Willowmere's weathered
+stone, smoked roofs and worn greenery, with the backpack and minimap visible.*
 
 [Build and run](#build-and-run) · [Host a world](#host-a-world) ·
 [Controls](CLIENT.md) · [Skills and recipes](docs/skills-and-unlocks.md)
@@ -56,6 +56,8 @@ The [adventure qualification](docs/qualification/2026-11-08-village-adventure.md
 records the starter quest's source and runtime evidence.
 The [interface design pass](docs/qualification/2026-11-29-complete-ui-design.md)
 records the shared Vulkan/WebGPU interface and its qualification. The
+[texture audit](docs/art/2026-11-29-texture-theme.md) records every image family,
+licensed sources and the frontier palette. The
 [host recovery report](docs/qualification/2026-11-29-final-facing-and-host-update.md)
 records the separate live-world recovery status.
 

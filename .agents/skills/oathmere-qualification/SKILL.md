@@ -24,6 +24,11 @@ description: Qualify matching Oathmere Vulkan/WebGPU builds and update the owned
    Native configuration comes from the publisher's compiled configuration and
    adjacent runtime. Rebuild and run the Release publisher for a Release export;
    substituting an executable into a Debug export does not create a Release package.
+   For texture passes run `tools/audit_textures.py` on canonical and staged game
+   roots. Compare their inventories: copying over a candidate does not remove
+   deleted images. Preserve albedo/data roles, original licences and source hashes.
+   Inspect grass/soil separation and surface grain at the real orbit distance;
+   a good-looking source tile can become dark or noisy after material tinting.
 4. Use a separate owned QA world. Verify ordinary input on Vulkan and hardware
    WebGPU, including a regression and an edge case. Identify actors by entity or
    profile identity, not shared names. Retain failed routes and valid-route reruns.

@@ -16,7 +16,7 @@ kind = 'model'
 path = 'project://assets/models/ContractBoard.gltf'
 index = 0
 [entities.material]
-base_color = [0.63,0.59,0.51,1]
+base_color = [0.58,0.52,0.43,1]
 roughness = 0.93
 metallic = 0
 albedo = 'project://assets/vendor/polyhaven/weathered_brown_planks.png'
@@ -31,7 +31,7 @@ kind = 'model'
 path = 'project://assets/models/ContractBoard.gltf'
 index = 1
 [entities.material]
-base_color = [1,1,1,1]
+base_color = [0.84,0.88,0.85,1]
 roughness = 0.93
 metallic = 0
 albedo = 'project://assets/vendor/polyhaven/medieval_blocks_03.png'
@@ -46,7 +46,7 @@ kind = 'model'
 path = 'project://assets/models/ContractBoard.gltf'
 index = 2
 [entities.material]
-base_color = [1,1,1,1]
+base_color = [0.86,0.77,0.64,1]
 roughness = 0.93
 metallic = 0
 albedo = 'project://assets/vendor/polyhaven/weathered_brown_planks.png'
@@ -89,9 +89,10 @@ kind = 'model'
 path = 'project://assets/models/ContractBoard.gltf'
 index = 5
 [entities.material]
-base_color = [0.26,0.28,0.27,1]
+base_color = [0.44,0.51,0.59,1]
 roughness = 0.93
 metallic = 0
+albedo = 'project://assets/vendor/polyhaven/roof_09.jpg'
 
 [[entities]]
 name = 'ContractBoard roofdark'
@@ -103,6 +104,7 @@ kind = 'model'
 path = 'project://assets/models/ContractBoard.gltf'
 index = 6
 [entities.material]
-base_color = [0.18,0.2,0.19,1]
+base_color = [0.3,0.37,0.44,1]
 roughness = 0.93
 metallic = 0
+albedo = 'project://assets/vendor/polyhaven/roof_09.jpg'

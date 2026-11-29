@@ -95,7 +95,11 @@ exports. `test_world.py` checks same-map prefab placement and content reachabili
 on a .5m sample grid with .22m body clearance, including indoor stations and Mara.
 Native server tests separately prove authoritative segment/path behavior.
 
-Textures are five reviewed CC0 Poly Haven materials. Original JPGs, original API
+Textures use seven reviewed CC0 Poly Haven source materials. Original JPGs, API
 metadata, license and SHA manifest are in third_party/polyhaven outside packable
 game/. Offline reproduction is tools/import_world_textures.py. Runtime textures
-are512px, desaturated and contrast-controlled; moss is confined to the damp shore.
+include five 512px desaturated weathering surfaces, an unmodified 1k roof diffuse,
+and a hash-pinned painterly grass derivative. Shared material tints and physical
+UV repeat distances tie them together; moss is confined to the damp shore.
+See [texture audit and theme](art/2026-11-29-texture-theme.md) for every family,
+provenance, budgets and reproduction commands.

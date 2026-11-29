@@ -63,7 +63,8 @@ def scene_additions(assets,world):
   material=g['materials'][primitive.get('material',0)];texture=material['pbrMetallicRoughness']['baseColorTexture']['index'];image=g['images'][g['textures'][texture]['source']]['uri']
   image_path=(assets/relative.parent/image).resolve();assert image_path.is_relative_to(assets.resolve()) and image_path.is_file()
   albedo='project://assets/'+image_path.relative_to(assets.resolve()).as_posix()
-  tint=[.70,.74,.63,1] if 'woodland' in p['name'] else [.85,.87,.78,1]
+  foliage=any(word in p['model'] for word in ('tree','waterlily','waterplant'))
+  tint=[.60,.72,.51,1] if foliage else [.76,.70,.61,1]
   lines+=['','[[entities]]','name = '+json.dumps(p['name']),'position = '+json.dumps(p['position']),'euler = '+json.dumps([0,p['yaw'],0]),'scale = '+json.dumps([p['scale']]*3),'mesh_renderer = true',
           '[entities.mesh]',"kind = 'model'",'path = '+json.dumps('project://assets/'+relative.as_posix()),'index = 0','[entities.material]','base_color = '+json.dumps(tint),'albedo = '+json.dumps(albedo),'roughness = 0.88','metallic = 0','receive_shadows = true']
  for name,position,intensity,radius in (('Inn doorway',[-8.80,1.85,-2.05],2.2,3),('Store doorway',[8.80,1.85,-3.95],2.2,3),('Cottage lantern',[.95,1.85,9.8],1.8,2.8),('Forge hearth',[13,.65,-4.0],.65,2.5),('Inn hearth',[-14.3,.7,-4.7],1.0,2.2)):

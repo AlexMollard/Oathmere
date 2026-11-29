@@ -28,20 +28,33 @@ PALETTE = {
  'leaf':(.19,.30,.13),'leaflight':(.29,.40,.18),'leafdark':(.14,.23,.10),
  'reed':(.35,.40,.21),'water':(.12,.255,.27),'waterlight':(.25,.39,.39),
  'blue':(.24,.35,.44),'skin':(.67,.47,.31),'slime':(.37,.53,.23),
- 'eye':(.09,.11,.10),'gold':(.73,.54,.24),'ore':(.62,.36,.20),
+ 'eye':(.09,.11,.10),'gold':(.73,.54,.24),'ore':(.78,.44,.22),
  'flower':(.49,.35,.35),'iron':(.22,.24,.23),'moss':(.23,.28,.16),'ember':(.72,.32,.08),
 }
 # Restrained CC0 surface wear; foliage retains broad color fields.
 USE_TEXTURES = True
 TEXTURES = {
+ 'grass':'grass_ground','landscape':'grass_ground',
+ **{name:'roof_09' for name in ('roof','rooflight','roofdark')},
  'terrain_earth':'dirt','terrain_path':'medieval_blocks_03','soil':'dirt','earth':'dirt',
  **{name:'medieval_blocks_03' for name in ('stone','stonelight','stonedark')},
  **{name:'weathered_brown_planks' for name in ('wood','woodlight')},
  'plaster':'rough_plaster_03','moss':'mossy_rock',
 }
 TEXTURE_TINTS = {name:(1,1,1) for name in TEXTURES}
-TEXTURE_TINTS.update(wood=(.63,.59,.51),stonedark=(.62,.65,.60),stonelight=(1.08,1.08,1.02),
-                    soil=(.70,.68,.61),moss=(.76,.82,.67))
+TEXTURE_TINTS.update(soil=(.70,.68,.61),moss=(.76,.82,.67),
+                    grass=(.85,1.,.72),landscape=(.70,.85,.66),
+                    terrain_earth=(.82,.78,.68),terrain_path=(.88,.90,.85),
+                    stone=(.84,.88,.85),stonelight=(.98,1.,.94),stonedark=(.53,.59,.57),
+                    plaster=(.88,.90,.85),wood=(.58,.52,.43),woodlight=(.86,.77,.64),
+                    roof=(.44,.51,.59),rooflight=(.55,.62,.68),roofdark=(.30,.37,.44))
+TEXTURE_METRES={'grass_ground':4,'roof_09':2,'dirt':2,'medieval_blocks_03':2,
+                'weathered_brown_planks':1.8,'rough_plaster_03':1.5,'mossy_rock':3}
+
+
+def texture_uri(color):
+ name=TEXTURES[color];extension='jpg' if name=='roof_09' else 'png'
+ return f'vendor/polyhaven/{name}.{extension}'
 
 
 def material_color(color):
@@ -76,7 +89,7 @@ class Mesh:
   normal=tuple(x/length for x in n)
   # World-scale planar UVs keep a consistent texel size across material batches.
   dominant=max(range(3),key=lambda i:abs(normal[i]))
-  scale=4 if color=='grass' else {'dirt':2,'medieval_blocks_03':2,'weathered_brown_planks':1.8,'rough_plaster_03':1.5,'mossy_rock':3}.get(TEXTURES.get(color),2)
+  scale=TEXTURE_METRES.get(TEXTURES.get(color),2)
   def uv(p):
    return ((p[2],-p[1]) if dominant==0 else (p[0],p[2]) if dominant==1 else (p[0],-p[1]))
   for i,p in enumerate((a,b,c)):
@@ -145,7 +158,7 @@ class Mesh:
     accessors.append({'bufferView':view,'byteOffset':32,'componentType':5126,'count':len(vertices),'type':'VEC4'})
    pbr={'baseColorFactor':[*material_color(color),1],'roughnessFactor':.93,'metallicFactor':0}
    if USE_TEXTURES and color in TEXTURES:
-    uri=f'../vendor/polyhaven/{TEXTURES[color]}.png'
+    uri='../'+texture_uri(color)
     if {'uri':uri} not in images:images.append({'uri':uri}); textures.append({'source':len(images)-1,'sampler':0})
     pbr['baseColorTexture']={'index':images.index({'uri':uri}),'texCoord':0}
    # The baker writes sibling .material assets by name. Namespace them so each
@@ -172,7 +185,7 @@ def mesh_entities(name,colors,parent=None):
   result+=f"[entities.mesh]\nkind = 'model'\npath = 'project://assets/models/{name}.gltf'\nindex = {i}\n[entities.material]\nbase_color = [{','.join(str(v) for v in material_color(color))},1]\nroughness = {roughness}\nmetallic = 0\n"
   if name=='VillageFurnace' and color=='gold':result+='emissive = [2.2,0.65,0.14]\n'
   if name=='Village' and color=='ember':result+='emissive = [1.4,0.48,0.08]\n'
-  if USE_TEXTURES and color in TEXTURES:result+=f"albedo = 'project://assets/vendor/polyhaven/{TEXTURES[color]}.png'\n"
+  if USE_TEXTURES and color in TEXTURES:result+=f"albedo = 'project://assets/{texture_uri(color)}'\n"
   if name=='Village' and color in ('grass','terrain_earth','terrain_path','landscape','water'):result+='vertex_color = true\n'
   if color.startswith('terrain_'):result+='alpha_blend = true\nreceive_shadows = true\n'
  return result

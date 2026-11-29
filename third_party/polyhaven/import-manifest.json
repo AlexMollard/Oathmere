@@ -1,6 +1,6 @@
 {
   "license": "https://polyhaven.com/license",
-  "pipeline": "512px RGB; 45% chroma; 65% local contrast; normalized material means",
+  "pipeline": "Existing five: 512px RGB, 45% chroma, 65% local contrast, normalized means. Grass: reviewed painterly derivative. Roof: unmodified 1k original diffuse. Shared material tint at runtime.",
   "pillowVersion": "12.3.0",
   "assets": [
     {
@@ -77,6 +77,38 @@
         512
       ],
       "repeatMetres": 1.5
+    },
+    {
+      "asset": "grass_ground",
+      "page": "https://polyhaven.com/a/grass_ground",
+      "license": "CC0-1.0",
+      "download": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/grass_ground/grass_ground_diff_1k.jpg",
+      "sourceSha256": "a79cc5ed65af0f80261b39a383b64a8c5272c5144d724deb43dbc29f0e4cd19b",
+      "sourceMd5": "299047258586c762735b7284d3c662c3",
+      "runtime": "grass_ground.png",
+      "runtimeSha256": "5f9ca25c23d4bc5d4d4afbcfc00d973640212f16942f58237e5e083f4ecdb5d1",
+      "dimensions": [
+        1254,
+        1254
+      ],
+      "repeatMetres": 4,
+      "processing": "Hash-pinned painterly derivative; see derived/README.md"
+    },
+    {
+      "asset": "roof_09",
+      "page": "https://polyhaven.com/a/roof_09",
+      "license": "CC0-1.0",
+      "download": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/roof_09/roof_09_diff_1k.jpg",
+      "sourceSha256": "6baaf5dca30d14566791ad6603e3b3dbd69b76990fd8d1314efc35dd2655e818",
+      "sourceMd5": "b9ab9e6b8ae7c83e19efaea6442511e7",
+      "runtime": "roof_09.jpg",
+      "runtimeSha256": "6baaf5dca30d14566791ad6603e3b3dbd69b76990fd8d1314efc35dd2655e818",
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "repeatMetres": 2,
+      "processing": "Unmodified original diffuse"
     }
   ]
 }

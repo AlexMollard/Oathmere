@@ -6,7 +6,7 @@ ROOT=Path(__file__).resolve().parents[1]
 
 def expand(world):
  world['bounds']=dict(minX=-120,maxX=120,minZ=-120,maxZ=120,cellSize=1)
-	
+
  world['resourceRevision']=2
  regions=[('Rookwood','woodland',-120,-40,-120,-40,'Old woodland above the fen.'),
           ('Greywatch Reach','highland',-40,40,-120,-40,'Rolling heights along the northern road.'),

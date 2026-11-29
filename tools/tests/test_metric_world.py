@@ -130,7 +130,7 @@ class MetricWorldTests(unittest.TestCase):
   mesh=art.Mesh(); art.terrain(mesh,world)
   self.assertFalse(any(v[11]>0 for v in mesh.parts['terrain_earth'] if v[0]==2 and v[2]==0))
 
- def test_weathering_is_exported_as_portable_albedo_without_texturing_the_sky_grass(self):
+ def test_weathering_and_grass_export_portable_source_paths(self):
   mesh=art.Mesh();mesh.box((0,1,0),(2,2,2),'plaster');mesh.box((4,1,0),(2,2,2),'wood')
   original=art.ASSETS
   try:
@@ -141,7 +141,9 @@ class MetricWorldTests(unittest.TestCase):
     self.assertTrue(all('vendor/polyhaven/' in image['uri'] for image in model['images']))
     entities=tomllib.loads('[scene]\nversion=16\n'+art.mesh_entities('Weathering',['plaster','wood']))['entities']
     self.assertTrue(all('vendor/polyhaven/' in e['material']['albedo'] for e in entities))
-    self.assertNotIn('grass',art.TEXTURES)
+    self.assertEqual(art.texture_uri('grass'),'vendor/polyhaven/grass_ground.png')
+    self.assertEqual(art.TEXTURE_METRES[art.TEXTURES['grass']],4)
+    self.assertTrue(all(0<value<=1 for value in art.material_color('grass')))
   finally:art.ASSETS=original
 
 if __name__=='__main__':unittest.main()

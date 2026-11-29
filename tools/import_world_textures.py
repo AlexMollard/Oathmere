@@ -19,6 +19,13 @@ SOURCES={
  'rough_plaster_03':('4c711d88787062d59a0d9a5243a0392f',(.71,.68,.59),1.5),
 }
 
+# Preserve source originals; copy the roof and the separately pinned grass edit.
+ORIGINALS={
+ 'grass_ground':('299047258586c762735b7284d3c662c3',4),
+ 'roof_09':('b9ab9e6b8ae7c83e19efaea6442511e7',2),
+}
+GRASS_DERIVATIVE_SHA256='5f9ca25c23d4bc5d4d4afbcfc00d973640212f16942f58237e5e083f4ecdb5d1'
+
 def fetch(url):
  request=urllib.request.Request(url,headers={'User-Agent':'Oathmere CC0 offline asset importer'})
  with urllib.request.urlopen(request,timeout=60) as response:return response.read()
@@ -38,7 +45,22 @@ def generate(source,output):
                       sourceSha256=hashlib.sha256(data).hexdigest(),sourceMd5=md5,
                       runtime=runtime.name,runtimeSha256=hashlib.sha256(runtime.read_bytes()).hexdigest(),
                       dimensions=[512,512],repeatMetres=metres))
- manifest={'license':'https://polyhaven.com/license','pipeline':'512px RGB; 45% chroma; 65% local contrast; normalized material means',
+ for name,(md5,metres) in ORIGINALS.items():
+  path=source/f'{name}_diff_1k.jpg';data=path.read_bytes()
+  if hashlib.md5(data).hexdigest()!=md5:raise ValueError('Source hash mismatch: '+name)
+  derivative=name=='grass_ground'
+  runtime=output/(name+('.png' if derivative else '.jpg'))
+  runtime_data=(source.parent/'derived/grass_ground.png').read_bytes() if derivative else data
+  if derivative and hashlib.sha256(runtime_data).hexdigest()!=GRASS_DERIVATIVE_SHA256:raise ValueError('Derived grass hash mismatch')
+  runtime.write_bytes(runtime_data)
+  with Image.open(runtime) as image:dimensions=list(image.size)
+  records.append(dict(asset=name,page='https://polyhaven.com/a/'+name,license='CC0-1.0',
+                      download='https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/'+name+'/'+path.name,
+                      sourceSha256=hashlib.sha256(data).hexdigest(),sourceMd5=md5,
+                      runtime=runtime.name,runtimeSha256=hashlib.sha256(runtime_data).hexdigest(),
+                      dimensions=dimensions,repeatMetres=metres,
+                      processing='Hash-pinned painterly derivative; see derived/README.md' if derivative else 'Unmodified original diffuse'))
+ manifest={'license':'https://polyhaven.com/license','pipeline':'Existing five: 512px RGB, 45% chroma, 65% local contrast, normalized means. Grass: reviewed painterly derivative. Roof: unmodified 1k original diffuse. Shared material tint at runtime.',
            'pillowVersion':Image.__version__,'assets':records}
  (source.parent/'import-manifest.json').write_text(json.dumps(manifest,indent=2)+'\n',encoding='utf-8')
  return manifest
@@ -47,7 +69,7 @@ def main():
  parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--download',action='store_true');args=parser.parse_args()
  source=ROOT/'third_party/polyhaven/source';source.mkdir(parents=True,exist_ok=True)
  if args.download:
-  for name in SOURCES:
+  for name in (*SOURCES,*ORIGINALS):
    api=fetch('https://api.polyhaven.com/files/'+name)
    record=json.loads(api)['Diffuse']['1k']['jpg']
    (source/f'{name}-api.json').write_bytes(api)
