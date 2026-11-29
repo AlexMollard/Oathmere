@@ -28,7 +28,7 @@ public sealed partial class OathmereClient
 		Place(sessionTitle,Vector2.Zero,p.X+12,p.Y+8,p.Z-24,compact ? 18 : 23);
 		Place(sessionDetail,Vector2.Zero,p.X+12,p.Y+(compact ? 29 : 35),p.Z-24,compact ? 32 : 40);
 		Place(sessionNameLabel,Vector2.Zero,name.X,name.Y-(compact ? 16 : 19),name.Z,compact ? 15 : 18);
-		Ui.SetFontSize(sessionTitle,compact ? 12 : 16);Ui.SetFontSize(sessionDetail,compact ? 11 : 14);Ui.SetFontSize(sessionNameLabel,compact ? 11 : 12);
+		Ui.SetFontSize(sessionTitle,compact ? 14 : 18);Ui.SetFontSize(sessionDetail,compact ? 11 : 14);Ui.SetFontSize(sessionNameLabel,compact ? 10 : 12);
 		Ui.SetFontSize(feedbackHeading,compact ? 11 : 15);Ui.SetFontSize(messageText,compact ? 11 : 14);
 		Place(feedbackHeading,Vector2.Zero,b.X+10,b.Y+8,MathF.Max(20,b.Z-184),layout.Compact ? 17 : 22);
 		Place(stopButton,Vector2.Zero,t.X-76,t.Y,70,t.W);StopActionX=t.X-41;StopActionY=t.Y+t.W/2;
@@ -56,9 +56,10 @@ public sealed partial class OathmereClient
 		SetHudActive(reconnectButton,SessionOpen && !Connected);SetHudActive(disconnectButton,SessionOpen && (Connected || AutoReconnectPending));
 		SetHudActive(stopButton,Connected && !SessionOpen && CurrentAction is not ("idle" or ""));
 		if(hudSkins.TryGetValue(sessionToggle,out HudSkin? toggle))Ui.SetText(toggle.Label,SessionOpen ? "Close" : Connected ? "World" : "Connection");
-		Ui.SetText(sessionDetail,Connected ? "CONNECTED / "+PlayerCount+" travellers online\nYour progress saves with this world." : AutoReconnectPending ? "RECONNECTING / "+MathF.Ceiling(ReconnectIn)+"s\nDisconnect to stop automatic retries." : "OFFLINE\nReconnect to return to your saved character.");
+		Ui.SetText(sessionDetail,Connected ? PlayerCount+(PlayerCount==1 ? " traveller online" : " travellers online")+"\nYour progress saves with this world." : AutoReconnectPending ? "Reconnecting in "+MathF.Ceiling(ReconnectIn)+"s\nDisconnect to stop retries." : "You are offline.\nReconnect to your saved character.");
 		int colon=Feedback.IndexOf(':');bool speaker=colon>0 && colon<28 && (Feedback.StartsWith("Elowen:",StringComparison.Ordinal) || Feedback.StartsWith("Mara:",StringComparison.Ordinal));
-		FeedbackHeading=ContextOpen ? ContextTitle : speaker ? Feedback[..colon].ToUpperInvariant() : "VILLAGE";
+		if(!speaker && colon>0 && colon<28)foreach(Actor resident in residents.Values)if(Feedback[..colon]==resident.Name){speaker=true;break;}
+		FeedbackHeading=ContextOpen ? ContextTitle : speaker ? Feedback[..colon].ToUpperInvariant() : "WORLD";
 		FeedbackBody=ContextOpen && ContextPreview.Length>0 ? ContextPreview : speaker ? Feedback[(colon+1)..].Trim() : Feedback;
 		Ui.SetText(feedbackHeading,FeedbackHeading);Ui.SetText(messageText,FeedbackBody.Length>0 ? FeedbackBody : "A light still burns in Willowmere. Speak with Elowen to begin.");
 		if(!SkillsOpen && !JournalOpen && Contains(backpackLayout.Panel,Input.MousePosition) && SelectedItem.Length==0)Ui.SetText(hoverText,"Click to use / Drag to arrange / Right-click: actions");

@@ -636,7 +636,7 @@ public sealed partial class OathmereClient : EntityScript
 		if(InventoryUiLogic.CloseContextOnResize(ContextOpen,new(HudWidth,HudHeight),new(width,height)))
 		{
 			CloseContext();contextClosedForResize=true;
-			if(itemHudReady) {SetHudActive(tooltipPanel,false);tooltipText.SetActive(false);}
+			if(itemHudReady) {SetHudActive(tooltipPanel,false);tooltipTitle.SetActive(false);tooltipText.SetActive(false);}
 		}
 		HudWidth=width; HudHeight=height;
 		VillageHudLayout layout=VillagePresentation.Layout(width,height);

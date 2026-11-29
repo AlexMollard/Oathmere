@@ -18,7 +18,7 @@ public sealed partial class OathmereClient
 	private readonly SkillUiLogic skillLogic=new();
 	private readonly int[] skillXp=new int[4];
 	private readonly Entity[] skillRows=new Entity[4],skillBars=new Entity[4],skillTracks=new Entity[4];
-	private readonly Entity[] skillCards=new Entity[4],skillIcons=new Entity[4],skillNames=new Entity[4],skillGuideRows=new Entity[4];
+	private readonly Entity[] skillCards=new Entity[4],skillIcons=new Entity[4],skillNames=new Entity[4],skillGuideRows=new Entity[4],skillGuideRules=new Entity[4];
 	private Entity skillGuidePrevious,skillGuideNext,skillGuidePageText,skillHeadingText;
 	private static readonly string[] SkillIcons={"bronze_axe","bronze_pickaxe","copper_bar","copper_sword"};
 	private Entity skillsToggle,bagToggle,journalToggle,journalBodyText,skillDetailText,levelUpText;
@@ -47,6 +47,7 @@ public sealed partial class OathmereClient
 			skillRows[i]=TextElement(Vector2.Zero,0,0,1,1,"",14,Gold);
 			skillNames[i]=TextElement(Vector2.Zero,0,0,1,1,"",13,Cream);
 			skillGuideRows[i]=TextElement(Vector2.Zero,0,0,1,1,"",13,Cream);
+			Ui.SetClip(skillGuideRows[i],true);skillGuideRules[i]=Panel(Vector2.Zero,0,0,1,1);Ui.SetImageColor(skillGuideRules[i],HudTheme.Trim);
 		}
 		skillGuidePrevious=Button("<",Vector2.Zero,0,0,24,20);skillGuideNext=Button(">",Vector2.Zero,0,0,24,20);skillGuidePageText=TextElement(Vector2.Zero,0,0,1,1,"",10,Gold);
 		skillHeadingText=TextElement(Vector2.Zero,0,0,1,1,"",20,Gold);Ui.SetFont(skillHeadingText,"Cinzel");
@@ -70,7 +71,8 @@ public sealed partial class OathmereClient
 			Place(skillIcons[i],Vector2.Zero,rect.X+4,rect.Y+3,icon,icon);Place(skillRows[i],Vector2.Zero,rect.X+icon+8,rect.Y+2,rect.Z-icon-12,layout.Compact ? 14 : 23);Ui.SetFontSize(skillRows[i],layout.Compact ? 11 : 16);
 			Place(skillNames[i],Vector2.Zero,rect.X+4,rect.Y+(layout.Compact ? 17 : 29),rect.Z-8,layout.Compact ? 13 : 18);Ui.SetFontSize(skillNames[i],layout.Compact ? 11 : 13);Ui.SetTextWrap(skillNames[i],false);
 			Place(skillTracks[i],Vector2.Zero,rect.X+4,rect.Y+rect.W-3,rect.Z-8,3);Place(skillBars[i],Vector2.Zero,rect.X+4,rect.Y+rect.W-3,(rect.Z-8)*skillLogic.Progress(skillXp[i]),3);
-			Rect(skillGuideRows[i],skillLayout.Guide(i));Ui.SetFontSize(skillGuideRows[i],layout.Compact ? 11 : 13);
+			Vector4 guide=skillLayout.Guide(i);Rect(skillGuideRows[i],new(guide.X,guide.Y+3,guide.Z,guide.W-7));Ui.SetFontSize(skillGuideRows[i],layout.Compact ? 11 : 13);
+			Place(skillGuideRules[i],Vector2.Zero,guide.X,guide.Y+guide.W-2,guide.Z,1);
 		}
 		Rect(skillHeadingText,skillLayout.Heading);Ui.SetFontSize(skillHeadingText,layout.Compact ? 15 : 20);
 		Rect(skillDetailText,skillLayout.Summary);Ui.SetFontSize(skillDetailText,layout.Compact ? 11 : 14);
@@ -85,7 +87,7 @@ public sealed partial class OathmereClient
 		for(int i=0;i<4;i++)
 		{
 			SetHudActive(skillCards[i],SkillsOpen);SetIcon(skillIcons[i],SkillIcons[i]);skillIcons[i].SetActive(SkillsOpen);skillRows[i].SetActive(SkillsOpen);skillNames[i].SetActive(SkillsOpen);skillBars[i].SetActive(SkillsOpen);skillTracks[i].SetActive(SkillsOpen);
-		Ui.SetText(skillRows[i],skillLogic.Level(skillXp[i])+" / 20");Ui.SetText(skillNames[i],skillLogic.Skills[i].Name);StyleTab(skillCards[i],SelectedSkill==SkillUiLogic.Ids[i]);
+		Ui.SetText(skillRows[i],"Level "+skillLogic.Level(skillXp[i]));Ui.SetText(skillNames[i],skillLogic.Skills[i].Name);StyleTab(skillCards[i],SelectedSkill==SkillUiLogic.Ids[i]);
 		}
 		skillDetailText.SetActive(SkillsOpen);int selected=Math.Max(0,Array.IndexOf(SkillUiLogic.Ids,SelectedSkill));SkillDetails=skillLogic.Detail(selected,skillXp[selected]);int level=skillLogic.Level(skillXp[selected]);
 		skillHeadingText.SetActive(SkillsOpen);Ui.SetText(skillHeadingText,skillLogic.Skills[selected].Name);
@@ -94,9 +96,9 @@ public sealed partial class OathmereClient
 		SkillGuidePages=layout.PageCount;SkillGuidePage=Math.Clamp(SkillGuidePage,0,SkillGuidePages-1);List<string> guide=new();
 		for(int i=0;i<4;i++)
 		{
-			int guideLevel=SkillGuidePage*layout.GuideRows+i+1;bool visible=i<layout.GuideRows && guideLevel<=20;skillGuideRows[i].SetActive(SkillsOpen && visible);if(!visible) continue;
-			string copy=SkillPanelLayout.UnlockText(skillLogic.Skills[selected],guideLevel);guide.Add(copy);string state=guideLevel==level ? "CURRENT" : guideLevel<level ? "UNLOCKED" : "LOCKED";
-			Ui.SetText(skillGuideRows[i],"L"+guideLevel+" / "+state+"\n"+copy[(copy.IndexOf("  ",StringComparison.Ordinal)+2)..]);Ui.SetTextColor(skillGuideRows[i],guideLevel==level ? Gold : guideLevel<level ? Cream : HudTheme.Muted);
+			int guideLevel=SkillGuidePage*layout.GuideRows+i+1;bool visible=i<layout.GuideRows && guideLevel<=20;skillGuideRows[i].SetActive(SkillsOpen && visible);skillGuideRules[i].SetActive(SkillsOpen && visible);if(!visible) continue;
+			string copy=SkillPanelLayout.UnlockText(skillLogic.Skills[selected],guideLevel);guide.Add(copy);string state=guideLevel==level ? "Current" : guideLevel<level ? "Unlocked" : "Locked";
+			Ui.SetText(skillGuideRows[i],"L"+guideLevel+"  "+state+"\n"+copy[(copy.IndexOf("  ",StringComparison.Ordinal)+2)..]);Ui.SetTextColor(skillGuideRows[i],guideLevel==level ? Gold : guideLevel<level ? Cream : HudTheme.Muted);
 		}
 		SkillGuideText=string.Join("\n",guide);Ui.SetText(skillGuidePageText,$"Levels {SkillGuidePage*layout.GuideRows+1}-{Math.Min(20,(SkillGuidePage+1)*layout.GuideRows)} / 20");skillGuidePageText.SetActive(SkillsOpen);SetHudActive(skillGuidePrevious,SkillsOpen);SetHudActive(skillGuideNext,SkillsOpen);
 		StyleTab(bagToggle,!SkillsOpen && !JournalOpen);StyleTab(skillsToggle,SkillsOpen);StyleTab(journalToggle,JournalOpen);
@@ -107,7 +109,7 @@ public sealed partial class OathmereClient
 	{
 		CancelInventoryGesture();
 		GearOpen=false;
-		SkillsOpen=open;JournalOpen=false;SelectedItem="";selectedItemSlot=-1;CloseContext();SetHudActive(tooltipPanel,false);tooltipText.SetActive(false);LayoutItemHud();UpdateItemHud();
+		SkillsOpen=open;JournalOpen=false;SelectedItem="";selectedItemSlot=-1;CloseContext();SetHudActive(tooltipPanel,false);tooltipTitle.SetActive(false);tooltipText.SetActive(false);LayoutItemHud();UpdateItemHud();
 	}
 	private void SetJournalOpen(bool open)
 	{

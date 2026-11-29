@@ -214,6 +214,7 @@ public sealed partial class OathmereClient
 	private static void StylePrimary(Entity entity){}
 	private static void UpdateHudSkins(){}
 	private static void SetHudActive(Entity entity,bool active)=>entity.SetActive(active);
+	private static void SetHudInteractable(Entity entity,bool enabled)=>Ui.SetInteractable(entity,enabled);
 	private static Entity FramedPanel(Vector2 a,float x,float y,float w,float h)=>new();
 	private static readonly Vector4 Gold=Vector4.One,Cream=Vector4.One,Ink=Vector4.One;
 	private ServerConnection? connection;
@@ -272,7 +273,7 @@ namespace AetherCore
 		public static void SetFont(Entity e,string font){}public static void SetTextWrap(Entity e,bool wrap){}
 		public static void SetClip(Entity e,bool enabled,float padding=0){}
 		public static void SetTextAlign(Entity e,UiHAlign horizontal,UiVAlign vertical){}
-		public static void SetImageTexture(Entity e,string text){}public static void SetTextColor(Entity e,Vector4 c){}
+		public static void SetImageTexture(Entity e,string text){}public static void SetTextColor(Entity e,Vector4 c){}public static void SetInteractable(Entity e,bool enabled){}
 		public static void SetImageCornerRadius(Entity e,float radius){}
 	}
 }

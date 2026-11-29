@@ -67,6 +67,6 @@ namespace AetherCore
 		public static void SetTextColor(Entity e,Vector4 color){}public static void SetTextAlign(Entity e,UiHAlign h,UiVAlign v){}
 		public static void SetFontSize(Entity e,float size){}public static bool IsHovered(Entity e)=>false;public static bool IsFocused(Entity e)=>false;
 		public static void SetText(Entity e,string text){}
-		public static void SetFont(Entity e,string font){}public static void SetTextWrap(Entity e,bool wrap){}public static void SetImageTexture(Entity e,string path){}
+		public static void SetFont(Entity e,string font){}public static void SetTextWrap(Entity e,bool wrap){}public static void SetImageTexture(Entity e,string path){}public static void SetInteractable(Entity e,bool enabled){}
 	}
 }

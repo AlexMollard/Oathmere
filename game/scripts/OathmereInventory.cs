@@ -43,7 +43,7 @@ public sealed partial class OathmereClient
 	private readonly List<BackpackSlot> displayedSlots=new();
 	private readonly List<MenuAction> contextActions=new();
 	private readonly Entity[] slotBackground=new Entity[28],slotInset=new Entity[28],slotIcon=new Entity[28],slotCount=new Entity[28];
-	private Entity weaponIcon,weaponText,bagPageText,bagPrevious,bagNext,tooltipPanel,tooltipText,contextPanel,contextHover,tooltipCanvas;
+	private Entity weaponIcon,weaponText,bagPageText,bagPrevious,bagNext,tooltipPanel,tooltipTitle,tooltipText,contextPanel,contextHover,tooltipCanvas;
 	private BackpackLayout backpackLayout;
 	private Vector2 contextGround;
 	private bool itemHudReady;
@@ -93,7 +93,7 @@ public sealed partial class OathmereClient
 		BuildPlayerHeader();
 		for(int i=0;i<28;i++)
 		{
-			slotBackground[i]=hudWidgets.Own(Ui.CreateImage(canvas));Ui.SetImageColor(slotBackground[i],HudTheme.Trim);
+			slotBackground[i]=hudWidgets.Own(Ui.CreateImage(canvas));Ui.SetImageColor(slotBackground[i],HudTheme.SlotEdge);
 			slotInset[i]=hudWidgets.Own(Ui.CreateImage(canvas));Ui.SetImageColor(slotInset[i],HudTheme.Inset);
 			Ui.SetImageCornerRadius(slotBackground[i],4);Ui.SetImageCornerRadius(slotInset[i],3);
 			slotIcon[i]=ItemImage(canvas);
@@ -105,10 +105,10 @@ public sealed partial class OathmereClient
 		bagPrevious=Button("<",Vector2.Zero,0,0,22,18);bagNext=Button(">",Vector2.Zero,0,0,22,18);
 		Entity gameplayCanvas=canvas;tooltipCanvas=hudWidgets.Own(Ui.CreateCanvas());
 		if(!Ui.SetCanvasSortBias(tooltipCanvas,10))throw new InvalidOperationException("Tooltip canvas layer is unavailable");
-		try {canvas=tooltipCanvas;tooltipPanel=FramedPanel(Vector2.Zero,0,0,260,94);tooltipText=TextElement(Vector2.Zero,0,0,240,82,"",12,Cream);}
+		try {canvas=tooltipCanvas;tooltipPanel=FramedPanel(Vector2.Zero,0,0,260,94);tooltipTitle=TextElement(Vector2.Zero,0,0,240,22,"",15,Gold);tooltipText=TextElement(Vector2.Zero,0,0,240,82,"",13,Cream);}
 		finally {canvas=gameplayCanvas;}
 		tooltipCanvas.SetActive(false);
-		SetHudActive(tooltipPanel,false);tooltipText.SetActive(false);
+		SetHudActive(tooltipPanel,false);tooltipTitle.SetActive(false);tooltipText.SetActive(false);
 		BuildSkillsHud();BuildInventoryGestureHud();itemHudReady=true;LayoutItemHud();
 	}
 	private void LayoutItemHud()
@@ -158,7 +158,7 @@ public sealed partial class OathmereClient
 			SetIcon(slotIcon[i],item);Ui.SetText(slotCount[i],displayedSlots[i].Count>1 ? CompactCount(displayedSlots[i].Count) : "");
 			bool source=inventoryGesture.Active && !DragFromEquipment && DragSourceSlot==i;
 			bool hover=!ContextOpen && !InventoryDragging && item.Length>0 && Contains(backpackLayout.Slot(i),Input.MousePosition);
-			Ui.SetImageColor(slotBackground[i],source ? HudTheme.Outer : hover || SelectedItem==item && item.Length>0 ? HudTheme.Accent : HudTheme.Trim);
+			Ui.SetImageColor(slotBackground[i],source ? HudTheme.Outer : hover || SelectedItem==item && item.Length>0 ? HudTheme.Accent : item.Length>0 ? HudTheme.Trim : HudTheme.SlotEdge);
 			Ui.SetImageColor(slotIcon[i],source && InventoryDragging ? new(1,1,1,.35f) : Vector4.One);
 			slotBackground[i].SetActive(!SkillsOpen && !JournalOpen);slotInset[i].SetActive(!SkillsOpen && !JournalOpen);slotIcon[i].SetActive(!SkillsOpen && !JournalOpen && item.Length>0);slotCount[i].SetActive(!SkillsOpen && !JournalOpen);
 		}
@@ -198,16 +198,17 @@ public sealed partial class OathmereClient
 		InventoryActionHint=HoverItem.Length==0 || ContextOpen || inventoryGesture.Active ? "" : (slot<0 ? "Unequip" : InventoryUiLogic.IsEquipment(HoverItem) ? "Equip" : InventoryUiLogic.IsFood(HoverItem) ? "Eat" : "Use")+" "+ItemName(HoverItem)+" / right-click for more";
 		if(InventoryActionHint.Length>0) Ui.SetText(hoverText,InventoryActionHint);
 		bool show=HoverItem.Length>0 && !DialogueOpen && !MapExpanded && !SessionOpen && !AppearanceOpen && !SuppliesOpen && !ContextOpen && !inventoryGesture.Active && inventoryUiClock-hoverStarted>=.3f;
-		SetHudActive(tooltipPanel,show);tooltipText.SetActive(show);tooltipCanvas.SetActive(show);
+		SetHudActive(tooltipPanel,show);tooltipTitle.SetActive(show);tooltipText.SetActive(show);tooltipCanvas.SetActive(show);
 		if(!show) return;
-		bool compact=HudLayout.Calculate(HudWidth,HudHeight).Compact;float width=MathF.Min(compact ? 248 : 316,HudWidth),font=compact ? 11 : 14;
-		string copy=ItemName(HoverItem)+(inventory.TryGetValue(HoverItem,out int amount) ? $" / Backpack {amount}" : " / Equipped")+"\n\n"+ItemExamine(HoverItem);
+		bool compact=HudLayout.Calculate(HudWidth,HudHeight).Compact;float width=MathF.Min(compact ? 248 : 316,HudWidth),font=compact ? 11 : 13;
+		string copy=ItemExamine(HoverItem)+(inventory.TryGetValue(HoverItem,out int amount) ? amount>1 ? $"\n\nCarrying {amount}" : "" : "\n\nEquipped");
 		int lines=0;foreach(string line in copy.Split('\n'))lines+=Math.Max(1,(int)MathF.Ceiling(line.Length/MathF.Max(1,(width-28)/(font*.55f))));
-		float height=MathF.Min(HudHeight-16,28+lines*font*1.25f);
+		float height=MathF.Min(HudHeight-16,52+lines*font*1.25f);
 		Vector2 tooltipAt=new(MathF.Max(8,backpackLayout.Panel.X-width-12),Math.Clamp(Input.MousePosition.Y+16,8,MathF.Max(8,HudHeight-height-8)));
 		Vector4 rect=InventoryUiLogic.ClampPopup(tooltipAt,new(width,height),new(HudWidth,HudHeight));
 		Place(tooltipPanel,Vector2.Zero,rect.X,rect.Y,rect.Z,rect.W);
-		Place(tooltipText,Vector2.Zero,rect.X+14,rect.Y+12,rect.Z-28,rect.W-24);Ui.SetFontSize(tooltipText,font);
+		Place(tooltipTitle,Vector2.Zero,rect.X+14,rect.Y+12,rect.Z-28,22);Ui.SetFontSize(tooltipTitle,compact ? 13 : 16);Ui.SetText(tooltipTitle,ItemName(HoverItem));
+		Place(tooltipText,Vector2.Zero,rect.X+14,rect.Y+40,rect.Z-28,rect.W-52);Ui.SetFontSize(tooltipText,font);
 		Ui.SetText(tooltipText,copy);
 	}
 	private bool HandleItemInput()
@@ -303,7 +304,7 @@ public sealed partial class OathmereClient
 		ContextX=rect.X;ContextY=rect.Y;ContextWidth=rect.Z;ContextHeight=rect.W;
 		contextPanel=contextWidgets.Own(Ui.CreateImage(canvas));contextPanel.Name="Oathmere context panel";Place(contextPanel,Vector2.Zero,rect.X,rect.Y,rect.Z,rect.W);Ui.SetImageColor(contextPanel,Ink);Ui.SetImageCornerRadius(contextPanel,6);
 		Entity contextBody=contextWidgets.Own(Ui.CreateImage(canvas));Place(contextBody,Vector2.Zero,rect.X+1,rect.Y+1,rect.Z-2,rect.W-2);Ui.SetImageColor(contextPanel,HudTheme.Trim);Ui.SetImageColor(contextBody,HudTheme.Body);
-		Ui.SetImageCornerRadius(contextPanel,0);Ui.SetImageCornerRadius(contextBody,0);Ui.SetImageTexture(contextBody,"project://assets/vendor/polyhaven/rough_plaster_03.png");
+		Ui.SetImageCornerRadius(contextPanel,0);Ui.SetImageCornerRadius(contextBody,0);
 		contextHover=contextWidgets.Own(Ui.CreateImage(canvas));Ui.SetImageColor(contextHover,HudTheme.Hover);contextHover.SetActive(false);
 		Entity separator=contextWidgets.Own(Ui.CreateImage(canvas));Place(separator,Vector2.Zero,rect.X+12,rect.Y+ContextHeaderHeight-2,rect.Z-24,1);Ui.SetImageColor(separator,HudTheme.Trim);
 		Vector4 headingRect=InventoryUiLogic.ContextTextRect(rect,-1,ContextHeaderHeight,ContextRowHeight);

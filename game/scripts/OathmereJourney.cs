@@ -38,7 +38,7 @@ public sealed partial class OathmereClient
 		journeyTitle=TextElement(Vector2.Zero,0,0,1,1,"JOURNAL",20,Gold);Ui.SetFont(journeyTitle,"Cinzel");
 		journeyQuest=TextElement(Vector2.Zero,0,0,1,1,"",14,Gold);
 		journeyReward=TextElement(Vector2.Zero,0,0,1,1,"",13,HudTheme.Muted);
-		journeyTrack=Button("Track next step",Vector2.Zero,0,0,1,1);
+		journeyTrack=Button("Show on map",Vector2.Zero,0,0,1,1);
 	}
 	private void UpdateJourneyHud()
 	{
@@ -60,13 +60,13 @@ public sealed partial class OathmereClient
 		bool trackable=true;
 		if(selected!=null)
 		{
-			string state=StoryState(selected);title=selected.Title;reward=selected.Coins+" coins / "+selected.Xp+" "+selected.Skill+" XP";
-			if(state.Length==0)body="Not started.\nSpeak with "+ResidentName(selected.Giver)+" to hear their story.";
-			else if(state=="complete"){body="Completed. Your help is remembered by the people here.";trackable=false;}
+			string state=StoryState(selected);title=selected.Title;string skill=selected.Skill.Length==0 ? "" : char.ToUpperInvariant(selected.Skill[0])+selected.Skill[1..]+" ";reward="Reward: "+selected.Coins+" coins\n"+selected.Xp+" "+skill+"XP";
+			if(state.Length==0)body="Not started\nSpeak with "+ResidentName(selected.Giver)+" to begin.";
+			else if(state=="complete"){body="Completed\nYour help is remembered here.";trackable=false;}
 			else
 			{
 				var step=LocalStoryRules.Step(selected,state)!;
-				body=step.Items.Count==0 ? step.Text : "Bring supplies to "+ResidentName(step.Resident)+":";
+				body=step.Items.Count==0 ? step.Text : "Deliver to "+ResidentName(step.Resident)+":";
 				foreach(var item in step.Items)body+="\n"+ItemName(item.Key)+" "+(inventory.TryGetValue(item.Key,out int count) ? Math.Min(count,item.Value) : 0)+" / "+item.Value;
 			}
 		}
@@ -84,7 +84,7 @@ public sealed partial class OathmereClient
 		{
 			float row=small ? 24 : 28;
 			Place(journalPrevious,Vector2.Zero,content.X,y,28,row);Place(journalNext,Vector2.Zero,content.X+content.Z-28,y,28,row);Place(journalPage,Vector2.Zero,content.X+36,y+3,content.Z-72,row-3);
-			SetHudActive(journalPrevious,journalInput);SetHudActive(journalNext,journalInput);journalPage.SetActive(journalInput);Ui.SetText(journalPage,selected==null ? "Main story" : "Local "+JournalSelection+" / "+localStories.Count);Ui.SetFontSize(journalPage,small ? 10 : 12);
+			SetHudActive(journalPrevious,journalInput);SetHudActive(journalNext,journalInput);journalPage.SetActive(journalInput);Ui.SetText(journalPage,selected==null ? "Main story" : (small ? "Story " : "Local story ")+JournalSelection+" / "+localStories.Count);Ui.SetFontSize(journalPage,small ? 10 : 12);
 			JournalPreviousX=content.X+14;JournalPreviousY=y+row/2;JournalNextX=content.X+content.Z-14;JournalNextY=y+row/2;y+=row+gap;
 		}
 		TextBlock(journeyQuest,title,small ? 11 : 14,Gold,LinesHeight(title,small ? 11 : 14));

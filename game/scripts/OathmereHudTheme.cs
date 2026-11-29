@@ -5,15 +5,15 @@ using AetherCore;
 
 public sealed partial class OathmereClient
 {
-	private sealed class HudSkin {public Entity Body,Label,Trim,Shadow;public bool Button,Primary;}
+	private sealed class HudSkin {public Entity Body,Label,Trim,Shadow;public bool Button,Primary,Enabled=true;}
 	private readonly Dictionary<Entity,HudSkin> hudSkins=new();
 	private Entity healthTrack,healthFill,weaponSocket,coinsText,levelUpPanel;
 	private void Skin(Entity entity,bool button=false,string label="")
 	{
 		Entity shadow=hudWidgets.Own(Ui.CreateImage(canvas)),trim=hudWidgets.Own(Ui.CreateImage(canvas)),body=hudWidgets.Own(Ui.CreateImage(canvas));
-		Ui.SetImageColor(shadow,new(0,0,0,.4f));
+		Ui.SetImageColor(shadow,new(0,0,0,.26f));
 		Ui.SetImageColor(trim,HudTheme.Trim);Ui.SetImageColor(body,HudTheme.Body);
-		Ui.SetImageTexture(body,button ? "" : "project://assets/vendor/polyhaven/rough_plaster_03.png");
+		Ui.SetImageTexture(body,"");
 		Ui.SetImageCornerRadius(trim,0);Ui.SetImageCornerRadius(body,0);
 		Entity text=default;
 		if(button) {Ui.SetButtonLabel(entity,"");text=hudWidgets.Own(Ui.CreateText(canvas,label));Ui.SetTextColor(text,HudTheme.Text);Ui.SetTextAlign(text,UiHAlign.Center,UiVAlign.Middle);Ui.SetTextWrap(text,false);Ui.SetFont(text,"Roboto");Ui.SetFontSize(text,13);}
@@ -29,7 +29,7 @@ public sealed partial class OathmereClient
 		if(!hudSkins.TryGetValue(entity,out HudSkin? skin)) return;
 		void Child(Entity child,float inset) {Ui.SetAnchors(child,anchor,anchor);Ui.SetPivot(child,Vector2.Zero);Ui.SetRect(child,x+inset,y+inset,MathF.Max(0,width-inset*2),MathF.Max(0,height-inset*2));}
 		Child(skin.Trim,skin.Button ? 0 : 1);Child(skin.Body,skin.Button ? 1 : 2);
-		Ui.SetAnchors(skin.Shadow,anchor,anchor);Ui.SetPivot(skin.Shadow,Vector2.Zero);Ui.SetRect(skin.Shadow,x+3,y+4,width,height);
+		Ui.SetAnchors(skin.Shadow,anchor,anchor);Ui.SetPivot(skin.Shadow,Vector2.Zero);Ui.SetRect(skin.Shadow,x+2,y+3,width,height);
 		if(skin.Button) {Child(skin.Label,3);Ui.SetFontSize(skin.Label,HudHeight<400 || width<60 ? 11 : 13);}
 	}
 	private void SetHudActive(Entity entity,bool active)
@@ -42,13 +42,18 @@ public sealed partial class OathmereClient
 	{
 		if(hudSkins.TryGetValue(entity,out HudSkin? skin))skin.Primary=true;
 	}
+	private void SetHudInteractable(Entity entity,bool enabled)
+	{
+		Ui.SetInteractable(entity,enabled);
+		if(hudSkins.TryGetValue(entity,out HudSkin? skin))skin.Enabled=enabled;
+	}
 	private void StyleTab(Entity entity,bool selected)
 	{
 		if(hudSkins.TryGetValue(entity,out HudSkin? skin))
 		{
-			bool hover=Ui.IsHovered(entity),focus=Ui.IsFocused(entity);
+			bool hover=skin.Enabled && Ui.IsHovered(entity),focus=skin.Enabled && Ui.IsFocused(entity);selected&=skin.Enabled;
 			Ui.SetImageColor(skin.Trim,selected || hover || focus ? HudTheme.Accent : HudTheme.Trim);
-			Ui.SetImageColor(skin.Body,hover && Input.IsMouseDown(MouseButton.Left) ? HudTheme.Pressed : selected || hover || focus ? HudTheme.Hover : HudTheme.Inset);
+			Ui.SetImageColor(skin.Body,hover && Input.IsMouseDown(MouseButton.Left) ? HudTheme.Pressed : hover || focus ? HudTheme.Hover : selected ? HudTheme.Primary : HudTheme.Inset);
 			if(skin.Button) Ui.SetTextColor(skin.Label,selected ? HudTheme.Accent : hover || focus ? HudTheme.Text : HudTheme.Muted);
 		}
 	}
@@ -58,10 +63,11 @@ public sealed partial class OathmereClient
 		{
 			HudSkin skin=pair.Value;bool active=pair.Key.ActiveInHierarchy;skin.Shadow.SetActive(active);skin.Trim.SetActive(active);skin.Body.SetActive(active);if(skin.Button) skin.Label.SetActive(active);
 			if(!skin.Button || pair.Key==bagToggle || pair.Key==skillsToggle || pair.Key==journalToggle || pair.Key==runToggle) continue;
-			bool enabled=pair.Key!=disconnectButton && pair.Key!=stopButton || Connected;
+			bool enabled=skin.Enabled && (pair.Key!=disconnectButton && pair.Key!=stopButton || Connected);
 			bool hover=Ui.IsHovered(pair.Key),focus=Ui.IsFocused(pair.Key),pressed=hover && Input.IsMouseDown(MouseButton.Left);
-			Ui.SetImageColor(skin.Body,!enabled ? HudTheme.Inset : pressed ? HudTheme.Pressed : hover || focus ? HudTheme.Hover : skin.Primary ? new(.48f,.39f,.25f,1) : HudTheme.Body);
-			Ui.SetImageColor(skin.Trim,focus || hover || skin.Primary ? HudTheme.Accent : HudTheme.Trim);Ui.SetTextColor(skin.Label,enabled ? skin.Primary ? HudTheme.Text : HudTheme.Text : HudTheme.Muted);
+			Ui.SetImageColor(skin.Body,!enabled ? HudTheme.Inset : pressed ? HudTheme.Pressed : hover || focus ? HudTheme.Hover : skin.Primary ? HudTheme.Primary : HudTheme.Body);
+			Ui.SetImageColor(skin.Trim,enabled && (focus || hover || skin.Primary) ? HudTheme.Accent : HudTheme.Trim);Ui.SetTextColor(skin.Label,enabled ? HudTheme.Text : HudTheme.Muted);
+			Ui.SetFontSize(skin.Label,HudHeight<400 ? skin.Primary ? 12 : 11 : skin.Primary ? 14 : 13);
 		}
 	}
 	private void BuildPlayerHeader()
