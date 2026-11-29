@@ -103,7 +103,14 @@ public sealed partial class OathmereClient
 		EquippedHead=EquipmentAt("head");EquippedBody=EquipmentAt("body");EquippedLegs=EquipmentAt("legs");EquippedFeet=EquipmentAt("feet");
 		bool gear=GearOpen && !AppearanceOpen && !SuppliesOpen;
 		SetHudActive(gearToggle,!MapExpanded);SetHudActive(gearPanel,gear);gearTitle.SetActive(gear);SetHudActive(gearClose,gear);SetHudActive(appearanceToggle,gear);SetHudActive(suppliesToggle,gear);
-		for(int i=0;i<5;i++){string slot=AvatarRules.Slots[i],item=EquipmentAt(slot);SetHudActive(gearRows[i],gear);StyleTab(gearRows[i],InventoryDragging && dragEquipmentTarget==slot);SetIcon(gearIcons[i],item);gearIcons[i].SetActive(gear && item.Length>0);gearLabels[i].SetActive(gear);Ui.SetText(gearLabels[i],char.ToUpperInvariant(slot[0])+slot[1..]+"\n"+(item.Length>0 ? ItemName(item) : "Not equipped"));Ui.SetTextColor(gearLabels[i],item.Length>0 ? Cream : HudTheme.Muted);}
+		for(int i=0;i<5;i++)
+		{
+			string slot=AvatarRules.Slots[i],item=EquipmentAt(slot);
+			SetHudActive(gearRows[i],gear);StyleTab(gearRows[i],InventoryDragging && dragEquipmentTarget==slot);
+			string icon=item.Length>0 ? item : i switch{0=>"bronze_sword",1=>"ranger_hood",2=>"ranger_body",3=>"ranger_legs",_=>"ranger_boots"};
+			SetIcon(gearIcons[i],icon);Ui.SetImageColor(gearIcons[i],new(1,1,1,item.Length>0 ? 1 : .24f));gearIcons[i].SetActive(gear);
+			gearLabels[i].SetActive(gear);Ui.SetText(gearLabels[i],char.ToUpperInvariant(slot[0])+slot[1..]+"\n"+(item.Length>0 ? ItemName(item) : "Not equipped"));Ui.SetTextColor(gearLabels[i],item.Length>0 ? Cream : HudTheme.Muted);
+		}
 		SetHudActive(appearancePanel,AppearanceOpen);appearanceTitle.SetActive(AppearanceOpen);SetHudActive(appearanceApply,AppearanceOpen);SetHudActive(appearanceCancel,AppearanceOpen);appearanceHint.SetActive(AppearanceOpen);
 		AvatarStyle a=appearancePreview;string[] choices={"Body: "+(a.BodyType==0 ? "Broad" : "Lean"),"Hair: "+new[]{"Bald","Buzzed","Parted","Buns","Long","Cropped"}[a.Hair],"Skin tone: "+(a.Skin+1),"Hair colour: "+(a.HairColor+1),"Clothing palette: "+(a.Clothing+1),"Beard: "+(a.Beard ? "Yes" : "No")};AppearanceChoices=string.Join(" | ",choices);
 		for(int i=0;i<6;i++){SetHudActive(appearanceButtons[i],AppearanceOpen);if(hudSkins.TryGetValue(appearanceButtons[i],out HudSkin? skin))Ui.SetText(skin.Label,choices[i]+"  >");}

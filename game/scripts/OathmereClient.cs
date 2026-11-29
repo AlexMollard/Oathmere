@@ -699,7 +699,7 @@ public sealed partial class OathmereClient : EntityScript
 			int limit=Math.Max(8,(int)((HudLayout.Calculate(HudWidth,HudHeight).Sidebar.Z-100)/(HudHeight<400 ? 6 : 9)));
 			Ui.SetText(journalText,player.Name.Length>limit ? player.Name[..(limit-3)]+"..." : player.Name);
 		}
-		Ui.SetText(statusText,Connected ? PlayerCount+" travellers / Online" : AutoReconnectPending ? "Reconnecting..." : "Offline / progress saved");Ui.SetTextWrap(statusText,false);
+		Ui.SetText(statusText,Connected ? PlayerCount+(PlayerCount==1 ? " traveller online" : " travellers online") : AutoReconnectPending ? "Reconnecting..." : "Offline / progress saved");Ui.SetTextWrap(statusText,false);
 		bool danger=Connected && Health>0 && HudLayout.HealthFill(Health,MaxHealth)<=.25f;
 		Ui.SetText(healthText,Connected ? (HudHeight<400 ? "HP " : danger ? "LOW HEALTH  " : "HEALTH  ")+$"{Health} / {MaxHealth}" : HudHeight<400 ? "Offline" : "Awaiting connection");
 		Ui.SetTextColor(healthText,danger ? HudTheme.Error : HudTheme.Text);

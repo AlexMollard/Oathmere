@@ -32,6 +32,23 @@ public sealed partial class OathmereClient
 			ReadStorySnapshot(document.RootElement);
 		}
 		sequence=10;Snapshot(10);Check(DialogueOpen && dialogueRevision==10,"a fresh Talk revision opens the actual dialogue");
+		residentRoles[102]="innkeeper";residentDescriptions[102]="The inn welcomes travellers.";
+		UpdateDialogue(0);Check(DialogueAction=="Offer help" && dialogueStoryTitle=="A warm hearth" && DialoguePageCount==1,"actual dialogue separates story metadata from its short primary action");
+		string originalConversation=conversationText;
+		conversationText=string.Concat(Enumerable.Repeat("The carrier is waiting by the road. ",58));UpdateDialogue(0);
+		string entireBody=DialogueBody;int pages=DialoguePageCount;Check(pages>1 && string.Concat(dialoguePages)==entireBody,"actual long conversation exposes every character through local pages");
+		for(int page=1;page<pages;page++)
+		{
+			Ui.Activated=dialogueNext.Id;HandleDialogueInput();Ui.Activated=null;UpdateDialogue(0);
+			Check(DialoguePage==page+1 && DialoguePageText==dialoguePages[page],"Next advances the actual modal text page");
+		}
+		Ui.Activated=dialoguePrevious.Id;HandleDialogueInput();Ui.Activated=null;UpdateDialogue(0);Check(DialoguePage==pages-1,"Previous returns to the preceding text page");
+		Ui.Activated=dialogueAbout.Id;HandleDialogueInput();Ui.Activated=null;UpdateDialogue(0);
+		Check(DialogueBody==residentDescriptions[102] && DialoguePage==1,"About this place shows authored resident prose from its first page");
+		Ui.Activated=dialogueAbout.Id;HandleDialogueInput();Ui.Activated=null;UpdateDialogue(0);
+		Check(DialogueBody==entireBody && DialoguePage==1 && sequence==10 && connection.Sent.Count==0,"Back to story restores the complete text without issuing a world command");
+		conversationText=originalConversation;UpdateDialogue(0);
+
 		Ui.Activated=dialogueAction.Id;Check(HandleDialogueInput(),"actual offer button owns the input");Ui.Activated=null;
 		Check(sequence==11 && connection.Sent.Count==1 && localStoryStates.Count==0,"offer sends once without predicting story progress");
 		using(var packet=JsonDocument.Parse(connection.Sent[0]))

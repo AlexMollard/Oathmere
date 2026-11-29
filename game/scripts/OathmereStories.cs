@@ -11,10 +11,17 @@ public sealed partial class OathmereClient
 	public string DialogueSpeaker="",DialogueBody="",DialogueAction="",LocalStoryProgress="",TrackedStory="";
 	public float DialogueActionX,DialogueActionY,DialogueAboutX,DialogueAboutY,DialogueCloseX,DialogueCloseY;
 	public float JournalPreviousX,JournalPreviousY,JournalNextX,JournalNextY;
+	public int DialoguePage=>dialoguePage+1;
+	public int DialoguePageCount=>dialoguePages.Count;
+	public string DialoguePageText=>dialoguePages[dialoguePage];
 	private readonly List<LocalStoryDefinition> localStories=new();
 	private readonly Dictionary<string,string> localStoryStates=new();
-	private readonly Dictionary<int,string> residentDescriptions=new();
-	private Entity dialogueCanvas,dialoguePanel,dialogueTitle,dialogueText,dialogueAction,dialogueAbout,dialogueClose,journalPrevious,journalNext,journalPage;
+	private readonly Dictionary<int,string> residentDescriptions=new(),residentRoles=new();
+	private Entity dialogueCanvas,dialoguePanel,dialogueTitle,dialogueRole,dialogueStory,dialogueText,dialogueAction,dialogueAbout,dialogueClose,dialoguePrevious,dialogueNext,dialoguePageLabel,journalPrevious,journalNext,journalPage;
+	private IReadOnlyList<string> dialoguePages=new[]{""};
+	private int dialoguePage;
+	private string dialogueStoryTitle="",dialogueLayoutText="",dialogueLayoutTitle="";
+	private float dialogueLayoutWidth=-1,dialogueLayoutHeight=-1;
 	private ulong dialogueRevision;
 	private float storyPending;
 	private bool dialogueAboutPlace;
@@ -25,7 +32,12 @@ public sealed partial class OathmereClient
 	private void ReadLocalStories(JsonElement world)
 	{
 		localStories.Clear();localStories.AddRange(LocalStoryRules.ReadDefinitions(world));LocalStoryCount=localStories.Count;
-		residentDescriptions.Clear();if(world.TryGetProperty("residents",out var authored))foreach(var resident in authored.EnumerateArray())residentDescriptions[Integer(resident,"id")]=Text(resident,"dialogue");
+		residentDescriptions.Clear();residentRoles.Clear();
+		if(world.TryGetProperty("residents",out var authored))foreach(var resident in authored.EnumerateArray())
+		{
+			int id=Integer(resident,"id");residentDescriptions[id]=Text(resident,"dialogue");
+			residentRoles[id]=resident.TryGetProperty("role",out var role) ? role.GetString() ?? "" : "";
+		}
 	}
 	private void BuildStoriesHud()
 	{
@@ -34,18 +46,26 @@ public sealed partial class OathmereClient
 		if(!Ui.SetCanvasSortBias(dialogueCanvas,15))throw new InvalidOperationException("Conversation layer is unavailable");
 		canvas=dialogueCanvas;
 		dialoguePanel=FramedPanel(Vector2.Zero,0,0,1,1);dialogueTitle=TextElement(Vector2.Zero,0,0,1,1,"",20,Gold);Ui.SetFont(dialogueTitle,"Cinzel");
+		dialogueRole=TextElement(Vector2.Zero,0,0,1,1,"",12,HudTheme.Muted);dialogueStory=TextElement(Vector2.Zero,0,0,1,1,"",13,Gold);
 		dialogueText=TextElement(Vector2.Zero,0,0,1,1,"",14,Cream);Ui.SetClip(dialogueText,true);
+		dialoguePrevious=Button("Previous",Vector2.Zero,0,0,1,1);dialogueNext=Button("Next",Vector2.Zero,0,0,1,1);
+		dialoguePageLabel=TextElement(Vector2.Zero,0,0,1,1,"",12,HudTheme.Muted);Ui.SetTextAlign(dialoguePageLabel,UiHAlign.Center,UiVAlign.Middle);
 		dialogueAction=Button("Offer help",Vector2.Zero,0,0,1,1);dialogueAbout=Button("About this place",Vector2.Zero,0,0,1,1);dialogueClose=Button("Goodbye",Vector2.Zero,0,0,1,1);
 		canvas=original;dialogueCanvas.SetActive(false);LayoutStoriesHud();
 	}
 	private void LayoutStoriesHud()
 	{
 		if(!dialogueCanvas.IsValid)return;
-		var layout=StoryDialogueLayout.Calculate(HudWidth,HudHeight);bool small=HudHeight<400;
+		if(dialogueLayoutWidth==HudWidth && dialogueLayoutHeight==HudHeight && dialogueLayoutText==DialogueBody && dialogueLayoutTitle==dialogueStoryTitle)return;
+		if(dialogueLayoutText!=DialogueBody || dialogueLayoutTitle!=dialogueStoryTitle)dialoguePage=0;
+		dialogueLayoutWidth=HudWidth;dialogueLayoutHeight=HudHeight;dialogueLayoutText=DialogueBody;dialogueLayoutTitle=dialogueStoryTitle;
+		var layout=StoryDialogueLayout.Calculate(HudWidth,HudHeight,DialogueBody,dialogueStoryTitle);bool small=HudHeight<400;
+		dialoguePages=StoryDialogueLayout.Pages(DialogueBody,layout.Body.Z,StoryDialogueLayout.BodyFont(HudHeight),layout.Body.W);dialoguePage=Math.Clamp(dialoguePage,0,dialoguePages.Count-1);
 		void Rect(Entity entity,Vector4 r)=>Place(entity,Vector2.Zero,r.X,r.Y,r.Z,r.W);
-		Rect(dialoguePanel,layout.Panel);Place(dialogueTitle,Vector2.Zero,layout.Panel.X+18,layout.Panel.Y+12,layout.Panel.Z-36,28);
+		Rect(dialoguePanel,layout.Panel);Rect(dialogueTitle,layout.Title);Rect(dialogueRole,layout.Role);Rect(dialogueStory,layout.Story);
+		Rect(dialoguePrevious,layout.Previous);Rect(dialogueNext,layout.Next);Rect(dialoguePageLabel,layout.Page);
 		Rect(dialogueText,layout.Body);Rect(dialogueAction,layout.Action);Rect(dialogueAbout,layout.About);Rect(dialogueClose,layout.Close);
-		Ui.SetFontSize(dialogueTitle,small ? 15 : 20);Ui.SetFontSize(dialogueText,small ? 11 : 14);
+		Ui.SetFontSize(dialogueTitle,small ? 15 : 20);Ui.SetFontSize(dialogueText,StoryDialogueLayout.BodyFont(HudHeight));Ui.SetFontSize(dialogueRole,small ? 11 : 12);Ui.SetFontSize(dialogueStory,small ? 12 : 13);
 		DialogueActionX=layout.Action.X+layout.Action.Z/2;DialogueActionY=layout.Action.Y+layout.Action.W/2;
 		DialogueAboutX=layout.About.X+layout.About.Z/2;DialogueAboutY=layout.About.Y+layout.About.W/2;
 		DialogueCloseX=layout.Close.X+layout.Close.Z/2;DialogueCloseY=layout.Close.Y+layout.Close.W/2;
@@ -75,7 +95,7 @@ public sealed partial class OathmereClient
 			if(revision>dialogueRevision)
 			{
 				dialogueRevision=revision;DialogueTarget=Integer(conversation,"target");if(!residents.ContainsKey(DialogueTarget))throw new JsonException("Unknown conversation resident");
-				conversationText=Text(conversation,"text");dialogueAboutPlace=false;storyPending=0;
+				conversationText=Text(conversation,"text");dialogueAboutPlace=false;dialoguePage=0;storyPending=0;
 				ResetWardrobe();SetMapExpanded(false);SessionOpen=false;CloseContext();CancelInventoryGesture();SelectedItem="";CameraDragging=false;DialogueOpen=true;Ui.ClearFocus();
 			}
 		}
@@ -90,15 +110,24 @@ public sealed partial class OathmereClient
 		if(story!=null)
 		{
 			string state=StoryState(story);var step=LocalStoryRules.Step(story,state);
-			DialogueAction=state.Length==0 ? "Offer help: "+story.Title : step!.Items.Count>0 ? "Hand over supplies" : "Continue: "+story.Title;
+			DialogueAction=state.Length==0 ? "Offer help" : step!.Items.Count>0 ? "Hand over supplies" : "Continue";
 			if(!dialogueAboutPlace)
 			{
 				string prompt=state.Length==0 ? story.Intro : step!.Text;if(!DialogueBody.Contains(prompt,StringComparison.Ordinal))DialogueBody+="\n\n"+prompt;
 				if(step!=null && step.Items.Count>0)foreach(var item in step.Items)DialogueBody+="\n"+ItemName(item.Key)+": "+(inventory.TryGetValue(item.Key,out int amount) ? Math.Min(amount,item.Value) : 0)+" / "+item.Value;
 			}
 		}
-		Ui.SetText(dialogueTitle,DialogueSpeaker);Ui.SetText(dialogueText,DialogueBody);
-		if(hudSkins.TryGetValue(dialogueAction,out HudSkin? skin))Ui.SetText(skin.Label,storyPending>0 ? "Waiting for the world..." : DialogueAction);StylePrimary(dialogueAction);
+		dialogueStoryTitle=story?.Title ?? "";LayoutStoriesHud();
+		Ui.SetText(dialogueTitle,DialogueSpeaker);
+		string role=residentRoles.TryGetValue(DialogueTarget,out string? authoredRole) && authoredRole.Length>0 ? char.ToUpperInvariant(authoredRole[0])+authoredRole[1..] : "Resident";
+		Ui.SetText(dialogueRole,role);Ui.SetText(dialogueStory,dialogueStoryTitle);dialogueStory.SetActive(dialogueStoryTitle.Length>0);
+		Ui.SetText(dialogueText,DialoguePageText);
+		bool paged=DialoguePageCount>1;SetHudActive(dialoguePrevious,paged);SetHudActive(dialogueNext,paged);dialoguePageLabel.SetActive(paged);
+		SetHudInteractable(dialoguePrevious,dialoguePage>0);SetHudInteractable(dialogueNext,dialoguePage+1<DialoguePageCount);
+		Ui.SetText(dialoguePageLabel,DialoguePage+" / "+DialoguePageCount);
+		if(hudSkins.TryGetValue(dialogueAbout,out HudSkin? aboutSkin))Ui.SetText(aboutSkin.Label,dialogueAboutPlace ? "Back to story" : "About this place");
+		SetHudInteractable(dialogueAction,storyPending<=0 && Connected);
+		if(hudSkins.TryGetValue(dialogueAction,out HudSkin? skin))Ui.SetText(skin.Label,storyPending>0 ? "Approaching..." : DialogueAction);StylePrimary(dialogueAction);
 	}
 	private bool HandleDialogueInput()
 	{
@@ -108,7 +137,9 @@ public sealed partial class OathmereClient
 			if(storyPending>0)SendCommand("stop");
 			CloseDialogue();return true;
 		}
-		if(Ui.WasActivated(dialogueAbout)){dialogueAboutPlace=!dialogueAboutPlace;return true;}
+		if(Ui.WasActivated(dialogueAbout)){dialogueAboutPlace=!dialogueAboutPlace;dialoguePage=0;return true;}
+		if(Ui.WasActivated(dialoguePrevious)){dialoguePage=Math.Max(0,dialoguePage-1);return true;}
+		if(Ui.WasActivated(dialogueNext)){dialoguePage=Math.Min(DialoguePageCount-1,dialoguePage+1);return true;}
 		if(Ui.WasActivated(dialogueAction) && storyPending<=0)
 		{
 			var story=ConversationStory();

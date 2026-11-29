@@ -94,13 +94,56 @@ public static class LocalStoryRules
 	}
 }
 
-public readonly record struct StoryDialogueLayout(Vector4 Panel,Vector4 Body,Vector4 Action,Vector4 About,Vector4 Close)
+public readonly record struct StoryDialogueLayout(Vector4 Panel,Vector4 Body,Vector4 Action,Vector4 About,Vector4 Close,
+	Vector4 Title,Vector4 Role,Vector4 Story,Vector4 Previous,Vector4 Page,Vector4 Next)
 {
-	public static StoryDialogueLayout Calculate(float width,float height)
+	public static float BodyFont(float height)=>height<400 ? 12 : 14;
+	private static List<int> LineEnds(string text,float width,float font)
 	{
-		float w=MathF.Min(560,width-24),h=MathF.Min(height-24,height<400 ? 252 : 292),x=(width-w)/2,y=height-h-12;
-		float row=height<400 ? 28 : 32;
-		return new(new(x,y,w,h),new(x+18,y+48,w-36,h-48-2*row-30),
-			new(x+18,y+h-2*row-22,w-36,row),new(x+18,y+h-row-12,(w-44)/2,row),new(x+w/2+4,y+h-row-12,(w-44)/2,row));
+		List<int> ends=new();int start=0;
+		while(start<text.Length)
+		{
+			int at=start,lastSpace=-1;float used=0;
+			while(at<text.Length)
+			{
+				char c=text[at];int count=char.IsHighSurrogate(c) && at+1<text.Length && char.IsLowSurrogate(text[at+1]) ? 2 : 1;
+				if(c=='\n'){at++;break;}
+				// Start with the shared .56em estimate, reserving more for wide glyphs.
+				float advance=font*(c>127 || "mwMW@#%&".Contains(c) ? 1.05f : char.IsUpper(c) ? .8f : .56f);
+				if(used+advance>width && at>start){if(lastSpace>start)at=lastSpace;break;}
+				used+=advance;at+=count;if(c==' ')lastSpace=at;
+			}
+			ends.Add(at);start=at;
+		}
+		if(ends.Count==0)ends.Add(0);return ends;
+	}
+	public static IReadOnlyList<string> Pages(string text,float width,float font,float bodyHeight)
+	{
+		var ends=LineEnds(text,width,font);int rows=Math.Max(1,(int)MathF.Floor((bodyHeight-4)/(font*1.5f)));
+		List<string> pages=new();int start=0;
+		for(int line=0;line<ends.Count;line+=rows)
+		{
+			int end=ends[Math.Min(line+rows,ends.Count)-1];pages.Add(text[start..end]);start=end;
+		}
+		return pages;
+	}
+	public static StoryDialogueLayout Calculate(float width,float height,string text="",string storyTitle="")
+	{
+		bool small=height<400;float inset=small ? 12 : 16,w=MathF.Min(520,width-24),inner=w-2*inset,font=BodyFont(height),line=font*1.5f;
+		float titleHeight=small ? 20 : 24,roleHeight=small ? 15 : 16,storyFont=small ? 12 : 13;
+		float storyHeight=storyTitle.Length==0 ? 0 : LineEnds(storyTitle,inner,storyFont).Count*storyFont*1.5f;
+		float head=inset+titleHeight+2+roleHeight+(storyHeight>0 ? 6+storyHeight : 0)+6;
+		float row=small ? 28 : 32,secondary=small ? 26 : 28,footer=8+row+6+secondary+inset;
+		float maximum=MathF.Min(height-24,small ? 288 : 360);
+		int lines=LineEnds(text,inner,font).Count,capacity=Math.Max(1,(int)MathF.Floor((maximum-head-footer-4)/line));
+		bool paged=lines>capacity;float pager=paged ? 30 : 0;
+		if(paged)capacity=Math.Max(1,(int)MathF.Floor((maximum-head-footer-pager-4)/line));
+		float bodyHeight=Math.Min(lines,capacity)*line+4,h=head+bodyHeight+pager+footer,x=(width-w)/2,y=height-h-12;
+		float bodyY=y+head,actionY=bodyY+bodyHeight+pager+8,aboutY=actionY+row+6;
+		return new(new(x,y,w,h),new(x+inset,bodyY,inner,bodyHeight),new(x+inset,actionY,inner,row),
+			new(x+inset,aboutY,(inner-8)/2,secondary),new(x+w/2+4,aboutY,(inner-8)/2,secondary),
+			new(x+inset,y+inset,inner,titleHeight),new(x+inset,y+inset+titleHeight+2,inner,roleHeight),
+			new(x+inset,bodyY-6-storyHeight,inner,storyHeight),new(x+inset,bodyY+bodyHeight+6,80,24),
+			new(x+inset+88,bodyY+bodyHeight+6,inner-176,24),new(x+w-inset-80,bodyY+bodyHeight+6,80,24));
 	}
 }
