@@ -1,0 +1,73 @@
+{
+  "source": "https://kenney.nl/assets/nature-kit",
+  "archiveSha256": "fa7974a0d342bfe63c38664ba9f8ec1a4aab8ea25f099bdc56870e33588c4d9d",
+  "archiveBytes": 10537521,
+  "license": "CC0-1.0",
+  "licenseSha256": "cb96b75e3560ac78d7a53ce6f083f4cdb5c53faea6141b62d63458dcfe1e4b9d",
+  "adapter": "Externalize binary buffer; namespace material names; detach unused export-wrapper links. Preserve active scene hierarchy, geometry, attributes, transforms and material factors.",
+  "models": [
+    {
+      "model": "grass_leafs.gltf",
+      "source": "Models/GLTF format/grass_leafs.glb",
+      "sourceSha256": "8bc4c0b17c2e64c34e1acbf7c4a2fd8c04cfcd7155328e61767887b2ced112c7",
+      "sourceBytes": 4608,
+      "primitives": 1,
+      "vertices": 84,
+      "triangles": 36,
+      "min": [
+        -0.12303996831178665,
+        -0.05000000000000018,
+        -0.13342641294002533
+      ],
+      "max": [
+        0.11144603043794632,
+        0.09249999821186065,
+        0.12388183921575546
+      ],
+      "gltfSha256": "ac50d6c2b2d9879e7a93febd7cbe38f39ceb9008280f385f441898191a830e02",
+      "binarySha256": "1cdd01a348cde00a079255efadd6dab9eb87118e0d549d7e77c916e99a9bddde"
+    },
+    {
+      "model": "plant_bushSmall.gltf",
+      "source": "Models/GLTF format/plant_bushSmall.glb",
+      "sourceSha256": "a9620a7d1fb165ae68d323676f80dbb2a9e3aafb21110d18d18d90b07026b91d",
+      "sourceBytes": 3212,
+      "primitives": 1,
+      "vertices": 48,
+      "triangles": 16,
+      "min": [
+        -0.191488578915596,
+        -0.05,
+        -0.16817113757133484
+      ],
+      "max": [
+        0.191488578915596,
+        0.15729249715805055,
+        0.16817113757133484
+      ],
+      "gltfSha256": "1e5691621efa91a7d85a39a01209abb6d4ff13abffe1cb22ff8c020416ef04ae",
+      "binarySha256": "834efdac3e1c203c40c58ac527b26e2b3959490fb46d3bc283bde7ee88fc7328"
+    },
+    {
+      "model": "grass.gltf",
+      "source": "Models/GLTF format/grass.glb",
+      "sourceSha256": "260e41d3e5f2472492ed7b475c5b92a30b13ce2bad408535b5ff50574d4575e7",
+      "sourceBytes": 11496,
+      "primitives": 1,
+      "vertices": 264,
+      "triangles": 132,
+      "min": [
+        -0.19883659482002258,
+        -0.05,
+        -0.23933875560760498
+      ],
+      "max": [
+        0.1822374016046524,
+        0.2040000081062317,
+        0.15284404158592224
+      ],
+      "gltfSha256": "1fa8a9a23e01ee1866cf09539ced991a4de7949a99a41e9857fbbf5f04923acd",
+      "binarySha256": "1727380e260d737cacf791567d23d3c254a65ec58be4aa2c41e52e0e1d076357"
+    }
+  ]
+}
