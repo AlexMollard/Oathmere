@@ -14,6 +14,7 @@ inline void NavigationChecks()
 	definition["bounds"] = {{"minX", -10}, {"maxX", 10}, {"minZ", -10}, {"maxZ", 10}, {"cellSize", 1}};
 	definition["buildings"] = Json::array();
 	definition["residents"] = Json::array();
+	definition.erase("localStories");
 	definition["water"] = Json::array();
 	definition["scenery"] = Json::array();
 	definition["resources"] = Json::array();

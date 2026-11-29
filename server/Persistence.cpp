@@ -68,12 +68,14 @@ namespace willowmere
 		Json profiles = Json::array(), resources = Json::array(), groundItems = Json::array();
 		for (const auto& [token, profile] : m_profiles)
 		{
+			Json stories = Json::array();
+			for (const auto& [id, step] : profile.localStories) { stories.push_back({{"id", id}, {"step", step}}); }
 			profiles.push_back({{"token", token}, {"id", profile.id}, {"name", profile.name}, {"x", profile.position.x}, {"z", profile.position.z}, {"hp", profile.hp}, {"xp", profile.xp}, {"inventory", profile.inventory}, {"appearance", profile.appearance},
-			    {"equipment", profile.equipment}, {"starterGranted", profile.starterGranted}, {"pendingCoins", profile.pendingCoins}, {"questComplete", profile.questComplete}, {"adventureStage", profile.adventureStage}, {"contractsCompleted", profile.contractsCompleted}, {"nextAction", profile.nextAction}, {"skillXp", profile.skillXp}, {"legacyXp", profile.legacyXp}, {"bagSlots", ReconciledBag(profile)}, {"runEnabled", profile.runEnabled}, {"runEnergy", profile.runEnergyUnits / 20}});
+			    {"equipment", profile.equipment}, {"starterGranted", profile.starterGranted}, {"pendingCoins", profile.pendingCoins}, {"questComplete", profile.questComplete}, {"adventureStage", profile.adventureStage}, {"contractsCompleted", profile.contractsCompleted}, {"nextAction", profile.nextAction}, {"skillXp", profile.skillXp}, {"legacyXp", profile.legacyXp}, {"bagSlots", ReconciledBag(profile)}, {"runEnabled", profile.runEnabled}, {"runEnergy", profile.runEnergyUnits / 20}, {"localStories", stories}});
 		}
 		for (const auto& resource : m_resources) { resources.push_back({{"id", resource.id}, {"remaining", resource.remaining}, {"readyAt", resource.readyAt}}); }
 		for (const auto& [id, ground] : m_ground_items) { groundItems.push_back({{"id", id}, {"item", ground.item}, {"count", ground.count}, {"x", ground.position.x}, {"z", ground.position.z}}); }
-		Json saved{{"version", 1}, {"tick", m_tick}, {"nextPlayer", m_next_id}, {"nextGround", m_next_ground}, {"groundItems", groundItems}, {"profiles", profiles}, {"resources", resources},
+		Json saved{{"version", 2}, {"tick", m_tick}, {"nextPlayer", m_next_id}, {"nextGround", m_next_ground}, {"groundItems", groundItems}, {"profiles", profiles}, {"resources", resources},
 		    {"enemy", {{"hp", m_enemy.hp}, {"readyAt", m_enemy.readyAt}, {"nextAttack", m_enemy.nextAttack}}}};
 		saved["resourceRevision"] = m_resource_revision;
 		if (m_has_warden) { saved["warden"] = {{"hp",m_warden.hp},{"readyAt",m_warden.readyAt},{"nextAttack",m_warden.nextAttack}}; }
@@ -114,7 +116,8 @@ namespace willowmere
 		std::ifstream stream(path, std::ios::binary);
 		if (!stream) { throw std::runtime_error("Cannot read saved world"); }
 		const auto saved = Json::parse(stream);
-		if (Unsigned(saved, "version", 1) != 1 || !saved.at("profiles").is_array() || saved.at("profiles").size() > 10000) { throw std::runtime_error("Invalid saved world format"); }
+		const auto version = Unsigned(saved, "version", 2);
+		if (version < 1 || !saved.at("profiles").is_array() || saved.at("profiles").size() > 10000) { throw std::runtime_error("Invalid saved world format"); }
 		// Build and validate a replacement first so a partial/corrupt save cannot mutate the live world.
 		World restored(m_definition, m_token_factory);
 		restored.m_tick = Unsigned(saved, "tick", std::numeric_limits<std::uint64_t>::max() - 3600 * kRate);
@@ -125,6 +128,20 @@ namespace willowmere
 		{
 			const auto token = value.at("token").get<std::string>();
 			Profile profile;
+			if ((version == 2) != value.contains("localStories")) { throw std::runtime_error("Incomplete saved local story state"); }
+			if (version == 2)
+			{
+				const auto& stories = value.at("localStories");
+				if (!stories.is_array() || stories.size() > restored.m_local_stories.size()) { throw std::runtime_error("Invalid saved local stories"); }
+				for (const auto& entry : stories)
+				{
+					if (!entry.is_object() || entry.size() != 2 || !entry.contains("id") || !entry.contains("step") || !entry.at("id").is_string() || !entry.at("step").is_string()) { throw std::runtime_error("Invalid saved local story fields"); }
+					const auto id = entry.at("id").get<std::string>(), step = entry.at("step").get<std::string>();
+					const auto story = restored.m_local_stories.find(id);
+					if (story == restored.m_local_stories.end() || (step != "complete" && std::none_of(story->second.steps.begin(), story->second.steps.end(), [&](const StoryStep& candidate) { return candidate.id == step; }))
+						|| !profile.localStories.emplace(id, step).second) { throw std::runtime_error("Unknown or repeated saved local story step"); }
+				}
+			}
 			if (value.contains("appearance"))
 			{
 				if (!ValidAppearance(value.at("appearance"))) { throw std::runtime_error("Invalid saved appearance"); }
@@ -257,6 +274,7 @@ namespace willowmere
 			restored.m_warden.readyAt = Unsigned(saved.at("warden"), "readyAt", restored.m_tick + restored.m_warden.respawnTicks);
 			restored.m_warden.nextAttack = Unsigned(saved.at("warden"), "nextAttack", restored.m_tick + kRate);
 		}
+		restored.UpdateResidents();
 		*this = std::move(restored);
 	}
 }

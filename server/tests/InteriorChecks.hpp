@@ -26,7 +26,7 @@ namespace
 			world.Save(directory); World restored(definition); restored.Load(directory); Hello(restored,1,welcome["resume"]);
 			Check(At(restored,{-12,-3}), "saving inside preserves exact position across reload without relocation");
 			std::filesystem::remove_all(directory);
-			auto legacy = definition; legacy["buildings"][0].erase("enterable"); legacy["residents"] = Json::array(); legacy["stations"] = Json::array(); legacy.erase("stations"); legacy.erase("recipes");
+			auto legacy = definition; legacy["buildings"][0].erase("enterable"); legacy["residents"] = Json::array(); legacy["stations"] = Json::array(); legacy.erase("stations"); legacy.erase("recipes"); legacy.erase("localStories");
 			World closed(legacy); Check(!closed.IsWalkable({-12,-3}), "legacy buildings remain solid without enterable flag");
 		}
 		auto world = MakeWorld(); Hello(world);

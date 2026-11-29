@@ -103,6 +103,7 @@ namespace willowmere
 			bool questComplete = false;
 			int adventureStage = 0;
 			int contractsCompleted = 0;
+			std::map<std::string, std::string> localStories;
 			std::uint64_t nextAction = 0;
 		};
 		struct Session
@@ -125,6 +126,8 @@ namespace willowmere
 			bool runExhausted = false;
 			std::uint64_t gatherStartedAt = 0;
 			int gatherInterval = 0;
+			std::uint64_t residentRepathAt = 0;
+			Json conversation = nullptr;
 		};
 		struct Resource
 		{
@@ -203,7 +206,50 @@ namespace willowmere
 		std::uint32_t m_resource_revision = 1;
 		std::map<std::string, Item> m_items;
 		std::map<std::string, int> m_shop_stock;
-		struct Resident { Point position; std::string name; std::string dialogue; };
+		struct ResidentStop
+		{
+			Point position;
+			std::uint64_t dwellTicks = 0;
+			std::uint64_t travelTicks = 0;
+			std::string activity;
+			std::string kind;
+			std::vector<Point> path;
+			std::vector<double> distances;
+		};
+		struct Resident
+		{
+			Point position;
+			std::string name;
+			std::string dialogue;
+			std::vector<ResidentStop> routine;
+			std::uint64_t cycleTicks = 0;
+			std::string action = "idle";
+			std::string kind;
+		};
+		struct StoryStep
+		{
+			std::string id;
+			int resident = 0;
+			std::string text;
+			std::map<std::string, int> items;
+		};
+		struct LocalStory
+		{
+			std::string title;
+			int giver = 0;
+			std::string intro;
+			int rewardCoins = 0;
+			int rewardXp = 0;
+			std::string rewardSkill;
+			std::vector<StoryStep> steps;
+		};
+		void ConfigureResident(Resident& resident, const Json& value);
+		void ReadLocalStories();
+		void UpdateResidents();
+		std::string ResidentDialogue(const Profile& profile, int target) const;
+		void OpenConversation(Session& session, int target, const std::string& text) const;
+		bool StoryExchange(Profile& profile, Session& session, const std::string& id, const std::string& step, std::string& error);
+		std::map<std::string, LocalStory> m_local_stories;
 		std::map<int, Resident> m_residents;
 		std::map<int, GroundItem> m_ground_items;
 		std::uint64_t m_next_ground = 1000000;

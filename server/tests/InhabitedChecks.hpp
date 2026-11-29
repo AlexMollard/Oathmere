@@ -1,0 +1,157 @@
+#pragma once
+
+namespace
+{
+	Json InhabitedDefinition()
+	{
+		auto definition = Definition();
+		definition["buildings"] = Json::array(); definition["water"] = Json::array(); definition["scenery"] = Json::array();
+		definition["resources"] = Json::array(); definition["spawn"] = {{"x", .5}, {"z", .5}};
+		definition["guide"]["x"] = -10; definition["guide"]["z"] = -10;
+		definition["slime"]["x"] = 20; definition["slime"]["z"] = 20;
+		const auto appearance = DefaultAppearance();
+		definition["residents"] = Json::array({
+			{{"id", 102}, {"name", "Mara"}, {"x", 2.5}, {"z", .5}, {"dialogue", "The hearth is warm."}, {"appearance", appearance}},
+			{{"id", 103}, {"name", "Iven"}, {"x", 6.5}, {"z", .5}, {"dialogue", "The road needs care."}, {"appearance", appearance},
+			 {"routine", Json::array({{{"x", 6.5}, {"z", .5}, {"seconds", 1}, {"activity", "work"}, {"kind", "smith"}},
+			                         {{"x", 10.5}, {"z", .5}, {"seconds", 2}, {"activity", "gather"}, {"kind", "ore"}}})}}
+		});
+		definition["localStories"] = Json::array({{{"id", "hearth"}, {"title", "A warm hearth"}, {"giver", 102}, {"intro", "Please ask Iven about the road."},
+			{"rewardCoins", 7}, {"rewardXp", 25}, {"rewardSkill", "woodcutting"}, {"steps", Json::array({
+				{{"id", "hear_iven"}, {"resident", 103}, {"text", "Ask Iven about his work."}, {"items", Json::object()}},
+				{{"id", "bring_logs"}, {"resident", 102}, {"text", "Bring two logs to Mara."}, {"items", {{"log", 2}}}}
+			})}}});
+		return definition;
+	}
+
+	void InhabitedChecks()
+	{
+		const auto definition = InhabitedDefinition();
+		const auto directory = std::filesystem::temp_directory_path() / "oathmere-inhabited-tests";
+		std::filesystem::remove_all(directory);
+		auto read = [](const std::filesystem::path& path) { std::ifstream stream(path / "world.json"); return Json::parse(stream); };
+		auto write = [](const std::filesystem::path& path, const Json& saved)
+		{
+			std::filesystem::create_directories(path); std::ofstream stream(path / "world.json"); stream << saved.dump();
+		};
+		auto make = [&] { return World(definition, [number = 0]() mutable { return "inhabited-test-token-" + std::to_string(++number); }); };
+		auto story = [](World& world, std::uint64_t sequence, const std::string& step, PeerId peer = 1)
+		{
+			return Command(world, {{"type", "story"}, {"seq", sequence}, {"story", "hearth"}, {"step", step}}, peer);
+		};
+		World world = make(); const auto welcome = Hello(world); Hello(world, 2);
+		Check(!story(world, 1, ""), "a distant resident cannot accept an errand");
+		Check(!Command(world, {{"type", "story"}, {"seq", 1}, {"story", "hearth"}, {"step", ""}, {"rewardCoins", 999}}), "story rewards cannot be injected");
+		Check(Command(world, {{"type", "talk"}, {"seq", 1}, {"target", 102}}), "resident talk starts approach without accepting the offer");
+		AdvanceUntil(world, [&] { return !world.Snapshot(1)["conversation"].is_null(); }, "conversation opens only after approach");
+		const auto opened = world.Snapshot(1);
+		Check(opened["conversation"]["revision"] == 1 && opened["conversation"]["target"] == 102 && Self(world)["action"] == "idle", "Stop preserves the freshly opened bounded conversation");
+		Check(opened["localStories"].empty() && world.Snapshot(2)["conversation"].is_null(), "talk does not accept and conversation is private");
+		Check(story(world, 2, ""), "explicit nearby offer acceptance succeeds");
+		Check(world.Snapshot(1)["localStories"][0]["step"] == "hear_iven" && world.Snapshot(2)["localStories"].empty(), "story progress is per profile");
+		Check(!story(world, 2, "") && !story(world, 3, ""), "same-sequence replay and new-sequence duplicate offer cannot advance");
+		Check(!story(world, 3, "hear_iven"), "errand step requires proximity to its own resident");
+		Check(Command(world, {{"type", "talk"}, {"seq", 3}, {"target", 103}}), "moving resident can be pursued");
+		Check(world.Snapshot(1)["conversation"].is_null(), "a replacement ordinary intent closes the old conversation");
+		bool walked = false, worked = false, gathered = false;
+		Point previous{world.Snapshot(1)["residents"][1]["x"], world.Snapshot(1)["residents"][1]["z"]};
+		for (int tick = 0; tick < 400; ++tick)
+		{
+			world.Tick(); const auto first = world.Snapshot(1), second = world.Snapshot(2);
+			Check(first["residents"] == second["residents"], "all recipients see one authoritative routine phase");
+			const auto resident = first["residents"][1]; const Point current{resident["x"], resident["z"]};
+			Check(world.IsWalkable(current) && std::hypot(current.x - previous.x, current.z - previous.z) <= 1.3 / World::kRate + .000001, "NPC patrol stays clear and respects speed across cycle boundaries");
+			walked |= resident["action"] == "walking"; worked |= resident["action"] == "work"; gathered |= resident["action"] == "gather";
+			previous = current;
+		}
+		Check(walked && worked && gathered, "authored routine includes travel and distinct work/leisure dwell states");
+		Check(!world.Snapshot(1)["conversation"].is_null() && world.Snapshot(1)["conversation"]["target"] == 103, "bounded pursuit reaches a moving conversation target");
+		// The resident can move away after speaking; pursue it again before acknowledging the step.
+		Check(Command(world, {{"type", "talk"}, {"seq", 4}, {"target", 103}}), "moving resident may be approached again");
+		AdvanceUntil(world, [&] { return !world.Snapshot(1)["conversation"].is_null(); }, "repeat pursuit finishes");
+		Check(story(world, 5, "hear_iven") && !story(world, 6, "hear_iven"), "one receipt advances exactly one stable step even with a new sequence");
+		Check(Command(world, {{"type", "talk"}, {"seq", 6}, {"target", 102}}), "return to the giver");
+		AdvanceUntil(world, [&] { return !world.Snapshot(1)["conversation"].is_null(); }, "return conversation finishes");
+		const auto withoutItems = Self(world);
+		Check(!story(world, 7, "bring_logs") && Self(world)["inventory"] == withoutItems["inventory"] && Self(world)["xp"] == withoutItems["xp"], "missing materials cannot pay or advance");
+		world.Save(directory / "progress"); auto progress = read(directory / "progress");
+		World resumed(definition); resumed.Load(directory / "progress"); Hello(resumed, 1, welcome["resume"]);
+		Check(resumed.Snapshot(1)["residents"] == world.Snapshot(1)["residents"] && resumed.Snapshot(1)["localStories"] == world.Snapshot(1)["localStories"], "saved tick restores identical patrol phase and stable intermediate story progress");
+		Check(progress["version"] == 2, "new saves declare story-state version");
+		World restored(definition); restored.Load(directory / "progress"); Hello(restored, 1, welcome["resume"]);
+		Check(restored.Snapshot(1)["localStories"] == world.Snapshot(1)["localStories"] && restored.Snapshot(1)["residents"] == world.Snapshot(1)["residents"], "restart restores progress and the same tick-derived NPC phase");
+		// Preserve every other old field while adding only an empty story map on v1 migration.
+		auto legacy = progress; legacy["version"] = 1; for (auto& profile : legacy["profiles"]) { profile.erase("localStories"); }
+		write(directory / "legacy", legacy); World migrated(definition); migrated.Load(directory / "legacy"); migrated.Save(directory / "migrated");
+		auto migratedSave = read(directory / "migrated"); migratedSave["version"] = 1;
+		for (auto& profile : migratedSave["profiles"]) { Check(profile["localStories"].empty(), "old profiles start with no invented errand progress"); profile.erase("localStories"); }
+		Check(migratedSave == legacy, "version-one migration preserves all profile/resource/ground/timer/identity fields");
+		// A full valid bag retains one log stack after payment, so coins must queue.
+		auto funded = progress;
+		for (auto& profile : funded["profiles"])
+		{
+			if (profile["token"] != welcome["resume"]) { continue; }
+			profile["x"] = 2.5; profile["z"] = .5; profile["inventory"] = {{"bronze_sword", 27}, {"log", 3}}; profile["equipment"] = Json::object(); profile.erase("bagSlots");
+			profile["pendingCoins"] = std::numeric_limits<int>::max() - 100;
+		}
+		write(directory / "funded", funded); World bounded(definition); bounded.Load(directory / "funded"); Hello(bounded, 1, welcome["resume"]);
+		const auto before = bounded.Snapshot(1);
+		Check(!story(bounded, 1, "bring_logs") && bounded.Snapshot(1) == before, "pending-coin overflow rolls back material consumption, XP, progress and conversation");
+		for (auto& profile : funded["profiles"]) { if (profile["token"] == welcome["resume"]) { profile["pendingCoins"] = 0; } }
+		write(directory / "funded", funded); World paid(definition); paid.Load(directory / "funded"); Hello(paid, 1, welcome["resume"]);
+		const int xpBefore = Self(paid)["xp"];
+		Check(story(paid, 1, "bring_logs"), "valid exact exchange completes the errand");
+		Check(Items(paid, "log") == 1 && Self(paid)["pendingCoins"] == 7 && Self(paid)["xp"] == xpBefore + 25 && paid.Snapshot(1)["skills"]["woodcutting"] == 25 && paid.Snapshot(1)["localStories"][0]["step"] == "complete", "payment, queued coins, skill XP and terminal state commit together");
+		Check(!story(paid, 2, "bring_logs") && !story(paid, 2, ""), "completed stories cannot pay again or restart");
+		paid.Save(directory / "completed"); World completed(definition); completed.Load(directory / "completed"); Hello(completed, 1, welcome["resume"]);
+		Check(completed.Snapshot(1)["localStories"] == paid.Snapshot(1)["localStories"] && Self(completed)["inventory"] == Self(paid)["inventory"] && Self(completed)["pendingCoins"] == 7, "completion and rewards survive restart without replay");
+		completed.Disconnect(1); completed.Save(directory / "before-corrupt"); const auto intact = read(directory / "before-corrupt");
+		for (int fault = 0; fault < 7; ++fault)
+		{
+			auto corrupt = intact; auto& profile = corrupt["profiles"][0];
+			if (fault == 0) { profile["localStories"] = Json::array({{{"id", "unknown"}, {"step", "complete"}}}); }
+			if (fault == 1) { profile["localStories"] = Json::array({{{"id", "hearth"}, {"step", "unknown"}}}); }
+			if (fault == 2) { profile["localStories"] = Json::array({{{"id", "hearth"}, {"step", "complete"}}, {{"id", "hearth"}, {"step", "complete"}}}); }
+			if (fault == 3) { profile.erase("localStories"); }
+			if (fault == 4) { corrupt["version"] = 1; }
+			if (fault == 5) { profile["localStories"] = Json::object(); }
+			if (fault == 6) { corrupt["version"] = 3; }
+			write(directory / "corrupt", corrupt); bool rejected = false;
+			try { completed.Load(directory / "corrupt"); } catch (const std::exception&) { rejected = true; }
+			Check(rejected, "malformed saved story state is rejected"); completed.Save(directory / "after-corrupt");
+			Check(read(directory / "after-corrupt") == intact, "a failed load leaves every live field unchanged");
+		}
+		for (int fault = 0; fault < 6; ++fault)
+		{
+			auto invalid = definition;
+			if (fault == 0) { invalid["residents"][1]["routine"][0]["seconds"] = 0u; }
+			if (fault == 1) { invalid["residents"][1]["routine"][0]["x"] = 1000000; }
+			if (fault == 2) { invalid["localStories"][0]["steps"][0]["id"] = "complete"; }
+			if (fault == 3) { invalid["localStories"][0]["steps"][1]["id"] = "hear_iven"; }
+			if (fault == 4) { invalid["localStories"][0]["steps"][0]["items"] = {{"invented", 1}}; }
+			if (fault == 5) { invalid["localStories"][0]["giver"] = 999999; }
+			bool rejected = false; try { World bad(invalid); } catch (const std::exception&) { rejected = true; }
+			Check(rejected, "malformed authored routines/stories fail before accepting players");
+		}
+		// Exercise the real authored catalog at the supported crowded snapshot boundary.
+		World interrupted = make(); Hello(interrupted);
+		Check(Command(interrupted, {{"type", "talk"}, {"seq", 1}, {"target", 103}}), "pursuit begins before stop test"); Advance(interrupted, 10);
+		Check(Command(interrupted, {{"type", "stop"}, {"seq", 2}}), "stop interrupts pursuit"); const auto stopped = Self(interrupted);
+		Advance(interrupted, 100); Check(Self(interrupted)["x"] == stopped["x"] && Self(interrupted)["z"] == stopped["z"] && Self(interrupted)["action"] == "idle", "no stale pursuit restarts after stop");
+		Check(Command(interrupted, {{"type", "talk"}, {"seq", 3}, {"target", 103}}) && Command(interrupted, {{"type", "move"}, {"seq", 4}, {"x", -.5}, {"z", .5}}), "new movement replaces pursuit");
+		Advance(interrupted, 150); Check(At(interrupted, {-.5, .5}), "replacement movement completes without chasing the old resident");
+		auto canonical = Definition(); World crowded(canonical, [number = 0]() mutable { return "inhabited-crowd-token-" + std::to_string(++number); });
+		for (PeerId peer = 1; peer <= 64; ++peer) { Hello(crowded, peer); }
+		crowded.Save(directory / "crowd"); auto crowdSave = read(directory / "crowd");
+		for (auto& profile : crowdSave["profiles"]) { profile["name"] = std::string(32, 'N'); }
+		const auto spawn = canonical["spawn"];
+		for (int i = 0; i < 256; ++i) { crowdSave["groundItems"].push_back({{"id", 1000000 + i}, {"item", "log"}, {"count", 1000000}, {"x", spawn["x"]}, {"z", spawn["z"]}}); }
+		crowdSave["nextGround"] = 1000256; write(directory / "crowd", crowdSave);
+		World maximum(canonical); maximum.Load(directory / "crowd");
+		PeerId peer = 0; for (const auto& profile : crowdSave["profiles"]) { Hello(maximum, ++peer, profile["token"]); }
+		const auto snapshot = maximum.Snapshot(1, 1000);
+		Check(snapshot["players"].size() == 64 && snapshot["groundItems"].size() == 256 && snapshot["resources"].size() == canonical["resources"].size() && snapshot["residents"].size() == canonical.value("residents", Json::array()).size(), "crowd fixture includes every supported visible actor/resource/drop");
+		Check(snapshot.dump().size() <= 64 * 1024, "crowded canonical snapshot remains inside native/Web transport limit");
+		std::filesystem::remove_all(directory);
+	}
+}

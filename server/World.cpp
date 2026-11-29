@@ -24,6 +24,20 @@ namespace willowmere
 			return true;
 		}
 		bool Integer(const Json& value) { return value.is_number_integer() && !value.is_boolean(); }
+		bool StableStoryId(const std::string& value)
+		{
+			return !value.empty() && value.size() <= 32 && value != "complete"
+				&& std::all_of(value.begin(), value.end(), [](unsigned char c) { return (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_' || c == '-'; });
+		}
+		bool AuthoredText(const std::string& value, std::size_t maximum)
+		{
+			return !value.empty() && value.size() <= maximum && std::none_of(value.begin(), value.end(), [](unsigned char c) { return c < 32 || c == 127; });
+		}
+		int AuthoredCount(const Json& value, int minimum, int maximum)
+		{
+			if (!Integer(value) || (!value.is_number_unsigned() && value.get<std::int64_t>() < 0) || value.get<std::uint64_t>() < static_cast<std::uint64_t>(minimum) || value.get<std::uint64_t>() > static_cast<std::uint64_t>(maximum)) { throw std::runtime_error("Invalid authored count"); }
+			return value.get<int>();
+		}
 		std::uint32_t ReadResourceRevision(const Json& object, const char* field)
 		{
 			if (!object.contains(field)) { return 1; }
@@ -224,9 +238,11 @@ namespace willowmere
 			for (const auto& value : residents)
 			{
 				if (!Integer(value.at("id")) || value.at("id").get<std::int64_t>() < 1 || value.at("id").get<std::uint64_t>() > 1000000) { throw std::runtime_error("Invalid resident ID"); }
-				const int id = value.at("id"); Resident resident{Position(value),value.at("name").get<std::string>(),value.at("dialogue").get<std::string>()};
+				const int id = value.at("id"); Resident resident;
+				resident.position=Position(value);resident.name=value.at("name").get<std::string>();resident.dialogue=value.at("dialogue").get<std::string>();
 				if (!ids.insert(id).second || !std::isfinite(resident.position.x) || !std::isfinite(resident.position.z) || !IsWalkable(resident.position) || FindPath(m_spawn,resident.position,kReach).empty()
 					|| resident.name.empty() || resident.name.size() > 64 || resident.dialogue.empty() || resident.dialogue.size() > 256 || !ValidAppearance(value.at("appearance"))) { throw std::runtime_error("Invalid resident definition"); }
+				ConfigureResident(resident, value);
 				m_residents.emplace(id,std::move(resident));
 			}
 		}
@@ -308,6 +324,177 @@ namespace willowmere
 				if (!m_recipes.emplace(id, std::move(recipe)).second) { throw std::runtime_error("Duplicate work recipe"); }
 			}
 		}
+		ReadLocalStories();
+		UpdateResidents();
+	}
+
+	void World::ConfigureResident(Resident& resident, const Json& value)
+	{
+		if (!value.contains("routine")) { return; }
+		const auto& routine = value.at("routine");
+		if (!routine.is_array() || routine.empty() || routine.size() > 6) { throw std::runtime_error("Invalid resident routine"); }
+		for (const auto& entry : routine)
+		{
+			if (!(entry.contains("kind") ? Keys(entry, {"x", "z", "seconds", "activity", "kind"}) : Keys(entry, {"x", "z", "seconds", "activity"}))) { throw std::runtime_error("Invalid routine fields"); }
+			ResidentStop stop;
+			stop.position = Position(entry);
+			stop.dwellTicks = static_cast<std::uint64_t>(AuthoredCount(entry.at("seconds"), 1, 3600)) * kRate;
+			stop.activity = entry.at("activity").get<std::string>();
+			stop.kind = entry.value("kind", std::string{});
+			if (!std::isfinite(stop.position.x) || !std::isfinite(stop.position.z) || !IsWalkable(stop.position)
+				|| (stop.activity != "idle" && stop.activity != "work" && stop.activity != "gather")
+				|| (!stop.kind.empty() && stop.kind != "tree" && stop.kind != "ore" && stop.kind != "smith")) { throw std::runtime_error("Invalid routine stop"); }
+			if (stop.activity == "gather" && stop.kind.empty()) { stop.kind = "tree"; }
+			if (!IsWalkable(stop.position) || FindPath(m_spawn, stop.position, kReach).empty()) { throw std::runtime_error("Unreachable routine stop"); }
+			resident.routine.push_back(std::move(stop));
+		}
+		std::size_t points = 0;
+		for (std::size_t i = 0; i < resident.routine.size(); ++i)
+		{
+			auto& stop = resident.routine[i];
+			const auto destination = resident.routine[(i + 1) % resident.routine.size()].position;
+			stop.path = FindPath(stop.position, destination, 0);
+			points += stop.path.size();
+			if (stop.path.empty() || points > 8192) { throw std::runtime_error("Unreachable or oversized resident routine"); }
+			stop.distances.push_back(0);
+			for (std::size_t p = 1; p < stop.path.size(); ++p) { stop.distances.push_back(stop.distances.back() + Distance(stop.path[p - 1], stop.path[p])); }
+			stop.travelTicks = static_cast<std::uint64_t>(std::ceil(stop.distances.back() / (1.3 / kRate)));
+			resident.cycleTicks += stop.dwellTicks + stop.travelTicks;
+		}
+	}
+
+	void World::ReadLocalStories()
+	{
+		if (!m_definition.contains("localStories")) { return; }
+		const auto& stories = m_definition.at("localStories");
+		if (!stories.is_array() || stories.size() > 8) { throw std::runtime_error("Invalid local stories"); }
+		for (const auto& entry : stories)
+		{
+			if (!Keys(entry, {"id", "title", "giver", "intro", "rewardCoins", "rewardXp", "rewardSkill", "steps"})) { throw std::runtime_error("Invalid local story fields"); }
+			const auto id = entry.at("id").get<std::string>();
+			LocalStory story;
+			story.title = entry.at("title").get<std::string>(); story.intro = entry.at("intro").get<std::string>();
+			story.giver = AuthoredCount(entry.at("giver"), 1, 1000000);
+			story.rewardCoins = AuthoredCount(entry.at("rewardCoins"), 0, 1000000);
+			story.rewardXp = AuthoredCount(entry.at("rewardXp"), 0, 1000000);
+			story.rewardSkill = entry.at("rewardSkill").get<std::string>();
+			if (!StableStoryId(id) || !AuthoredText(story.title, 64) || !AuthoredText(story.intro, 512) || !m_residents.contains(story.giver)
+				|| (!story.rewardSkill.empty() && std::find(kSkillIds.begin(), kSkillIds.end(), story.rewardSkill) == kSkillIds.end())
+				|| !entry.at("steps").is_array() || entry.at("steps").empty() || entry.at("steps").size() > 8) { throw std::runtime_error("Invalid local story"); }
+			std::set<std::string> ids;
+			for (const auto& value : entry.at("steps"))
+			{
+				if (!Keys(value, {"id", "resident", "text", "items"})) { throw std::runtime_error("Invalid story step fields"); }
+				StoryStep step;
+				step.id = value.at("id").get<std::string>(); step.text = value.at("text").get<std::string>();
+				step.resident = AuthoredCount(value.at("resident"), 1, 1000000);
+				if (!StableStoryId(step.id) || !ids.insert(step.id).second || !m_residents.contains(step.resident) || !AuthoredText(step.text, 512)
+					|| !value.at("items").is_object() || value.at("items").size() > 16) { throw std::runtime_error("Invalid story step"); }
+				for (auto item = value.at("items").begin(); item != value.at("items").end(); ++item)
+				{
+					if (!m_items.contains(item.key())) { throw std::runtime_error("Unknown story item"); }
+					step.items.emplace(item.key(), AuthoredCount(item.value(), 1, 1000000));
+				}
+				story.steps.push_back(std::move(step));
+			}
+			if (!m_local_stories.emplace(id, std::move(story)).second) { throw std::runtime_error("Duplicate local story ID"); }
+		}
+	}
+
+	void World::UpdateResidents()
+	{
+		for (auto& [id, resident] : m_residents)
+		{
+			if (resident.routine.empty()) { continue; }
+			auto phase = (m_tick % resident.cycleTicks + (static_cast<std::uint64_t>(id) * 17) % resident.cycleTicks) % resident.cycleTicks;
+			for (const auto& stop : resident.routine)
+			{
+				if (phase < stop.dwellTicks)
+				{
+					resident.position = stop.position; resident.action = stop.activity; resident.kind = stop.kind; break;
+				}
+				phase -= stop.dwellTicks;
+				if (phase < stop.travelTicks)
+				{
+					const double distance = stop.distances.back() * static_cast<double>(phase) / static_cast<double>(stop.travelTicks);
+					const auto end = std::upper_bound(stop.distances.begin(), stop.distances.end(), distance);
+					const auto index = static_cast<std::size_t>(std::distance(stop.distances.begin(), end));
+					const auto& from = stop.path[index - 1]; const auto& to = stop.path[index];
+					const double ratio = (distance - stop.distances[index - 1]) / (stop.distances[index] - stop.distances[index - 1]);
+					resident.position = {from.x + (to.x - from.x) * ratio, from.z + (to.z - from.z) * ratio};
+					resident.action = "walking"; resident.kind.clear(); break;
+				}
+				phase -= stop.travelTicks;
+			}
+		}
+	}
+
+	std::string World::ResidentDialogue(const Profile& profile, int target) const
+	{
+		for (const auto& [id, story] : m_local_stories)
+		{
+			const auto active = profile.localStories.find(id);
+			if (active == profile.localStories.end()) { continue; }
+			for (const auto& step : story.steps) { if (step.id == active->second && step.resident == target) { return step.text; } }
+		}
+		for (const auto& [id, story] : m_local_stories) { if (story.giver == target && !profile.localStories.contains(id)) { return story.intro; } }
+		return m_residents.at(target).dialogue;
+	}
+
+	void World::OpenConversation(Session& session, int target, const std::string& text) const
+	{
+		session.conversation = {{"target", target}, {"revision", session.sequence}, {"text", text}};
+		session.message = m_residents.at(target).name + ": " + text;
+	}
+
+	bool World::StoryExchange(Profile& profile, Session& session, const std::string& id, const std::string& expected, std::string& error)
+	{
+		const auto found = m_local_stories.find(id);
+		if (found == m_local_stories.end()) { error = "Unknown local story"; return false; }
+		const auto& story = found->second;
+		const auto progress = profile.localStories.find(id);
+		const std::string current = progress == profile.localStories.end() ? "" : progress->second;
+		if (current != expected || current == "complete") { error = "That story step has already changed"; return false; }
+		std::size_t index = 0;
+		if (!current.empty())
+		{
+			while (index < story.steps.size() && story.steps[index].id != current) { ++index; }
+			if (index == story.steps.size()) { error = "Unknown story step"; return false; }
+		}
+		const int target = current.empty() ? story.giver : story.steps[index].resident;
+		if (Distance(profile.position, m_residents.at(target).position) > kReach) { error = "Stand near the resident to continue"; return false; }
+		auto replacement = profile;
+		std::string receipt;
+		if (current.empty())
+		{
+			replacement.localStories[id] = story.steps.front().id;
+			receipt = "Accepted: " + story.title + ". " + story.steps.front().text;
+		}
+		else
+		{
+			const auto& step = story.steps[index];
+			for (const auto& [item, count] : step.items)
+			{
+				const auto owned = replacement.inventory.find(item);
+				if (owned == replacement.inventory.end() || owned->second < count) { error = "Bring the required items before continuing"; return false; }
+			}
+			for (const auto& [item, count] : step.items) { replacement.inventory[item] -= count; RemoveBagItems(replacement, item, count); }
+			if (index + 1 < story.steps.size())
+			{
+				replacement.localStories[id] = story.steps[index + 1].id;
+				receipt = "Step complete. " + story.steps[index + 1].text;
+			}
+			else
+			{
+				if (!RewardCoins(replacement, story.rewardCoins)) { error = "Claim your pending rewards first"; return false; }
+				GrantExperience(replacement, story.rewardXp);
+				if (!story.rewardSkill.empty()) { GrantSkillExperience(replacement, story.rewardSkill, story.rewardXp); }
+				replacement.localStories[id] = "complete";
+				receipt = "Completed: " + story.title + ". Reward: " + std::to_string(story.rewardCoins) + " coins / " + std::to_string(story.rewardXp) + " XP.";
+			}
+		}
+		ReconcileBag(replacement); profile = std::move(replacement);
+		profile.nextAction = m_tick + kRate; Stop(session); OpenConversation(session, target, receipt); return true;
 	}
 
 	std::array<std::string, 28> World::ReconciledBag(const Profile& profile) const
@@ -777,6 +964,17 @@ namespace willowmere
 			if (sequence <= session.sequence) { return {false, "Stale command sequence", {}}; }
 			auto& profile = m_profiles.at(session.token);
 			ReconcileBag(profile);
+			if (type == "story")
+			{
+				if (!Keys(packet, {"v", "type", "seq", "story", "step"}) || !packet.at("story").is_string() || !packet.at("step").is_string()) { return {false, "Invalid story fields", {}}; }
+				const auto story = packet.at("story").get<std::string>(); const auto step = packet.at("step").get<std::string>();
+				if (!StableStoryId(story) || (!step.empty() && !StableStoryId(step))) { return {false, "Invalid story identity", {}}; }
+				std::string error;
+				const auto previousSequence = session.sequence; session.sequence = sequence;
+				if (!StoryExchange(profile, session, story, step, error)) { session.sequence = previousSequence; return {false, error, {}, false}; }
+				return {true, {}, {}};
+			}
+			session.conversation = nullptr;
 			Point destination;
 			int target = 0;
 			std::string selectedRecipe;
@@ -964,6 +1162,7 @@ namespace willowmere
 			session.target = target;
 			session.path = std::move(path);
 			session.waypoint = 0;
+			session.residentRepathAt = 0;
 			session.sequence = sequence;
 			return {true, {}, {}};
 		}
@@ -983,6 +1182,7 @@ namespace willowmere
 		session.path.clear();
 		session.waypoint = 0;
 		session.target = 0;
+		session.residentRepathAt = 0;
 	}
 
 	void World::Interact(Profile& profile, Session& session)
@@ -1032,7 +1232,7 @@ namespace willowmere
 		{
 			const auto& resident = m_residents.at(session.target);
 			if (Distance(profile.position,resident.position) > kReach) { return; }
-			session.message = resident.name + ": " + resident.dialogue;
+			OpenConversation(session, session.target, ResidentDialogue(profile, session.target));
 			profile.nextAction = m_tick + kRate; Stop(session);
 		}
 		else if (session.action == "talk" && session.target == m_guide_id && Distance(profile.position, m_guide) <= kReach)
@@ -1094,6 +1294,7 @@ namespace willowmere
 	void World::Tick()
 	{
 		++m_tick;
+		UpdateResidents();
 		for (auto& resource : m_resources)
 		{
 			if (resource.remaining == 0 && m_tick >= resource.readyAt) { resource.remaining = resource.capacity; resource.readyAt = 0; }
@@ -1122,6 +1323,18 @@ namespace willowmere
 			if (profile.runEnergyUnits < 20) { session.runExhausted = true; }
 			const bool mayRun = profile.runEnabled && !session.runExhausted && profile.runEnergyUnits > 0;
 			const auto previousPosition = profile.position;
+			if (session.action == "talk" && m_residents.contains(session.target))
+			{
+				const auto& resident = m_residents.at(session.target);
+				if (Distance(profile.position, resident.position) <= kReach) { session.path.clear(); session.waypoint = 0; }
+				else if (!resident.routine.empty() && m_tick >= session.residentRepathAt)
+				{
+					auto path = FindPath(profile.position, resident.position, kReach);
+					session.residentRepathAt = m_tick + kRate;
+					if (path.empty()) { session.message = "The resident cannot be reached from here."; Stop(session); }
+					else { session.path = std::move(path); session.waypoint = 0; }
+				}
+			}
 			double budget = kStep * (mayRun ? 1.6 : 1.0);
 			while (session.waypoint < session.path.size() && budget > 0)
 			{
@@ -1205,7 +1418,14 @@ namespace willowmere
 		const auto active = m_sessions.find(peer);
 		if (active == m_sessions.end()) { return {}; }
 		const auto& self = m_profiles.at(active->second.token);
-		Json players = Json::array(), resources = Json::array(), enemies = Json::array(), groundItems = Json::array();
+		Json players = Json::array(), resources = Json::array(), enemies = Json::array(), groundItems = Json::array(), residents = Json::array(), stories = Json::array();
+		for (const auto& [id, resident] : m_residents)
+		{
+			Json value{{"id", id}, {"x", resident.position.x}, {"z", resident.position.z}, {"action", resident.action}};
+			if (!resident.kind.empty()) { value["kind"] = resident.kind; }
+			residents.push_back(std::move(value));
+		}
+		for (const auto& [id, step] : self.localStories) { stories.push_back({{"id", id}, {"step", step}}); }
 		// Put self first; other actors never receive private progression fields.
 		auto appendPlayer = [&](const Session& session, bool own)
 		{
@@ -1255,6 +1475,7 @@ namespace willowmere
 			if (Distance(self.position, ground.position) <= radius) { groundItems.push_back({{"id", id}, {"item", ground.item}, {"count", ground.count}, {"x", ground.position.x}, {"z", ground.position.z}}); }
 		}
 		return {{"v", 1}, {"type", "state"}, {"tick", m_tick}, {"you", self.id}, {"players", players}, {"resources", resources}, {"enemies", enemies}, {"groundItems", groundItems}, {"message", active->second.message}, {"questComplete", self.questComplete}, {"adventureStage", self.adventureStage}, {"contractsCompleted", self.contractsCompleted}, {"skills", self.skillXp}, {"legacyXp", self.legacyXp}, {"bagSlots", ReconciledBag(self)},
-			{"movement", {{"runEnabled", self.runEnabled}, {"energy", self.runEnergyUnits / 20}, {"running", active->second.running}}}, {"action", ActionFeedback(self, active->second)}};
+			{"movement", {{"runEnabled", self.runEnabled}, {"energy", self.runEnergyUnits / 20}, {"running", active->second.running}}}, {"action", ActionFeedback(self, active->second)},
+			{"residents", residents}, {"localStories", stories}, {"conversation", active->second.conversation}};
 	}
 }

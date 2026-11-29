@@ -352,6 +352,7 @@ namespace
 #include "FeedbackChecks.hpp"
 #include "InteriorChecks.hpp"
 #include "ResourcePersistenceChecks.hpp"
+#include "InhabitedChecks.hpp"
 
 int main()
 {
@@ -364,6 +365,7 @@ int main()
 		NavigationChecks();
 		InteriorChecks();
 		AdditiveResourcePersistenceChecks();
+		InhabitedChecks();
 		AuthorityAndPath();
 		WaterAuthorityAndPaths();
 		InvalidWaterFailsClosed();
