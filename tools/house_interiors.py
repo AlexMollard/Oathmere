@@ -27,9 +27,9 @@ FURNITURE=(
 # Room furnishings are authored in the same doorway-relative coordinates as the shell.
 # Each footprint leaves clearance around the walls and an open route down the middle.
 COUNTRYSIDE_FURNITURE=(
- ('bed',-2.52,-1.42,-2.54,-.54,'A wool blanket is folded back over a narrow bed.'),
- ('table',-2.45,-.90,.72,1.54,'A stout table with an oil lamp and room for the day\'s work.'),
- ('chair',-1.99,-1.47,2.06,2.58,'A chair pulled out from the table.'),
+ ('bed',1.42,2.52,-.54,1.46,'A wool blanket is folded back over a narrow bed.'),
+ ('table',-2.45,-.90,1.40,2.22,'A stout table with an oil lamp and room for the day\'s work.'),
+ ('chair',-1.99,-1.47,.30,.82,'A chair pulled out from the table.'),
  ('cupboard',1.56,2.45,-2.52,-1.88,'A latched cupboard keeps supplies dry.'),
 )
 

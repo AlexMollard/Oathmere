@@ -32,6 +32,12 @@ class LivedWorldChecks(unittest.TestCase):
    self.assertTrue(b['enterable']);self.assertEqual((b['maxX']-b['minX'],b['maxZ']-b['minZ']),(6,6))
    items=[p for p in furniture if p.get('houseId')==b['id']]
    self.assertEqual(len(items),4)
+   structure,_=house_interiors.meshes(b)
+   for index,item in enumerate(items):
+    self.assertTrue(any(v[4]>.99 and .3<v[1]<2 and item['minX']-x-1e-6<=v[0]<=item['maxX']-x+1e-6 and
+                        item['minZ']-z-1e-6<=v[2]<=item['maxZ']-z+1e-6 for part in structure.parts.values() for v in part),item['name'])
+    for other in items[index+1:]:
+     self.assertFalse(item['minX']<other['maxX'] and item['maxX']>other['minX'] and item['minZ']<other['maxZ'] and item['maxZ']>other['minZ'])
    for dx in (-3,-1,0,1,3):
     for dz in (-3,-1,0,1,3):self.assertAlmostEqual(art.terrain_height(x+dx,z+dz,self.world),b['baseHeight'],places=5)
    for dz in (0,.5,1,1.5,2,2.5,3,3.5,4):

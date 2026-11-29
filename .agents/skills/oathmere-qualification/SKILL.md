@@ -44,6 +44,18 @@ description: Qualify matching Oathmere Vulkan/WebGPU builds and update the owned
    guarantee creation order. Generic component setters are not linked in Web.
    Remove replaced calls completely, then publish Web to catch linker omissions.
    Verify tooltip/HUD/modal canvas activity and ordering in actual play.
+   For inhabited-world changes, check a resident after it moves during reading:
+   acceptance/turn-in must approach and validate at arrival, and Escape must cancel
+   a pending exchange without a late acknowledgement reopening the modal. Check
+   story progress and rewards after reconnect. Atlas tracking must follow live NPC
+   positions while the player and view remain stationary; journal controls must
+   disappear beneath the atlas. Ordinary atlas clicks can select a place label
+   instead of an exact coordinate: retain that evidence and use visible clear
+   world waypoints when a test requires an exact approach.
+   Enter new rooms at the normal orbit, then rotate the camera to inspect their
+   furniture. Mesh/collision assertions alone do not establish visible furnishing.
+   Compare boots to terrain plus the authored interior floor offset, not raw
+   ground alone. Keep the real slope threshold when grading new foundations.
 5. Check automatic recovery across three owned host restarts. Compare complete
    profiles, appearance, gear, inventory and position; assert no command replay.
    Test browser freeze/resume and manual-disconnect quiet behavior. Filter only

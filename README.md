@@ -5,7 +5,8 @@
 An original multiplayer village RPG built with [AetherCore](engine/AetherCore).
 Begin in Willowmere, a settlement of weathered stone, timber houses and warm
 hearths beside the mere. Gather what you need, learn a trade, forge your equipment
-and take on the Mire Warden.
+and take on the Mire Warden. Beyond the village, a winter flood has stranded
+carters, spoiled stores and put pressure on the quarry crews.
 
 ![Oathmere gameplay: a traveller beside Willowmere's worn green ground, stone paths and weathered houses](docs/images/oathmere-frontier-textures.png)
 
@@ -28,6 +29,10 @@ stone, smoked roofs and worn greenery, with the backpack and minimap visible.*
 - **Walk straight inside.** Cross a doorway and the roof hides, revealing
   furniture, residents and workstations without a map transition. See
   [continuous interiors](docs/gameplay/continuous-interiors.md).
+- **Meet the frontier.** Follow residents between their work and rest stops.
+  Help Mara feed a stranded cart team, hear why the quarry is unsafe, and learn
+  whose names Greywatch remembers. Three local stories connect seven furnished
+  countryside homes. See [the inhabited frontier](docs/world/inhabited-frontier.md).
 
 Native Vulkan and browser WebGPU clients share one C# gameplay project. A persistent,
 authoritative dedicated server owns movement, gathering, inventory, equipment,
