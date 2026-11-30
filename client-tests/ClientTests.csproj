@@ -17,6 +17,7 @@
   <ItemGroup><Compile Include="../game/scripts/TerrainSurface.cs" Link="TerrainSurface.cs" /></ItemGroup>
   <ItemGroup><Compile Include="../game/scripts/HouseFloorOffsetQuery.cs" Link="HouseFloorOffsetQuery.cs" /></ItemGroup>
   <ItemGroup><Compile Include="../game/scripts/WardenCombatCue.cs" Link="WardenCombatCue.cs" /></ItemGroup>
+  <ItemGroup><Compile Include="../game/scripts/ChatUiLogic.cs" Link="ChatUiLogic.cs" /><Compile Include="../game/scripts/SocialState.cs" Link="SocialState.cs" /></ItemGroup>
   <ItemGroup><Compile Include="../game/scripts/VillageMapLayout.cs" Link="VillageMapLayout.cs" /></ItemGroup>
   <ItemGroup><Compile Include="../game/scripts/ActivityUiLogic.cs" Link="ActivityUiLogic.cs" /><Compile Include="../game/scripts/SkillPanelLayout.cs" Link="SkillPanelLayout.cs" /></ItemGroup>
   <ItemGroup><Compile Include="../game/scripts/AvatarRules.cs" Link="AvatarRules.cs" /></ItemGroup>

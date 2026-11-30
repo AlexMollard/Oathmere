@@ -56,7 +56,7 @@ public sealed partial class OathmereClient
 		SetHudActive(reconnectButton,SessionOpen && !Connected);SetHudActive(disconnectButton,SessionOpen && (Connected || AutoReconnectPending));
 		SetHudActive(stopButton,Connected && !SessionOpen && CurrentAction is not ("idle" or ""));
 		if(hudSkins.TryGetValue(sessionToggle,out HudSkin? toggle))Ui.SetText(toggle.Label,SessionOpen ? "Close" : Connected ? "World" : "Connection");
-		Ui.SetText(sessionDetail,Connected ? PlayerCount+(PlayerCount==1 ? " traveller online" : " travellers online")+"\nYour progress saves with this world." : AutoReconnectPending ? "Reconnecting in "+MathF.Ceiling(ReconnectIn)+"s\nDisconnect to stop retries." : "You are offline.\nReconnect to your saved character.");
+		Ui.SetText(sessionDetail,Connected ? SocialOnlineCount+" travellers online / "+SocialNearbyCount+" nearby\nYour progress saves with this world." : AutoReconnectPending ? "Reconnecting in "+MathF.Ceiling(ReconnectIn)+"s\nDisconnect to stop retries." : "You are offline.\nReconnect to your saved character.");
 		int colon=Feedback.IndexOf(':');bool speaker=colon>0 && colon<28 && (Feedback.StartsWith("Elowen:",StringComparison.Ordinal) || Feedback.StartsWith("Mara:",StringComparison.Ordinal));
 		if(!speaker && colon>0 && colon<28)foreach(Actor resident in residents.Values)if(Feedback[..colon]==resident.Name){speaker=true;break;}
 		FeedbackHeading=ContextOpen ? ContextTitle : speaker ? Feedback[..colon].ToUpperInvariant() : "WORLD";

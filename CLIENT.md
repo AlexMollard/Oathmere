@@ -19,6 +19,19 @@ Native defaults are `127.0.0.1:27056`; the script's public `Host` and `Port` fie
 can override them. Browser routing uses `[publish.web.network]`, alias `oathmere`;
 gateway configuration must match. Routing tokens are public configuration.
 
+## Playing together
+
+Press Enter to type and Enter again to send; Escape cancels. Near reaches nearby
+travellers, World reaches the connected world, and Party reaches only your party.
+All shows the combined log and sends to Nearby. More expands chat; the mouse wheel
+scrolls its history. Typing keeps camera and inventory shortcuts out of your message.
+
+Right-click another traveller or their visible name to greet, invite them to a
+party, or mute/unmute their chat. Open Party to accept or decline invitations,
+see member health or leave. Cyan names and map markers identify companions.
+Your party place is kept for 30 seconds if disconnected. See
+[playing together](docs/gameplay/social-world.md) for reward and privacy rules.
+
 ## Backpack and context menus
 
 **Gear** opens five worn slots (weapon, head, body, legs and feet). Drag a piece

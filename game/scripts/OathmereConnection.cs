@@ -22,6 +22,7 @@ public sealed partial class OathmereClient
 	}
 	private void BeginConnectionAttempt()
 	{
+		SocialDisconnected();
 		ReleaseConnection();connection=new ServerConnection();ClearPlayers();Connected=helloSent=false;sequence=CommandSequence=0;
 		commandNotice.Clear();connectAge=snapshotAge=0;presentationTime.Reset();recovery.BeginAttempt();
 		joining=connection.Connect(Host,Port,targetAlias:"oathmere");Status=joining ? "Joining Willowmere..." : "Join failed: "+connection.LastError;
@@ -34,6 +35,7 @@ public sealed partial class OathmereClient
 	}
 	private void StopConnection(string reason)
 	{
+		SocialDisconnected();
 		ReleaseConnection();joining=Connected=helloSent=false;Status=LastDisconnectReason=reason;commandNotice.Clear();ClearPlayers();slimeAlive=false;
 		if(slime!=null) slime.Entity.SetActive(false);foreach(Resource resource in resources) resource.Available=false;
 		marker.SetActive(false);Ui.ClearFocus();keyboardUiMode=false;

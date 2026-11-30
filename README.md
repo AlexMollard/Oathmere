@@ -18,6 +18,9 @@ stone, smoked roofs and worn greenery, with the backpack and minimap visible.*
 
 ## Life in Willowmere
 
+- **Find your company.** Talk nearby, across the world or in a four-player party.
+  Greet and invite other travellers, follow companion map markers and share
+  Warden credit. See [playing together](docs/gameplay/social-world.md).
 - **Work your way up.** Train Woodcutting, Mining, Smithing and Combat. Unlock
   faster gathering, double yields, tempered swords, warden blades and artisan orders.
 - **Help the village.** Help Elowen, smelt ore, forge a blade, prepare food and

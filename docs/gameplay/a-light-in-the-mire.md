@@ -43,5 +43,7 @@ Examine. Clicking bread in the backpack eats it; at full health it stays in the 
 
 Defeat returns you to the village at full health with your belongings and progress.
 Restock food and try again. Resources and enemies return over time and are shared
-by everyone in the dedicated world. Only the player landing a finishing blow gets
-that enemy's kill reward. Other players' inventories and progression stay private.
+by everyone in the dedicated world. Active, nearby Warden contributors share its
+15 coins and 100 XP; prepared adventurers each receive their quest credit. Stay
+nearby and keep helping until the fight ends. Slime rewards go to its finisher.
+Other players' inventories and progression stay private.

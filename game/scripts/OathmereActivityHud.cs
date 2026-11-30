@@ -15,7 +15,13 @@ public sealed partial class OathmereClient
 	private readonly VillageNotice receiptNotice=new();
 	private bool WardenCombatNearby=>Connected && WardenAlive && warden!=null && actors.TryGetValue(PlayerId,out Actor? local) && Vector3.DistanceSquared(local.Entity.Position,warden.Target)<144;
 	private bool ActivityExpanded=>!Connected || WardenCombatNearby && WardenAttackPhase!="idle" || ActionPhase is not ("idle" or "") || LevelUpFeedback.Length>0 || receiptNotice.TextFor("").Length>0 || Health>0 && HudLayout.HealthFill(Health,MaxHealth)<=.25f;
-	private ActivityLayout CurrentActivityLayout()=>ActivityUiLogic.Calculate(HudLayout.Calculate(HudWidth,HudHeight),ActivityExpanded);
+	private ActivityLayout CurrentActivityLayout()
+	{
+		ActivityLayout layout=ActivityUiLogic.Calculate(HudLayout.Calculate(HudWidth,HudHeight),ActivityExpanded);
+		float offset=MathF.Min(SocialChatExtraHeight,MathF.Max(0,layout.Panel.Y-8));
+		Vector4 AboveChat(Vector4 rect)=>rect.Z>0 && rect.W>0 ? new(rect.X,rect.Y-offset,rect.Z,rect.W) : rect;
+		return new(AboveChat(layout.Panel),AboveChat(layout.Run),AboveChat(layout.Energy),AboveChat(layout.Icon),AboveChat(layout.Title),AboveChat(layout.Detail),AboveChat(layout.Progress),AboveChat(layout.Receipt));
+	}
 	private void BuildActivityHud()
 	{
 		activityPanel=FramedPanel(Vector2.Zero,0,0,1,1);activityIcon=ItemImage(canvas);

@@ -176,5 +176,6 @@ public sealed partial class OathmereClient
 		if(layout.CompactAtlas)Ui.SetText(mapLegend,MapHasDestination ? MapSelectionName+" / "+MathF.Round(Vector2.Distance(player,new(MapDestinationX,MapDestinationZ)))+" m / Travel to walk" : "Drag to pan / Wheel or +/- to zoom / Click to select");
 		Vector4 playerRect=default;bool present=Connected && view.Feature(player,Vector2.Zero,viewport,8,out playerRect);minimapPlayer.SetActive(present);mapPlayerHalo.SetActive(present);if(present){Place(mapPlayerHalo,Vector2.Zero,playerRect.X,playerRect.Y,playerRect.Z,playerRect.W);Place(minimapPlayer,Vector2.Zero,playerRect.X+2,playerRect.Y+2,MathF.Max(1,playerRect.Z-4),MathF.Max(1,playerRect.W-4));}
 		Vector4 destinationRect=default;bool destinationVisible=MapHasDestination && view.Feature(new(MapDestinationX,MapDestinationZ),Vector2.Zero,viewport,9,out destinationRect);mapDestination.SetActive(destinationVisible);if(destinationVisible)Place(mapDestination,Vector2.Zero,destinationRect.X,destinationRect.Y,destinationRect.Z,destinationRect.W);
+		UpdatePartyMapMarkers(view,viewport);
 	}
 }

@@ -288,8 +288,16 @@ public sealed partial class OathmereClient
 	}
 	private void OpenWorldMenu()
 	{
-		List<MenuAction> actions=new();string title="Ground",description="Grass and well-worn paths surround Willowmere.";
+		List<MenuAction> actions=new();string title="Ground",description="Grass and well-worn paths surround Willowmere.";bool playerTarget=false;
 		bool groundHit=TryGround(Input.MousePosition,out contextGround);
+		// Visible player text is an explicit target, even above a nearby resource.
+		if(TrySocialLabel(out int labelledPlayer))
+		{
+			actions.Add(new("Greet","social-greet",Target:labelledPlayer));actions.Add(new("Invite to party","social-invite",Target:labelledPlayer));
+			actions.Add(new(social.IsMuted((ulong)labelledPlayer) ? "Unmute" : "Mute","social-mute",Target:labelledPlayer));
+			if(groundHit && contextGround.X>=minBounds.X && contextGround.X<maxBounds.X && contextGround.Y>=minBounds.Y && contextGround.Y<maxBounds.Y)actions.Add(new("Walk here","move",Ground:contextGround));
+			actions.Add(new("Examine","world-examine","A fellow traveller in Oathmere."));actions.Add(new("Cancel","cancel"));OpenContext(actors[labelledPlayer].Name,actions);return;
+		}
 		if(!groundHit){title="Sky";description="Clouds drift over Oathmere. Cold air and distant haze soften the horizon.";}
 		foreach(Resource resource in resources) if(resource.Id==hoverTarget)
 		{
@@ -304,8 +312,12 @@ public sealed partial class OathmereClient
 		foreach(Station station in stations) if(hoverTarget==station.Id) {title=station.Name;description=station.Description;actions.Add(new(AdventureUiLogic.StationAction(station.Id),"interact",Target:station.Id,Hint:station.Description));AddSpecialtyActions(station.Id,actions);}
 		if(title is "Ground" or "Sky")
 		{
-			foreach(var actor in actors) if(actor.Key!=PlayerId && Vector2.Distance(Input.MousePosition,Camera.WorldToScreen(actor.Value.Entity.Position+Vector3.UnitY))<28)
-			{title=actor.Value.Name;description="A fellow traveller in Oathmere.";break;}
+			if(TrySocialPlayer(out int player))
+			{
+				title=actors[player].Name;description="A fellow traveller in Oathmere.";playerTarget=true;
+				actions.Add(new("Greet","social-greet",Target:player));actions.Add(new("Invite to party","social-invite",Target:player));
+				actions.Add(new(social.IsMuted((ulong)player) ? "Unmute" : "Mute","social-mute",Target:player));
+			}
 			if(title is "Ground" or "Sky")
 			{
 				SceneryInfo? selected=PickSceneryVolume();
@@ -315,7 +327,7 @@ public sealed partial class OathmereClient
 			{title=prop.Name;description=prop.Examine;break;}
 		}
 		if(groundHit && contextGround.X>=minBounds.X && contextGround.X<maxBounds.X && contextGround.Y>=minBounds.Y && contextGround.Y<maxBounds.Y) actions.Add(new("Walk here","move",Ground:contextGround));
-		if(SelectedItem.Length>0 && title!="Sky") actions.Insert(0,new("Use "+ItemName(SelectedItem)+" -> "+title,"use",SelectedItem,hoverTarget));
+		if(SelectedItem.Length>0 && title!="Sky" && !playerTarget) actions.Insert(0,new("Use "+ItemName(SelectedItem)+" -> "+title,"use",SelectedItem,hoverTarget));
 		actions.Add(new("Examine","world-examine",description));actions.Add(new("Cancel","cancel"));OpenContext(title,actions);
 	}
 	private SceneryInfo? PickSceneryVolume()
@@ -370,6 +382,9 @@ public sealed partial class OathmereClient
 		switch(action.Command)
 		{
 			case "cancel":return;
+			case "social-greet":GreetPlayer(action.Target);return;
+			case "social-invite":InvitePlayer(action.Target);return;
+			case "social-mute":ToggleMuted(action.Target);return;
 			case "shop":OpenSupplies();return;
 			case "examine":commandNotice.Show(ItemName(action.Item)+": "+ItemExamine(action.Item));return;
 			case "world-examine":commandNotice.Show(action.Item);return;

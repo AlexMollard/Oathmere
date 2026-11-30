@@ -113,6 +113,7 @@ public sealed partial class OathmereClient : EntityScript
 		BuildHud();
 		BuildItemHud();
 		BuildActivityHud();
+		BuildSocialHud();
 		camera = Camera.CreateFree(PerspectiveCameraMath.Position(cameraFocus,CameraYaw,CameraPitch,CameraDistance), CameraFov);
 		Camera.SetMain(camera);
 		Camera.SetPerspective(camera,CameraFov);
@@ -200,7 +201,8 @@ public sealed partial class OathmereClient : EntityScript
 		PollNetwork(deltaTime);
 		presentationTime.Advance(deltaTime);
 		UpdateWardenCombat(deltaTime);
-		bool itemInputConsumed=HandleDialogueInput() || HandleSessionInput() || HandleWardrobeInput() || HandleMapInput() || HandleActivityInput() || HandleItemInput();
+		bool socialInputConsumed=HandleSocialInput();
+		bool itemInputConsumed=socialInputConsumed || SocialKeyboardCaptured || HandleDialogueInput() || HandleSessionInput() || HandleWardrobeInput() || HandleMapInput() || HandleActivityInput() || HandleItemInput();
 		AnimatedActorCount=ReadyAnimatedActorCount=GroundedActorCount=FootIkOverrideCount=0;
 		FootIkReadyActors=FootIkSolvedActors=0;LocalFootIkSummary=CreatureFootIkSummary="";
 		RemoteAnimationPlayerId=0;RemoteAnimationClip=-1;RemoteAnimationTime=-1;RemoteAnimationPose="Idle";
@@ -227,7 +229,7 @@ public sealed partial class OathmereClient : EntityScript
 		foreach (var pair in actors)
 		{
 			Actor a=pair.Value;
-			bool show=WorldLabelsVisible && (pair.Key != PlayerId && Vector2.Distance(Input.MousePosition,Camera.WorldToScreen(a.Entity.Position+Vector3.UnitY))<28 || pair.Key==PlayerId && a.Hp<a.MaxHp);
+			bool show=WorldLabelsVisible && (pair.Key != PlayerId && (SocialPlayerHovered(pair.Key) || IsSocialPartyMember(pair.Key)) || pair.Key==PlayerId && a.Hp<a.MaxHp);
 			a.Label.Track(a.Entity.Position+new Vector3(0,2.25f,0),show ? a.Name+(a.Hp<a.MaxHp ? $"  {a.Hp}/{a.MaxHp}" : "") : "");
 		}
 		if (guide != null) guide.Label.Track(guide.Target+new Vector3(0,2.4f,0),WorldLabelsVisible && hoverTarget==guideId ? "Guide Elowen / Talk" : "");
@@ -261,6 +263,7 @@ public sealed partial class OathmereClient : EntityScript
 		UpdateWardrobeHud();
 		UpdateDialogue(deltaTime);
 		UpdateHudSkins();
+		UpdateSocial(deltaTime);
 	}
 
 	private void UpdateAnimation(Actor actor,float deltaTime,Vector3 velocity,bool local,float simulationDeltaTime)
@@ -345,8 +348,8 @@ public sealed partial class OathmereClient : EntityScript
 		if (Input.IsKeyPressed(Key.Tab)) keyboardUiMode=true;
 		if (Input.IsMousePressed(MouseButton.Left)) keyboardUiMode=PointerOnHud() && (Ui.HasFocus || Ui.IsEditing(nameBox));
 		if ((Input.IsMousePressed(MouseButton.Left) && !ContextOpen && !PointerOnHud()) || Ui.WasSubmitted(nameBox) || Ui.WasCancelled(nameBox)) keyboardUiMode=false;
-		if (!keyboardUiMode && !Ui.IsEditing(nameBox)) Ui.ClearFocus();
-		KeyboardCaptured=DialogueOpen || SessionOpen || MapExpanded || AppearanceOpen || SuppliesOpen || Ui.HasFocus || Ui.IsEditing(nameBox);
+		if (!keyboardUiMode && !Ui.IsEditing(nameBox) && !SocialKeyboardCaptured) Ui.ClearFocus();
+		KeyboardCaptured=SocialKeyboardCaptured || DialogueOpen || SessionOpen || MapExpanded || AppearanceOpen || SuppliesOpen || Ui.HasFocus || Ui.IsEditing(nameBox);
 		if (!ContextOpen && !AppearanceOpen && !SuppliesOpen && PerspectiveCameraMath.AllowKeyboardOrbit(KeyboardCaptured))
 		{
 			if (Input.IsKeyPressed(Key.Home)) { targetYaw=PerspectiveCameraMath.DefaultYaw; targetPitch=PerspectiveCameraMath.DefaultPitch; targetDistance=PerspectiveCameraMath.DefaultDistance; }
@@ -407,6 +410,7 @@ public sealed partial class OathmereClient : EntityScript
 		if (packet.Length > 65536) throw new JsonException("Message too large.");
 		using JsonDocument document = JsonDocument.Parse(packet, new JsonDocumentOptions { MaxDepth = 12 });
 		JsonElement root = document.RootElement;
+		if(ReadSocialPacket(root)) return;
 		VillagePacket disposition = VillageProtocol.Classify(root,Connected ? PlayerId : 0,joining);
 		if (disposition == VillagePacket.DiscardEarlyState) return;
 		if (disposition == VillagePacket.Welcome)
@@ -450,6 +454,7 @@ public sealed partial class OathmereClient : EntityScript
 				actors.Add(id,actor);
 			}
 			live.Add(id);
+			actor.Name=Text(p,"name");
 			actor.Target = position;
 			actor.Positions.Observe(tick,position);
 			actor.Hp = Integer(p,"hp"); actor.MaxHp = Integer(p,"maxHp");
@@ -476,7 +481,7 @@ public sealed partial class OathmereClient : EntityScript
 		}
 		List<int> removed=new();
 		foreach (int id in actors.Keys) if (!live.Contains(id)) removed.Add(id);
-		foreach (int id in removed) { actors[id].Label.Destroy(); actors[id].Entity.Destroy(); actors.Remove(id); }
+		foreach (int id in removed) { actors[id].Label.Destroy(); actors[id].Entity.Destroy(); actors.Remove(id); socialNameColors.Remove(id); }
 		PlayerCount=actors.Count;
 		foreach (JsonElement r in root.GetProperty("resources").EnumerateArray())
 		{
@@ -505,6 +510,7 @@ public sealed partial class OathmereClient : EntityScript
 		ReadGroundItems(root);
 		ReadResidentSnapshot(root,tick);
 		ReadStorySnapshot(root);
+		ReadSocialSnapshot(root);
 	}
 
 	private void SendCommand(string type,int target=0,Vector2 ground=default)
@@ -710,6 +716,7 @@ public sealed partial class OathmereClient : EntityScript
 		LayoutWardrobeHud();
 		LayoutSessionHud();
 		LayoutStoriesHud();
+		LayoutSocialHud();
 	}
 	private Entity Button(string label,Vector2 anchor,float x,float y,float w,float h)
 	{
@@ -728,7 +735,7 @@ public sealed partial class OathmereClient : EntityScript
 		Ui.SetAnchors(e,anchor,anchor);Ui.SetPivot(e,Vector2.Zero);Ui.SetRect(e,x,y,w,h);
 		PlaceSkin(e,anchor,x,y,w,h);
 	}
-	private bool PointerOnHud() => DialogueOpen || SessionOpen || PointerOnWardrobe() || MapExpanded || ActivityContainsPointer() || ContextOpen || Ui.Contains(topPanel,Input.MousePosition) || Ui.Contains(statsPanel,Input.MousePosition) || Ui.Contains(bottomPanel,Input.MousePosition) || (adventurePanel.IsValid && Ui.Contains(adventurePanel,Input.MousePosition)) || (minimapPanel.IsValid && Ui.Contains(minimapPanel,Input.MousePosition));
+	private bool PointerOnHud() => DialogueOpen || SessionOpen || PointerOnWardrobe() || MapExpanded || SocialContainsPointer() || ActivityContainsPointer() || ContextOpen || Ui.Contains(topPanel,Input.MousePosition) || Ui.Contains(statsPanel,Input.MousePosition) || Ui.Contains(bottomPanel,Input.MousePosition) || (adventurePanel.IsValid && Ui.Contains(adventurePanel,Input.MousePosition)) || (minimapPanel.IsValid && Ui.Contains(minimapPanel,Input.MousePosition));
 	private void UpdateHud()
 	{
 		if(actors.TryGetValue(PlayerId,out Actor? player))
@@ -736,7 +743,7 @@ public sealed partial class OathmereClient : EntityScript
 			int limit=Math.Max(8,(int)((HudLayout.Calculate(HudWidth,HudHeight).Sidebar.Z-100)/(HudHeight<400 ? 6 : 9)));
 			Ui.SetText(journalText,player.Name.Length>limit ? player.Name[..(limit-3)]+"..." : player.Name);
 		}
-		Ui.SetText(statusText,Connected ? PlayerCount+(PlayerCount==1 ? " traveller online" : " travellers online") : AutoReconnectPending ? "Reconnecting..." : "Offline / progress saved");Ui.SetTextWrap(statusText,false);
+		Ui.SetText(statusText,Connected ? SocialOnlineCount+" online / "+SocialNearbyCount+" nearby" : AutoReconnectPending ? "Reconnecting..." : "Offline / progress saved");Ui.SetTextWrap(statusText,false);
 		bool danger=Connected && Health>0 && HudLayout.HealthFill(Health,MaxHealth)<=.25f;
 		Ui.SetText(healthText,Connected ? (HudHeight<400 ? "HP " : danger ? "LOW HEALTH  " : "HEALTH  ")+$"{Health} / {MaxHealth}" : HudHeight<400 ? "Offline" : "Awaiting connection");
 		Ui.SetTextColor(healthText,danger ? HudTheme.Error : HudTheme.Text);
@@ -765,6 +772,7 @@ public sealed partial class OathmereClient : EntityScript
 		RestoreAppearancePortrait();
 		CancelConnectionRecovery();
 		connection?.Dispose(); connection=null;
+		DestroySocial();
 		ClearPlayers();
 		DestroyAdventure();
 		DestroyHouses();
