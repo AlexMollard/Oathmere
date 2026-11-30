@@ -90,13 +90,32 @@ alpha_blend = true
 receive_shadows = true
 
 [[entities]]
+name = 'Village terrain_rock'
+position = [0,0,0]
+scale = [1,1,1]
+mesh_renderer = true
+mesh_renderer_cast_shadows = false
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/Village.gltf'
+index = 3
+[entities.material]
+base_color = [0.88,0.91,0.84,1]
+roughness = 0.93
+metallic = 0
+albedo = 'project://assets/vendor/polyhaven/mossy_rock.png'
+vertex_color = true
+alpha_blend = true
+receive_shadows = true
+
+[[entities]]
 name = 'Village woodlight'
 position = [0,0,0]
 scale = [1,1,1]
 [entities.mesh]
 kind = 'model'
 path = 'project://assets/models/Village.gltf'
-index = 3
+index = 4
 [entities.material]
 base_color = [0.86,0.77,0.64,1]
 roughness = 0.93
@@ -110,7 +129,7 @@ scale = [1,1,1]
 [entities.mesh]
 kind = 'model'
 path = 'project://assets/models/Village.gltf'
-index = 4
+index = 5
 [entities.material]
 base_color = [0.22,0.24,0.23,1]
 roughness = 0.93
@@ -123,7 +142,7 @@ scale = [1,1,1]
 [entities.mesh]
 kind = 'model'
 path = 'project://assets/models/Village.gltf'
-index = 5
+index = 6
 [entities.material]
 base_color = [0.58,0.52,0.43,1]
 roughness = 0.93
@@ -137,7 +156,7 @@ scale = [1,1,1]
 [entities.mesh]
 kind = 'model'
 path = 'project://assets/models/Village.gltf'
-index = 6
+index = 7
 [entities.material]
 base_color = [0.12,0.255,0.27,1]
 roughness = 0.16
@@ -151,7 +170,7 @@ scale = [1,1,1]
 [entities.mesh]
 kind = 'model'
 path = 'project://assets/models/Village.gltf'
-index = 7
+index = 8
 [entities.material]
 base_color = [1,1,1,1]
 roughness = 0.93
@@ -165,7 +184,7 @@ scale = [1,1,1]
 [entities.mesh]
 kind = 'model'
 path = 'project://assets/models/Village.gltf'
-index = 8
+index = 9
 [entities.material]
 base_color = [0.7,0.68,0.61,1]
 roughness = 0.93
@@ -179,7 +198,7 @@ scale = [1,1,1]
 [entities.mesh]
 kind = 'model'
 path = 'project://assets/models/Village.gltf'
-index = 9
+index = 10
 [entities.material]
 base_color = [0.25,0.39,0.39,1]
 roughness = 0.93
@@ -192,7 +211,7 @@ scale = [1,1,1]
 [entities.mesh]
 kind = 'model'
 path = 'project://assets/models/Village.gltf'
-index = 10
+index = 11
 [entities.material]
 base_color = [0.35,0.4,0.21,1]
 roughness = 0.93
@@ -205,7 +224,7 @@ scale = [1,1,1]
 [entities.mesh]
 kind = 'model'
 path = 'project://assets/models/Village.gltf'
-index = 11
+index = 12
 [entities.material]
 base_color = [0.84,0.88,0.85,1]
 roughness = 0.93
@@ -219,7 +238,7 @@ scale = [1,1,1]
 [entities.mesh]
 kind = 'model'
 path = 'project://assets/models/Village.gltf'
-index = 12
+index = 13
 [entities.material]
 base_color = [0.98,1.0,0.94,1]
 roughness = 0.93
@@ -233,7 +252,7 @@ scale = [1,1,1]
 [entities.mesh]
 kind = 'model'
 path = 'project://assets/models/Village.gltf'
-index = 13
+index = 14
 [entities.material]
 base_color = [0.9,0.84,0.67,1]
 roughness = 0.93
@@ -246,7 +265,7 @@ scale = [1,1,1]
 [entities.mesh]
 kind = 'model'
 path = 'project://assets/models/Village.gltf'
-index = 14
+index = 15
 [entities.material]
 base_color = [0.44,0.51,0.59,1]
 roughness = 0.93
@@ -260,7 +279,7 @@ scale = [1,1,1]
 [entities.mesh]
 kind = 'model'
 path = 'project://assets/models/Village.gltf'
-index = 15
+index = 16
 [entities.material]
 base_color = [0.76,0.82,0.67,1]
 roughness = 0.93
@@ -274,7 +293,7 @@ scale = [1,1,1]
 [entities.mesh]
 kind = 'model'
 path = 'project://assets/models/Village.gltf'
-index = 16
+index = 17
 [entities.material]
 base_color = [0.78,0.44,0.22,1]
 roughness = 0.93
@@ -287,7 +306,7 @@ scale = [1,1,1]
 [entities.mesh]
 kind = 'model'
 path = 'project://assets/models/Village.gltf'
-index = 17
+index = 18
 [entities.material]
 base_color = [0.73,0.54,0.24,1]
 roughness = 0.93
@@ -300,7 +319,7 @@ scale = [1,1,1]
 [entities.mesh]
 kind = 'model'
 path = 'project://assets/models/Village.gltf'
-index = 18
+index = 19
 [entities.material]
 base_color = [0.53,0.59,0.57,1]
 roughness = 0.93
@@ -314,7 +333,7 @@ scale = [1,1,1]
 [entities.mesh]
 kind = 'model'
 path = 'project://assets/models/Village.gltf'
-index = 19
+index = 20
 [entities.material]
 base_color = [0.29,0.4,0.18,1]
 roughness = 0.93
@@ -327,7 +346,7 @@ scale = [1,1,1]
 [entities.mesh]
 kind = 'model'
 path = 'project://assets/models/Village.gltf'
-index = 20
+index = 21
 [entities.material]
 base_color = [0.49,0.35,0.35,1]
 roughness = 0.93
@@ -340,7 +359,7 @@ scale = [1,1,1]
 [entities.mesh]
 kind = 'model'
 path = 'project://assets/models/Village.gltf'
-index = 21
+index = 22
 [entities.material]
 base_color = [0.19,0.3,0.13,1]
 roughness = 0.93
@@ -48413,6 +48432,516 @@ index = 0
 [entities.material]
 base_color = [0.21, 0.28, 0.13, 1]
 roughness = 0.95
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Ration delivery 98000"
+position = [8.008156335756322, 0.015153023102162405, 10.035574763645283]
+euler = [0, 13, 0]
+scale = [6.184215, 6.184215, 6.184215]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/sack.gltf"
+index = 0
+[entities.material]
+base_color = [0.76, 0.7, 0.61, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Ration delivery 98001"
+position = [9.42759304801874, 0.012122418481729924, 10.309547830053136]
+euler = [0, 71, 0]
+scale = [4.947372, 4.947372, 4.947372]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/sack.gltf"
+index = 0
+[entities.material]
+base_color = [0.76, 0.7, 0.61, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Ration water barrel 98002"
+position = [8.400003757720288, 3.547358009464929e-08, 11.59999997853596]
+euler = [0, 4, 0]
+scale = [3.400845, 3.400845, 3.400845]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/barrel.gltf"
+index = 0
+[entities.material]
+base_color = [0.76, 0.7, 0.61, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Smiths shoring bundle 98003"
+position = [11.997894816750126, 2.2706419229507447e-06, -9.002695626960978]
+euler = [0, 82, 0]
+scale = [1.523802, 1.523802, 1.523802]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/resource_lumber.gltf"
+index = 0
+[entities.material]
+base_color = [0.76, 0.7, 0.61, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Smiths charcoal barrel 98004"
+position = [13.500003546088468, 3.350282390647763e-08, -10.300000144116087]
+euler = [0, 6, 0]
+scale = [3.211909, 3.211909, 3.211909]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/barrel.gltf"
+index = 0
+[entities.material]
+base_color = [0.76, 0.7, 0.61, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Carters repair load 98005"
+position = [-23.073197935036, 1.0281285643577576e-07, 42.88286090278021]
+euler = [0, 32, 0]
+scale = [3.449827, 3.449827, 3.449827]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/wheelbarrow.gltf"
+index = 0
+[entities.material]
+base_color = [0.76, 0.7, 0.61, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Carters spare timber 98006"
+position = [-24.49844489690155, 2.1287262439727784e-06, 44.49719584752044]
+euler = [0, 15, 0]
+scale = [1.428564, 1.428564, 1.428564]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/resource_lumber.gltf"
+index = 0
+[entities.material]
+base_color = [0.76, 0.7, 0.61, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Netmaker drying weights 98008"
+position = [-78.97467664147952, 1.406644, 23.059658176626634]
+euler = [0, 23, 0]
+scale = [4.328941, 4.328941, 4.328941]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/rock_single_A.gltf"
+index = 0
+[entities.material]
+base_color = [0.76, 0.7, 0.61, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Netmaker rain barrel 98010"
+position = [-76.59999647996601, 1.398855233502824, 23.599999547370345]
+euler = [0, 11, 0]
+scale = [3.211909, 3.211909, 3.211909]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/barrel.gltf"
+index = 0
+[entities.material]
+base_color = [0.76, 0.7, 0.61, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Greywatch memorial stone 98011"
+position = [-17.006130343381876, 6.766889007193376, -93.97549667843201]
+euler = [0, 9, 0]
+scale = [7.430223, 7.430223, 7.430223]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/rock_single_B.gltf"
+index = 0
+[entities.material]
+base_color = [0.76, 0.7, 0.61, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Greywatch lantern reserve 98013"
+position = [-10.999996561365492, 7.296996533502824, -87.00000087824006]
+euler = [0, 18, 0]
+scale = [3.211909, 3.211909, 3.211909]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/barrel.gltf"
+index = 0
+[entities.material]
+base_color = [0.76, 0.7, 0.61, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Greywatch road shoulder 98014"
+position = [-6.970945394951774, 8.2021015, -78.9049664998486]
+euler = [0, 17, 0]
+scale = [6.637709, 6.637709, 6.637709]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/rock_single_A.gltf"
+index = 0
+[entities.material]
+base_color = [0.76, 0.7, 0.61, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Warden approach stone 98015"
+position = [19.00716949931676, 7.912713035083118e-09, -36.97315654986654]
+euler = [0, 38, 0]
+scale = [8.173245, 8.173245, 8.173245]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/rock_single_B.gltf"
+index = 0
+[entities.material]
+base_color = [0.76, 0.7, 0.61, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Warden eastern threshold 98018"
+position = [41.025152923738325, 0.0, -25.881664508065214]
+euler = [0, 12, 0]
+scale = [8.08069, 8.08069, 8.08069]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/rock_single_A.gltf"
+index = 0
+[entities.material]
+base_color = [0.76, 0.7, 0.61, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Willow Mere sheltered bank reeds 98023"
+position = [-24.137016380550758, 0.08881534784057736, 13.692672020433863]
+euler = [0, 93, 0]
+scale = [4.534742, 4.534742, 4.534742]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/waterplant_A.gltf"
+index = 0
+[entities.material]
+base_color = [0.6, 0.72, 0.51, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Willow Mere sheltered bank reeds 98024"
+position = [-23.42276040661513, 0.0592102253652066, 15.730278924335595]
+euler = [0, 12, 0]
+scale = [3.023161, 3.023161, 3.023161]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/waterplant_A.gltf"
+index = 0
+[entities.material]
+base_color = [0.6, 0.72, 0.51, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Fenwater bank stone 98025"
+position = [-97.29867184272062, 0.09155565273348289, -7.090494089671744]
+euler = [0, 31, 0]
+scale = [2.823485, 2.823485, 2.823485]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/rock_single_B.gltf"
+index = 0
+[entities.material]
+base_color = [0.76, 0.7, 0.61, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Fenwater bank reeds 98028"
+position = [-79.00847762373799, 1.1697425758176931, 12.22694661080762]
+euler = [0, 17, 0]
+scale = [3.476636, 3.476636, 3.476636]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/waterplant_A.gltf"
+index = 0
+[entities.material]
+base_color = [0.6, 0.72, 0.51, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Fenwater sheltered bank reeds 98030"
+position = [-94.42276040661513, 0.0592102253652066, -0.2697210756644035]
+euler = [0, 12, 0]
+scale = [3.023161, 3.023161, 3.023161]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/waterplant_A.gltf"
+index = 0
+[entities.material]
+base_color = [0.6, 0.72, 0.51, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Rook Pool bank stone 98031"
+position = [-97.29867184272062, 0.08566985273348274, -87.09049408967174]
+euler = [0, 31, 0]
+scale = [2.823485, 2.823485, 2.823485]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/rock_single_B.gltf"
+index = 0
+[entities.material]
+base_color = [0.76, 0.7, 0.61, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Rook Pool bank stone 98033"
+position = [-82.44137361211884, 0.24909214999999973, -72.73663379243243]
+euler = [0, 122, 0]
+scale = [4.617537, 4.617537, 4.617537]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/rock_single_A.gltf"
+index = 0
+[entities.material]
+base_color = [0.76, 0.7, 0.61, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Rook Pool sheltered bank reeds 98035"
+position = [-95.13701638055076, 0.08881534784057736, -82.30732797956614]
+euler = [0, 93, 0]
+scale = [4.534742, 4.534742, 4.534742]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/waterplant_A.gltf"
+index = 0
+[entities.material]
+base_color = [0.6, 0.72, 0.51, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Rook Pool sheltered bank reeds 98036"
+position = [-94.42276040661513, 0.0592102253652066, -80.2697210756644]
+euler = [0, 12, 0]
+scale = [3.023161, 3.023161, 3.023161]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/waterplant_A.gltf"
+index = 0
+[entities.material]
+base_color = [0.6, 0.72, 0.51, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Briar Mere bank stone 98037"
+position = [-97.29867184272062, 0.09243545273348257, 70.90950591032826]
+euler = [0, 31, 0]
+scale = [2.823485, 2.823485, 2.823485]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/rock_single_B.gltf"
+index = 0
+[entities.material]
+base_color = [0.76, 0.7, 0.61, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Briar Mere bank reeds 98040"
+position = [-79.00847762373799, 0.3736391258176934, 90.22694661080763]
+euler = [0, 17, 0]
+scale = [3.476636, 3.476636, 3.476636]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/waterplant_A.gltf"
+index = 0
+[entities.material]
+base_color = [0.6, 0.72, 0.51, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Briar Mere sheltered bank reeds 98041"
+position = [-95.13701638055076, 0.08881534784057736, 75.69267202043386]
+euler = [0, 93, 0]
+scale = [4.534742, 4.534742, 4.534742]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/waterplant_A.gltf"
+index = 0
+[entities.material]
+base_color = [0.6, 0.72, 0.51, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Briar Mere sheltered bank reeds 98042"
+position = [-94.42276040661513, 0.0592102253652066, 77.7302789243356]
+euler = [0, 12, 0]
+scale = [3.023161, 3.023161, 3.023161]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/waterplant_A.gltf"
+index = 0
+[entities.material]
+base_color = [0.6, 0.72, 0.51, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Blackmere Pool bank stone 98043"
+position = [74.70132815727938, 0.1493123027334825, 74.90950591032826]
+euler = [0, 31, 0]
+scale = [2.823485, 2.823485, 2.823485]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/rock_single_B.gltf"
+index = 0
+[entities.material]
+base_color = [0.76, 0.7, 0.61, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Blackmere Pool sheltered bank reeds 98047"
+position = [76.86298361944924, 0.08881534784057736, 79.69267202043386]
+euler = [0, 93, 0]
+scale = [4.534742, 4.534742, 4.534742]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/waterplant_A.gltf"
+index = 0
+[entities.material]
+base_color = [0.6, 0.72, 0.51, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Blackmere Pool sheltered bank reeds 98048"
+position = [77.57723959338487, 0.0592102253652066, 81.7302789243356]
+euler = [0, 12, 0]
+scale = [3.023161, 3.023161, 3.023161]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/vendor/kaykit/environment/waterplant_A.gltf"
+index = 0
+[entities.material]
+base_color = [0.6, 0.72, 0.51, 1]
+albedo = "project://assets/vendor/kaykit/environment/hexagons_medieval.png"
+roughness = 0.88
 metallic = 0
 receive_shadows = true
 

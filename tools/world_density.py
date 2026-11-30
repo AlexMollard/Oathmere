@@ -58,7 +58,7 @@ def compose(world):
  world['densityFoliage']=[];world['densityAreas']=[]
  # scenery is generated output, so rebuild its historical prop blockers from
  # the same authored label pass even on a fresh world whose scenery is empty.
- canonical_scenery=village(world,scenery_only=True).scenery
+ canonical_scenery=[p for p in village(world,scenery_only=True).scenery if not p.get('composition')]
  fixed=list(world['dressing'])+[{**r,'radius':r.get('collisionRadius',.45)} for r in world['resources']]
  rectangles=world['water']+world['buildings']+[p for p in canonical_scenery if p.get('blocksMovement') and 'minX' in p]
  circles=[p for p in canonical_scenery if p.get('blocksMovement') and 'minX' not in p]+fixed

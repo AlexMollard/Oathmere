@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ROOT / 'game/assets'
 SCENES = ROOT / 'game/scenes'
 PALETTE = {
- 'terrain_earth':(.35,.275,.18),'terrain_path':(.46,.395,.285),'landscape':(.24,.36,.17),
+ 'terrain_earth':(.35,.275,.18),'terrain_path':(.46,.395,.285),'terrain_rock':(.39,.40,.32),'landscape':(.24,.36,.17),
  'ridge':(.30,.33,.27),'ridgelight':(.37,.39,.32),
  'grass':(.24,.36,.17),'grasslight':(.31,.42,.21),'grassdark':(.19,.29,.14),
  'grassdry':(.33,.35,.19),'soil':(.27,.205,.14),'earth':(.34,.265,.18),
@@ -39,12 +39,12 @@ TEXTURES = {
  'terrain_earth':'dirt','terrain_path':'medieval_blocks_03','soil':'dirt','earth':'dirt',
  **{name:'medieval_blocks_03' for name in ('stone','stonelight','stonedark')},
  **{name:'weathered_brown_planks' for name in ('wood','woodlight')},
- 'plaster':'rough_plaster_03','moss':'mossy_rock',
+ 'plaster':'rough_plaster_03','moss':'mossy_rock','terrain_rock':'mossy_rock',
 }
 TEXTURE_TINTS = {name:(1,1,1) for name in TEXTURES}
 TEXTURE_TINTS.update(soil=(.70,.68,.61),moss=(.76,.82,.67),
                     grass=(.85,1.,.72),landscape=(.70,.85,.66),
-                    terrain_earth=(.82,.78,.68),terrain_path=(.88,.90,.85),
+                    terrain_earth=(.82,.78,.68),terrain_path=(.88,.90,.85),terrain_rock=(.88,.91,.84),
                     stone=(.84,.88,.85),stonelight=(.98,1.,.94),stonedark=(.53,.59,.57),
                     plaster=(.88,.90,.85),wood=(.58,.52,.43),woodlight=(.86,.77,.64),
                     roof=(.44,.51,.59),rooflight=(.55,.62,.68),roofdark=(.30,.37,.44))
@@ -188,7 +188,7 @@ def mesh_entities(name,colors,parent=None):
   if name=='VillageFurnace' and color=='gold':result+='emissive = [2.2,0.65,0.14]\n'
   if name=='Village' and color=='ember':result+='emissive = [1.4,0.48,0.08]\n'
   if USE_TEXTURES and color in TEXTURES:result+=f"albedo = 'project://assets/{texture_uri(color)}'\n"
-  if name=='Village' and color in ('grass','terrain_earth','terrain_path','landscape','water'):result+='vertex_color = true\n'
+  if name=='Village' and (color.startswith('terrain_') or color in ('grass','landscape','water')):result+='vertex_color = true\n'
   if color.startswith('terrain_'):result+='alpha_blend = true\nreceive_shadows = true\n'
  return result
 
@@ -440,7 +440,11 @@ def path_distance(x,z,path):
 
 def ground_cover(x,z,world):
  margin=max(abs(x)-40,abs(z)-40,0)
- return smoothstep(margin/8)*max((p['strength']*(1-smoothstep(math.hypot(x-p['x'],z-p['z'])/p['radius'])) for p in world.get('groundCover',[])),default=0)
+ historic=smoothstep(margin/8)*max((p['strength']*(1-smoothstep(math.hypot(x-p['x'],z-p['z'])/p['radius'])) for p in world.get('groundCover',[])),default=0)
+ _,wear,rock=surface_composition(x,z,world)
+ # The built-in grass surface reads this same field, so worn approaches do not
+ # grow full-density blades through the newly exposed earth and quarry stone.
+ return max(historic,wear,rock*.8)
 
 
 def grass_tint(x,z):
@@ -449,6 +453,16 @@ def grass_tint(x,z):
  # Low-frequency warm/damp patches read from the orbit camera without a noisy
  # checkerboard. Identical analytic samples keep every duplicate edge seamless.
  return (.76+.20*lush+.08*dry,.82+.18*lush,.73+.15*lush+.10*dry,1)
+
+
+def surface_composition(x,z,world):
+ """Broad authored wear fields; no geometry, collision or terrain-height change."""
+ def patch(cx,cz,rx,rz):return 1-smoothstep(math.hypot((x-cx)/rx,(z-cz)/rz))
+ quarry=max(patch(80,-78,29,27),patch(88,8,24,20))
+ watch=patch(-9,-85,15,16)
+ arena=patch(29,-29,9,9)
+ work=max(patch(8.5,10.5,4,3),patch(12,-9,4,4),patch(-23,44,4,4),patch(-78,23,4,4))
+ return max(quarry,watch*.55),max(arena*.82,work*.65,watch*.38),quarry*.78
 
 
 def smoothstep(value):
@@ -523,10 +537,10 @@ def triangulated_ground_height(x,z,world,axes=None):
 
 
 def terrain(m,world):
- """Shared world-space fields: smooth RGB, stone -> earth -> opaque grass.
+ """Shared world-space fields: smooth RGB, paving/rock -> earth -> opaque grass.
 
  Alpha interpolates over a half-metre lattice; all duplicates use identical field
- samples. Separate 12/24 mm elevations prevent z-fighting without moving gameplay.
+ samples. Separate 12/24/36 mm elevations prevent z-fighting without moving gameplay.
  Every overlay has opaque land below it and never casts an alpha-shaped shadow.
  """
  b=world['bounds']; waters=world.get('water',[]);xs,zs=terrain_axes(world)
@@ -536,17 +550,19 @@ def terrain(m,world):
  def sample(x,z):
   # Analytic fields, rather than per-cell RNG, agree on every shared border.
   grass=grass_tint(x,z)
+  dry,work,exposed=surface_composition(x,z,world)
+  grass=tuple(grass[i]*(1+dry*(.14,-.04,-.14)[i]) for i in range(3))+(1,)
   edge=.10*math.sin(x*.51+z*.37)+.06*math.sin(z*.7-x*.23)
   distance=min((path_distance(x,z,rect) for rect in world['paths']),default=math.inf)+edge
   stone_distance=min((path_distance(x,z,rect) for rect in world['paths'] if rect['surface']=='stone'),default=math.inf)+edge
   shore=min((rectangle_distance(x,z,water) for water in waters),default=math.inf)
-  earth=max(fade(.05,.60,distance),fade(.05,.60,shore),ground_cover(x,z,world))
+  earth=max(fade(.05,.60,distance),fade(.05,.60,shore),ground_cover(x,z,world),work,exposed*.8)
   stone=fade(-.4,.65,stone_distance)
   damp=fade(.15,3.3,shore)
   mottling=.5+.30*math.sin(x*.19+z*.11)+.20*math.sin(z*.24-x*.13)
   soil=.85+.15*mottling
   paving=.88+.12*mottling
-  return grass,(soil*(1-.28*damp),soil*(1-.25*damp),soil*(1-.20*damp),earth),(paving,paving*.98,paving*.94,stone)
+  return grass,(soil*(1-.28*damp),soil*(1-.25*damp),soil*(1-.20*damp),earth),(paving,paving*.98,paving*.94,stone),(.91,.94,.87,exposed)
  samples={(x,z):sample(x,z) for x in xs for z in zs}
  data=world.get('terrain',{});stored=data.get('xs')==xs and data.get('zs')==zs and len(data.get('heights',[]))==len(xs)*len(zs)
  heights={(x,z):data['heights'][iz*len(xs)+ix] if stored else round(terrain_height(x,z,world),6) for ix,x in enumerate(xs) for iz,z in enumerate(zs)}
@@ -555,7 +571,7 @@ def terrain(m,world):
    # Pond boundaries are grid axes, so no land triangle can straddle water.
    if any(w['minX']<=(x+x1)/2<w['maxX'] and w['minZ']<=(z+z1)/2<w['maxZ'] for w in waters):continue
    corners=((x,z),(x,z1),(x1,z1),(x1,z))
-   for layer,(color,y) in enumerate((('grass',0),('terrain_earth',.012),('terrain_path',.024))):
+   for layer,(color,y) in enumerate((('grass',0),('terrain_earth',.012),('terrain_path',.024),('terrain_rock',.036))):
     for indices in ((0,1,2),(0,2,3)):
      keys=[corners[i] for i in indices]; rgba=[samples[key][layer] for key in keys]
      if max(v[3] for v in rgba)==0:continue
@@ -728,6 +744,9 @@ def village(world,scenery_only=False):
   m.label(garden['name'],garden['description'],garden['x'],garden['z'],math.hypot(x1-x0,z1-z0)/2,id=garden['id'],minX=x0,maxX=x1,minZ=z0,maxZ=z1,blocksMovement=garden.get('blocksMovement',True),livedWorld=True)
  for area in world.get('densityAreas',[]):
   m.label(area['name'],area['description'],area['x'],area['z'],area['radius'],id=area['id'],kind='ground',blocksMovement=False)
+ for prop in world.get('compositionProps',[]):
+  m.label(prop['name'],prop['description'],prop['x'],prop['z'],prop['radius'],id=prop['id'],
+          blocksMovement=prop['blocksMovement'],composition=True,**picking(prop))
  for plant in world.get('densityFoliage',[]):
   dry=plant.get('assetVendor')=='kenney'
   m.label(plant['name'],'Low leaves and brush shelter the woodland floor.' if dry else 'Reeds and low leaves grow on the wet bank.',plant['x'],plant['z'],max(.25,min(.7,plant['scale']*.2)),id=plant['id'],blocksMovement=False,**picking(plant))
@@ -925,7 +944,11 @@ def generate_terrain():
    from tools.tree_interactions import generate_village_oak
  generate_village_oak(ASSETS,world)
  if __package__:from .geometry_lod import generate as generate_lod
- else:from geometry_lod import generate as generate_lod
+ else:
+  try:from geometry_lod import generate as generate_lod
+  except ModuleNotFoundError as error:
+   if error.name!='geometry_lod':raise
+   from tools.geometry_lod import generate as generate_lod
  generate_lod(ASSETS)
  if __package__:from .ground_grass import generate as generate_grass
  else:
@@ -938,7 +961,7 @@ def generate_terrain():
  scene+=scene_additions(ASSETS,world)
  SCENES.mkdir(parents=True,exist_ok=True); (SCENES/'Willowmere.scene.toml').write_text(scene,encoding='utf-8')
  return {'status':'generated','triangles':sum(len(part)//3 for part in art.parts.values()),
-         'materialPrimitives':len(colors),'terrainMaterials':['grass','terrain_earth','terrain_path']}
+         'materialPrimitives':len(colors),'terrainMaterials':['grass','terrain_earth','terrain_path','terrain_rock']}
 
 
 def static_world_prefabs():

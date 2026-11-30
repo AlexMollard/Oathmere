@@ -1,5 +1,7 @@
 """Authored inhabitants and places in the same persistent Willowmere landscape."""
 import math
+import json
+from pathlib import Path
 
 HOUSE_SITES=(
  (310,'Rookwood Lodge',-95,-48,'Wren keeps the logging crew warm while timber waits for the road.'),
@@ -12,6 +14,72 @@ HOUSE_SITES=(
 )
 HOUSE_IDS={entry[0] for entry in HOUSE_SITES}
 RESIDENT_IDS=set(range(103,117))
+
+
+def _segment_clearance(x,z,a,b):
+ dx,dz=b['x']-a['x'],b['z']-a['z'];length=dx*dx+dz*dz
+ t=max(0,min(1,((x-a['x'])*dx+(z-a['z'])*dz)/length)) if length else 0
+ return math.hypot(x-a['x']-t*dx,z-a['z']-t*dz)
+
+
+def compose_vignettes(world):
+ """Append hand-placed work and destination groups without moving old content."""
+ art=_art()
+ catalog=json.loads((Path(__file__).resolve().parents[1]/'game/assets/vendor/kaykit/import-manifest.json').read_text())
+ bounds={p['model']:p for p in catalog['environmentBounds']}
+ base={**world,'scenery':[p for p in world.get('scenery',[]) if not p.get('composition')]}
+ clear=_blocks(base)
+ reed_clear=_blocks({**base,'water':[]})
+ props=[]
+ # Coordinates are deliberate arrangement points, never a scatter or relocation
+ # search. A blocked point is omitted rather than pushing a road or old tree.
+ sites=[
+  ('Ration delivery','sack',8,10,.40,13,'Dry grain is stacked above the winter flood line. Tamsin is saving these sacks for the village ovens.'),
+  ('Ration delivery','sack',9.4,10.3,.32,71,'A smaller flour sack waits beside the ration stores. Every loaf begins with a counted handful.'),
+  ('Ration water barrel','barrel',8.4,11.6,.72,4,'Rainwater for the ration kitchen. The barrel is kept apart from the spoiled floodwater.'),
+  ('Smiths shoring bundle','resource_lumber',12,-9,.32,82,'Short shoring timbers wait for copper fittings. The quarry cannot cut safely without them.'),
+  ('Smiths charcoal barrel','barrel',13.5,-10.3,.68,6,'Dry charcoal is kept under a lid, ready for the next copper firing.'),
+  ('Carters repair load','wheelbarrow',-23,43,.65,32,'Oren has laid out a smaller load for the repaired road. The village still depends on these wheels.'),
+  ('Carters spare timber','resource_lumber',-24.5,44.5,.30,15,'Axle lengths and wheel braces are sorted beside the stranded cart team.'),
+  ('Carters empty grain sack','sack',-22.5,42,.34,67,'The last of the flour was carried by hand. Mud still marks the bottom of the empty sack.'),
+  ('Netmaker drying weights','rock_single_A',-79,23,.30,23,'Smooth stones weigh down Nessa\'s drying nets while the winter wind crosses the mere.'),
+  ('Netmaker twine stores','sack',-79.4,24.2,.36,34,'Dry twine and mending scraps are kept above the water marks, ready for the next safe crossing.'),
+  ('Netmaker rain barrel','barrel',-76.6,23.6,.68,11,'Nessa washes mud from the nets here. The water gauge records why she no longer uses the old landing.'),
+  ('Greywatch memorial stone','rock_single_B',-17,-94,1.0,9,'A weathered stone watches the old crossing. Oil, timber and remembered names keep this place from being forgotten.'),
+  ('Greywatch companion stone','rock_single_B',-13,-96,.9,67,'A lower stone turns toward the village. Rain has worn a shallow channel down its face.'),
+  ('Greywatch lantern reserve','barrel',-11,-87,.68,18,'Edda keeps a little lamp oil beside the memorial. No name should be lost to the dark.'),
+  ('Greywatch road shoulder','rock_single_A',-7,-79,.46,17,'Cart wheels have polished the edge of this stone on the road to the watch.'),
+  ('Warden approach stone','rock_single_B',19,-37,1.1,38,'Old ward stones face inward. The ground beyond them has been trampled bare by the restless Warden.'),
+  ('Warden broken ward','rock_single_B',38,-36,1.35,111,'A broken ward marks the eastern edge of the clearing. Its paired stone once guarded the road.'),
+  ('Warden western threshold','rock_single_A',18,-25,.52,76,'A low stone marks the last safe turn before the Warden\'s clearing.'),
+  ('Warden eastern threshold','rock_single_A',41,-26,.56,12,'Scrapes on the exposed stone point back toward the Warden\'s worn ground.'),
+ ]
+ for water in world['water']:
+  x0,x1,z0,z1=(water[k] for k in ('minX','maxX','minZ','maxZ'))
+  # Unequal corner groups break the rectangular water silhouette; the middle
+  # of each bank stays open for jetties, gathering and existing resident routes.
+  sites.extend([
+   (water['name']+' bank stone','rock_single_B',x0-1.3,z0-1.1,.38,31,'Floodwater left this lichen-covered stone above the bank. The open landing is kept clear for working feet.'),
+   (water['name']+' bank reeds','waterplant_A',x0-2.1,z0-.3,.58,79,'Reeds collect silt at the corner of the bank. The village leaves the working landing open.'),
+   (water['name']+' bank stone','rock_single_A',x1+1.5,z1+1.3,.32,122,'A low bank stone catches the flood debris before it reaches the path.'),
+   (water['name']+' bank reeds','waterplant_A',x1+.9,z1+2.2,.46,17,'Low reeds grow where water drains back from the winter flood line.'),
+   (water['name']+' sheltered bank reeds','waterplant_A',x0+.8,z0+3.8,.60,93,'A sheltered reed clump breaks the waterline. The centre of the bank remains open for nets and working boats.'),
+   (water['name']+' sheltered bank reeds','waterplant_A',x0+1.5,z0+5.7,.40,12,'Short new reeds grow behind the older clump, away from the landing.'),
+  ])
+ for index,(name,model,x,z,height,yaw,description) in enumerate(sites):
+  b=bounds[model+'.gltf'];scale=height/(b['max'][1]-b['min'][1])
+  radius=math.hypot(b['max'][0]-b['min'][0],b['max'][2]-b['min'][2])*scale/2
+  clearance=reed_clear if model=='waterplant_A' else clear
+  if any(not clearance(x+math.cos(i*math.tau/12)*(radius+.08),z+math.sin(i*math.tau/12)*(radius+.08)) for i in range(12)):continue
+  if any(art.path_distance(x,z,p)<=radius+.4 for p in world['paths']):continue
+  if any(math.hypot(x-p['x'],z-p['z'])<=radius+2 for p in world.get('stations',[])):continue
+  if any(math.hypot(x-p['x'],z-p['z'])<=radius+p['radius']+.35 for p in props):continue
+  if math.hypot(x-29,z+29)<=9.5+radius:continue
+  if any(_segment_clearance(x,z,a,b)<=radius+.9 for r in world.get('residents',[]) for stops in [r.get('routine',[r])] for a,b in zip(stops,stops[1:]+stops[:1])):continue
+  props.append(dict(id=98000+index,name=name,model=model,x=x,z=z,scale=round(scale,6),yaw=yaw,radius=round(radius,6),
+   kind='prop',description=description,composition=True,blocksMovement=model!='waterplant_A'))
+ world['compositionProps']=props
+ return world
 
 
 def _art():
@@ -178,4 +246,4 @@ def compose(world):
  for key in ('xs','zs','heights'):terrain.pop(key,None)
  if __package__:from .world_density import compose as densify
  else:from world_density import compose as densify
- return densify(world)
+ return compose_vignettes(densify(world))

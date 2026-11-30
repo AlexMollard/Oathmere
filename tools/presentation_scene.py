@@ -41,7 +41,7 @@ def placements(assets,world):
    place('KayKit water lily '+str(i)+suffix,'waterlily_A',water['minX']+u*(water['maxX']-water['minX']),water['minZ']+v*(water['maxZ']-water['minZ']),3.6,i*41,y=-.068)
   for i,(x,z) in enumerate(((water['minX']+.35,water['minZ']+1.4),(water['maxX']-.35,water['maxZ']-1.4),(water['minX']+4,water['maxZ']-.35))):
    place('KayKit bank plants '+str(i)+suffix,'waterplant_A',x,z,3.5,i*73,y=-.068)
- for prop in world.get('dressing',[])+world.get('densityFoliage',[]):
+ for prop in world.get('dressing',[])+world.get('densityFoliage',[])+world.get('compositionProps',[]):
   model=prop['model'];scale=prop['scale'];x,z=prop['x'],prop['z']
   vendor=prop.get('assetVendor','kaykit')
   place(prop['name']+' '+str(prop['id']),model,x,z,scale,prop['yaw'],instanceKey=prop['id'],assetVendor=vendor,tint=prop.get('tint'),y=triangulated_ground_height(x,z,world)-bounds[(vendor,model+'.gltf')]['min'][1]*scale-prop.get('sink',0))
