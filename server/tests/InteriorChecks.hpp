@@ -46,11 +46,19 @@ namespace
 		}
 		for (const int station : {601,602,603})
 		{
-			auto visitor = MakeWorld(); Hello(visitor);
+			auto visitor = MakeWorld(); const auto welcome = Hello(visitor);
+			const auto directory = std::filesystem::temp_directory_path() / ("oathmere-funded-interior-station-" + std::to_string(station));
+			visitor.Save(directory);
+			Json saved; { std::ifstream input(directory / "world.json"); input >> saved; }
+			saved["profiles"][0]["inventory"] = {{"ore",2},{"log",1},{"copper_bar",2},{"coin",2}};
+			saved["profiles"][0].erase("bagSlots");
+			{ std::ofstream output(directory / "world.json"); output << saved.dump(); }
+			visitor = MakeWorld(); visitor.Load(directory); Hello(visitor,1,welcome["resume"]);
 			Check(Command(visitor, {{"type","interact"},{"seq",1},{"target",station}}), "interior station has a reachable approach through its door");
 			AdvanceUntil(visitor,[&] { return Self(visitor)["action"] == "idle"; },"interior station finishes authoritative travel and interaction",2400);
 			const auto player = Self(visitor); const auto& point = *std::find_if(definition["stations"].begin(),definition["stations"].end(),[&](const Json& item) { return item["id"] == station; });
 			Check(std::hypot(player["x"].get<double>()-point["x"].get<double>(),player["z"].get<double>()-point["z"].get<double>()) <= 1.6, "station interaction finishes within real interior reach");
+			std::filesystem::remove_all(directory);
 		}
 	}
 }

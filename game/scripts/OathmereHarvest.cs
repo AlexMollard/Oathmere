@@ -17,9 +17,9 @@ public sealed partial class OathmereClient
 			Entity=entity;Position=entity.Position;Scale=entity.Scale;Euler=entity.EulerDegrees;
 			Visible=AuthoredVisible=MeshRenderer.GetVisible(entity);
 		}
-		public void Show(bool show)
+		public void Show(bool show,bool respectAuthored=true)
 		{
-			bool visible=show && AuthoredVisible;
+			bool visible=show && (!respectAuthored || AuthoredVisible);
 			if(visible==Visible)return;
 			MeshRenderer.SetVisible(Entity,visible);Visible=visible;
 		}
@@ -56,12 +56,17 @@ public sealed partial class OathmereClient
 			Entity canopy=Scene.Find(resource.VisualName);
 			if(!resource.Entity.IsValid || !canopy.IsValid)throw new InvalidOperationException("Missing authored woodland tree "+resource.Id);
 			resource.Trunks.Add(new(resource.Entity));resource.Leaves.Add(new(canopy));
-			Entity distantTrunk=Scene.Find("Trunk_"+resource.Id+"_LOD1"),distantCanopy=Scene.Find(resource.VisualName+"_LOD1");
-			if(distantTrunk.IsValid || distantCanopy.IsValid)
+			bool missingLevel=false;
+			for(int level=1;level<=2;level++)
 			{
-				if(!distantTrunk.IsValid || !distantCanopy.IsValid)throw new InvalidOperationException("Incomplete authored woodland LOD "+resource.Id);
+				string suffix="_LOD"+level;
+				Entity distantTrunk=Scene.Find("Trunk_"+resource.Id+suffix),distantCanopy=Scene.Find(resource.VisualName+suffix);
+				if(!distantTrunk.IsValid && !distantCanopy.IsValid){missingLevel=true;continue;}
+				if(missingLevel || !distantTrunk.IsValid || !distantCanopy.IsValid)throw new InvalidOperationException("Incomplete authored woodland LOD "+resource.Id+suffix);
 				resource.Trunks.Add(new(distantTrunk));resource.Leaves.Add(new(distantCanopy));
 			}
+			Entity stump=Scene.Find("Stump_"+resource.Id);
+			if(stump.IsValid){resource.StumpVisual=new(stump);resource.StumpVisual.Show(false,false);}
 		}
 		else if(resource.Visual=="village_oak")
 		{
@@ -95,8 +100,13 @@ public sealed partial class OathmereClient
 		if(resource.Depleted!=depleted)
 		{
 			resource.Depleted=depleted;
-			foreach(HarvestPart trunk in resource.Trunks)trunk.Stump(depleted,resource.Position.Y);
+			foreach(HarvestPart trunk in resource.Trunks)
+			{
+				if(resource.StumpVisual!=null)trunk.Show(!depleted);
+				else trunk.Stump(depleted,resource.Position.Y);
+			}
 			foreach(HarvestPart leaf in resource.Leaves)leaf.Show(!depleted && !resource.CanopyHidden);
+			resource.StumpVisual?.Show(depleted,false);
 		}
 		resource.Available=available;resource.HasState=true;resource.Remaining=remaining;
 	}
@@ -132,8 +142,9 @@ public sealed partial class OathmereClient
 		foreach(Resource resource in resources)
 		{
 			if(resource.OwnsVisual){DestroyOwned(resource.Entity);continue;}
-			foreach(HarvestPart trunk in resource.Trunks)trunk.Stump(false,resource.Position.Y);
+			foreach(HarvestPart trunk in resource.Trunks){trunk.Stump(false,resource.Position.Y);trunk.Show(true);}
 			foreach(HarvestPart leaf in resource.Leaves)leaf.Show(true);
+			if(resource.StumpVisual!=null)resource.StumpVisual.Show(resource.StumpVisual.AuthoredVisible,false);
 		}
 		WoodlandCanopyCount=HiddenWoodlandCanopies=VisibleTrunksUnderHiddenCanopies=VisibleHiddenWoodlandCanopies=DepletedTreeCount=0;FirstHiddenWoodlandCanopy="";
 	}

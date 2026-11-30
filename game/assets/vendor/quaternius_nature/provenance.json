@@ -1,0 +1,242 @@
+{
+  "version": 1,
+  "source": "https://quaternius.itch.io/stylized-nature-megakit",
+  "creator": "Quaternius",
+  "archive": {
+    "source": "https://quaternius.itch.io/stylized-nature-megakit",
+    "uploadId": "11055123",
+    "version": "Standard",
+    "bytes": 104088529,
+    "sha256": "298f6732b872e4cf7b30e6e7abf9641c7f6dc6b326df37ac089533ed7e3d58c9"
+  },
+  "license": {
+    "path": "source/License_Standard.txt",
+    "sha256": "120710e542c3ebaf83856c4eb55b4a1e680593b39302eba7fdc5d942dfe78c58"
+  },
+  "files": [
+    {
+      "path": "derived/Bark_NormalTree.png",
+      "sha256": "f36e94fdd73255347325b998e02a0b2575fdf714b0315bfe5e8ff34bc8e13603"
+    },
+    {
+      "path": "derived/Bark_NormalTree_Normal.png",
+      "sha256": "852f6155404b8c39e100e41e26970e02a6a5c81b482d3726618dab28e3ad03a2"
+    },
+    {
+      "path": "derived/Bark_TwistedTree.png",
+      "sha256": "01608a96c42954eb725b32824530b51e67a2f3d85432d21a8d8adff958d2084a"
+    },
+    {
+      "path": "derived/Bark_TwistedTree_Normal.png",
+      "sha256": "692da2f58909263f074cb17b36defd09f56bf89ab7efda567a9a3e59261747b3"
+    },
+    {
+      "path": "derived/CommonTree_2_Lod1.bin",
+      "sha256": "29865a0f474916df1f5812f66dc2cca9d7eb81380ffb5866de1bbad0fee7d400"
+    },
+    {
+      "path": "derived/CommonTree_2_Lod1.gltf",
+      "sha256": "fc010d82757dea10b899d246e32bb395bcd7129400937de7356b8c30f23380ac"
+    },
+    {
+      "path": "derived/CommonTree_2_Lod2.bin",
+      "sha256": "f54e2028b2612558c8a4d61b218ccb19159c607ed6eb528261d09b5920d55f75"
+    },
+    {
+      "path": "derived/CommonTree_2_Lod2.gltf",
+      "sha256": "8eaabfdb81a5cbed011aa53ac1d16cf51a07532a45429e7fa06e731a83c5299a"
+    },
+    {
+      "path": "derived/Leaf_Pine_C.png",
+      "sha256": "86f7ff7a214f5424de48d269568f36a15485e61c80677e426c7be9f45181eef9"
+    },
+    {
+      "path": "derived/Leaves_NormalTree_C.png",
+      "sha256": "998612bdf0b76a22f5f54d65cd7a457815d2842d89653fa4348a4ebb42933ad3"
+    },
+    {
+      "path": "derived/Leaves_TwistedTree_C.png",
+      "sha256": "0e459b56b14c0e81b1b7cf3d1e8c6f0bb71790eb6c46bb02a76a922d8df646ea"
+    },
+    {
+      "path": "derived/Pine_1_Lod1.bin",
+      "sha256": "c3c18c62b6163f201d005a5a19bc9700c5e4c89c7747b239131d5a8697ea2ba4"
+    },
+    {
+      "path": "derived/Pine_1_Lod1.gltf",
+      "sha256": "f674a43a6a4be69694ef0dc836c4301da811e1e8ac124c8f530499c5f26e4715"
+    },
+    {
+      "path": "derived/Pine_1_Lod2.bin",
+      "sha256": "83f75015fc395de9e2bd5e5720ae1e4a17efb91f486adc4afe1cc79158f6583c"
+    },
+    {
+      "path": "derived/Pine_1_Lod2.gltf",
+      "sha256": "189bdf4e667fcbbe051f084332fa12fc98c572033721686bfab6f4f941351ba8"
+    },
+    {
+      "path": "derived/Pine_5_Lod1.bin",
+      "sha256": "add0e0d93ff970bab124edc17ae40cc20bb80b23d7494a37c8bfb2c917c15d54"
+    },
+    {
+      "path": "derived/Pine_5_Lod1.gltf",
+      "sha256": "4804d146a997ddf4417870c470241c4aeaf336c1173b706d6ceff3f044db3bde"
+    },
+    {
+      "path": "derived/Pine_5_Lod2.bin",
+      "sha256": "77d0b0e99394b4c6fc8038ab886084697924b9fd40780a68629f5da4158e1033"
+    },
+    {
+      "path": "derived/Pine_5_Lod2.gltf",
+      "sha256": "a47999743e0e64c9da46a57b94f238fea802a839ee5973bf9817e46cfed1e1f7"
+    },
+    {
+      "path": "derived/TwistedTree_1_Lod1.bin",
+      "sha256": "cf5adccb159a63455d1fce49581c660a6b1bc13ca2fa6ecc36ce240a7d9b68e1"
+    },
+    {
+      "path": "derived/TwistedTree_1_Lod1.gltf",
+      "sha256": "8398370b39b303b7a6493b25ba99d932ea63a704c7155bd2e4739fae94ce3b32"
+    },
+    {
+      "path": "derived/TwistedTree_1_Lod2.bin",
+      "sha256": "750bc4ccbdbeb7fef583dcc88aee83ca36378cd386fb89955fe4ad05f59d6d2a"
+    },
+    {
+      "path": "derived/TwistedTree_1_Lod2.gltf",
+      "sha256": "d5d6fb10e914cb4e7f83ddca93cd5d2f0f1ccd1469a2d205f425555a24bb1dc6"
+    },
+    {
+      "path": "source/License_Standard.txt",
+      "sha256": "120710e542c3ebaf83856c4eb55b4a1e680593b39302eba7fdc5d942dfe78c58"
+    },
+    {
+      "path": "source/glTF/Bark_NormalTree.png",
+      "sha256": "f36e94fdd73255347325b998e02a0b2575fdf714b0315bfe5e8ff34bc8e13603"
+    },
+    {
+      "path": "source/glTF/Bark_NormalTree_Normal.png",
+      "sha256": "852f6155404b8c39e100e41e26970e02a6a5c81b482d3726618dab28e3ad03a2"
+    },
+    {
+      "path": "source/glTF/Bark_TwistedTree.png",
+      "sha256": "01608a96c42954eb725b32824530b51e67a2f3d85432d21a8d8adff958d2084a"
+    },
+    {
+      "path": "source/glTF/Bark_TwistedTree_Normal.png",
+      "sha256": "692da2f58909263f074cb17b36defd09f56bf89ab7efda567a9a3e59261747b3"
+    },
+    {
+      "path": "source/glTF/CommonTree_2.bin",
+      "sha256": "a273d69de31a675a9d7e3eb3c43f804aef2d1b031692111b9e76eb3b0b686d0c"
+    },
+    {
+      "path": "source/glTF/CommonTree_2.gltf",
+      "sha256": "67160975f0ac991b4a2ffb2add4ab4037b5e9c1bef9f66dac5235fcf0ba9bd52"
+    },
+    {
+      "path": "source/glTF/Leaf_Pine_C.png",
+      "sha256": "86f7ff7a214f5424de48d269568f36a15485e61c80677e426c7be9f45181eef9"
+    },
+    {
+      "path": "source/glTF/Leaves_NormalTree_C.png",
+      "sha256": "998612bdf0b76a22f5f54d65cd7a457815d2842d89653fa4348a4ebb42933ad3"
+    },
+    {
+      "path": "source/glTF/Leaves_TwistedTree_C.png",
+      "sha256": "0e459b56b14c0e81b1b7cf3d1e8c6f0bb71790eb6c46bb02a76a922d8df646ea"
+    },
+    {
+      "path": "source/glTF/Pine_1.bin",
+      "sha256": "0cc0900d156359cab7028d87cd5d8897fbcb0479ddf1ddf524d5462c11e17af2"
+    },
+    {
+      "path": "source/glTF/Pine_1.gltf",
+      "sha256": "adc85a72e6f46f71317ca5f7630876bfb207f687427bc9e37cd97ec4af5f2cbc"
+    },
+    {
+      "path": "source/glTF/Pine_5.bin",
+      "sha256": "18982d7f6c430d1a42568d4ef62017398dedb1ddc60dfbab047f8cddea9cf797"
+    },
+    {
+      "path": "source/glTF/Pine_5.gltf",
+      "sha256": "bb060ce1420af32dc996241078d36e4c991577397474aa64f4c691362c482cfa"
+    },
+    {
+      "path": "source/glTF/TwistedTree_1.bin",
+      "sha256": "58e4c16c16e0a71051af76a37be0641ea8f7089652687f957383d3c4bd24723b"
+    },
+    {
+      "path": "source/glTF/TwistedTree_1.gltf",
+      "sha256": "8544b084e1fadfbec981e964ce27463f50c39c460513e0d3442160880c5908a7"
+    }
+  ],
+  "families": [
+    {
+      "runtime": "WoodlandTreeA",
+      "boundsModel": "tree_single_A.gltf",
+      "levels": [
+        "source/glTF/Pine_1.gltf",
+        "derived/Pine_1_Lod1.gltf",
+        "derived/Pine_1_Lod2.gltf"
+      ],
+      "materials": {
+        "Trunk": "Bark_NormalTree",
+        "Canopy": "Leaves_Pine"
+      }
+    },
+    {
+      "runtime": "WoodlandTreeB",
+      "boundsModel": "tree_single_B.gltf",
+      "levels": [
+        "source/glTF/Pine_5.gltf",
+        "derived/Pine_5_Lod1.gltf",
+        "derived/Pine_5_Lod2.gltf"
+      ],
+      "materials": {
+        "Trunk": "Bark_NormalTree",
+        "Canopy": "Leaves_Pine"
+      }
+    },
+    {
+      "runtime": "WoodlandTreeC",
+      "boundsModel": "tree_single_A.gltf",
+      "levels": [
+        "source/glTF/CommonTree_2.gltf",
+        "derived/CommonTree_2_Lod1.gltf",
+        "derived/CommonTree_2_Lod2.gltf"
+      ],
+      "materials": {
+        "Trunk": "Bark_NormalTree",
+        "Canopy": "Leaves_NormalTree"
+      }
+    },
+    {
+      "runtime": "WoodlandTreeD",
+      "boundsModel": "tree_single_A.gltf",
+      "levels": [
+        "source/glTF/TwistedTree_1.gltf",
+        "derived/TwistedTree_1_Lod1.gltf",
+        "derived/TwistedTree_1_Lod2.gltf"
+      ],
+      "materials": {
+        "Trunk": "Bark_TwistedTree",
+        "Canopy": "Leaves_TwistedTree"
+      }
+    }
+  ],
+  "derivation": {
+    "tool": "Blender 5.3.0",
+    "script": "tools/derive_woodland_lods.py",
+    "scriptSha256": "2e7a970ce7b0067743163451637c3704bfd05fa25f8f9af075e4cf37a4b21a0e",
+    "python": "3.13.3",
+    "numpy": "2.5.5",
+    "vertexColors": "Export retained active source AO explicitly; Blender MATERIAL mode can synthesize white COLOR_0",
+    "ratios": [
+      0.7,
+      0.45
+    ],
+    "strategy": "Weld coincident bark vertices while retaining corner UV/AO, collapse bark at 0.70/0.45 and retain every original foliage card",
+    "deterministicRerun": true
+  }
+}

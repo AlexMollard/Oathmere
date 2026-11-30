@@ -32,20 +32,22 @@ namespace
 		Check(WardenState(world)["attack"]["phase"] == "idle", "new Warden starts neutral");
 		Check(WardenState(world)["attack"]["lastStrikeTick"] == 0, "no strike event before normal hit");
 		Check(Command(world, {{"type","attack"},{"seq",1},{"target",202}}), "Warden attack intent accepted");
-		Advance(world, 1); Check(Self(world)["hp"] == 88, "first Warden retaliation remains regular strike");
+		Advance(world, 1); Check(Self(world)["hp"] == 100 && WardenState(world)["melee"]["phase"] == "windup", "first Warden retaliation anticipates without early damage");
+		Advance(world, 9); Check(Self(world)["hp"] == 88, "first Warden retaliation resolves after nine-tick windup");
 		Check(WardenState(world)["attack"]["lastStrikeTick"] == world.TickCount(), "regular strike exposes server event tick");
 		Advance(world, 20); Check(Self(world)["hp"] == 76, "second Warden retaliation remains regular strike");
-		Advance(world, 19); Check(WardenState(world)["attack"]["phase"] == "idle", "slam does not start before third attack boundary");
+		Advance(world, 10); Check(WardenState(world)["attack"]["phase"] == "idle", "slam does not start before third attack boundary");
 		world.Tick();
 		auto attack = WardenState(world)["attack"];
 		Check(attack["phase"] == "windup" && attack["kind"] == "slam" && attack["sequence"] == 1, "third retaliation starts distinct slam sequence");
-		Check(attack["lastStrikeTick"] == 21, "slam windup does not invent normal strike");
+		Check(attack["lastStrikeTick"] == 30, "slam windup does not invent normal strike");
 		Check(attack["impactTick"].get<std::uint64_t>() - attack["startTick"].get<std::uint64_t>() == 24 && attack["recoveryEndTick"].get<std::uint64_t>() - attack["impactTick"].get<std::uint64_t>() == 20, "windup and recovery use twenty Hz server clock");
 		Check(Self(world)["hp"] == 76 && attack["x"] == .5 && attack["z"] == .5 && attack["radius"] == 1.8, "windup locks ground point without early damage");
 		Check(Command(world, {{"type","stop"},{"seq",2}}), "stop attack during windup");
 		Advance(world, 23); Check(Self(world)["hp"] == 76 && Self(world,2)["hp"] == 100, "damage never lands before impact tick");
 		world.Tick();
 		Check(Self(world)["hp"] == 58 && Self(world,2)["hp"] == 82 && Self(world,3)["hp"] == 82 && Self(world,4)["hp"] == 100, "slam hits all inside players including stopped and idle, includes boundary, excludes outside");
+		Check(Self(world)["hit"] == Json{{"tick",65},{"damage",18}} && Self(world,2)["hit"] == Json{{"tick",65},{"damage",18}} && Self(world,3)["hit"] == Json{{"tick",65},{"damage",18}} && Self(world,4)["hit"] == Json{{"tick",0},{"damage",0}}, "slam publishes exact victim damage for attackers and idle bystanders only");
 		Check(WardenState(world)["attack"]["phase"] == "recovery", "impact transitions to recovery");
 		world.Disconnect(2); Hello(world,2,"warden-combat-token-1");
 		Advance(world,19); Check(Self(world,2)["hp"] == 82 && WardenState(world)["attack"]["phase"] == "recovery", "reconnect cannot repeat impact and recovery lasts full duration");
@@ -77,7 +79,8 @@ namespace
 		Advance(world,64); Check(Self(world)["hp"] == 76, "active attacker receives no normal hit during windup");
 		world.Tick(); Check(Self(world)["hp"] == 58, "active attacker takes exactly one slam hit");
 		Advance(world,19); Check(Self(world)["hp"] == 58, "active attacker receives no normal hit during recovery");
-		world.Tick(); Check(Self(world)["hp"] == 46 && WardenState(world)["attack"]["lastStrikeTick"] == world.TickCount(), "regular retaliation resumes exactly at recovery boundary");
+		world.Tick(); Check(Self(world)["hp"] == 58 && WardenState(world)["melee"]["phase"] == "windup", "regular anticipation resumes exactly at recovery boundary");
+		Advance(world,9); Check(Self(world)["hp"] == 46 && WardenState(world)["attack"]["lastStrikeTick"] == world.TickCount(), "regular retaliation resolves nine ticks after recovery boundary");
 
 		world = WardenFixture();
 		Check(Command(world, {{"type","attack"},{"seq",1},{"target",202}}), "start saved windup encounter");
@@ -96,6 +99,8 @@ namespace
 		Advance(world,24); Check(Self(world)["hp"] == 76 && WardenState(world)["attack"]["x"] == .5, "walking clear dodges without moving warning");
 
 		world = WardenFixture();
+		auto lethal = AdventureSave(world); lethal["warden"]["hp"] = 30;
+		world = AdventureLoad(lethal); Hello(world,2,"warden-combat-token-1"); Hello(world,3,"warden-combat-token-2");
 		Check(Command(world, {{"type","attack"},{"seq",1},{"target",202}}), "start lethal interruption encounter");
 		Advance(world,41);
 		Check(Command(world, {{"type","attack"},{"seq",1},{"target",202}},2), "second player joins during windup");

@@ -12,6 +12,18 @@ import math
 import random
 import struct
 from pathlib import Path
+if __package__:from . import world_biomes
+else:
+ try:import world_biomes
+ except ModuleNotFoundError as error:
+  if error.name!='world_biomes':raise
+  from tools import world_biomes
+if __package__:from . import village_relief
+else:
+ try:import village_relief
+ except ModuleNotFoundError as error:
+  if error.name!='village_relief':raise
+  from tools import village_relief
 
 ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ROOT / 'game/assets'
@@ -479,7 +491,7 @@ def terrain_height(x,z,world):
   if r2<1:height+=hill['height']*(1-r2)**3
  height*=smoothstep(margin/16)
  for water in world.get('water',[]):height*=smoothstep(rectangle_distance(x,z,water)/24)
- if not terrain.get('pads'):return height
+ if not terrain.get('pads'):return height+village_relief.height(x,z,world)
  shore=max(0,min((rectangle_distance(x,z,water) for water in world.get('water',[])),default=math.inf))
  # Normalize overlapping aprons so another home cannot repaint a flat core.
  # Bound shore height by distance; a short multiplicative fade creates cliffs.
@@ -491,7 +503,7 @@ def terrain_height(x,z,world):
   weight=blend/(1-blend)
   total+=weight;weighted+=weight*pad['height']*flat_mask
  height=min(weighted/total,shore*.45)
- return height
+ return height+village_relief.height(x,z,world)
 
 
 def terrain_axes(world):
@@ -544,14 +556,17 @@ def terrain(m,world):
  Every overlay has opaque land below it and never casts an alpha-shaped shadow.
  """
  b=world['bounds']; waters=world.get('water',[]);xs,zs=terrain_axes(world)
+ data=world.get('terrain',{});stored=data.get('xs')==xs and data.get('zs')==zs and len(data.get('heights',[]))==len(xs)*len(zs)
+ heights={(x,z):data['heights'][iz*len(xs)+ix] if stored else round(terrain_height(x,z,world),6) for ix,x in enumerate(xs) for iz,z in enumerate(zs)}
  def fade(low,high,value):
   t=max(0,min(1,(value-low)/(high-low)))
   return 1-t*t*(3-2*t)
  def sample(x,z):
   # Analytic fields, rather than per-cell RNG, agree on every shared border.
   grass=grass_tint(x,z)
+  biome=world_biomes.sample(world,x,z,heights[(x,z)]);tint=biome['terrainTint']
   dry,work,exposed=surface_composition(x,z,world)
-  grass=tuple(grass[i]*(1+dry*(.14,-.04,-.14)[i]) for i in range(3))+(1,)
+  grass=tuple(grass[i]*(1+dry*(.14,-.04,-.14)[i])*tint[i] for i in range(3))+(1,)
   edge=.10*math.sin(x*.51+z*.37)+.06*math.sin(z*.7-x*.23)
   distance=min((path_distance(x,z,rect) for rect in world['paths']),default=math.inf)+edge
   stone_distance=min((path_distance(x,z,rect) for rect in world['paths'] if rect['surface']=='stone'),default=math.inf)+edge
@@ -562,10 +577,10 @@ def terrain(m,world):
   mottling=.5+.30*math.sin(x*.19+z*.11)+.20*math.sin(z*.24-x*.13)
   soil=.85+.15*mottling
   paving=.88+.12*mottling
-  return grass,(soil*(1-.28*damp),soil*(1-.25*damp),soil*(1-.20*damp),earth),(paving,paving*.98,paving*.94,stone),(.91,.94,.87,exposed)
+  earth_rgb=[soil*(1-factor*damp)*(.75+.25*tint[i]) for i,factor in enumerate((.28,.25,.20))]
+  rock_rgb=[value*(.8+.2*tint[i]) for i,value in enumerate((.91,.94,.87))]
+  return grass,(*earth_rgb,earth),(paving,paving*.98,paving*.94,stone),(*rock_rgb,exposed)
  samples={(x,z):sample(x,z) for x in xs for z in zs}
- data=world.get('terrain',{});stored=data.get('xs')==xs and data.get('zs')==zs and len(data.get('heights',[]))==len(xs)*len(zs)
- heights={(x,z):data['heights'][iz*len(xs)+ix] if stored else round(terrain_height(x,z,world),6) for ix,x in enumerate(xs) for iz,z in enumerate(zs)}
  for x,x1 in zip(xs,xs[1:]):
   for z,z1 in zip(zs,zs[1:]):
    # Pond boundaries are grid axes, so no land triangle can straddle water.
@@ -667,17 +682,14 @@ def village(world,scenery_only=False):
  for i in range(4):m.rock((3.4+i*.4,.86,.5),(.13,.15,.14),'gold' if i%2 else 'ore',5)
  barrel(m,5.8,1.2); crate(m,5.8,2.2,.65)
  # Short walls frame an arrival gate and the cottages without sealing the lanes.
- for line in [(-8,-14,-3,-14),(3,-14,8,-14),(-8,-14,-8,-10),(8,-14,8,-10),
-              (-7,18,-3,18),(-7,18,-7,23),(3,23,7,23),(-34,28,-29,28),(29,-25,34,-25)]:boundary_wall(m,*line)
- trail_sign(m,3,-11,'Willowmere green lies north. The willow bank is west; the quarry and meadows are east.')
- trail_sign(m,14,6.8,'The northern spur leads to copper. The southern lane leads to the meadow.')
- trail_sign(m,-9,6.2,'Willow Mere. Keep to the bank walk; the old jetty is unsafe.')
+ for line in village_relief.BOUNDARY_WALLS:boundary_wall(m,*line)
+ for x,z,text in village_relief.TRAIL_SIGNS:trail_sign(m,x,z,text)
  # Deliberate groves and quarry rocks separate uses; none stand across a road.
  for x,z,s in [(-7,-18,1),(-12,-23,1.25),(10,-23,1.1),(-22,-10,1.15),(-27,-3,1),
                (-32,7,1.15),(-31,25,1.2),(-20,29,1.05),(-9,29,1.15),(10,24,1.1),
                (11,31,1.3),(32,27,1.1),(34,3,1.15),(31,-9,1),(32,-23,1.2),
                (18,-26,1.1),(-34,-28,1.3),(35,35,1.2),(-35,35,1.2),(-35,-35,1.1)]:oak(m,x,z,s,geometry=False)
- for x,z,s in [(21,20,1.2),(24,23,1.6),(29,23,1.3),(32,18,1.4),(32,13,1)]:
+ for x,z,s in village_relief.QUARRY_BOULDERS:
   m.rock((x,.5*s,z),(s,.85*s,.85*s),'stonedark',6,phase=x)
   m.label('Quarry boulder','Pale weathered stone surrounds the exposed copper veins.',x,z,s*.95)
  # Quiet meadow clusters avoid dense, repeating grass-blade noise.
@@ -685,8 +697,9 @@ def village(world,scenery_only=False):
   x=rng.uniform(-36,36); z=rng.uniform(-34,34)
   if min(path_distance(x,z,p) for p in world['paths'])<2:continue
   if rectangle_distance(x,z,water)<2 or any(rectangle_distance(x,z,h)<2 for h in world['buildings']):continue
-  m.rock((x,.10,z),(.25,.15,.23),'leaflight',5)
-  if i%3==0:m.rock((x+.12,.23,z),(.07,.07,.07),'flower',5)
+  patch=Mesh(scenery_only);patch.rock((x,.10,z),(.25,.15,.23),'leaflight',5)
+  if i%3==0:patch.rock((x+.12,.23,z),(.07,.07,.07),'flower',5)
+  village_relief.ground_patch(m,patch,triangulated_ground_height(x,z,world))
  if __package__:
   from .house_interiors import furniture_records
  else:
@@ -801,6 +814,57 @@ def person(guide=False):
  return m
 
 
+def validate_accessor(doc,blob,index):
+ """Check authored dense layouts using cgltf component widths and element sizes."""
+ accessor=doc['accessors'][index];view=doc['bufferViews'][accessor['bufferView']]
+ component=accessor['componentType'];shape=accessor['type']
+ # Match the shipped static geometry, float animation/inverse binds and ushort
+ # JOINTS read by MeshProcessor through cgltf_accessor_read_float/read_uint.
+ assert (component==5126 and shape in ('SCALAR','VEC2','VEC3','VEC4','MAT4')) or (component==5125 and shape=='SCALAR') or (component==5123 and shape in ('SCALAR','VEC4'))
+ components={'SCALAR':1,'VEC2':2,'VEC3':3,'VEC4':4,'MAT4':16}[shape]
+ code,size={5126:('f',4),5125:('I',4),5123:('H',2)}[component]
+ element=components*size;stride=view.get('byteStride',element);offset=accessor.get('byteOffset',0);start=view.get('byteOffset',0);count=accessor['count']
+ assert view['buffer']==0 and start>=0 and view['byteLength']>=0 and start+view['byteLength']<=len(blob)
+ assert count>0 and offset>=0 and stride>=element and stride%size==0 and offset%size==0
+ assert offset+(count-1)*stride+element<=view['byteLength']
+ values=[struct.unpack_from('<'+str(components)+code,blob,start+offset+i*stride) for i in range(count)]
+ assert all(math.isfinite(v) for row in values for v in row)
+ for bound,reduce in (('min',min),('max',max)):
+  if bound in accessor:
+   assert len(accessor[bound])==components and all(math.isfinite(v) for v in accessor[bound])
+   assert all(abs(reduce(row[axis] for row in values)-accessor[bound][axis])<1e-4 for axis in range(components))
+ for mesh in doc['meshes']:
+  for primitive in mesh['primitives']:
+   if primitive.get('indices')==index:
+    assert shape=='SCALAR' and component in (5123,5125)
+    limit=doc['accessors'][primitive['attributes']['POSITION']]['count']
+    assert all(row[0]<limit for row in values)
+ return values
+
+
+def validate_primitive_uv(doc,primitive):
+ material=doc['materials'][primitive['material']];pbr=material.get('pbrMetallicRoughness',{})
+ textured=any(key in owner for owner,keys in ((pbr,('baseColorTexture','metallicRoughnessTexture')),(material,('normalTexture','occlusionTexture','emissiveTexture'))) for key in keys)
+ uv=primitive['attributes'].get('TEXCOORD_0')
+ assert uv is not None or not textured,'Textured primitive requires UV coordinates'
+ if uv is not None:
+  accessor=doc['accessors'][uv]
+  assert accessor['type']=='VEC2' and accessor['count']==doc['accessors'][primitive['attributes']['POSITION']]['count']
+
+
+def validate_material_name(model,doc,material,seen):
+ name=material.get('name');assert isinstance(name,str) and name.strip(),'Material requires a meaningful name'
+ if doc.get('asset',{}).get('generator','').startswith('Oathmere original'):
+  assert name.startswith(model+'_'),'Original material name must be model-scoped'
+ assert name not in seen,'Material names must be globally unique'
+ seen.add(name)
+
+
+def validate_repeat_sampler(sampler):
+ # cgltf initializes omitted wrapS/wrapT to REPEAT before parsing authored fields.
+ assert sampler.get('wrapS',10497)==10497 and sampler.get('wrapT',10497)==10497
+
+
 def validate():
  """Content and serialization invariants, independent of geometry construction."""
  import tomllib
@@ -834,18 +898,11 @@ def validate():
   doc=json.loads(file.read_text()); blob=(file.parent/doc['buffers'][0]['uri']).read_bytes()
   assert len(blob)==doc['buffers'][0]['byteLength']
   for view in doc['bufferViews']:assert view.get('byteOffset',0)+view['byteLength']<=len(blob)
-  for accessor in doc['accessors']:
-   view=doc['bufferViews'][accessor['bufferView']];offset=view.get('byteOffset',0)+accessor.get('byteOffset',0)
-   assert (accessor['componentType']==5126 and accessor['type'] in ('VEC2','VEC3','VEC4')) or (accessor['componentType']==5125 and accessor['type']=='SCALAR')
-   components={'SCALAR':1,'VEC2':2,'VEC3':3,'VEC4':4}[accessor['type']];stride=view.get('byteStride',components*4)
-   assert accessor.get('byteOffset',0)+(accessor['count']-1)*stride+components*4<=view['byteLength']
-   vertices=[struct.unpack_from('<'+str(components)+('f' if accessor['componentType']==5126 else 'I'),blob,offset+i*stride) for i in range(accessor['count'])]
-   assert all(math.isfinite(v) for p in vertices for v in p)
-   if 'min' in accessor:
-    for axis in range(3):
-     assert abs(min(v[axis] for v in vertices)-accessor['min'][axis])<1e-4
-     assert abs(max(v[axis] for v in vertices)-accessor['max'][axis])<1e-4
-   elif accessor.get('byteOffset')==12:
+  normal_accessors={primitive['attributes'].get('NORMAL') for mesh in doc['meshes'] for primitive in mesh['primitives']}
+  for index,accessor in enumerate(doc['accessors']):
+   vertices=validate_accessor(doc,blob,index)
+   if index in normal_accessors:
+    assert accessor['type']=='VEC3' and accessor['componentType']==5126
     assert all(abs(sum(n*n for n in normal)-1)<1e-5 for normal in vertices)
   model_triangles=0
   for mesh in doc['meshes']:
@@ -854,25 +911,20 @@ def validate():
     primitives+=1;triangles+=count//3;model_triangles+=count//3
     if 'indices' in primitive:
      accessor=doc['accessors'][primitive['indices']];view=doc['bufferViews'][accessor['bufferView']]
-     assert accessor['type']=='SCALAR' and accessor['componentType']==5125
-     offset=view.get('byteOffset',0)+accessor.get('byteOffset',0);limit=doc['accessors'][primitive['attributes']['POSITION']]['count']
-     assert all(struct.unpack_from('<I',blob,offset+i*view.get('byteStride',4))[0]<limit for i in range(count))
+     assert accessor['type']=='SCALAR' and accessor['componentType'] in (5123,5125)
     if 'COLOR_0' in primitive['attributes']:
      colors=doc['accessors'][primitive['attributes']['COLOR_0']]
      assert colors['type']=='VEC4' and colors['count']==doc['accessors'][primitive['attributes']['POSITION']]['count']
-    assert primitive['material']<len(doc['materials'])
-    assert 'TEXCOORD_0' in primitive['attributes']
-    assert doc['accessors'][primitive['attributes']['TEXCOORD_0']]['count']==doc['accessors'][primitive['attributes']['POSITION']]['count']
+    assert 0<=primitive['material']<len(doc['materials'])
+    validate_primitive_uv(doc,primitive)
   for image in doc.get('images',[]):
    assert (file.parent/image['uri']).is_file(),image['uri']
   for texture in doc.get('textures',[]):
    assert texture['source']<len(doc['images'])
    sampler=doc['samplers'][texture['sampler']]
-   assert sampler['wrapS']==10497 and sampler['wrapT']==10497
+   validate_repeat_sampler(sampler)
   for material in doc['materials']:
-   assert material['name'].startswith(file.stem+'_'),'Material name must be model-scoped'
-   assert material['name'] not in material_names,'Material names must be globally unique'
-   material_names.add(material['name'])
+   validate_material_name(file.stem,doc,material,material_names)
    texture=material['pbrMetallicRoughness'].get('baseColorTexture')
    if texture:assert texture['index']<len(doc['textures'])
   assets.append({'model':file.name,'triangles':model_triangles,'materialPrimitives':len(doc['meshes']),'bufferBytes':len(blob)})
@@ -985,6 +1037,7 @@ def static_world_prefabs():
 def generate_world():
  """Reconcile owned canonical scenery and static resources, leaving actors alone."""
  path=ASSETS/'world/world.json'; world=json.loads(path.read_text(encoding='utf-8'))
+ world_biomes.compose(world)
  if __package__:from .lived_world import compose
  else:
   try:from lived_world import compose

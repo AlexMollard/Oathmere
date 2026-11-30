@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable><NoWarn>CS0649;CS0414</NoWarn></PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../game/scripts/OathmereSocialUi.cs" Link="OathmereSocialUi.cs" />
+    <Compile Include="../../game/scripts/ChatUiLogic.cs" Link="ChatUiLogic.cs" />
+    <Compile Include="../../game/scripts/SocialState.cs" Link="SocialState.cs" />
+    <Compile Include="../../game/scripts/HudLayout.cs" Link="HudLayout.cs" />
+    <Compile Include="../../game/scripts/HudTheme.cs" Link="HudTheme.cs" />
+    <Compile Include="../../game/scripts/PartyPanelLayout.cs" Link="PartyPanelLayout.cs" />
+    <Compile Include="../../tools/hud-layout/FontMetrics.cs" Link="FontMetrics.cs" />
+  </ItemGroup>
+</Project>

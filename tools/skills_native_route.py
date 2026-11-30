@@ -1,5 +1,9 @@
 """Earn and preserve skill unlocks using ordinary native client input."""
 import time
+if __package__:
+    from .station_recipe_native_ui import start_recipe
+else:
+    from station_recipe_native_ui import start_recipe
 
 
 def qualify(api):
@@ -43,7 +47,12 @@ def qualify(api):
 
     def station(identifier, changed):
         fixture = next(s for s in world['stations'] if s['id'] == identifier)
-        click(approach(fixture))
+        at=approach(fixture)
+        if identifier in (601,602):
+            recipe=next(r for r in world['recipes'] if r['target']==identifier and r['command']=='interact')
+            start_recipe(api,identifier,recipe['id'])
+        else:
+            click(at)
         return wait(changed)
 
     def specialty(identifier, changed):

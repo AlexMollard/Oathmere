@@ -16,7 +16,12 @@ public static class PerspectiveCameraMath
 	}
 	public static bool AllowWorldClick(bool pointerOnHud,bool cameraGesture,bool connected) => connected && !pointerOnHud && !cameraGesture;
 	public static bool AllowKeyboardOrbit(bool uiFocused) => !uiFocused;
-	public static Vector2 OrbitDrag(Vector2 pixels) => new(pixels.X*.25f,-pixels.Y*.25f);
+	public static Vector2 OrbitDrag(Vector2 pixels,float displayScale=1)
+	{
+		if(!float.IsFinite(displayScale) || displayScale<=0 || !float.IsFinite(pixels.X) || !float.IsFinite(pixels.Y))return Vector2.Zero;
+		Vector2 orbit=new(pixels.X/displayScale*.25f,-pixels.Y/displayScale*.25f);
+		return float.IsFinite(orbit.X) && float.IsFinite(orbit.Y) ? orbit : Vector2.Zero;
+	}
 	public static Vector3 Forward(float yaw,float pitch)
 	{
 		float y=yaw*Radians,p=pitch*Radians;

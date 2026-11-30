@@ -25,6 +25,8 @@ namespace
 		std::set<std::uint64_t> socialIds;
 		std::vector<std::string> socialTexts;
 		int socialErrors = 0;
+		int craftAccepted = 0, craftRejected = 0;
+		std::set<std::uint64_t> craftRejectionSequences;
 	};
 	void Send(Client& client, Json packet)
 	{
@@ -54,13 +56,14 @@ int main(int argc, char** argv)
 	{
 		std::string hostName = "127.0.0.1", resumePath;
 		int port = 27056, count = 2, seconds = 5;
-		bool exercise = false, flood = false, social = false;
+		bool exercise = false, flood = false, social = false, recipes = false;
 		for (int i = 1; i < argc; ++i)
 		{
 			const std::string argument = argv[i];
 			if (argument == "--exercise") { exercise = true; continue; }
 			if (argument == "--flood") { flood = true; continue; }
 			if (argument == "--social") { social = true; continue; }
+			if (argument == "--recipes") { recipes = true; continue; }
 			if (++i >= argc) { throw std::runtime_error("Missing probe option value"); }
 			if (argument == "--host") { hostName = argv[i]; }
 			else if (argument == "--port") { port = std::stoi(argv[i]); }
@@ -71,6 +74,7 @@ int main(int argc, char** argv)
 		}
 		if (count < 1 || count > 128 || port < 1 || port > 65535 || seconds < 1 || seconds > 3600) { throw std::runtime_error("Probe option out of range"); }
 		if (social && (count != 2 || exercise || flood)) { throw std::runtime_error("Social probe requires exactly two clients without exercise/flood"); }
+		if (recipes && (count != 2 || exercise || flood || social)) { throw std::runtime_error("Recipe probe requires exactly two clients without other exercises"); }
 		Json credentials = Json::array();
 		if (!resumePath.empty() && std::filesystem::exists(resumePath)) { std::ifstream file(resumePath); file >> credentials; }
 		if (enet_initialize() != 0) { throw std::runtime_error("ENet initialize failed"); }
@@ -100,6 +104,10 @@ int main(int argc, char** argv)
 		int stage = 0;
 		bool sharedResource = false, sharedEnemy = false, floodSent = false, floodDisconnected = false;
 		std::uint64_t bytesReceived = 0;
+		std::uint64_t recipeCompletionTick = 0;
+		std::uint64_t harvestStartTick = 0, harvestRewardTick = 0;
+		int harvestTotalTicks = 0;
+		bool settledHarvestObserved = false;
 		std::size_t peakVisible = 0;
 		while (Clock::now() - start < std::chrono::seconds(seconds))
 		{
@@ -130,6 +138,23 @@ int main(int argc, char** argv)
 						client.lastTick = value.at("tick");
 						++client.snapshots;
 						client.state = value;
+						if (recipes && indexes.at(event.peer) == 0)
+						{
+							const auto& action = value.at("action"); const auto tick = value.at("tick").get<std::uint64_t>();
+							if (action.at("target") == 1 && action.at("phase") == "active")
+							{
+								const int progress = action.at("progressTicks"), total = action.at("totalTicks");
+								const auto startTick = tick - progress;
+								if (!harvestStartTick) { harvestStartTick = startTick; harvestTotalTicks = total; }
+								if (startTick != harvestStartTick || total != 20 || Count(value,"log") != 0 || value["skills"]["woodcutting"] != 0 || value["resources"][0]["remaining"] != 1) { throw std::runtime_error("Initial harvest active cycle shifted or granted/depleted before its deadline"); }
+								settledHarvestObserved |= progress >= 8;
+							}
+							if (Count(value,"log") == 1 && !harvestRewardTick)
+							{
+								if (!harvestStartTick || !settledHarvestObserved || tick < harvestStartTick + harvestTotalTicks || value["resources"][0]["remaining"] != 0) { throw std::runtime_error("One-charge harvest did not expose settled work before its timed receipt"); }
+								harvestRewardTick = tick;
+							}
+						}
 						peakVisible = std::max(peakVisible, value.at("players").size());
 						for (const auto& player : value.at("players"))
 						{
@@ -146,7 +171,19 @@ int main(int argc, char** argv)
 							for (const auto& enemy : value.at("enemies")) { if (enemy.at("alive") == false) { sharedEnemy = true; } }
 						}
 					}
-					else if (value.at("type") == "social" && social)
+					else if (value.at("type") == "command_result" && recipes)
+					{
+						if (indexes.at(event.peer) != 0 || event.channelID != 0 || !(packet->flags & ENET_PACKET_FLAG_RELIABLE) || value != Json{{"v",1},{"type","command_result"},{"seq",7},{"accepted",true}} || ++client.craftAccepted != 1) { throw std::runtime_error("Craft result identity/privacy/reliable delivery failed"); }
+					}
+					else if (value.at("type") == "error" && recipes)
+					{
+						const auto sequence = value.at("seq").get<std::uint64_t>();
+						const auto message = value.at("message").get<std::string>();
+						if (indexes.at(event.peer) != 0 || event.channelID != 0 || !(packet->flags & ENET_PACKET_FLAG_RELIABLE) || !client.craftRejectionSequences.insert(sequence).second
+							|| (sequence == 1 ? message != "Missing ingredients for Smelt copper bar." : sequence != 2 || message != "Requires Smithing level 2.")) { throw std::runtime_error("Craft rejection identity/privacy/reliable delivery failed"); }
+						++client.craftRejected;
+					}
+					else if (value.at("type") == "social" && (social || recipes))
 					{
 						if (event.channelID != 0 || !(packet->flags & ENET_PACKET_FLAG_RELIABLE)) { throw std::runtime_error("Social event did not use reliable transport channel"); }
 						const auto& message = value.at("event");
@@ -156,6 +193,35 @@ int main(int argc, char** argv)
 					else if (value.at("type") == "social_error" && social) { ++client.socialErrors; }
 					else if (value.at("type") == "error" && !flood) { throw std::runtime_error("Server rejected healthy probe: " + value.at("message").get<std::string>()); }
 				}
+			}
+			if (recipes && clients[0].welcomed && clients[1].welcomed && !clients[0].state.empty() && !clients[1].state.empty())
+			{
+				auto& first = clients[0];
+				if (stage == 0)
+				{
+					Send(first, {{"type","interact"},{"target",601}});
+					Send(first, {{"type","work"},{"target",602},{"recipe","tempered_sword"}});
+					Send(first, {{"type","chat"},{"channel","nearby"},{"text","recipe-interleaving"}});
+					stage = 1;
+				}
+				else if (stage == 1 && first.craftRejected == 2 && first.socialTexts.size() == 1 && clients[1].socialTexts.size() == 1)
+				{
+					for (const auto& player : first.state.at("players")) { if (player.at("id") == first.id && player.at("action") != "idle") { throw std::runtime_error("Unfunded craft incorrectly replaced the current action"); } }
+					Send(first, {{"type","gather"},{"target",1}}); stage = 2;
+				}
+				else if (stage == 2 && Count(first.state,"log") == 1) { Send(first, {{"type","gather"},{"target",2}}); stage = 3; }
+				else if (stage == 3 && Count(first.state,"ore") == 2)
+				{
+					Send(first, {{"type","stop"}}); Send(first, {{"type","interact"},{"target",601}}); stage = 4;
+				}
+				else if (stage == 4 && first.craftAccepted == 1) { stage = 5; }
+				else if (stage == 5 && Count(first.state,"copper_bar") == 1)
+				{
+					if (Count(first.state,"ore") != 0 || Count(first.state,"log") != 0 || first.state["skills"] != Json{{"woodcutting",10},{"mining",30},{"smithing",20},{"combat",0}}) { throw std::runtime_error("Ordinarily funded craft did not commit its exact transaction"); }
+					for (const auto& player : first.state.at("players")) { if (player.at("id") == first.id && player.at("xp") != 60) { throw std::runtime_error("Gathering and crafting aggregate XP differs from exact rewards"); } }
+					recipeCompletionTick = first.lastTick; stage = 6;
+				}
+				else if (stage == 6 && first.lastTick >= recipeCompletionTick + 10) { stage = 7; }
 			}
 			if (social && clients[0].welcomed && clients[1].welcomed && !clients[0].state.empty() && !clients[1].state.empty())
 			{
@@ -175,7 +241,7 @@ int main(int argc, char** argv)
 				else if (stage == 2 && actor.state.value("questComplete", false)) { Send(actor, {{"type", "attack"}, {"target", 201}}); stage = 3; }
 				else if (stage == 3 && Count(actor.state, "coin") >= 7) { stage = 4; }
 			}
-			if (!exercise && !social && Clock::now() >= nextMove)
+			if (!exercise && !social && !recipes && Clock::now() >= nextMove)
 			{
 				for (int i = 0; i < count; ++i)
 				{
@@ -215,7 +281,10 @@ int main(int argc, char** argv)
 		if (exercise && (stage != 4 || (count > 1 && (!sharedResource || !sharedEnemy)))) { throw std::runtime_error("Gameplay/shared-state exercise incomplete; use a fresh server data directory and --seconds 25"); }
 		if (flood && !floodDisconnected) { throw std::runtime_error("Flooding client was not disconnected"); }
 		if (social && (stage != 6 || clients[0].socialTexts.size() != 3 || clients[1].socialTexts.size() != 4 || clients[1].socialTexts.back() != "alone" || clients[0].socialErrors == 0)) { throw std::runtime_error("Reliable social delivery, party privacy or isolated rejection exercise incomplete"); }
-		std::cout << Json{{"type", "probeReport"}, {"clients", count}, {"seconds", seconds}, {"snapshots", totalSnapshots}, {"bytesReceived", bytesReceived}, {"minimumTickSpan", minTickSpan}, {"peakVisible", peakVisible}, {"gameplayStage", stage}, {"sharedResource", sharedResource}, {"sharedEnemy", sharedEnemy}, {"floodDisconnected", floodDisconnected}, {"firstPlayer", clients[0].id}, {"firstPlayerCoins", Count(clients[0].state, "coin")}, {"firstPlayerQuest", clients[0].state.value("questComplete", false)}, {"passed", true}}.dump() << '\n';
+		if (recipes && (stage != 7 || !harvestRewardTick || !settledHarvestObserved || clients[0].craftAccepted != 1 || clients[0].craftRejectionSequences != std::set<std::uint64_t>{1,2} || clients[1].craftAccepted || clients[1].craftRejected || Count(clients[0].state,"copper_bar") != 1 || Count(clients[0].state,"tempered_sword") != 0)) { throw std::runtime_error("Timed harvest, recipe preflight, ordinary funding, reliable private result or one-shot transaction exercise incomplete"); }
+		auto report = Json{{"type", "probeReport"}, {"clients", count}, {"seconds", seconds}, {"snapshots", totalSnapshots}, {"bytesReceived", bytesReceived}, {"minimumTickSpan", minTickSpan}, {"peakVisible", peakVisible}, {"gameplayStage", stage}, {"sharedResource", sharedResource}, {"sharedEnemy", sharedEnemy}, {"floodDisconnected", floodDisconnected}, {"firstPlayer", clients[0].id}, {"firstPlayerCoins", Count(clients[0].state, "coin")}, {"firstPlayerQuest", clients[0].state.value("questComplete", false)}, {"passed", true}};
+		if (recipes) { report["initialHarvest"] = {{"startTick",harvestStartTick},{"intervalTicks",harvestTotalTicks},{"firstRewardTick",harvestRewardTick},{"settledActiveWorkObserved",settledHarvestObserved},{"chargeBefore",1},{"chargeAfter",0}}; }
+		std::cout << report.dump() << '\n';
 		return 0;
 	}
 	catch (const std::exception& error) { std::cerr << "Probe failed: " << error.what() << '\n'; return 1; }

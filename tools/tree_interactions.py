@@ -4,34 +4,51 @@ import json
 import math
 from functools import lru_cache
 
-@lru_cache(maxsize=2)
-def _catalog(vendor):
- root=Path(__file__).resolve().parents[1]/'game/assets/vendor'
- path=root/('kenney_nature' if vendor=='kenney' else 'kaykit')/'import-manifest.json'
- doc=json.loads(path.read_text());return {p['model']:p for p in doc['models' if vendor=='kenney' else 'environmentBounds']}
+@lru_cache(maxsize=8)
+def _catalog(vendor,assets=None):
+ root=(Path(assets) if assets else Path(__file__).resolve().parents[1]/'game/assets')/'vendor'
+ path=root/({'kenney':'kenney_nature','woodland':'quaternius_nature'}.get(vendor,'kaykit'))/'import-manifest.json'
+ doc=json.loads(path.read_text());return {p['model']:p for p in doc['environmentBounds' if vendor=='kaykit' else 'models']}
+
+def woodland_visual(prop,world,assets=None):
+ """Keep the authored tree envelope/identity; choose only its habitat artwork."""
+ if prop['model'] not in ('tree_single_A','tree_single_B'):return dict(prop)
+ if __package__:
+  from .world_biomes import sample
+  from .generate_art import triangulated_ground_height
+ else:
+  from world_biomes import sample
+  from generate_art import triangulated_ground_height
+ height=triangulated_ground_height(prop['x'],prop['z'],world)
+ family=sample(world,prop['x'],prop['z'],height)['treeFamily']
+ if family not in ('A','B','C','D'):raise ValueError('Authored woodland tree '+str(prop['id'])+' is in a treeless or unsupported biome; revise placement or climate')
+ old=_catalog('kaykit',assets)[prop['model']+'.gltf'];model='WoodlandTree'+family
+ new=_catalog('woodland',assets)[model+'.gltf']
+ axis=[prop['scale']*(old['max'][i]-old['min'][i])/(new['max'][i]-new['min'][i]) for i in range(3)]
+ return dict(prop,model=model,assetVendor='woodland',axisScale=axis,groundHeight=height)
 
 def picking(prop):
- b=_catalog(prop.get('assetVendor','kaykit'))[prop['model']+'.gltf'];scale=prop['scale'];angle=math.radians(prop.get('yaw',0))
- x=(b['max'][0]-b['min'][0])*scale/2;z=(b['max'][2]-b['min'][2])*scale/2;c,s=abs(math.cos(angle)),abs(math.sin(angle))
- return dict(pickHalfX=c*x+s*z,pickHalfZ=s*x+c*z,pickRadius=math.hypot(x,z),pickHeight=(b['max'][1]-b['min'][1])*scale)
+ b=_catalog(prop.get('assetVendor','kaykit'))[prop['model']+'.gltf'];scale=prop.get('axisScale',[prop['scale']]*3);angle=math.radians(prop.get('yaw',0))
+ x=(b['max'][0]-b['min'][0])*scale[0]/2;z=(b['max'][2]-b['min'][2])*scale[2]/2;c,s=abs(math.cos(angle)),abs(math.sin(angle))
+ return dict(pickHalfX=c*x+s*z,pickHalfZ=s*x+c*z,pickRadius=math.hypot(x,z),pickHeight=(b['max'][1]-b['min'][1])*scale[1])
 
-@lru_cache(maxsize=2)
-def _trunk_points(model):
+@lru_cache(maxsize=8)
+def _trunk_points(model,vendor='kaykit'):
  if __package__:from .import_kaykit import Asset
  else:from import_kaykit import Asset
- path=Path(__file__).resolve().parents[1]/'game/assets/vendor/kaykit/environment'/(model+'.gltf')
+ path=Path(__file__).resolve().parents[1]/'game/assets/vendor'/('quaternius_nature/models' if vendor=='woodland' else 'kaykit/environment')/(model+'.gltf')
  asset=Asset.load(path);primitive=asset.doc['meshes'][0]['primitives'][0]
  if asset.doc.get('extras',{}).get('oathmereTreeParts',{}).get('Trunk')!=0:raise ValueError('Import split tree meshes before authoring harvest trees')
  points=asset.read(primitive['attributes']['POSITION']);indices=asset.read(primitive['indices'])
  return tuple(points[i[0]] for i in indices)
 
 def trunk_picking(prop):
- b=_catalog('kaykit')[prop['model']+'.gltf'];points=_trunk_points(prop['model'])
+ vendor=prop.get('assetVendor','kaykit');b=_catalog(vendor)[prop['model']+'.gltf'];points=_trunk_points(prop['model'],vendor)
  cx=(b['min'][0]+b['max'][0])/2;cz=(b['min'][2]+b['max'][2])/2
- angle=math.radians(prop.get('yaw',0));c,s=math.cos(angle),math.sin(angle);scale=prop['scale']
- return dict(pickTrunkHalfX=max(abs(c*(v[0]-cx)+s*(v[2]-cz)) for v in points)*scale,
-  pickTrunkHalfZ=max(abs(-s*(v[0]-cx)+c*(v[2]-cz)) for v in points)*scale,
-  pickTrunkHeight=(max(v[1] for v in points)-b['min'][1])*scale)
+ angle=math.radians(prop.get('yaw',0));c,s=math.cos(angle),math.sin(angle);scale=prop.get('axisScale',[prop['scale']]*3)
+ return dict(pickTrunkHalfX=max(abs(c*(v[0]-cx)*scale[0]+s*(v[2]-cz)*scale[2]) for v in points),
+  pickTrunkHalfZ=max(abs(-s*(v[0]-cx)*scale[0]+c*(v[2]-cz)*scale[2]) for v in points),
+  pickTrunkHeight=(max(v[1] for v in points)-b['min'][1])*scale[1])
 
 def promote(world,canonical_scenery):
  # The existing log item is shared by willow, oak and woodland gathering.
@@ -50,7 +67,11 @@ def promote(world,canonical_scenery):
   if prop['model'] not in ('tree_single_A','tree_single_B'):continue
   trees.append(dict(id=prop['id'],name='Woodland tree',kind='tree',x=prop['x'],z=prop['z'],capacity=3,respawnSeconds=45,
    collisionRadius=prop['radius'],introducedResourceRevision=3,harvestTree=True,visual='woodland'))
-  trees[-1].update(picking(prop),**trunk_picking(prop),examine=prop['name']+'. Chop this mature tree for logs; new growth returns after a rest.')
+  visual=woodland_visual(prop,world)
+  family=visual['model'].removeprefix('WoodlandTree')
+  name='Pine tree' if family in ('A','B') else 'Mirebound tree' if family=='D' else 'Broadleaf tree'
+  habitat=('Wind and thin soils favour this hardy pine.' if family in ('A','B') else 'The old mire wards have twisted its growth.' if family=='D' else 'Sheltered, moist ground supports this broad crown.')
+  trees[-1].update(picking(visual),**trunk_picking(visual),name=name,examine=habitat+' Chop it for logs; new growth returns after a rest.')
  for prop in canonical_scenery:
   if prop['name']!='Oak tree':continue
   trees.append(dict(id=prop['id'],name='Oak tree',kind='tree',x=prop['x'],z=prop['z'],capacity=3,respawnSeconds=45,

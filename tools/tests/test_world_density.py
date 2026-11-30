@@ -1,6 +1,8 @@
 import copy
 import json
 import math
+import collections
+import re
 import tomllib
 from pathlib import Path
 import unittest
@@ -53,6 +55,8 @@ class WorldDensityTests(unittest.TestCase):
   bounds={p['model']:p for p in manifest['environmentBounds']}
   nature=json.loads((ROOT/'game/assets/vendor/kenney_nature/import-manifest.json').read_text())
   bounds.update({p['model']:p for p in nature['models']})
+  woodland=json.loads((ROOT/'game/assets/vendor/quaternius_nature/import-manifest.json').read_text())
+  bounds.update({p['model']:p for p in woodland['models']})
   for p in self.added+self.world['densityFoliage']:
    b=bounds[p['model']+'.gltf'];height=(b['max'][1]-b['min'][1])*p['scale']
    if p.get('kind')=='tree':self.assertTrue(4.8<height<7.3)
@@ -63,7 +67,38 @@ class WorldDensityTests(unittest.TestCase):
   placements=presentation_scene.placements(ROOT/'game/assets',self.world)
   self.assertLess(len(placements),2600)
   scene=tomllib.loads(presentation_scene.scene_additions(ROOT/'game/assets',self.world))
-  self.assertLess(sum('mesh'in entity and entity.get('lod_level',{}).get('min_distance',0)==0 for entity in scene.get('entities',[])),2600,'Count simultaneously active near representations, including split canopies')
+  visible=[e for e in scene.get('entities',[]) if 'mesh'in e and e.get('mesh_renderer_visible',True)]
+  unbanded=[e for e in visible if 'lod_level'not in e];trees=collections.defaultdict(dict)
+  for entity in visible:
+   if 'lod_level'not in entity:continue
+   role,identity=re.sub(r'_LOD[12]$','',entity['name']).split('_',1)
+   self.assertIn(role,('Trunk','Canopy'))
+   level=entity['lod_level'];band=(level['min_distance'],level['max_distance'])
+   self.assertNotIn(role,trees[identity].setdefault(band,{}),'Each tree has one primitive per role and band')
+   trees[identity][band][role]=entity
+  for identity,bands in trees.items():
+   self.assertEqual(set(bands),{(0,32),(32,64),(64,0)})
+   for band,parts in bands.items():
+    self.assertEqual(set(parts),{'Trunk','Canopy'})
+    for field in ('position','euler','scale'):
+     self.assertEqual(parts['Trunk'][field],parts['Canopy'][field])
+     self.assertEqual(parts['Trunk'][field],bands[(0,32)]['Trunk'][field],'Every level uses the same distance centre/transform')
+   # Hierarchy.hpp uses min-inclusive/max-exclusive 3D squared distance.
+   for distance in (0,31.999,32,63.999,64,1000):
+    active=[parts for (low,high),parts in bands.items() if distance>=low and (high==0 or distance<high)]
+    self.assertEqual(len(active),1,'No doubled representation or transition gap')
+  # Conservative before-frustum bound: every unbanded mesh and every tree could
+  # be in view, but only one paired LOD per tree; hidden cut stumps do not render.
+  active_upper=len(unbanded)+sum(max(map(len,bands.values())) for bands in trees.values())
+  self.assertLess(active_upper,2600,'Retain the approved active primitive ceiling without counting hidden stumps or all LODs')
+  # Eight-metre grid plus its half-diagonal encloses every possible32m near disk,
+  # regardless of camera height, throughout the playable map and camera offset.
+  centers=[bands[(0,32)]['Trunk']['position'] for bands in trees.values()]
+  radius=32+math.sqrt(2)*4
+  local_near=max(2*sum((p[0]-x)**2+(p[2]-z)**2<radius**2 for p in centers)
+                 for x in range(-160,161,8) for z in range(-160,161,8))
+  self.assertLess(len(unbanded)+local_near,2600,'Worst conservative local near-detail budget retains the original ceiling')
+  print(f'Density budget: {len(unbanded)} unbanded + {len(trees)} exclusive trunk/canopy pairs = {active_upper} active upper bound; local near upper bound {local_near}.')
   self.assertGreaterEqual(len(placements),len(self.added)+len(self.world['densityFoliage']))
   self.assertTrue(all(p['model'] in bounds for p in placements))
   self.assertLess(len(json.dumps(self.world).encode()),4*1024*1024)

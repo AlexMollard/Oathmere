@@ -1,0 +1,103 @@
+using System.Globalization;
+using System.Numerics;
+using System.Text.Json;
+
+if(args.Length is not (3 or 4)) throw new ArgumentException("Usage: HudLayoutTool <physical-width> <physical-height> <canvas-scale> [request-json]");
+using JsonDocument request=JsonDocument.Parse(args.Length==4 ? args[3] : "{}");
+float density=request.RootElement.TryGetProperty("displayScale",out JsonElement densityValue) ? densityValue.GetSingle() : 1;
+if(!float.IsFinite(density) || density<=0) throw new ArgumentException("Positive finite display scale required.");
+float w=float.Parse(args[0],CultureInfo.InvariantCulture),h=float.Parse(args[1],CultureInfo.InvariantCulture),scale;
+if(args[2]=="reference")
+{
+#if REFERENCE_HUD
+	scale=HudViewport.FromScreen(new(w,h),density).Scale;
+#else
+	throw new ArgumentException("The selected package source does not support reference HUD scaling.");
+#endif
+}
+else scale=float.Parse(args[2],CultureInfo.InvariantCulture);
+if(!float.IsFinite(w) || !float.IsFinite(h) || !float.IsFinite(scale) || w<=0 || h<=0 || scale<=0) throw new ArgumentException("Positive finite dimensions and scale required.");
+HudLayout hud=HudLayout.Calculate(w/scale,h/scale);
+SkillPanelLayout skills=SkillPanelLayout.Calculate(hud);
+ActivityLayout activity=ActivityUiLogic.Calculate(hud,false);
+VillageMapLayout map=VillageMapLayout.Calculate(w/scale,h/scale,true);
+float[]? worldPoint=null;
+if(request.RootElement.TryGetProperty("point",out _))
+{
+	Vector2 Pair(string name) {JsonElement value=request.RootElement.GetProperty(name);return new(value[0].GetSingle(),value[1].GetSingle());}
+	WorldMapView view=new(Pair("minimum"),Pair("maximum"));
+	Vector2 point=view.Pixel(Pair("point"),map.Viewport)*scale;
+	worldPoint=new[]{point.X,point.Y};
+}
+float[] Rect(Vector4 r)=>new[]{r.X*scale,r.Y*scale,r.Z*scale,r.W*scale};
+float[] Center(Vector4 r)=>new[]{(r.X+r.Z/2)*scale,(r.Y+r.W/2)*scale};
+object? chat=null,context=null,vitals=null,detail=null,detailClose=null,health=null,gear=null,dialogue=null,partyToggleRect=null,journeyTrack=null;
+object? stationRecipe=null;
+#if STATION_RECIPES
+if(request.RootElement.TryGetProperty("recipe",out JsonElement recipeRequest))
+{
+	bool recipeDetail=recipeRequest.TryGetProperty("detail",out JsonElement requestedDetail) && requestedDetail.GetBoolean();
+	StationRecipeLayout recipeLayout=StationRecipeLayout.Calculate(w/scale,h/scale,recipeDetail);
+	stationRecipe=new{panel=Rect(recipeLayout.Panel),close=Center(recipeLayout.Close),back=Center(recipeLayout.Back),craft=Center(recipeLayout.Craft),body=Rect(recipeLayout.Body),previous=Center(recipeLayout.Previous),next=Center(recipeLayout.Next),compact=recipeLayout.Compact,rowCount=recipeLayout.RowCount,bodyRows=recipeLayout.BodyRows,font=recipeLayout.Font*scale,lineHeight=recipeLayout.LineHeight*scale,rowRects=Enumerable.Range(0,3).Select(i=>Rect(recipeLayout.Row(i))).ToArray(),rows=Enumerable.Range(0,recipeLayout.RowCount).Select(i=>Center(recipeLayout.Row(i))).ToArray()};
+}
+#endif
+#if PARTY_LAYOUT
+partyToggleRect=Rect(PartyPanelLayout.Calculate(hud,ChatUiLogic.Layout(w/scale,h/scale,false)).Button);
+#endif
+#if APPROVED_HUD
+object Chat(bool expanded,bool reading=false)
+{
+#if CHAT_READER
+	ChatLayout layout=ChatUiLogic.Layout(w/scale,h/scale,expanded,reading);
+	return new{panel=Rect(layout.Panel),log=Rect(layout.Log),input=Rect(layout.Input),expand=Rect(layout.Expand),older=Rect(layout.Older),newer=Rect(layout.Newer),latest=Rect(layout.Latest),olderCenter=Center(layout.Older),newerCenter=Center(layout.Newer),latestCenter=Center(layout.Latest),inputCenter=Center(layout.Input),expandCenter=Center(layout.Expand),channels=Enumerable.Range(0,4).Select(i=>new{rect=Rect(layout.Channel(i)),center=Center(layout.Channel(i)),name=ChatUiLogic.Channel(i).Label}).ToArray(),rows=layout.Lines,font=layout.Font*scale,lineHeight=layout.LineHeight*scale,rowRects=Enumerable.Range(0,layout.Lines).Select(i=>Rect(new(layout.Log.X,layout.Log.Y+i*layout.LineHeight,layout.Log.Z,layout.LineHeight))).ToArray()};
+#else
+	ChatLayout layout=ChatUiLogic.Layout(w/scale,h/scale,expanded);
+	return new{panel=Rect(layout.Panel),log=Rect(layout.Log),input=Rect(layout.Input),expand=Rect(layout.Expand),inputCenter=Center(layout.Input),expandCenter=Center(layout.Expand),channels=Enumerable.Range(0,4).Select(i=>new{rect=Rect(layout.Channel(i)),center=Center(layout.Channel(i)),name=ChatUiLogic.Channel(i).Label}).ToArray(),rows=layout.Lines,font=layout.Font*scale,lineHeight=layout.LineHeight*scale,rowRects=Enumerable.Range(0,layout.Lines).Select(i=>Rect(new(layout.Log.X,layout.Log.Y+i*layout.LineHeight,layout.Log.Z,layout.LineHeight))).ToArray()};
+#endif
+}
+chat=new{normal=Chat(false),expanded=Chat(true),normalReading=Chat(false,true),expandedReading=Chat(true,true)};vitals=Rect(hud.Vitals);detail=Rect(hud.Detail);health=Rect(hud.HealthBar);
+journeyTrack=Center(StoryPanelLayout.Journal(hud.Content,hud.Compact,1,1).Action);
+Vector4 detailPanel=hud.Detail;detailClose=Center(new(detailPanel.X+detailPanel.Z-44,detailPanel.Y+8,28,28));
+WardrobeLayout wardrobe=WardrobeUiLogic.Layout(w/scale,h/scale);
+gear=new{panel=Rect(wardrobe.Panel),slotRects=Enumerable.Range(0,5).Select(i=>Rect(wardrobe.Slot(i))).ToArray(),slots=Enumerable.Range(0,5).Select(i=>Center(wardrobe.Slot(i))).ToArray(),weapon=Center(wardrobe.Slot(0)),close=Center(wardrobe.Close),supplies=Center(wardrobe.Supplies),shopClose=Center(wardrobe.Close),appearance=Center(wardrobe.Appearance),choices=Enumerable.Range(0,6).Select(i=>Center(wardrobe.Choice(i))).ToArray(),cancel=Center(wardrobe.Cancel)};
+if(request.RootElement.TryGetProperty("dialogue",out JsonElement copy))
+{
+	string Text(string name)=>copy.GetProperty(name).GetString() ?? "";
+	FontMetrics titleMetrics=new(Text("titleFont")),bodyMetrics=new(Text("bodyFont"));
+	bool compact=hud.Compact;float inner=MathF.Min(520,w/scale-24)-(compact ? 24 : 32),font=StoryPanelLayout.Font(compact),line=StoryPanelLayout.LineHeight(compact);
+	List<string> Wrap(string text,bool title=false)=>ChatUiLogic.WrapMeasured(text,inner,value=>(title ? titleMetrics : bodyMetrics).Width(value,title ? (compact ? 16 : 20) : font));
+	string speaker=Text("speaker"),role=Text("role"),story=Text("story"),body=Text("body");
+	var titles=Wrap(speaker,true);var roles=Wrap(role);var stories=Wrap(story);
+	if(titles.Count>2)body=speaker+"\n\n"+body;if(roles.Count>2)body=role+"\n\n"+body;if(stories.Count>2)body=story+"\n\n"+body;
+	var lines=Wrap(body);var layout=StoryPanelLayout.Dialogue(w/scale,h/scale,titles.Count,roles.Count,story.Length==0 ? 0 : stories.Count,lines.Count);
+	dialogue=new{panel=Rect(layout.Panel),body=Rect(layout.Body),action=Center(layout.Action),about=Center(layout.About),close=Center(layout.Close),previous=Center(layout.Previous),next=Center(layout.Next),pages=StoryPanelLayout.Pages(lines,(int)MathF.Floor(layout.Body.W/line)),bodyLines=lines.Count};
+}
+if(request.RootElement.TryGetProperty("context",out JsonElement menu))
+{
+	JsonElement pointer=menu.GetProperty("pointer");
+	int Int(string key,int fallback)=>menu.TryGetProperty(key,out JsonElement value) ? value.GetInt32() : fallback;
+	float width=menu.TryGetProperty("width",out JsonElement widthValue) ? widthValue.GetSingle() : 284;
+	ContextMenuLayout layout=InventoryUiLogic.ContextPanel(new(pointer[0].GetSingle()/scale,pointer[1].GetSingle()/scale),menu.GetProperty("rows").GetInt32(),new(w/scale,h/scale),width,Int("titleLines",1),Int("actionLines",1),Int("scroll",0)
+#if CONTEXT_HINTS
+		,Int("hintRows",0)
+#endif
+	);
+	context=new{panel=Rect(layout.Panel),headerHeight=layout.HeaderHeight*scale,rowHeight=layout.RowHeight*scale,scroll=layout.Scroll,visibleRows=layout.VisibleRows,footerHeight=layout.FooterHeight*scale,rowRects=Enumerable.Range(0,layout.VisibleRows).Select(i=>Rect(layout.Row(i))).ToArray(),rowCenters=Enumerable.Range(0,layout.VisibleRows).Select(i=>Center(layout.Row(i))).ToArray()};
+}
+#endif
+object? cameraOrbit=null;
+#if CAMERA_DENSITY
+cameraOrbit=new{yawPerPhysicalPixel=PerspectiveCameraMath.OrbitDrag(Vector2.UnitX,density).X,pitchPerPhysicalPixel=PerspectiveCameraMath.OrbitDrag(Vector2.UnitY,density).Y,normalizedToDisplayPoints=true,displayScale=density};
+#elif CAMERA_MATH
+cameraOrbit=new{yawPerPhysicalPixel=PerspectiveCameraMath.OrbitDrag(Vector2.UnitX).X,pitchPerPhysicalPixel=PerspectiveCameraMath.OrbitDrag(Vector2.UnitY).Y,normalizedToDisplayPoints=false,displayScale=density};
+#endif
+Console.WriteLine(JsonSerializer.Serialize(new {
+	size=new{w,h,displayScale=density},scale,compact=hud.Compact,cameraOrbit,partyToggleRect,stationRecipe,cell=hud.SlotSize*scale,pitch=hud.Pitch*scale,width=hud.Sidebar.Z*scale,x=hud.Sidebar.X*scale,y=hud.Sidebar.Y*scale,header=hud.Header*scale,
+	sidebar=Rect(hud.Sidebar),slotRects=Enumerable.Range(0,28).Select(i=>Rect(hud.Slot(i))).ToArray(),
+	equipmentRect=Rect(hud.Equipment),weapon=Center(hud.Equipment),tabs=new{bag=Center(hud.Tab(0)),skills=Center(hud.Tab(1)),journal=Center(hud.Tab(2)),gear=Center(hud.Tab(3))},tabRects=Enumerable.Range(0,4).Select(i=>Rect(hud.Tab(i))).ToArray(),vitals,detail,detailClose,journeyTrack,health,chat,context,gear,dialogue,session=Rect(hud.Session),sessionToggle=Center(hud.SessionToggle),sessionToggleRect=Rect(hud.SessionToggle),
+	map=Rect(hud.Map),mapTitle=new[]{(hud.Map.X+20)*scale,(hud.Map.Y+10)*scale},expandedMap=Rect(map.Panel),mapViewport=Rect(map.Viewport),mapControls=Enumerable.Range(0,6).Select(i=>Center(map.Control(i))).ToArray(),worldPoint,mapClose=new[]{(map.Panel.X+map.Panel.Z-37)*scale,(map.Panel.Y+15)*scale},
+	region=Rect(hud.Region),objectiveRect=Rect(hud.Objective),objective=Center(hud.Objective),bottom=Rect(hud.Bottom),content=Rect(hud.Content),controlRects=Enumerable.Range(0,4).Select(i=>Rect(hud.Control(i))).ToArray(),
+	name=Center(hud.Control(0)),reconnect=Center(hud.Control(1)),disconnect=Center(hud.Control(2)),stop=Center(hud.Control(3)),activity=Rect(activity.Panel),run=Center(activity.Run),
+	skillTileRects=Enumerable.Range(0,4).Select(i=>Rect(skills.Tile(i))).ToArray(),skillGuidePrevious=Center(skills.Previous),skillGuideNext=Center(skills.Next),skillGuidePages=skills.PageCount,
+	skillGuideRects=Enumerable.Range(0,skills.GuideRows).Select(i=>Rect(skills.Guide(i))).ToArray()
+}));

@@ -14,6 +14,16 @@ public sealed partial class OathmereClient
 	{
 		static void Check(bool ok,string why){if(!ok)throw new Exception(why);}
 		HudWidth=574;HudHeight=323;Connected=true;connection=new();BuildItemHud();BuildWardrobeHud();
+		foreach(Vector2 size in new[]{new Vector2(574,323),new Vector2(640,360),new Vector2(1017,572),new Vector2(1280,720)})
+		{
+			HudWidth=size.X;HudHeight=size.Y;LayoutWardrobeHud();Vector4 hint=wardrobeLayout.PreviewHint;
+			string[] rows=Ui.TextValues[appearanceHint.Id].Split('\n');float line=Ui.LineHeights[appearanceHint.Id];
+			Check(Ui.FontSizes[appearanceHint.Id]>=12 && rows.Length*line<=hint.W,"actual measured appearance hint fits its readable reserved rows");
+			foreach(string row in rows)Check(Ui.MeasureTextWidth(appearanceHint,row)<=hint.Z+.01f,"actual proportional hint width never triggers an extra renderer wrap");
+			Check(hint.Y+hint.W<wardrobeLayout.Apply.Y && wardrobeLayout.Choice(5).Y+wardrobeLayout.Choice(5).W<=hint.Y,"actual hint has separate space between final choice and Apply/Cancel");
+			AppearanceOpen=true;float center=WardrobeLiveActorX/HudScale;Check(center>0 && center<size.X && (center<wardrobeLayout.Panel.X || center>wardrobeLayout.Panel.X+wardrobeLayout.Panel.Z),"actual camera public portrait target is outside appearance controls");AppearanceOpen=false;
+		}
+		HudWidth=574;HudHeight=323;LayoutWardrobeHud();
 		GearOpen=true;Connected=false;Ui.Activated=appearanceToggle.Id;HandleWardrobeInput();Ui.Activated=null;
 		Check(!AppearanceOpen && connection.Sent.Count==0,"offline appearance cannot frame an absent player or send a command");
 		Connected=true;Ui.Activated=appearanceToggle.Id;HandleWardrobeInput();Ui.Activated=null;

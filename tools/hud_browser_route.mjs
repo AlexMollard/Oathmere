@@ -1,33 +1,32 @@
 import assert from 'node:assert/strict';
+import {hudGeometry,fittedMapPoint} from './hud_geometry.mjs';
+import {contextRowPoint,gearWeaponPoint} from './qualification_geometry.mjs';
+import {chooseHudTab,showWorldHud} from './qualification_ui.mjs';
+export {hudGeometry};
 
-// Mirrors the shared pure C# HUD layout; reads canvas dimensions only.
-export function hudGeometry(size){
- const w=Math.max(320,size.w),h=Math.max(180,size.h),small=h<400,medium=!small&&h<570,compact=h<570;
- const width=Math.min(w*.44,small?180:medium?208:224);
- let header=small?100:medium?142:170,cell=small?26:medium?34:40,pitch=small?27:medium?38:44;
- if(h<320){header=88;cell=Math.max(6,Math.floor((h-16-header-22-6)/7));pitch=cell+1;}
- const x=w-8-width,y=8,grid=x+(width-(cell*4+(pitch-cell)*3))/2;
- const tabWidth=(width-32)/3,tabY=y+header-15;
- const slotRect=i=>[grid+(i%4)*pitch,y+header+Math.floor(i/4)*pitch,cell,cell];
- const center=r=>[r[0]+r[2]/2,r[1]+r[3]/2];
- const weaponSize=small?22:medium?30:36;
- const sidebar=[x,y,width,Math.min(h-16,header+6*pitch+cell+(small?16:26))];
- const mapSize=Math.min(small?80:medium?100:128,(x-24)*.65),map=[8,8,mapSize,mapSize+18];
- const regionWidth=Math.min(220,x-map[0]-map[2]-24);
- const region=regionWidth>=110?[map[0]+map[2]+8,8,regionWidth,48]:[8,map[1]+map[3]+6,Math.max(0,x-24),32];
- const objectiveRect=[region[0],region[1]+region[3]+6,region[2],small?58:64];
- const bottom=[8,h-8-(compact?80:94),Math.min(460,w*.45,x-24),compact?80:94],space=bottom[2]-28;
- const controlWidths=[space*.31,space*.25,space*.25,space*.19];
- const controlRect=i=>[bottom[0]+8+controlWidths.slice(0,i).reduce((a,b)=>a+b,0)+i*4,bottom[1]+bottom[3]-30,controlWidths[i],22];
- const equipmentRect=[x+12,y+(small?46:medium?58:76),weaponSize,weaponSize];
- const activity=[bottom[0],Math.max(8,bottom[1]-78),Math.min(420,bottom[2]),70];
- const run=[activity[0]+activity[2]-84,activity[1]+8,76,22];
- const content=[x+12,y+header+4,width-24,Math.max(0,sidebar[3]-header-24)];
- const tileHeight=small?38:medium?42:48,gap=small?4:6,tileWidth=(content[2]-gap)/2;
- const skillTileRect=i=>[content[0]+(i%2)*(tileWidth+gap),content[1]+Math.floor(i/2)*(tileHeight+gap),tileWidth,tileHeight];
- const skillGuidePrevious=[content[0],content[1]+content[3]-20,24,20],skillGuideNext=[content[0]+content[2]-24,skillGuidePrevious[1],24,20];
- const expandedWidth=Math.min(620,w-24),expandedHeight=Math.min(500,h-24),expandedMap=[(w-expandedWidth)/2,(h-expandedHeight)/2,expandedWidth,expandedHeight];
- return {size,cell,pitch,width,x,y,header,sidebar,slotRect,slot:i=>center(slotRect(i)),equipmentRect,weapon:center(equipmentRect),tabs:{bag:[x+12+tabWidth/2,tabY],skills:[x+16+tabWidth*1.5,tabY],journal:[x+20+tabWidth*2.5,tabY]},map,mapTitle:[map[0]+20,map[1]+10],expandedMap,mapClose:[expandedMap[0]+expandedWidth-37,expandedMap[1]+15],region,objectiveRect,objective:center(objectiveRect),bottom,controlRect,name:center(controlRect(0)),reconnect:center(controlRect(1)),disconnect:center(controlRect(2)),stop:center(controlRect(3)),activity,run:center(run),skillTileRect,skillTile:i=>center(skillTileRect(i)),skillGuidePrevious:center(skillGuidePrevious),skillGuideNext:center(skillGuideNext),skillGuidePages:Math.ceil(20/(small?2:medium?3:4))};
+export async function qualifyHudPanels(a,{layout,pause,shot,pixel,key,assertLocal}){
+ const tab=async name=>chooseHudTab(a,name,{key,pixel,pause,layout});
+ const worldHud=async()=>showWorldHud(a,{key,pixel,pause,layout});
+ for(const viewport of [{width:1440,height:1000},{width:900,height:800},{width:640,height:600}]){
+  await a.page.setViewportSize(viewport);await pause(450);const l=await layout(),suffix=String(viewport.width);
+  for(const [x,y,w,h] of [l.sidebar,...Array.from({length:28},(_,i)=>l.slotRect(i))])assert.ok(x>=0&&y>=0&&x+w<=l.size.w+.1&&y+h<=l.size.h+.1,'HUD bounds '+JSON.stringify({viewport,rect:[x,y,w,h],size:l.size}));
+  await tab('bag');await shot('bag-'+suffix);
+  for(const name of ['skills','journal']){
+   await tab(name);
+   if(name==='skills'){
+    for(let i=0;i<4;i++)await pixel(a,...l.skillTile(i));
+    for(let i=1;i<l.skillGuidePages;i++)await pixel(a,...l.skillGuideNext);
+    await shot('skills-level-twenty-'+suffix);
+   }
+   await pixel(a,...l.slot(2));await pause(150);assertLocal('Hidden bag/tab cannot emit intent');await shot(name+'-'+suffix);
+  }
+  await worldHud();await pixel(a,...l.objective);await shot('objective-journal-'+suffix);assertLocal('Objective opens locally');
+  await worldHud();await pixel(a,...l.mapTitle);await pause(150);await shot('expanded-map-'+suffix);await pixel(a,...l.mapClose);await pause(150);assertLocal('Map title/close remain local');
+ }
+ await a.page.setViewportSize({width:1440,height:1000});await pause(450);const l=await layout();
+ await worldHud();await pixel(a,...l.sessionToggle);await pause(150);await pixel(a,...l.name);await key(a,'KeyJ',100);await key(a,'KeyK',100);await key(a,'KeyM',100);await shot('name-captures-j-k-m');assertLocal('Captured keys emit no world input');await key(a,'Escape',100);
+ for(const binding of ['KeyJ','KeyK']){await key(a,binding,100);await shot('keyboard-'+binding);await key(a,binding,100);}
+ await tab('bag');
 }
 
 export async function qualifyHud(a,api){
@@ -36,18 +35,20 @@ export async function qualifyHud(a,api){
  const slots=()=>[...a.wire.state.bagSlots];
  const economic=()=>({bag:slots(),inventory:structuredClone(own(a).inventory),equipment:structuredClone(own(a).equipment),skills:{...a.wire.state.skills},xp:own(a).xp,hp:own(a).hp,legacy:a.wire.state.legacyXp});
  async function shot(label){record(label,a);if(api.screenshot)await a.page.screenshot({path:api.screenshot.replace(/\.png$/,`-${label}.png`)});}
- async function tab(name){await pixel(a,...(await layout()).tabs[name]);await pause(150);}
+ async function tab(name){await chooseHudTab(a,name,{key,pixel,pause,layout});}
  async function drag(from,to){await beginDrag(a,from);await moveDrag(a,to);await endDrag(a,to);}
  async function placed(expected){await until(()=>JSON.stringify(slots())===JSON.stringify(expected),'HUD authoritative slots');}
  async function stop(){await pixel(a,...(await layout()).stop);await until(()=>a.wire.state.action.phase==='idle','stop activity');}
  async function mapTravel(x,z){
   await key(a,'KeyM',100);await pause(150);
-  const l=await layout(),w=Math.min(620,l.size.w-24),h=Math.min(500,l.size.h-24),left=(l.size.w-w)/2,top=(l.size.h-h)/2,b=world.bounds;
-  await pixel(a,left+8+(x-b.minX)/(b.maxX-b.minX)*(w-Math.min(150,w*.3)-16),top+20+(1-(z-b.minZ)/(b.maxZ-b.minZ))*(h-40-28));
-  await pause(150);await pixel(a,...l.mapClose);
+  const l=await layout();
+  await pixel(a,...l.mapControls[2]);await pause(150);
+  await pixel(a,...fittedMapPoint(l.size,world.bounds,x,z));await pause(150);
+  await pixel(a,...l.mapControls[5]);await pause(150);
  }
  const expected=['bronze_axe','bronze_pickaxe','bronze_sword',...Array(25).fill('')];
  assert.deepEqual(slots(),expected,'Fresh HUD profile');
+ await tab('bag');
  let l=await layout(),before=economic(),commands=a.wire.commandPackets.length;
  await beginDrag(a,l.slot(0));await moveDrag(a,l.slot(1));await shot('drag-ghost');
  assert.equal(a.wire.commandPackets.length,commands,'Held drag stays local');
@@ -66,7 +67,9 @@ export async function qualifyHud(a,api){
   await endDrag(a,destination);await pause(150);
   assert.equal(a.wire.commandPackets.length,commands,'Drag cancel emits no world intent: '+cancel);assert.deepEqual(economic(),before);
  }
- await drag(l.slot(1),l.weapon);await until(()=>own(a).equipment?.some(e=>e.item==='bronze_axe'),'HUD equipment drag');expected[1]='';await placed(expected);
+ await tab('gear');l=await layout();
+ await drag(l.slot(1),gearWeaponPoint(l));await until(()=>own(a).equipment?.some(e=>e.item==='bronze_axe'),'HUD equipment drag');expected[1]='';await placed(expected);
+ await pixel(a,...l.gear.close);await pause(150);
  const tree=world.resources.find(r=>r.kind==='tree');await walkNear(a,tree.x,tree.z,2);
  const deadline=Date.now()+100000;
  while(count(a,'log')<1){assert.ok(Date.now()<deadline,'Earn log after regrowth');if(own(a).action==='idle')await click(a,tree.x,1.5,tree.z);await pause(200);}
@@ -93,7 +96,7 @@ export async function qualifyHud(a,api){
  await until(()=>!a.wire.state.movement.running&&!a.wire.state.movement.runEnabled&&Math.hypot(own(a).x-walking.x,own(a).z-walking.z)>.5,'walking moves without running');await shot('walking-regeneration');await stop();
  // Show approach and actual authoritative timed progress, then one smelt receipt.
  l=await layout();await pixel(a,...l.slot(slots().indexOf('bronze_pickaxe')));await until(()=>own(a).equipment?.some(e=>e.item==='bronze_pickaxe'),'equip pickaxe');
- const ore=world.resources.findLast(r=>r.kind==='ore');await walkNear(a,ore.x,ore.z,6);
+ const ore=world.resources.filter(r=>r.kind==='ore').reduce((near,r)=>!near||Math.hypot(r.x-own(a).x,r.z-own(a).z)<Math.hypot(near.x-own(a).x,near.z-own(a).z)?r:near,null);assert.ok(ore,'Authored ore required');await walkNear(a,ore.x,ore.z,6);
  const mining={ore:count(a,'ore'),xp:a.wire.state.skills.mining};await click(a,ore.x,.5,ore.z);
  await until(()=>a.wire.state.action.phase==='approaching'&&a.wire.state.action.target===ore.id,'gather approaching');await shot('gather-approaching');
  await until(()=>a.wire.state.action.phase==='active'&&a.wire.state.action.progressTicks>0&&a.wire.state.action.totalTicks>0,'gather authoritative progress');await shot('gather-progress');
@@ -106,38 +109,15 @@ export async function qualifyHud(a,api){
  await until(()=>count(a,'copper_bar')===smithing.bars+1,'smelting receipt');
  assert.equal(a.wire.state.skills.smithing,smithing.xp+20);assert.equal(count(a,'ore'),smithing.ore-2);assert.equal(count(a,'log'),smithing.logs-1);await shot('smelting-receipt');
  before=economic();commands=a.wire.commandPackets.length;
- for(const viewport of [{width:1440,height:1000},{width:900,height:800},{width:640,height:600}]){
-  await a.page.setViewportSize(viewport);await pause(450);l=await layout();
-  const suffix=String(viewport.width);
-  for(const [x,y,w,h] of [l.sidebar,...Array.from({length:28},(_,i)=>l.slotRect(i))])assert.ok(x>=0&&y>=0&&x+w<=l.size.w+.1&&y+h<=l.size.h+.1,'HUD bounds '+JSON.stringify({viewport,rect:[x,y,w,h],size:l.size}));
-  await tab('bag');await shot('bag-'+suffix);
-  for(const name of ['skills','journal']){
-   await tab(name);
-   if(name==='skills'){
-    for(let i=0;i<4;i++)await pixel(a,...l.skillTile(i));
-    for(let i=1;i<l.skillGuidePages;i++)await pixel(a,...l.skillGuideNext);
-    await shot('skills-level-twenty-'+suffix);
-   }
-   await pixel(a,...l.slot(2));await pause(150);
-   assert.equal(a.wire.commandPackets.length,commands,'Hidden bag/tab cannot emit intent');assert.deepEqual(economic(),before);
-   await shot(name+'-'+suffix);
-  }
-  await tab('bag');await pixel(a,...l.objective);await shot('objective-journal-'+suffix);
-  assert.equal(a.wire.commandPackets.length,commands,'Objective opens locally');
-  await tab('bag');
-  await pixel(a,...l.mapTitle);await pause(150);await shot('expanded-map-'+suffix);await pixel(a,...l.mapClose);await pause(150);
-  assert.equal(a.wire.commandPackets.length,commands,'Map title/close remain local');
- }
- await a.page.setViewportSize({width:1440,height:1000});await pause(450);l=await layout();
- await pixel(a,...l.name);await key(a,'KeyJ',100);await key(a,'KeyK',100);await key(a,'KeyM',100);await shot('name-captures-j-k-m');
- assert.equal(a.wire.commandPackets.length,commands,'Captured J/K emit no world input');await key(a,'Escape',100);
- for(const binding of ['KeyJ','KeyK']){await key(a,binding,100);await shot('keyboard-'+binding);await key(a,binding,100);}
- await tab('bag');
+ await qualifyHudPanels(a,{layout,pause,shot,pixel,key,assertLocal:message=>{
+  assert.equal(a.wire.commandPackets.length,commands,message);assert.deepEqual(economic(),before);
+ }});
+ l=await layout();
  // Delay full tooltip while keeping the pointer over an actual occupied item.
  await moveDrag(a,l.slot(2));await pause(450);await shot('hover-tooltip');
  await pixel(a,...l.slot(2),'right');await pause(150);const at=a.lastInput;
  const menu=contextRect({...at,size:at.canvas},5);
- await moveDrag(a,[menu.x+30,menu.y+37]);await shot('context-hover');
+ await moveDrag(a,contextRowPoint(menu,0));await shot('context-hover');
  await menuRow(a,menu,3);await pause(150);
  assert.equal(a.wire.commandPackets.length,commands,'Local HUD/context actions emit no world command');assert.deepEqual(economic(),before);
  const saved={economy:economic(),player:a.wire.state.you};

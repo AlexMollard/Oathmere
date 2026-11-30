@@ -22,7 +22,7 @@ if(NOT TARGET enet)
     target_include_directories(enet PUBLIC "${enet_SOURCE_DIR}/include")
 endif()
 
-add_library(OathmereWorld STATIC World.cpp Social.cpp Persistence.cpp)
+add_library(OathmereWorld STATIC World.cpp Combat.cpp Social.cpp Persistence.cpp)
 target_include_directories(OathmereWorld PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 target_link_libraries(OathmereWorld PUBLIC nlohmann_json::nlohmann_json)
 if(CMAKE_CXX_COMPILER_ID MATCHES "Clang")
@@ -68,5 +68,8 @@ if(BUILD_TESTING OR AETHERCORE_BUILD_TESTS)
 		add_test(NAME OathmereSocialTransportTests COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_social_transport.py"
 			--server "$<TARGET_FILE:OathmereServer>" --probe "$<TARGET_FILE:OathmereProbe>" --world "${_willowmere_world}")
 		set_tests_properties(OathmereSocialTransportTests PROPERTIES TIMEOUT 30)
+		add_test(NAME OathmereRecipeTransportTests COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_social_transport.py"
+			--server "$<TARGET_FILE:OathmereServer>" --probe "$<TARGET_FILE:OathmereProbe>" --world "${_willowmere_world}" --recipes)
+		set_tests_properties(OathmereRecipeTransportTests PROPERTIES TIMEOUT 30)
     endif()
 endif()

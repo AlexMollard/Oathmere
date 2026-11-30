@@ -55,21 +55,24 @@ namespace
 		station(603);
 		Check(Items(world,"bread") == 1 && Items(world,"coin") == 3, "bread costs two coins");
 		Check(!send({{"type","eat"},{"item","bread"}}) && Items(world,"bread") == 1, "full HP preserves food");
-		Check(send({{"type","attack"},{"target",202}}), "warden attack accepted"); Advance(world, 2);
+		station(603);
+		Check(send({{"type","attack"},{"target",202}}), "warden attack accepted"); Advance(world, 10);
 		Check(send({{"type","eat"},{"item","bread"}}), "single food intent queues during attack cooldown");
-		Check(!send({{"type","eat"},{"item","bread"}}) && Items(world,"bread") == 1, "duplicate food clicks cannot queue extra");
-		AdvanceUntil(world, [&] { return Items(world,"bread") == 0; }, "one queued food intent executes at boundary", 21);
-		Check(Self(world)["action"] == "attack" && Items(world,"bread") == 0, "eating preserves combat action");
-		Advance(world, 220);
-		Check(world.Snapshot(1)["adventureStage"] == 3 && Items(world,"coin") == 18, "final hit grants Warden stage coins");
+		Check(!send({{"type","eat"},{"item","bread"}}) && Items(world,"bread") == 2, "duplicate food clicks cannot queue extra");
+		AdvanceUntil(world, [&] { return Items(world,"bread") == 1; }, "one queued food intent executes at boundary", 33);
+		Check(Self(world)["action"] == "attack" && Items(world,"bread") == 1, "eating preserves combat action");
+		Advance(world, 40);
+		Check(send({{"type","eat"},{"item","bread"}}), "second prepared bread sustains longer authored combat cycle");
+		AdvanceUntil(world, [&] { return world.Snapshot(1)["adventureStage"] == 3; }, "prepared copper-sword fighter defeats Warden", 320);
+		Check(Items(world,"coin") == 16 && Items(world,"bread") == 0, "Warden retains fifteen-coin reward after two bread purchases");
 		Check(send({{"type","talk"},{"target",101}}), "protector turn in"); Advance(world, 25);
-		Check(world.Snapshot(1)["adventureStage"] == 4 && Items(world,"coin") == 38 && Self(world)["xp"] == 320, "story turn in reward exact");
+		Check(world.Snapshot(1)["adventureStage"] == 4 && Items(world,"coin") == 36 && Self(world)["xp"] == 320, "story turn in reward exact");
 		Check(send({{"type","talk"},{"target",101}}), "repeated turn in"); Advance(world, 25);
-		Check(Items(world,"coin") == 38, "story rewards once");
+		Check(Items(world,"coin") == 36, "story rewards once");
 		auto completed = AdventureSave(world);
 		completed["profiles"][0]["inventory"]["log"] = 6; completed["profiles"][0]["inventory"]["ore"] = 4;
 		world = AdventureLoad(completed); seq = 0; station(604);
-		Check(world.Snapshot(1)["contractsCompleted"] == 1 && Items(world,"coin") == 48 && Self(world)["xp"] == 360, "contract exact rewards");
+		Check(world.Snapshot(1)["contractsCompleted"] == 1 && Items(world,"coin") == 46 && Self(world)["xp"] == 360, "contract exact rewards");
 		Advance(world, 200); Check(world.Snapshot(1)["contractsCompleted"] == 1, "contract never repeats automatically");
 		Check(!Command(world, {{"type","interact"},{"seq",seq},{"target",604}}), "replay rejected");
 		auto persisted = AdventureSave(world); world = AdventureLoad(persisted);
@@ -91,7 +94,8 @@ namespace
 		world = AdventureLoad(fixture); seq = 0; station(603);
 		Check(Items(world,"coin") == 4 && Items(world,"bread") == 0, "full bag never spends purchase coins");
 		fixture["profiles"][0]["inventory"] = {{"ore",2}};
-		world = AdventureLoad(fixture); seq = 0; station(601);
+		world = AdventureLoad(fixture); seq = 0;
+		Check(!send({{"type","interact"},{"target",601}}), "missing secondary ingredient rejects before replacing intent");
 		Check(Items(world,"ore") == 2 && Items(world,"copper_bar") == 0, "missing secondary ingredient rolls back first");
 		const int maximum = std::numeric_limits<int>::max() - 100;
 		fixture["profiles"][0]["inventory"] = {{"log",3},{"ore",2},{"coin",maximum}};
@@ -125,7 +129,7 @@ namespace
 		Check(world.Snapshot(1)["enemies"][1]["hp"] == 80 && Self(world)["action"] == "idle", "every attack tick rechecks weapon");
 		fixture["profiles"][0]["hp"] = 1;
 		world = AdventureLoad(fixture); seq = 0;
-		Check(send({{"type","attack"},{"target",202}}), "begin low HP fight"); Advance(world, 2);
+		Check(send({{"type","attack"},{"target",202}}), "begin low HP fight"); Advance(world, 10);
 		Check(Self(world)["hp"] == 100 && Self(world)["action"] == "idle" && world.Snapshot(1)["adventureStage"] == 2 && Self(world)["equipment"][0]["item"] == "copper_sword", "death restores health keeps progression and equipment cancels attack");
 		fixture["profiles"][0]["hp"] = 50;
 		fixture["profiles"][0]["inventory"] = {{"bread",1}};
@@ -140,7 +144,7 @@ namespace
 			else if (std::string(cancel) == "move") { Check(send({{"type","move"},{"x",2.5},{"z",.5}}), "move cancels queued food"); }
 			else if (std::string(cancel) == "drop") { Check(send({{"type","drop"},{"item","bread"},{"count",1}}), "drop queued food"); }
 			else { Check(send({{"type","stop"}}), "stop cancels queued food"); }
-			Advance(world, 25);
+			Advance(world, 33);
 			Check(Self(world)["hp"].get<int>() <= health, "cancelled or removed bread never heals");
 			Check(Items(world,"bread") == (std::string(cancel) == "drop" ? 0 : 1), "cancelled bread never consumed");
 		}
@@ -152,7 +156,7 @@ namespace
 		world = AdventureLoad(fixture); seq = 0; Hello(world,2,"adventure-second-token");
 		Check(send({{"type","attack"},{"target",202}}), "first final-hit contender");
 		Check(Command(world,{{"type","attack"},{"seq",1},{"target",202}},2), "second final-hit contender");
-		Advance(world, 2);
+		Advance(world, 10);
 		Check(world.Snapshot(1)["adventureStage"] == 3 && world.Snapshot(2)["adventureStage"] == 2, "contender who lands no damage receives no Warden credit");
 		Advance(world, 600); Check(world.Snapshot(1)["enemies"][1]["hp"] == 80, "Warden respawns after thirty seconds");
 		std::filesystem::remove_all(kAdventurePath);

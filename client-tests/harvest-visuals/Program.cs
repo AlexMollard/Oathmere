@@ -13,6 +13,7 @@ public sealed partial class OathmereClient
 		public bool Available=true,HasState,Depleted,OwnsVisual,CanopyHidden;
 		public float PickHalfX,PickHalfZ,PickRadius,PickHeight,TrunkHeight,TrunkHalfX,TrunkHalfZ,GatherReach;
 		public readonly List<HarvestPart> Leaves=new(),Trunks=new();
+		public HarvestPart? StumpVisual;
 	}
 	private sealed class Actor {public Entity Entity;}
 	private readonly List<Resource> resources=new();
@@ -77,6 +78,48 @@ public sealed partial class OathmereClient
 		Scene.Add("Trunk_41",position,scale,euler);Scene.Add("Canopy_41",position,scale,euler);Scene.Add("Trunk_41_LOD1",position,scale,euler);
 		bool incomplete=false;try{client.Bind("{\"id\":41,\"visual\":\"woodland\"}",ground);}catch(InvalidOperationException){incomplete=true;}Check(incomplete,"partial LOD bindings fail instead of leaving an uncuttable representation");
 		bool missing=false;try{client.Bind("{\"id\":999,\"visual\":\"woodland\"}",Vector3.Zero);}catch(InvalidOperationException){missing=true;}Check(missing,"missing authored binding fails setup rather than duplicating scenery");
+		Entity[] standing=new Entity[3],crowns=new Entity[3];
+		for(int level=0;level<3;level++)
+		{
+			string suffix=level==0 ? "" : "_LOD"+level;
+			standing[level]=Scene.Add("Trunk_50"+suffix,position,scale,euler,level!=1);
+			crowns[level]=Scene.Add("Canopy_50"+suffix,position,scale,euler,level!=1);
+		}
+		Entity stump=Scene.Add("Stump_50",ground,new(.8f,.9f,.7f),euler,false);
+		Resource branching=client.Bind("{\"id\":50,\"visual\":\"woodland\"}",ground);
+		Check(branching.Trunks.Count==3 && branching.Leaves.Count==3,"all three complete LOD pairs share the authoritative harvest identity");
+		Check(!stump.State.Visible,"authored real stump is hidden before authoritative depletion");
+		int originalTransforms=Scene.TransformWrites;
+		ApplyResourceState(branching,false,0);
+		Check(standing.All(p=>!p.State.Visible) && crowns.All(p=>!p.State.Visible) && stump.State.Visible,"depletion replaces every standing LOD with the one real stump");
+		Check(Scene.TransformWrites==originalTransforms && standing.All(p=>p.Position==position && p.Scale==scale),"real stumps never compress branching tree geometry");
+		int originalVisibility=MeshRenderer.Writes;
+		ApplyResourceState(branching,false,0);client.UpdateCanopies();
+		Check(Scene.TransformWrites==originalTransforms && MeshRenderer.Writes==originalVisibility,"repeated depleted snapshots and foreground checks issue no setters");
+		ApplyResourceState(branching,true,3);
+		Check(!stump.State.Visible && standing[0].State.Visible && !standing[1].State.Visible && standing[2].State.Visible,"regrowth restores authored standing visibility and hides the real stump");
+		Check(crowns.All(p=>!p.State.Visible),"regrowth respects foreground canopy hiding in all three LODs");
+		actor.SetTransform(ground+new Vector3(50,0,0),Vector3.Zero,Vector3.One);client.UpdateCanopies();
+		Check(crowns[0].State.Visible && !crowns[1].State.Visible && crowns[2].State.Visible,"view reveal restores only authored-visible crown representations");
+		branching.Available=false;client.Connected=false;client.UpdateCanopies();
+		Check(!branching.Depleted && !stump.State.Visible && standing[0].State.Visible,"connection availability never substitutes a stump without an authoritative snapshot");
+		ApplyResourceState(branching,false,0);client.ResetHarvestVisuals();
+		Check(!stump.State.Visible && standing[0].State.Visible && !standing[1].State.Visible && standing[2].State.Visible && crowns[0].State.Visible && !crowns[1].State.Visible && crowns[2].State.Visible,"detach restores every original standing/canopy/stump visibility bit");
+		Check(stump.Position==ground && stump.Scale==new Vector3(.8f,.9f,.7f) && stump.EulerDegrees==euler,"real stump keeps its authored transform throughout lifecycle");
+		Scene.Add("Trunk_60",position,scale,euler);Scene.Add("Canopy_60",position,scale,euler);
+		Entity authoredStump=Scene.Add("Stump_60",ground,Vector3.One,Vector3.Zero,true);
+		Resource originalStump=client.Bind("{\"id\":60,\"visual\":\"woodland\"}",ground);
+		Check(!authoredStump.State.Visible,"binding suppresses an authored-visible stump during unknown/standing state");
+		ApplyResourceState(originalStump,false,0);client.ResetHarvestVisuals();Check(authoredStump.State.Visible,"detach retains the exact authored stump state even when initially visible");
+		for(int id=61;id<=63;id++)
+		{
+			Scene.Add("Trunk_"+id,position,scale,euler);Scene.Add("Canopy_"+id,position,scale,euler);
+			if(id==61){Scene.Add("Trunk_61_LOD1",position,scale,euler);Scene.Add("Canopy_61_LOD1",position,scale,euler);Scene.Add("Canopy_61_LOD2",position,scale,euler);}
+			if(id==62){Scene.Add("Trunk_62_LOD2",position,scale,euler);Scene.Add("Canopy_62_LOD2",position,scale,euler);}
+			if(id==63)Scene.Add("Canopy_63_LOD1",position,scale,euler);
+			bool rejected=false;try{client.Bind("{\"id\":"+id+",\"visual\":\"woodland\"}",ground);}catch(InvalidOperationException){rejected=true;}
+			Check(rejected,"partial pairs or missing intermediate LOD cannot leave unmanaged standing geometry: "+id);
+		}
 		Console.WriteLine($"Harvest visual integration: {checks} checks passed.");
 	}
 }

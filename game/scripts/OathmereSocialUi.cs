@@ -5,17 +5,39 @@ using AetherCore;
 
 public sealed partial class OathmereClient
 {
-	private int socialLogRevision=-1,socialLogFilter=-1,socialLogScroll=-1,socialLogCharacters=-1,socialLogLines=-1;
+	private int socialLogRevision=-1,socialLogFilter=-1,socialLogScroll=-1,socialLogLines=-1,socialLogReadRows=-1;
 	private readonly List<string> socialVisualLines=new();
+	private float socialLogWidth=-1;
+	private float socialLogFont=-1;
+	private int chatPinnedRows;
+	private ChatVisualRow? chatReadingAnchor;
+	private bool ChatReaderActive=>chatScroll>0 || chatReadingAnchor.HasValue;
+	private int ChatReaderRows=>ChatReaderActive && chatPinnedRows>0 ? chatPinnedRows : chatLayout.Lines;
+	private bool socialMetricsReady;
+	private List<ChatVisualRow> socialVisualRows=new();
+	private ulong socialHistoryVersion;
+	private int chatUnread;
 	private int chatFilter=3,chatScroll;
+	private bool partyLayoutEmpty;
+	private void ResumeSocialChat()
+	{
+		CloseStationRecipes();
+		if(DialogueOpen){if(storyPending>0)SendCommand("stop");CloseDialogue();}
+		SessionOpen=false;BackpackOpen=false;PartyRosterOpen=false;
+		ResetWardrobe();SetMapExpanded(false);SetSkillsOpen(false);CloseContext();CancelInventoryGesture();
+		LayoutSocialHud();Ui.BeginEdit(chatInput);socialCaptureFrame=true;ChatEditing=true;
+	}
 	private bool HandleSocialInput()
 	{
 		socialCaptureFrame=false;socialHeaderPassFrame=false;if(!socialReady)return false;
+		if(partyLayoutEmpty!=(social.Members.Count==0 && social.Invites.Count==0))LayoutSocialHud();
 		if(ChatUiLogic.HeaderPassThrough(Ui.WasActivated(sessionToggle),Ui.WasActivated(stopButton)))
 		{
 			socialHeaderPassFrame=true;ReleaseSocialFocus();ChatEditing=false;return false;
 		}
 		bool editing=Ui.IsEditing(chatInput),submitted=Ui.WasSubmitted(chatInput),cancelled=Ui.WasCancelled(chatInput),opened=false;
+		bool click=socialDock.Visible && Input.IsMousePressed(MouseButton.Left) && Contains(socialDock.Input,HudPointer);
+		if(ChatUiLogic.ResumeFromModal(SocialModalOpen,!ContextOpen && Input.IsKeyPressed(Key.Enter),click,Ui.IsEditing(nameBox) || Ui.WasSubmitted(nameBox),submitted)){ResumeSocialChat();return true;}
 		if(submitted)
 		{
 			string draft=Ui.GetTextBoxText(chatInput);
@@ -29,7 +51,7 @@ public sealed partial class OathmereClient
 			else ReleaseSocialFocus();
 		}
 		if(cancelled){Ui.SetTextBoxText(chatInput,"");ReleaseSocialFocus();}
-		ChatFocusPolicy focus=new(DialogueOpen || SessionOpen || MapExpanded || ContextOpen || AppearanceOpen || SuppliesOpen || GearOpen,Ui.IsEditing(nameBox) || editing,keyboardUiMode && Ui.HasFocus);
+		ChatFocusPolicy focus=new(SocialModalOpen || ContextOpen,Ui.IsEditing(nameBox) || editing,keyboardUiMode && Ui.HasFocus);
 		if(Input.IsKeyPressed(Key.Enter) && focus.EnterToChatAllowed && !submitted)
 		{
 			Ui.BeginEdit(chatInput);opened=true;
@@ -37,10 +59,13 @@ public sealed partial class OathmereClient
 		socialCaptureFrame=ChatUiLogic.CaptureKeys(editing,opened,submitted,cancelled);ChatEditing=Ui.IsEditing(chatInput);
 		if(socialCaptureFrame)return true;
 		if(!focus.PointerControlsAllowed){PartyRosterOpen=false;return false;}
-		if(Ui.WasActivated(chatExpand)){ChatExpanded=!ChatExpanded;chatScroll=0;LayoutSocialHud();LayoutActivityHud();ReleaseSocialFocus();return true;}
+		if(socialDock.HistoryVisible && Ui.WasActivated(chatExpand)){ChatExpanded=!ChatExpanded;LayoutSocialHud();LayoutActivityHud();ReleaseSocialFocus();return true;}
+		if(socialDock.HistoryVisible && ChatExpanded && Ui.WasActivated(chatOlder)){ScrollChat(chatScroll+ChatReaderRows);ReleaseSocialFocus();return true;}
+		if(socialDock.HistoryVisible && ChatExpanded && Ui.WasActivated(chatNewer)){ScrollChat(chatScroll-ChatReaderRows);ReleaseSocialFocus();return true;}
+		if(socialDock.HistoryVisible && ChatReaderActive && Ui.WasActivated(chatLatest)){ScrollChat(0);ReleaseSocialFocus();return true;}
 		for(int i=0;i<chatChannels.Length;i++)if(Ui.WasActivated(chatChannels[i]))
 		{
-			chatFilter=i;ChatChannel=ChatUiLogic.Channel(i).Wire;chatScroll=0;
+			chatFilter=i;ChatChannel=ChatUiLogic.Channel(i).Wire;chatScroll=chatUnread=chatPinnedRows=0;chatReadingAnchor=null;LayoutSocialHud();
 			Ui.SetPlaceholder(chatInput,"["+ChatChannel+"] Enter to chat...");ReleaseSocialFocus();return true;
 		}
 		if(Ui.WasActivated(partyToggle)){PartyRosterOpen=!PartyRosterOpen;ReleaseSocialFocus();return true;}
@@ -55,37 +80,83 @@ public sealed partial class OathmereClient
 				if(Ui.WasActivated(partyDecline)){SendSocial("party_decline",",\"invite\":"+invite.Id);ReleaseSocialFocus();return true;}
 				if(Ui.WasActivated(partyNext)){partyInviteIndex=(partyInviteIndex+1)%social.Invites.Count;ReleaseSocialFocus();return true;}
 			}
-			if(Input.IsMousePressed(MouseButton.Left) && !Contains(partyRect,Input.MousePosition) && !Ui.Contains(partyToggle,Input.MousePosition))PartyRosterOpen=false;
+			if(Input.IsMousePressed(MouseButton.Left) && !Contains(partyRect,HudPointer) && !Ui.Contains(partyToggle,Input.MousePosition))PartyRosterOpen=false;
 		}
-		if(ChatExpanded && Contains(chatLayout.Log,Input.MousePosition) && Input.ScrollDelta.Y!=0)
+		if(Contains(chatLayout.Log,HudPointer) && Input.ScrollDelta.Y!=0)
 		{
-			chatScroll=Math.Clamp(chatScroll+(int)MathF.Sign(Input.ScrollDelta.Y)*3,0,Math.Max(0,socialVisualLines.Count-chatLayout.Lines));return true;
+			ScrollChat(chatScroll+(int)MathF.Sign(Input.ScrollDelta.Y)*3);return true;
 		}
 		return SocialContainsPointer() && (Input.IsMousePressed(MouseButton.Left) || Input.IsMouseReleased(MouseButton.Left) || Input.IsMousePressed(MouseButton.Right));
+	}
+	private void ScrollChat(int offset)
+	{
+		int count=socialVisualRows.Count,rows=ChatReaderRows,first=Math.Max(0,count-rows-chatScroll);
+		if(offset<=0){chatScroll=chatPinnedRows=chatUnread=0;chatReadingAnchor=null;}
+		else
+		{
+			if(!ChatReaderActive && first==0)return;
+			first=Math.Clamp(count-rows-offset,0,Math.Max(0,count-1));
+			int visible=Math.Min(chatLayout.Lines,Math.Max(1,count-first-1));
+			chatScroll=Math.Max(0,count-visible-first);chatPinnedRows=visible<chatLayout.Lines ? visible : 0;
+			chatReadingAnchor=count>0 ? socialVisualRows[first] : null;
+		}
+		LayoutSocialHud();
+	}
+	private void UpdateChatReaderControls(bool history)
+	{
+		ChatHistoryOffset=chatScroll;ChatUnreadCount=chatUnread;ChatHistoryRows=socialVisualLines.Count;ChatVisibleRows=chatLayout.Lines;ChatDisplayedRows=Math.Min(socialVisualLines.Count,ChatReaderRows);ChatReading=ChatReaderActive;
+		ChatCanOlder=Math.Max(0,socialVisualLines.Count-ChatReaderRows-chatScroll)>0;ChatCanNewer=ChatReaderActive;
+		SetHudActive(chatOlder,history && ChatExpanded);SetHudActive(chatNewer,history && ChatExpanded);SetHudActive(chatLatest,history && ChatReading);
+		SetHudInteractable(chatOlder,ChatCanOlder);SetHudInteractable(chatNewer,ChatCanNewer);
+		if(hudSkins.TryGetValue(chatExpand,out HudSkin? expand))Ui.SetText(expand.Label,ChatExpanded ? "Less" : "More");
+		if(hudSkins.TryGetValue(chatLatest,out HudSkin? latest))Ui.SetText(latest.Label,chatUnread>0 ? "Latest +"+chatUnread : "Latest");
 	}
 	private void UpdateSocial(float deltaTime)
 	{
 		if(!socialReady)return;
 		ChatEditing=Ui.IsEditing(chatInput);ChatMessageCount=social.Messages.Count;
-		if(Feedback.Length>0 && Feedback!=socialLastFeedback){socialLastFeedback=Feedback;social.AddSystem(Feedback);chatScroll=0;}
+		if(Feedback.Length>0 && Feedback!=socialLastFeedback){socialLastFeedback=Feedback;social.AddSystem(Feedback);}
 		feedbackHeading.SetActive(false);messageText.SetActive(false);
-		bool visible=!SessionOpen && !DialogueOpen && !MapExpanded && !AppearanceOpen && !SuppliesOpen && !GearOpen;
-		chatLog.SetActive(visible);chatInput.SetActive(visible);SetHudActive(chatExpand,visible);
+		if(socialDockModal!=SocialModalOpen || socialDockFullscreen!=(MapExpanded || AppearanceOpen) || chatLayout.Reading!=ChatReaderActive)LayoutSocialHud();
+		bool visible=socialDock.Visible,history=socialDock.HistoryVisible;
+		SetHudActive(bottomPanel,visible);chatLog.SetActive(history);chatInput.SetActive(visible);SetHudActive(chatExpand,history);
+		SetHudActive(sessionToggle,socialDock.HeaderVisible);SetHudActive(stopButton,socialDock.HeaderVisible);
 		// Reuse the inactive input row for the world's existing hover/action hint.
 		// Clicking it still starts the real textbox; editing always shows the draft.
-		bool hint=visible && !ChatEditing && Ui.GetTextBoxText(chatInput).Length==0 && (hoverName.Length>0 || InventoryActionHint.Length>0 || DragItem.Length>0 || SelectedItem.Length>0);
-		hoverText.SetActive(hint);Place(hoverText,Vector2.Zero,chatLayout.Input.X+5,chatLayout.Input.Y,chatLayout.Input.Z-10,chatLayout.Input.W);Ui.SetFontSize(hoverText,chatLayout.Font);Ui.SetTextWrap(hoverText,true);
+		bool hint=history && !ChatEditing && Ui.GetTextBoxText(chatInput).Length==0 && (hoverName.Length>0 || InventoryActionHint.Length>0 || DragItem.Length>0 || SelectedItem.Length>0);
+		hoverText.SetActive(hint);Place(hoverText,Vector2.Zero,chatLayout.Input.X+5,chatLayout.Input.Y,chatLayout.Input.Z-10,chatLayout.Input.W);Ui.SetFontSize(hoverText,chatLayout.Font);Ui.SetTextWrap(hoverText,false);Ui.SetClip(hoverText,true);
 		Ui.SetPlaceholder(chatInput,hint ? "" : "["+ChatChannel+"] Enter to chat...");
-		for(int i=0;i<chatChannels.Length;i++){SetHudActive(chatChannels[i],visible);if(hudSkins.TryGetValue(chatChannels[i],out HudSkin? skin))Ui.SetTextColor(skin.Label,chatFilter==i ? Gold : HudTheme.Muted);}
-		if(hudSkins.TryGetValue(chatExpand,out HudSkin? expand))Ui.SetText(expand.Label,ChatExpanded ? "Less" : "More");
+		for(int i=0;i<chatChannels.Length;i++){SetHudActive(chatChannels[i],history);if(hudSkins.TryGetValue(chatChannels[i],out HudSkin? skin))Ui.SetTextColor(skin.Label,chatFilter==i ? Gold : HudTheme.Muted);}
 		if(hudSkins.TryGetValue(sessionToggle,out HudSkin? menu))Ui.SetText(menu.Label,SessionOpen ? "Close" : "Menu");
-		int characters=Math.Max(12,(int)(chatLayout.Log.Z/(chatLayout.Font*.54f)));
-		if(socialLogRevision!=social.Revision || socialLogFilter!=chatFilter || socialLogScroll!=chatScroll || socialLogCharacters!=characters || socialLogLines!=chatLayout.Lines)
+		if(!socialMetricsReady)socialMetricsReady=Ui.MeasureTextWidth(chatLog,"M")>=0;
+		if(!socialMetricsReady)
 		{
-			socialVisualLines.Clear();socialVisualLines.AddRange(ChatUiLogic.HistoryLines(social.Messages,ChatUiLogic.Channel(chatFilter).Filter,social.IsMuted,(ulong)PlayerId,characters));
-			ChatPage page=ChatUiLogic.Page(socialVisualLines,chatLayout.Lines,chatScroll);chatScroll=page.Offset;ChatPreview=page.Text;Ui.SetText(chatLog,ChatPreview);
-			socialLogRevision=social.Revision;socialLogFilter=chatFilter;socialLogScroll=chatScroll;socialLogCharacters=characters;socialLogLines=chatLayout.Lines;
+			socialLogRevision=-1;Ui.SetText(chatLog,"Loading chat font...");UpdateChatReaderControls(history);UpdatePartyUi();return;
 		}
+		bool rebuilt=socialLogRevision!=social.Revision || socialLogFilter!=chatFilter || socialLogWidth!=chatLayout.Log.Z || socialLogLines!=chatLayout.Lines || socialLogFont!=chatLayout.Font;
+		if(rebuilt)
+		{
+			ulong firstKey=social.HistoryVersion-(ulong)social.Messages.Count+1;
+			var current=ChatUiLogic.HistoryRows(social.Messages,ChatUiLogic.Channel(chatFilter).Filter,social.IsMuted,(ulong)PlayerId,chatLayout.Log.Z,text=>Ui.MeasureTextWidth(chatLog,text),firstKey);
+			if(ChatReaderActive)
+			{
+				bool retained=false;if(chatReadingAnchor.HasValue)foreach(ChatVisualRow row in current)if(row.Message==chatReadingAnchor.Value.Message){retained=true;break;}
+				ChatReaderAnchor reader=ChatUiLogic.PreserveReader(socialVisualRows,current,Math.Max(1,socialLogReadRows),chatLayout.Lines,chatScroll,chatReadingAnchor);chatScroll=reader.Offset;chatPinnedRows=reader.Rows<chatLayout.Lines ? reader.Rows : 0;
+				if(!retained)chatReadingAnchor=null;
+				ulong lastNew=0;foreach(ChatVisualRow row in current)if(row.Message>socialHistoryVersion && row.Message!=lastNew){chatUnread=Math.Min(64,chatUnread+1);lastNew=row.Message;}
+			}
+			socialVisualRows=current;socialVisualLines.Clear();foreach(ChatVisualRow row in current)socialVisualLines.Add(row.Text);
+			socialHistoryVersion=social.HistoryVersion;socialLogRevision=social.Revision;socialLogFilter=chatFilter;socialLogWidth=chatLayout.Log.Z;socialLogLines=chatLayout.Lines;socialLogFont=chatLayout.Font;
+		}
+		int displayed=ChatReaderRows;
+		if(rebuilt || socialLogScroll!=chatScroll || socialLogReadRows!=displayed)
+		{
+			ChatPage page=ChatUiLogic.Page(socialVisualLines,displayed,chatScroll);chatScroll=page.Offset;ChatPreview=page.Text;Ui.SetText(chatLog,ChatPreview);socialLogScroll=chatScroll;socialLogReadRows=displayed;
+			if(!ChatReaderActive){chatUnread=chatPinnedRows=0;chatReadingAnchor=null;}
+			else if(!chatReadingAnchor.HasValue && socialVisualRows.Count>0)chatReadingAnchor=socialVisualRows[Math.Max(0,socialVisualRows.Count-displayed-chatScroll)];
+		}
+		if(chatLayout.Reading!=ChatReaderActive)LayoutSocialHud();
+		UpdateChatReaderControls(history);
 		UpdatePartyUi();
 		foreach(var pair in actors)
 		{
@@ -98,14 +169,15 @@ public sealed partial class OathmereClient
 	}
 	private void UpdatePartyUi()
 	{
-		bool compact=HudLayout.Calculate(HudWidth,HudHeight).Compact,visible=!SessionOpen && !DialogueOpen && !MapExpanded && !AppearanceOpen && !SuppliesOpen && !GearOpen;
-		if(social.Members.Count==0 && social.Invites.Count==0)PartyRosterOpen=false;
+		if(partyLayoutEmpty!=(social.Members.Count==0 && social.Invites.Count==0))LayoutSocialHud();
+		bool compact=HudLayout.Calculate(HudWidth,HudHeight).Compact,visible=socialDock.HistoryVisible;
 		if(hudSkins.TryGetValue(partyToggle,out HudSkin? toggle))Ui.SetText(toggle.Label,"Party "+social.Members.Count+"/4"+(social.Invites.Count>0 ? " !" : ""));
 		SetHudActive(partyToggle,Connected && visible);SetHudActive(partyPanel,PartyRosterOpen && visible);partyText.SetActive(PartyRosterOpen && visible);
 		SetHudActive(partyLeave,PartyRosterOpen && social.PartyId>0 && visible);
 		bool invited=PartyRosterOpen && social.Invites.Count>0 && visible;
 		SetHudActive(partyAccept,invited);SetHudActive(partyDecline,invited);SetHudActive(partyNext,invited && social.Invites.Count>1);
 		List<string> rows=new(){"PARTY "+social.Members.Count+"/4 (* leader)"};
+		if(social.Members.Count==0 && social.Invites.Count==0)rows.Add("Right-click player: Invite");
 		foreach(SocialMember member in social.Members)rows.Add((member.Id==social.Leader ? "* " : "  ")+ChatUiLogic.Clip(member.Name,compact ? 12 : 18)+" / "+(member.Online ? member.Health+" HP" : "reconnecting"));
 		if(social.Invites.Count>0){SocialInvite invite=social.Invites[partyInviteIndex%social.Invites.Count];ulong now=(ulong)Math.Max(0,ServerTick),remaining=invite.ExpiresTick>now ? Math.Min(400,invite.ExpiresTick-now) : 0;rows.Add("Invite: "+ChatUiLogic.Clip(invite.Name,14)+" ("+((remaining+19)/20)+"s)");}
 		PartySummary=string.Join("\n",rows);Ui.SetText(partyText,PartySummary);

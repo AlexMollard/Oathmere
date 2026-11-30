@@ -22,6 +22,7 @@ public sealed class SocialState
 	public ulong PartyId {get;private set;}
 	public ulong Leader {get;private set;}
 	public int Revision {get;private set;}
+	public ulong HistoryVersion {get;private set;}
 	public bool IsMuted(ulong player)=>muted.Contains(player);
 	public bool SetMuted(ulong player,bool value)
 	{
@@ -37,7 +38,7 @@ public sealed class SocialState
 		lastEvent=message.Id;if(IsMuted(message.Player))return false;
 		Append(message);return true;
 	}
-	private void Append(SocialMessage message){messages.Add(message);if(messages.Count>64)messages.RemoveAt(0);Revision++;}
+	private void Append(SocialMessage message){messages.Add(message);if(messages.Count>64)messages.RemoveAt(0);HistoryVersion++;Revision++;}
 	public void AddSystem(string text)=>Append(new(0,0,"system","system",0,"",text,0));
 	public void ReadSnapshot(JsonElement root,int nearby)
 	{

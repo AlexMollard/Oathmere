@@ -14,18 +14,27 @@ parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--ctl", type=Path, default=ROOT / "engine/AetherCore/build/vs2026-msvc/tools/control-client/Debug/aether-ctl.exe")
 parser.add_argument("--port", default="19010")
 parser.add_argument("--entity", type=int, default=1048576)
-parser.add_argument("--width", type=float, help="Override actual HUD render-target width")
-parser.add_argument("--height", type=float, help="Override actual HUD render-target height")
+parser.add_argument("--world", type=Path, default=ROOT / "game/assets/world/world.json", help="Frozen authored world matching the candidate under test")
+parser.add_argument("--width", type=float, help="Override physical input/render-target width for world projection")
+parser.add_argument("--height", type=float, help="Override physical input/render-target height for world projection")
 parser.add_argument("--report-dir", type=Path, default=ROOT / "logs/oathmere")
 parser.add_argument("--menus-only", action="store_true", help="Check actual menu geometry and lifetime without repeating gameplay")
 parser.add_argument("--adventure-only", action="store_true", help="Run the fresh-profile adventure journey without repeating the camera/menu regression route")
+parser.add_argument("--workshop-only", action="store_true", help="Gather and smelt ordinarily, orbit inside workshop303, then verify exterior return")
+parser.add_argument("--recipes-only", action="store_true", help="Inspect recipes and earn Smithing 2, then forge a tempered sword through ordinary controls")
+parser.add_argument("--chat-reader-only", action="store_true", help="Exercise the owned native chat reader, history controls, draft restoration and responsive HUD")
 parser.add_argument("--skills-only", action="store_true", help="Earn skill levels and exercise locked/unlocked recipes through real input")
 parser.add_argument("--skills-resume-combat", action="store_true", help="Continue an already earned, recorded skills journey from Combat 2")
 parser.add_argument("--backpack-only", action="store_true", help="Qualify persistent slots and deliberate drag/click gestures")
 parser.add_argument("--hud-only", action="store_true", help="Qualify the themed HUD, tabs and backpack interaction")
+parser.add_argument("--editor-receipt", type=Path, help="Ownership receipt for the hidden Editor being qualified")
+parser.add_argument("--resize-script", type=Path, help="Guarded owned-window resize helper for actual native viewport-size checks")
 args = parser.parse_args()
+if bool(args.editor_receipt)!=bool(args.resize_script):parser.error("--editor-receipt and --resize-script must be supplied together")
+if args.resize_script and (args.width or args.height):parser.error("Actual owned-window resizing cannot use projection-size overrides")
+args.report_dir = args.report_dir.resolve()
 args.report_dir.mkdir(parents=True, exist_ok=True)
-world = json.loads((ROOT / "game/assets/world/world.json").read_text())
+world = json.loads(args.world.read_text())
 
 
 def call(method, params=None):
@@ -46,6 +55,18 @@ def call(method, params=None):
 def state():
     scripts = call("scene.scripts", {"id": args.entity})["scripts"]
     return next(s["properties"] for s in scripts if "CameraYaw" in s.get("properties", {}))
+
+
+resize_count=0
+def resize_game(width,height):
+    global resize_count
+    assert args.resize_script and args.editor_receipt,'Explicit owned resize helper and Editor receipt required'
+    resize_count+=1
+    path=args.report_dir/('native-resize-'+str(resize_count)+'-'+str(width)+'x'+str(height)+'.json')
+    result=subprocess.run(['pwsh','-NoProfile','-File',str(args.resize_script.resolve()),'-ReceiptPath',str(args.editor_receipt.resolve()),'-Width',str(width),'-Height',str(height),'-Entity',str(args.entity),'-ReportPath',str(path)],capture_output=True,text=True,timeout=45)
+    assert result.returncode==0,('Owned resize failed; preserve same process and receipt',result.stdout,result.stderr,str(path))
+    receipt=json.loads(path.read_text(encoding='utf-8-sig'));assert receipt['status']=='passed'
+    return receipt
 
 
 def wait(check, timeout=45):
@@ -142,8 +163,10 @@ def click(at, button="left"):
     delta = [at[i]-camera["position"][i] for i in range(3)]
     depth = dot(delta, forward)
     assert depth > 0, (at, camera)
-    height = args.height or current["HudHeight"]
-    width = args.width or current["HudWidth"]
+    # World rays and raw mouse input use physical screen pixels. HUD dimensions
+    # are authored canvas units and public UI coordinates are already converted.
+    height = args.height or current["ScreenHeight"]
+    width = args.width or current["ScreenWidth"]
     focal = height / (2*math.tan(math.radians(camera["fovDegrees"])/2))
     position = [width/2+dot(delta, right)*focal/depth, height/2-dot(delta, up)*focal/depth]
     assert 0 < position[0] < width and 0 < position[1] < height, (at, position)
@@ -233,7 +256,7 @@ def equip(item):
 def menu_geometry():
     elements = call("ui.layout")["elements"]
     panel = next(e for e in elements if e.get("name") == "Oathmere context panel")
-    labels = [e for e in elements if e.get("name") in ("Oathmere context heading", "Oathmere context action")]
+    labels = [e for e in elements if e.get("name") in ("Oathmere context heading", "Oathmere context action", "Oathmere context hint")]
     px, py, pw, ph = panel["rect"]
     assert labels, "Open menu has no rendered text"
     for label in labels:
@@ -275,7 +298,7 @@ try:
         report["steps"].append({"step": step, "state": current, "camera": call("camera.info")})
 
     record("connected", wait(lambda s: s["Connected"]))
-    if not args.adventure_only and not args.skills_only and not args.backpack_only and not args.hud_only:
+    if not args.chat_reader_only and not args.recipes_only and not args.workshop_only and not args.adventure_only and not args.skills_only and not args.backpack_only and not args.hud_only:
         equip("bronze_sword")
         baseline_ui, baseline_entities = stable_scene_counts()
         report["baselineCounts"] = {"ui": baseline_ui, "entities": baseline_entities}
@@ -406,7 +429,16 @@ try:
             walk_near(blocked)
             click(blocked)
             record("water-blocked-feedback", wait(lambda s: s["Connected"] and "blocked" in s["Feedback"].lower()))
-    if args.hud_only:
+    if args.chat_reader_only:
+        from chat_reader_native_route import qualify
+        qualify(globals())
+    elif args.recipes_only:
+        from station_recipe_native_route import qualify
+        qualify(globals())
+    elif args.workshop_only:
+        from workshop_native_route import qualify
+        qualify(globals())
+    elif args.hud_only:
         from hud_native_route import qualify
         qualify(globals())
     elif args.backpack_only:

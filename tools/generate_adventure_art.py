@@ -44,6 +44,9 @@ def furnace():
   x=(i%3-1)*.19; z=.04+(i//3)*.14
   m.rock((x,.32,z),(.11,.07,.09),'ore' if i%2 else 'gold',6,phase=i)
  for x in (-.25,-.08,.09,.26):m.beam((x,.26,-.12),(x,.26,.44),.018,'iron',4)
+ # Face the worker's clear central aisle. Preserve the existing plinth footprint
+ # by fitting the existing full depth -.63..+.56; the ore tray stays in place.
+ m.transform_positions(lambda p:(-p[2]*(1.42/1.12),p[1],p[0]*(1.19/1.42)-.035))
  m.box((.94,.16,.02),(.35,.22,.62),'woodlight')
  m.box((.94,.29,.02),(.32,.04,.59),'ore')
  # Keep the open working hearth intact; compress only the oversized flue.

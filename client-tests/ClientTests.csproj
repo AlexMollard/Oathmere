@@ -1,10 +1,13 @@
 <Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup><Compile Include="../game/scripts/ActorCombatTimeline.cs" Link="ActorCombatTimeline.cs" /></ItemGroup>
   <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable></PropertyGroup>
   <ItemGroup><Compile Remove="inventory-dispatch/**/*.cs" /></ItemGroup>
+  <ItemGroup><Compile Remove="social-ui/**/*.cs" /></ItemGroup>
   <ItemGroup><Compile Remove="hud-skins/**/*.cs" /></ItemGroup>
   <ItemGroup><Compile Remove="connection-recovery/**/*.cs" /></ItemGroup>
   <ItemGroup><Compile Remove="avatar-adapter/**/*.cs" /></ItemGroup>
   <ItemGroup><Compile Remove="harvest-visuals/**/*.cs" /></ItemGroup>
+  <ItemGroup><Compile Remove="slime-visuals/**/*.cs" /><Compile Remove="station-ui/**/*.cs" /><Compile Remove="persistent-hud/**/*.cs" /></ItemGroup>
   <ItemGroup><Compile Include="../game/scripts/VillageMath.cs" Link="VillageMath.cs" /><Compile Include="../game/scripts/VillageProtocol.cs" Link="VillageProtocol.cs" /><Compile Include="../game/scripts/VillageHudLayout.cs" Link="VillageHudLayout.cs" /><Compile Include="../game/scripts/PerspectiveCameraMath.cs" Link="PerspectiveCameraMath.cs" /><Compile Include="../game/scripts/InventoryUiLogic.cs" Link="InventoryUiLogic.cs" /><Compile Include="../game/scripts/UiTextureAssignmentCache.cs" Link="UiTextureAssignmentCache.cs" /><Compile Include="../game/scripts/UiWidgetOwnership.cs" Link="UiWidgetOwnership.cs" /></ItemGroup>
   <ItemGroup><Compile Include="../game/scripts/CharacterAnimationState.cs" Link="CharacterAnimationState.cs" /></ItemGroup>
   <ItemGroup><Compile Include="../game/scripts/WorldInteractionMath.cs" Link="WorldInteractionMath.cs" /></ItemGroup>
@@ -27,4 +30,7 @@
   <ItemGroup><Compile Include="../game/scripts/ConversationFacing.cs" Link="ConversationFacing.cs" /></ItemGroup>
   <ItemGroup><Compile Include="../game/scripts/WorldMapView.cs" Link="WorldMapView.cs" /></ItemGroup>
   <ItemGroup><Compile Include="../game/scripts/LocalStoryRules.cs" Link="LocalStoryRules.cs" /></ItemGroup>
+  <ItemGroup><Compile Include="../game/scripts/HudViewport.cs" Link="HudViewport.cs" /></ItemGroup>
+  <ItemGroup><Compile Include="../game/scripts/StoryPanelLayout.cs" Link="StoryPanelLayout.cs" /></ItemGroup>
+  <ItemGroup><Compile Include="../game/scripts/PartyPanelLayout.cs" Link="PartyPanelLayout.cs" /></ItemGroup>
 </Project>

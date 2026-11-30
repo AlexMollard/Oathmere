@@ -50,6 +50,8 @@ def furniture_records(world=None):
   x=(x0+x1)/2,z=(z0+z1)/2,radius=math.hypot(x1-x0,z1-z0)/2,
   minX=x0,maxX=x1,minZ=z0,maxZ=z1,blocksMovement=True)
   for identifier,house,name,x0,x1,z0,z1 in FURNITURE]
+ for record in records:
+  if record['id'] in (7010,7011):record['interactionTarget']={7010:602,7011:601}[record['id']]
  for building in (world or {}).get('buildings',[]):
   house=building['id']
   if not 310<=house<=316 or not building.get('enterable'):continue
@@ -91,10 +93,87 @@ def furnish_countryside_room(structure):
    structure.box((x,.89,z-.02),(w,1.70,d-.04),'wood')
    for dx in (-w/4,w/4):structure.box((x+dx,.90,z+d/2-.02),(w/2-.025,1.56,.035),'woodlight')
 
-def meshes(building):
+def roof_panel(roof,points,color='roof',rows=4,columns=6):
+ """Opaque roof skin with raised, separated tile courses on its real plane."""
+ def up(a,b,c):return (b[2]-a[2])*(c[0]-a[0])-(b[0]-a[0])*(c[2]-a[2])
+ if up(*points[:3])+up(points[0],points[2],points[3])<0:points=list(reversed(points))
+ roof.quad(*points,'roofdark');roof.quad(*reversed(points),'roofdark')
+ a,b,c,d=points
+ def at(u,v):return tuple((1-u)*((1-v)*a[k]+v*b[k])+u*((1-v)*d[k]+v*c[k])+(0.018 if k==1 else 0) for k in range(3))
+ for row in range(rows):
+  for column in range(columns):
+   u0=row/rows;u1=(row+1)/rows-.007;v0=column/columns;v1=(column+1)/columns-.007
+   roof.quad(at(u0,v0),at(u0,v1),at(u1,v1),at(u1,v0),'rooflight' if (row+column)%5==0 else color)
+
+
+def cottage_roof(roof,height):
+ # A short ridge and four sloping hips read as a home, without vertical gables.
+ peak=height+1.05
+ for sign in (-1,1):
+  roof_panel(roof,[(0,peak,-1.25),(0,peak,1.25),(sign*3.25,height,3.25),(sign*3.25,height,-3.25)])
+ for sign in (-1,1):
+  # Two half-panels meet on the hip; their shared upper edge collapses to a point.
+  for side in (-1,1):
+   roof_panel(roof,[(0,peak,sign*1.25),(0,peak,sign*1.25),(side*3.25,height,sign*3.25),(0,height,sign*3.25)],rows=4,columns=3)
+ roof.beam((0,peak+.035,-1.28),(0,peak+.035,1.28),.07,'roofdark',6)
+
+
+def workshop_roof(roof,height):
+ peak=height+1.05
+ for z in (-3,3):
+  points=[(-3,height,z),(3,height,z),(0,peak,z)]
+  roof.triangle(*points,'stonedark');roof.triangle(*reversed(points),'stonedark')
+ # Leave a genuine opening below the raised monitor, not a cap on a sealed roof.
+ for sign in (-1,1):
+  for x0,x1,z0,z1 in ((0,.52,-3.25,-1.5),(0,.52,1.5,3.25),(.52,3.25,-3.25,3.25)):
+   def point(x,z):return(sign*x,peak-(peak-height)*x/3.25,z)
+   roof_panel(roof,[point(x0,z0),point(x0,z1),point(x1,z1),point(x1,z0)],rows=1 if x0==0 else 4,columns=2 if x0==0 else 8)
+ for x in (-.48,.48):
+  for z in (-1.45,0,1.45):roof.box((x,3.89,z),(.09,.58,.10),'wood')
+  roof.box((x,4.15,0),(.12,.12,3.15),'wood')
+ for sign in (-1,1):
+  roof_panel(roof,[(0,4.43,-1.8),(0,4.43,1.8),(sign*.78,4.15,1.8),(sign*.78,4.15,-1.8)],rows=2,columns=5)
+ roof.beam((0,4.46,-1.86),(0,4.46,1.86),.07,'roofdark',6)
+
+
+def inn_roof_details(roof,height,building):
+ # The chimney rises from the existing rear hearth. Its open mouth has four
+ # masonry rim blocks rather than a coplanar black sticker or a sealed cap.
+ hearth=next(f for f in FURNITURE if f[0]==7004)
+ cx=(building['minX']+building['maxX'])/2;cz=(building['minZ']+building['maxZ'])/2
+ inverse={'north':'north','east':'west','south':'south','west':'east'}[building.get('facing','north')]
+ x,_,z=rotate_for_door(((hearth[3]+hearth[4])/2-cx,0,(hearth[5]+hearth[6])/2-cz),inverse)
+ roof.box((x,(height+5.05)/2,z),(.62,5.05-height,.76),'stonedark')
+ for dx in (-.34,.34):roof.box((x+dx,5.13,z),(.14,.20,.94),'stone')
+ for dz in (-.40,.40):roof.box((x,5.13,z+dz),(.54,.20,.14),'stone')
+ # Suspended brackets keep all ground-level bakery/door approaches unchanged.
+ roof_panel(roof,[(-2.5,2.98,2.94),(2.5,2.98,2.94),(2.5,2.59,4.03),(-2.5,2.59,4.03)],rows=2,columns=7)
+ roof.box((0,2.58,4.03),(5.12,.14,.13),'wood')
+ for x in (-2.43,2.43):roof.beam((x,2.36,2.96),(x,2.62,3.96),.055,'wood',6)
+
+
+class _WorkshopShell(art.Mesh):
+ """Split only perimeter boxes, retaining the authored solid below seated height."""
+ def __init__(self,cutaways):
+  super().__init__();self.cutaways=cutaways;self.shell=True
+
+ def box(self,center,size,color,**kwargs):
+  x,y,z=center;bottom=y-size[1]/2;top=y+size[1]/2
+  if not self.shell or max(abs(x),abs(z))<2.7 or top<=.75:
+   return super().box(center,size,color,**kwargs)
+  side=('East' if x>0 else 'West') if abs(x)>abs(z) else ('North' if z<0 else 'South')
+  if bottom<.75:super().box((x,(bottom+.75)/2,z),(size[0],.75-bottom,size[2]),color,**kwargs)
+  low=max(bottom,.75)
+  self.cutaways.setdefault(side,art.Mesh()).box((x,(low+top)/2,z),(size[0],top-low,size[2]),color,**kwargs)
+
+
+def meshes(building,cutaways=None):
  """Rotate the shell and new furnishings together. Legacy furniture is in world coordinates."""
- structure=art.Mesh();roof=art.Mesh();identifier=building['id']
- height={301:2.55,302:2.45,303:2.60}.get(identifier,building.get('wallHeight',2.5));peak=height+1.35
+ identifier=building['id']
+ split=identifier==303 and cutaways is not None
+ local_sides={}
+ structure=_WorkshopShell(local_sides) if split else art.Mesh();roof=art.Mesh()
+ height={301:2.55,302:2.45,303:2.60}.get(identifier,building.get('wallHeight',2.5));peak=height+(1.60 if identifier==301 else 1.35)
  # The scene places the root at the foundation height. The local floor still
  # clears the grass, earth and path layers at the doorstep.
  structure.box((0,.03,0),(5.50,.02,5.50),'woodlight')
@@ -146,10 +225,25 @@ def meshes(building):
     if sign<0:points.reverse()
     roof.quad(*points,'rooflight' if (row+column)%5==0 else 'roof')
  roof.beam((0,peak+.03,-3.3),(0,peak+.03,3.3),.09,'roofdark',6)
+ if identifier==301:inn_roof_details(roof,height,building)
+ elif identifier==302:
+  roof=art.Mesh();cottage_roof(roof,height)
+ elif identifier==303:
+  roof=art.Mesh();workshop_roof(roof,height)
+  # Keep every existing wall vertex and doorway; only the surface changes.
+  structure.parts.setdefault('stonedark',[]).extend(structure.parts.pop('plaster'))
+  for mesh in local_sides.values():
+   mesh.parts.setdefault('stonedark',[]).extend(mesh.parts.pop('plaster',[]))
+ if split:structure.shell=False
  if 310<=identifier<=316 and building.get('enterable'):furnish_countryside_room(structure)
  facing=building.get('facing','north')
  def rotate(p):return rotate_for_door(p,facing)
  structure.transform_positions(rotate);roof.transform_positions(rotate)
+ normals={'West':(-1,0,0),'East':(1,0,0),'North':(0,0,-1),'South':(0,0,1)}
+ for side,mesh in local_sides.items():
+  mesh.transform_positions(rotate)
+  normal=rotate(normals[side]);world_side=next(name for name,value in normals.items() if value==normal)
+  cutaways[world_side]=mesh
  cx=(building['minX']+building['maxX'])/2;cz=(building['minZ']+building['maxZ'])/2
  for record in FURNITURE:
   number,house,name,x0,x1,z0,z1=record
@@ -187,9 +281,9 @@ def generate(assets,world):
  try:
   art.ASSETS=Path(assets);folder=art.ASSETS/'prefabs';folder.mkdir(parents=True,exist_ok=True)
   for building in world['buildings']:
-   identifier=building['id'];structure,roof=meshes(building)
+   identifier=building['id'];cutaways={};structure,roof=meshes(building,cutaways=cutaways)
    text="[scene]\nversion = 16\nkind = '3d'\nfeatures = ['meshes_3d','lighting_3d']\n[[entities]]\nname = 'House_"+str(identifier)+"'\nposition = [0,0,0]\n"
-   for prefix,mesh in (('Structure',structure),('Roof',roof)):
+   for prefix,mesh in (('Structure',structure),('Roof',roof),*((f'Cutaway_{side}',cutaways[side]) for side in ('West','East','North','South') if side in cutaways)):
     model=f'WillowmereHouse{identifier}{prefix}';colors=mesh.save(model)
     entities=art.mesh_entities(model,colors,0)
     # Native meshes draw implicitly without this component, but the gameplay SDK
@@ -198,7 +292,7 @@ def generate(assets,world):
     entities=entities.replace("name = '"+model+' ',"name = '"+prefix+'_')
     if 'ember' in colors:
      # Only the lantern/hearth material emits; ordinary surfaces stay readable.
-     target='name = \'Structure_ember\''
+     target="name = '"+prefix+"_ember'"
      chunks=entities.split('[[entities]]')
      entities='[[entities]]'.join(chunk+'emissive = [1.4,0.48,0.08]\n' if target in chunk else chunk for chunk in chunks)
     text+=entities

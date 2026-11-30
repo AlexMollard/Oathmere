@@ -7,6 +7,27 @@ from tools import generate_art as art,interaction_bounds as bounds,house_interio
 ROOT=Path(__file__).resolve().parents[2]
 
 class InteractionBoundsChecks(unittest.TestCase):
+ def test_crafting_proxy_vertical_bounds_match_serialized_mesh_without_footprint_changes(self):
+  import struct
+  world=json.loads((ROOT/'game/assets/world/world.json').read_text())
+  records=copy.deepcopy([r for r in world['scenery'] if r['id'] in (7010,7011)])
+  before=copy.deepcopy(records);bounds.apply(world,records)
+  for identifier,model in ((7010,'VillageAnvil'),(7011,'VillageFurnace')):
+   doc=json.loads((ROOT/f'game/assets/models/{model}.gltf').read_text())
+   data=(ROOT/'game/assets/models'/doc['buffers'][0]['uri']).read_bytes();points=[]
+   for mesh in doc['meshes']:
+    for primitive in mesh['primitives']:
+     accessor=doc['accessors'][primitive['attributes']['POSITION']];view=doc['bufferViews'][accessor['bufferView']]
+     self.assertEqual((accessor['componentType'],accessor['type']),(5126,'VEC3'))
+     start=view.get('byteOffset',0)+accessor.get('byteOffset',0);stride=view.get('byteStride',12)
+     points.extend(struct.unpack_from('<3f',data,start+i*stride) for i in range(accessor['count']))
+   record=next(r for r in records if r['id']==identifier);original=next(r for r in before if r['id']==identifier)
+   # Generated doubles serialize as float32 vertices: one float32 rounding error.
+   self.assertAlmostEqual(record['pickBaseY'],min(p[1] for p in points),delta=1e-7)
+   self.assertAlmostEqual(record['pickBaseY']+record['pickHeight'],max(p[1] for p in points),delta=1e-7)
+   self.assertEqual({k:v for k,v in record.items() if not k.startswith('pick')},{k:v for k,v in original.items() if not k.startswith('pick')})
+   for key in ('pickHalfX','pickHalfZ'):self.assertEqual(record[key],original[key])
+
  def test_all_legacy_archetype_vertices_fit_semantic_pick_volumes(self):
   world=json.loads((ROOT/'game/assets/world/world.json').read_text())
   for name,size in (('Barrel',1),('Crate',.72),('Village well',1),('Trail sign',1),('Quarry boulder',1.6),('Bank stone',1)):
@@ -37,6 +58,23 @@ class InteractionBoundsChecks(unittest.TestCase):
    for mesh in house_interiors.meshes(house):
     for vertices in mesh.parts.values():
      for v in vertices:self.assert_enclosed(record,v,(cx,house.get('baseHeight',0),cz))
+
+ def test_sloped_meadow_clumps_cover_lower_leaves_and_upper_flower_without_collision_changes(self):
+  world=json.loads((ROOT/'game/assets/world/world.json').read_text())
+  for identifier,name,flower in ((90004,'Meadow plants',False),(90006,'Meadow flowers',True)):
+   record=copy.deepcopy(next(r for r in world['scenery'] if r['id']==90004))
+   record.update(id=identifier,name=name,pickHeight=.3);record.pop('pickBaseY',None);before=copy.deepcopy(record)
+   mesh=art.Mesh();mesh.rock((0,.10,0),(.25,.15,.23),'leaflight',5)
+   if flower:mesh.rock((.12,.23,0),(.07,.07,.07),'flower',5)
+   base=art.triangulated_ground_height(record['x'],record['z'],world)
+   bounds.apply(world,[record])
+   self.assertLess(record['pickBaseY'],base)
+   for vertices in mesh.parts.values():
+    for v in vertices:
+     self.assertGreaterEqual(v[1]+base,record['pickBaseY']-1e-6)
+     self.assertLessEqual(v[1]+base,record['pickBaseY']+record['pickHeight']+1e-6)
+     self.assertLessEqual(v[0]*v[0]+v[2]*v[2],record['radius']**2)
+   self.assertEqual({k:v for k,v in record.items() if not k.startswith('pick')},{k:v for k,v in before.items() if not k.startswith('pick')})
 
  def test_every_visible_legacy_village_vertex_has_non_ground_semantic_coverage(self):
   from unittest.mock import patch

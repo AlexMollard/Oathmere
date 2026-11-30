@@ -30,13 +30,18 @@ class PresentationChecks(unittest.TestCase):
   self.assertEqual(len(lights),5+len(homes),'Five village lights and one small doorway light per countryside home')
   for e in scene['entities']:
    if 'mesh' in e:
-    path=e['mesh']['path'];self.assertTrue(path.startswith(('project://assets/vendor/kaykit/','project://assets/vendor/kenney_nature/')) or path in {'project://assets/models/'+n+'.gltf' for n in ('WoodlandTreeB_Lod1','GreywatchBeacon','WardenWestWard','WardenEastWard')})
+    path=e['mesh']['path'];self.assertTrue(path.startswith(('project://assets/vendor/kaykit/','project://assets/vendor/kenney_nature/','project://assets/vendor/quaternius_nature/')) or path in {'project://assets/models/'+n+'.gltf' for n in ('WoodlandTreeB_Lod1','GreywatchBeacon','WardenWestWard','WardenEastWard')})
     self.assertTrue((ROOT/'game'/path.removeprefix('project://')).is_file())
-    material=e['material'];self.assertNotIn('vertex_color',material)
-    if '/kenney_nature/' in path or e['name'].startswith('Canopy_'):
+    material=e['material']
+    if '/quaternius_nature/' in path:
+     self.assertEqual(material.get('foliage',False),e['name'].startswith('Canopy_'));self.assertFalse(material.get('baked_lighting',False))
+     self.assertTrue(material['vertex_color']);self.assertTrue(material['alpha_mask']);self.assertTrue(material['double_sided']);self.assertAlmostEqual(material['alpha_cutoff'],.2,places=6)
+     self.assertIn('albedo',material);self.assertTrue((ROOT/'game'/material['albedo'].removeprefix('project://')).is_file())
+    elif '/kenney_nature/' in path or e['name'].startswith('Canopy_'):
      self.assertEqual(material['metallic'],0);self.assertGreaterEqual(material['roughness'],.88)
      self.assertNotIn('albedo',material,'Canopy and Kenney foliage use opaque, texture-free materials')
     else:
+     if e['name'].startswith('Stump_'):self.assertFalse(material.get('foliage',False))
      self.assertIn('albedo',material)
      self.assertTrue((ROOT/'game'/material['albedo'].removeprefix('project://')).is_file())
    if 'point_light' in e:

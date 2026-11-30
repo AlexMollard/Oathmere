@@ -147,22 +147,6 @@ roughness = 0.93
 metallic = 0
 
 [[entities]]
-name = 'Roof_plaster'
-position = [0,0,0]
-scale = [1,1,1]
-parent = 0
-mesh_renderer = true
-[entities.mesh]
-kind = 'model'
-path = 'project://assets/models/WillowmereHouse302Roof.gltf'
-index = 0
-[entities.material]
-base_color = [0.88,0.9,0.85,1]
-roughness = 0.93
-metallic = 0
-albedo = 'project://assets/vendor/polyhaven/rough_plaster_03.png'
-
-[[entities]]
 name = 'Roof_roofdark'
 position = [0,0,0]
 scale = [1,1,1]
@@ -171,7 +155,7 @@ mesh_renderer = true
 [entities.mesh]
 kind = 'model'
 path = 'project://assets/models/WillowmereHouse302Roof.gltf'
-index = 1
+index = 0
 [entities.material]
 base_color = [0.3,0.37,0.44,1]
 roughness = 0.93
@@ -187,7 +171,7 @@ mesh_renderer = true
 [entities.mesh]
 kind = 'model'
 path = 'project://assets/models/WillowmereHouse302Roof.gltf'
-index = 2
+index = 1
 [entities.material]
 base_color = [0.55,0.62,0.68,1]
 roughness = 0.93
@@ -203,7 +187,7 @@ mesh_renderer = true
 [entities.mesh]
 kind = 'model'
 path = 'project://assets/models/WillowmereHouse302Roof.gltf'
-index = 3
+index = 2
 [entities.material]
 base_color = [0.44,0.51,0.59,1]
 roughness = 0.93

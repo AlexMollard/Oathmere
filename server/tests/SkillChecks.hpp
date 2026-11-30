@@ -17,10 +17,13 @@ namespace
 				definition["items"].push_back(item);
 			}
 		}
+		const auto catalog = definition["recipes"];
 		definition["recipes"] = Json::array({
 			{{"id","tempered_sword"},{"target",602},{"name","Tempered sword"},{"requiredSkill","smithing"},{"requiredLevel",2},{"requiredAdventureStage",0},{"inputs",{{"copper_bar",2},{"coin",5}}},{"output",{{"item","tempered_sword"},{"count",1}}},{"xp",45},{"seconds",2}},
 			{{"id","warden_blade"},{"target",602},{"name","Warden blade"},{"requiredSkill","smithing"},{"requiredLevel",5},{"requiredAdventureStage",0},{"inputs",{{"copper_bar",3},{"coin",20}}},{"output",{{"item","warden_blade"},{"count",1}}},{"xp",75},{"seconds",2}},
 			{{"id","artisan_contract"},{"target",604},{"name","Artisan order"},{"requiredSkill","smithing"},{"requiredLevel",3},{"requiredAdventureStage",4},{"inputs",{{"copper_bar",2},{"log",2}}},{"output",{{"item","coin"},{"count",20}}},{"xp",80},{"seconds",1}}});
+		for (auto& recipe : definition["recipes"]) { recipe["command"] = "work"; }
+		for (const auto& recipe : catalog) { if (recipe["command"] == "interact") { definition["recipes"].push_back(recipe); } }
 		return definition;
 	}
 	const auto kSkillPath = std::filesystem::temp_directory_path() / "oathmere-skill-tests";
@@ -118,7 +121,7 @@ namespace
 			Check(Items(world,"tempered_sword") == 0 && world.Snapshot(1)["skills"]["smithing"] == 50, "cancelled or missing ingredient work grants no skill XP/output");
 		}
 		fixture["profiles"][0]["inventory"] = {{"copper_bar",30},{"coin",30}};
-		world = SkillLoad(fixture); Check(Command(world,{{"type","work"},{"seq",1},{"target",602},{"recipe","tempered_sword"}}), "overfull work begins"); Advance(world,70);
+		world = SkillLoad(fixture); Check(!Command(world,{{"type","work"},{"seq",1},{"target",602},{"recipe","tempered_sword"}}), "overfull work rejects during preflight"); Advance(world,70);
 		Check(Items(world,"copper_bar") == 30 && Items(world,"coin") == 30 && world.Snapshot(1)["skills"]["smithing"] == 50, "full output rolls back all inputs and XP");
 		fixture["profiles"][0]["inventory"] = {{"copper_bar",3},{"coin",20}};
 		fixture["profiles"][0]["skillXp"]["smithing"] = 499;
@@ -140,7 +143,7 @@ namespace
 		Check(Items(world,"coin") == 20 && Items(world,"copper_bar") == 0 && Items(world,"log") == 0 && world.Snapshot(1)["skills"]["smithing"] == 230, "artisan exact transaction and XP");
 		constexpr int maximum = std::numeric_limits<int>::max() - 100;
 		fixture["profiles"][0]["inventory"]["coin"] = maximum; fixture["profiles"][0]["pendingCoins"] = maximum;
-		world = SkillLoad(fixture); Check(Command(world,{{"type","work"},{"seq",1},{"target",604},{"recipe","artisan_contract"}}), "coin overflow order begins"); Advance(world,30);
+		world = SkillLoad(fixture); Check(!Command(world,{{"type","work"},{"seq",1},{"target",604},{"recipe","artisan_contract"}}), "coin overflow order rejects during preflight"); Advance(world,30);
 		Check(Items(world,"copper_bar") == 2 && world.Snapshot(1)["skills"]["smithing"] == 150, "pending coin overflow rolls back order");
 		fixture["profiles"][0]["pendingCoins"] = 0;
 		world = SkillLoad(fixture); Check(Command(world,{{"type","work"},{"seq",1},{"target",604},{"recipe","artisan_contract"}}), "pending coin order begins"); Advance(world,30);
@@ -156,6 +159,7 @@ namespace
 				p["skillXp"][skill] = xp;
 				world = SkillLoad(gathering); const bool tree = std::string(skill) == "woodcutting"; const auto perk = GatheringPerk(SkillLevel(xp)); const int reward = tree ? 10 : 15;
 				Check(Command(world,{{"type","gather"},{"seq",1},{"target",tree ? 1 : 2}}), "gather tier begins"); Advance(world,1);
+				Check(Items(world,tree ? "log" : "ore") == 0, "every gather tier waits through its initial windup"); Advance(world,perk.intervalTicks);
 				Check(Items(world,tree ? "log" : "ore") == perk.yield && world.Snapshot(1)["skills"][skill] == std::min(9500,xp + reward * perk.yield) && Self(world)["xp"] == maximum, "gather skill XP uses actual yield independently of aggregate saturation");
 				Advance(world,perk.intervalTicks - 1); Check(Items(world,tree ? "log" : "ore") == perk.yield, "tier cooldown does not finish early"); Advance(world,1);
 				Check(Items(world,tree ? "log" : "ore") == 2 * perk.yield, "tier cooldown fires at boundary");
@@ -176,16 +180,16 @@ namespace
 		world = SkillLoad(combat); Check(Command(world,{{"type","attack"},{"seq",1},{"target",201}}), "slime attack intent"); Advance(world,1);
 		Check(world.Snapshot(1)["enemies"][0]["hp"] == 30 && world.Snapshot(1)["skills"]["combat"] == 0, "loaded locked weapon cannot damage slime");
 		fighter["skillXp"]["combat"] = 50; fighter["x"] = .5;
-		world = SkillLoad(combat); Check(Command(world,{{"type","attack"},{"seq",1},{"target",202}}), "tempered sword admitted to Warden"); Advance(world,1);
+		world = SkillLoad(combat); Check(Command(world,{{"type","attack"},{"seq",1},{"target",202}}), "tempered sword admitted to Warden"); Advance(world,10);
 		Check(world.Snapshot(1)["enemies"][1]["hp"] == 65, "tempered damage includes combat level bonus");
 		fighter["skillXp"]["combat"] = 9500; fighter["equipment"]["weapon"] = "warden_blade";
-		world = SkillLoad(combat); Check(Command(world,{{"type","attack"},{"seq",1},{"target",202}}), "warden blade admitted"); Advance(world,1);
+		world = SkillLoad(combat); Check(Command(world,{{"type","attack"},{"seq",1},{"target",202}}), "warden blade admitted"); Advance(world,10);
 		Check(world.Snapshot(1)["enemies"][1]["hp"] == 53, "combat bonus caps at nine");
 		fighter["skillXp"]["combat"] = 50; fighter["equipment"]["weapon"] = "tempered_sword";
 		combat["warden"]["hp"] = 15;
 		auto second = fighter; second["id"] = 1001; second["token"] = "skills-second-fighter"; combat["profiles"].push_back(second); combat["nextPlayer"] = 1002;
 		world = SkillLoad(combat); Hello(world,2,"skills-second-fighter");
-		Check(Command(world,{{"type","attack"},{"seq",1},{"target",202}}), "first contender"); Check(Command(world,{{"type","attack"},{"seq",1},{"target",202}},2), "second contender"); Advance(world,1);
+		Check(Command(world,{{"type","attack"},{"seq",1},{"target",202}}), "first contender"); Check(Command(world,{{"type","attack"},{"seq",1},{"target",202}},2), "second contender"); Advance(world,10);
 		Check(world.Snapshot(1)["skills"]["combat"] == 150 && world.Snapshot(2)["skills"]["combat"] == 50, "only final hitter gets combat skill XP");
 		auto persisted = SkillSave(world); world.Disconnect(1); world.Disconnect(2); world = SkillLoad(persisted);
 		Check(world.Snapshot(1)["skills"]["combat"] == 150 && world.Snapshot(1)["legacyXp"] == 245, "new skills and legacy XP survive restart");

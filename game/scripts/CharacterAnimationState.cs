@@ -1,7 +1,7 @@
 using System;
 using System.Numerics;
 
-public enum CharacterPose { Idle, Walk, Chop, Mine, Attack, Hit, Run, Work, Hammer, Death }
+public enum CharacterPose { Idle, Walk, Chop, Mine, Attack, Hit, Run, Work, Hammer, Death, UnarmedAttack }
 
 // Presentation only: snapshots, never input, select the activity. Translation stays
 // exclusively in the client's interpolation of authoritative server positions.
@@ -10,28 +10,30 @@ public sealed class CharacterAnimationState
 	private int tick=-1, health;
 	private string action="idle";
 	private float hitRemaining, hitCooldown;
+	private bool freshHit;
 	public int HitCount { get; private set; }
 	public CharacterPose Pose { get; private set; }
-	public void Reset(){tick=-1;health=0;action="idle";hitRemaining=hitCooldown=0;Pose=CharacterPose.Idle;}
+	public void Reset(){tick=-1;health=0;action="idle";hitRemaining=hitCooldown=0;freshHit=false;Pose=CharacterPose.Idle;}
 
 	public void ObserveSnapshot(int snapshotTick,int hp,string receivedAction)
 	{
 		if(snapshotTick<=tick) return;
 		if(tick>=0 && hp<health && hitCooldown<=0)
 		{
-			hitRemaining=.4f; hitCooldown=.7f; HitCount++;
+			hitRemaining=.4f; hitCooldown=.7f; HitCount++;freshHit=true;
 		}
+		if(hp<=0 || health<=0&&hp>0){hitRemaining=0;freshHit=false;}
 		tick=snapshotTick; health=hp; action=receivedAction;
 	}
 
 	public CharacterPose Step(float deltaTime,Vector3 velocity,string nearbyResourceKind,int activityTarget=0)
 	{
 		float dt=float.IsFinite(deltaTime) ? MathF.Max(0,deltaTime) : 0;
-		hitRemaining=MathF.Max(0,hitRemaining-dt);
-		hitCooldown=MathF.Max(0,hitCooldown-dt);
+		if(freshHit)freshHit=false;
+		else {hitRemaining=MathF.Max(0,hitRemaining-dt);hitCooldown=MathF.Max(0,hitCooldown-dt);}
 		float speed=new Vector2(velocity.X,velocity.Z).Length();
-		Pose=tick>=0 && health<=0 ? CharacterPose.Death : hitRemaining>0 ? CharacterPose.Hit : speed>3.3f ? CharacterPose.Run : speed>.12f ? CharacterPose.Walk :
-			action=="attack" ? CharacterPose.Attack : action=="gather" && nearbyResourceKind=="tree" ? CharacterPose.Chop :
+		Pose=tick>=0 && health<=0 ? CharacterPose.Death : speed>3.3f ? CharacterPose.Run : speed>.12f ? CharacterPose.Walk :
+			action=="attack" ? CharacterPose.Attack : hitRemaining>0 ? CharacterPose.Hit : action=="gather" && nearbyResourceKind=="tree" ? CharacterPose.Chop :
 			action=="gather" && nearbyResourceKind=="ore" ? CharacterPose.Mine : action is "interact" or "work" ? activityTarget==602 ? CharacterPose.Hammer : CharacterPose.Work : CharacterPose.Idle;
 		return Pose;
 	}
@@ -52,7 +54,7 @@ public sealed class CharacterAnimationState
 	public static string Tool(CharacterPose pose,string equipped,bool local) => pose switch
 	{
 		CharacterPose.Chop=>"ToolAxe",CharacterPose.Mine=>"ToolPickaxe",CharacterPose.Hammer=>"ToolHammer",
-		CharacterPose.Work or CharacterPose.Death=>"",
+		CharacterPose.Work or CharacterPose.Death or CharacterPose.UnarmedAttack=>"",
 		_=>local ? equipped switch
 		{
 			"bronze_axe"=>"ToolAxe", "bronze_pickaxe"=>"ToolPickaxe", "bronze_sword" or "copper_sword" or "tempered_sword" or "warden_blade"=>"ToolSword", _=>""
@@ -70,6 +72,7 @@ public sealed class CharacterAnimationState
 public sealed class CharacterClipSelection
 {
 	private int current=-1;
+	public void Reset()=>current=-1;
 	public int Transition(CharacterPose pose,Func<string,int> find)
 	{
 		int clip=find(pose.ToString());

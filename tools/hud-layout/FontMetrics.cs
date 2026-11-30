@@ -1,0 +1,28 @@
+using System.Text;
+
+// Read the same authored glyph advances as FontRegistry::ShapeText. This is a
+// qualification-side reader, not a replacement runtime font service.
+internal sealed class FontMetrics
+{
+	private readonly Dictionary<int,float> advances=new();
+	public FontMetrics(string path)
+	{
+		using FileStream stream=File.OpenRead(path);using BinaryReader reader=new(stream);
+		if(stream.Length is <36 or >67108864 || reader.ReadUInt32()!=0x56434641 || reader.ReadUInt32()!=1)throw new InvalidDataException("Invalid fontcurves header");
+		uint count=reader.ReadUInt32();if(count>65536 || stream.Length<36L+40L*count)throw new InvalidDataException("Invalid fontcurves glyph table");
+		for(int i=0;i<count;i++)
+		{
+			stream.Position=36L+i*40;uint code=reader.ReadUInt32();stream.Position+=16;float advance=reader.ReadSingle();
+			if(!float.IsFinite(advance) || advance<0 || !advances.TryAdd((int)code,advance))throw new InvalidDataException("Invalid glyph advance");
+		}
+	}
+	public float Width(string text,float font)
+	{
+		float maximum=0,line=0;foreach(Rune rune in text.EnumerateRunes())
+		{
+			if(rune.Value=='\n'){maximum=Math.Max(maximum,line);line=0;}
+			else if(advances.TryGetValue(rune.Value,out float advance))line+=advance*font;
+		}
+		return Math.Max(maximum,line);
+	}
+}

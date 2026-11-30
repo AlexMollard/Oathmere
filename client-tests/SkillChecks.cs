@@ -22,10 +22,10 @@ static class SkillChecks
 		Check(InventoryUiLogic.SlotCount(new Dictionary<string,int>{{"tempered_sword",2},{"warden_blade",1}})==3,"tiers use nonstacking slots");
 		foreach(var viewport in new[]{new Vector2(320,320),new Vector2(640,360),new Vector2(1280,720)})
 		{
-			HudLayout layout=HudLayout.Calculate(viewport.X,viewport.Y);Vector4 panel=layout.Sidebar,details=layout.SkillDetails;
+			HudLayout layout=HudLayout.Calculate(viewport.X,viewport.Y);Vector4 panel=layout.Detail,details=layout.SkillDetails;
 			Check(panel.Y+panel.W<=viewport.Y && panel.X+panel.Z<=viewport.X,"skills panel fits viewport "+viewport);
 			Check(details.Y+details.W<=panel.Y+panel.W && details.W>=80,"selected details fit compact panel "+viewport);
-			for(int i=0;i<4;i++) {Vector4 row=layout.SkillRow(i);Check(row.Y>=panel.Y+layout.Header && row.Y+row.W<details.Y,"readable rows do not overlap tabs or details "+viewport);}
+			SkillPanelLayout controls=SkillPanelLayout.Calculate(layout);for(int i=0;i<4;i++) {Vector4 row=controls.Tile(i);Check(row.Y>=layout.Content.Y && row.Y+row.W<=controls.Heading.Y,"selection grid precedes selected skill details "+viewport);}
 		}
 		const string state="{\"v\":1,\"type\":\"state\",\"tick\":1,\"you\":1,\"players\":[{\"id\":1,\"name\":\"a\",\"x\":0,\"z\":0,\"hp\":100,\"maxHp\":100,\"action\":\"idle\",\"xp\":2147483547,\"inventory\":[]}],\"resources\":[],\"enemies\":[],\"message\":\"\",\"questComplete\":false}";
 		const string skills="\"skills\":{\"woodcutting\":0,\"mining\":50,\"smithing\":150,\"combat\":9500}";

@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import ctypes
 import functools
+import hashlib
 import hmac
 import http.server
 import ipaddress
@@ -248,6 +249,7 @@ def endpoint_free(host, port, kind):
 
 def options(parser):
     parser.add_argument("--web-root", default=str(PROJECT / "Builds/Web/Oathmere"))
+    parser.add_argument("--world", dest="world_file", default=str(PROJECT / "assets/world/world.json"), help="Frozen authored world input; persistent saves remain under --data-dir")
     parser.add_argument("--engine-dir", default=str(ENGINE))
     parser.add_argument("--engine-build", "--build-root", dest="engine_build", default="")
     parser.add_argument("--server-build", default=str(REPOSITORY / "out" / SERVER_PRESET))
@@ -266,13 +268,20 @@ def options(parser):
     parser.add_argument("--origins", default="")
     parser.add_argument("--gateway-token", default="oathmere-local")
     parser.add_argument("--server-port", type=int, default=27056)
+    parser.add_argument("--max-peers", type=int, default=64, help="Dedicated server ENet admission limit (1..128)")
     parser.add_argument("--gateway-port", type=int, default=8789)
     parser.add_argument("--web-port", type=int, default=18991)
 
 
 def resolved_options(args):
+    if not 1 <= args.max_peers <= 128:
+        raise ValueError("Peer limit must be 1..128")
     for name in ("web_root", "engine_dir", "server_build", "data_dir", "state_dir", "log_dir"):
         setattr(args, name, Path(getattr(args, name)).resolve())
+    args.world_file = Path(args.world_file).resolve()
+    if not args.world_file.is_file():
+        raise ValueError(f"Authored world input is missing: {args.world_file}")
+    args.world_sha256 = hashlib.sha256(args.world_file.read_bytes()).hexdigest()
     args.engine_build = Path(args.engine_build).resolve() if args.engine_build else args.engine_dir / "build" / ENGINE_PRESET
     validate_private_paths(args.web_root, [args.data_dir, args.state_dir, args.log_dir])
     if not (args.web_root / "index.html").is_file():
@@ -324,6 +333,13 @@ def resolved_options(args):
 
 def child_record(name, process, command):
     return {"name": name, "pid": process.pid, "birth": process_identity(process.pid), "command": command}
+
+
+def world_command(args, stop_file):
+    return [str(args.server), "--world", str(args.world_file),
+            "--data-dir", str(args.data_dir), "--port", str(args.server_port),
+            "--stop-file", str(stop_file), "--bind", args.bind,
+            "--max-peers", str(args.max_peers)]
 
 
 def supervise(args):
@@ -381,9 +397,7 @@ def supervise(args):
         record["controlPort"] = control.server_address[1]
         servers.append(control)
         threading.Thread(target=control.serve_forever, daemon=True).start()
-        game = launch("world", [str(args.server), "--world", str(PROJECT / "assets/world/world.json"),
-                               "--data-dir", str(args.data_dir), "--port", str(args.server_port),
-                               "--stop-file", str(stop_file), "--bind", args.bind])
+        game = launch("world", world_command(args, stop_file))
         local_host = "127.0.0.1" if args.bind == "0.0.0.0" else args.bind
         public_host = args.public_host or local_host
         environment = {key: value for key, value in os.environ.items() if not key.startswith("Gateway__")}
@@ -414,6 +428,7 @@ def supervise(args):
             time.sleep(.1)
         record.update({"ready": True, "webUrl": args.public_web_url, "gatewayUrl": args.public_gateway_url,
                        "nativeHost": public_host, "nativePort": args.server_port,
+                       "worldFile": str(args.world_file), "worldSha256": args.world_sha256,
                        "webRoot": str(args.web_root), "dataDirectory": str(args.data_dir), "logDirectory": str(args.log_dir)})
         atomic_json(state_path, record)
         for sig in (signal.SIGTERM, signal.SIGINT):
@@ -470,7 +485,7 @@ def start(args, argv):
         state = read_runtime_record(state_path)
         if state is not None:
             if state.get("ready") and state.get("pid") == process.pid and matches_process(state):
-                print(json.dumps({key: state[key] for key in ("webUrl", "gatewayUrl", "nativeHost", "nativePort", "webRoot", "dataDirectory", "logDirectory")}, indent=2))
+                print(json.dumps({key: state[key] for key in ("webUrl", "gatewayUrl", "nativeHost", "nativePort", "webRoot", "worldFile", "worldSha256", "dataDirectory", "logDirectory")}, indent=2))
                 return
         time.sleep(.1)
     raise RuntimeError("Host startup timed out; inspect its logs and use stop to clean up")

@@ -29,10 +29,13 @@ def placements(assets,world):
  bounds={('kaykit',r['model']):r for r in json.loads((Path(assets)/'vendor/kaykit/import-manifest.json').read_text())['environmentBounds']}
  kenney_manifest=Path(assets)/'vendor/kenney_nature/import-manifest.json'
  if kenney_manifest.is_file():bounds.update({('kenney',r['model']):r for r in json.loads(kenney_manifest.read_text())['models']})
+ nature_manifest=Path(assets)/'vendor/quaternius_nature/import-manifest.json'
+ if nature_manifest.is_file():bounds.update({('woodland',r['model']):r for r in json.loads(nature_manifest.read_text())['models']})
  result=[]
- def place(name,model,x,z,scale,yaw=0,plot=None,y=None,instanceKey=None,assetVendor='kaykit',tint=None):
+ def place(name,model,x,z,scale,yaw=0,plot=None,y=None,instanceKey=None,assetVendor='kaykit',tint=None,axisScale=None):
   b=bounds[(assetVendor,model+'.gltf')];cx=(b['min'][0]+b['max'][0])/2;cz=(b['min'][2]+b['max'][2])/2;angle=math.radians(yaw);c,s=math.cos(angle),math.sin(angle)
-  result.append(dict(name=name,model=model+'.gltf',position=[x-scale*(c*cx+s*cz),-b['min'][1]*scale if y is None else y,z-scale*(-s*cx+c*cz)],scale=scale,yaw=yaw,plot=plot,instanceKey=instanceKey,assetVendor=assetVendor,tint=tint))
+  sx,sy,sz=axisScale or [scale]*3
+  result.append(dict(name=name,model=model+'.gltf',position=[x-(c*cx*sx+s*cz*sz),-b['min'][1]*sy if y is None else y,z-(-s*cx*sx+c*cz*sz)],scale=scale,axisScale=[sx,sy,sz],yaw=yaw,plot=plot,instanceKey=instanceKey,assetVendor=assetVendor,tint=tint))
  # Metric authored buildings and their canonical blocking props live in Village.
  # Background scenery never creates a new obstacle in the authoritative map.
  for water_index,water in enumerate(world['water']):
@@ -42,10 +45,55 @@ def placements(assets,world):
   for i,(x,z) in enumerate(((water['minX']+.35,water['minZ']+1.4),(water['maxX']-.35,water['maxZ']-1.4),(water['minX']+4,water['maxZ']-.35))):
    place('KayKit bank plants '+str(i)+suffix,'waterplant_A',x,z,3.5,i*73,y=-.068)
  for prop in world.get('dressing',[])+world.get('densityFoliage',[])+world.get('compositionProps',[]):
+  if prop['model'] in ('tree_single_A','tree_single_B'):
+   if __package__:from .tree_interactions import woodland_visual
+   else:from tree_interactions import woodland_visual
+   prop=woodland_visual(prop,world,str(Path(assets).resolve()))
   model=prop['model'];scale=prop['scale'];x,z=prop['x'],prop['z']
   vendor=prop.get('assetVendor','kaykit')
-  place(prop['name']+' '+str(prop['id']),model,x,z,scale,prop['yaw'],instanceKey=prop['id'],assetVendor=vendor,tint=prop.get('tint'),y=triangulated_ground_height(x,z,world)-bounds[(vendor,model+'.gltf')]['min'][1]*scale-prop.get('sink',0))
+  place(prop['name']+' '+str(prop['id']),model,x,z,scale,prop['yaw'],instanceKey=prop['id'],assetVendor=vendor,tint=prop.get('tint'),axisScale=prop.get('axisScale'),y=triangulated_ground_height(x,z,world)-bounds[(vendor,model+'.gltf')]['min'][1]*(prop.get('axisScale') or [scale]*3)[1]-prop.get('sink',0))
  return result
+
+def _woodland_entities(assets,placement):
+ """Use original per-part textures/alpha and identical anchored LOD transforms."""
+ if __package__:
+  from .geometry_lod import levels
+  from .tree_interactions import _catalog
+ else:
+  from geometry_lod import levels
+  from tree_interactions import _catalog
+ relative=Path('vendor/quaternius_nature/models')/placement['model'];model=json.loads((assets/relative).read_text());lines=[]
+ def entity(name,path,index,position,scale,material,document,visible=True,band=None):
+  result=['','[[entities]]','name = '+json.dumps(name),'position = '+json.dumps(position),'euler = '+json.dumps([0,placement['yaw'],0]),'scale = '+json.dumps(scale),'mesh_renderer = true']
+  if not visible:result+=['mesh_renderer_visible = false']
+  result+=['[entities.mesh]',"kind = 'model'",'path = '+json.dumps('project://assets/'+path.as_posix()),'index = '+str(index),'[entities.material]']
+  pbr=material.get('pbrMetallicRoughness',{});result+=['base_color = '+json.dumps(pbr.get('baseColorFactor',[1,1,1,1])),'roughness = 0.95','metallic = 0','receive_shadows = true']
+  def texture(slot,value):
+   image=document['images'][document['textures'][value['index']]['source']]['uri'];resolved=(assets/path.parent/image).resolve()
+   if not resolved.is_relative_to(assets.resolve()) or not resolved.is_file():raise ValueError('Tree texture leaves the project or is missing')
+   result.append(slot+' = '+json.dumps('project://assets/'+resolved.relative_to(assets.resolve()).as_posix()))
+  if 'baseColorTexture' in pbr:texture('albedo',pbr['baseColorTexture'])
+  if 'normalTexture' in material:texture('normal',material['normalTexture'])
+  if 'COLOR_0' in document['meshes'][index]['primitives'][0]['attributes']:result+=['vertex_color = true']
+  if material.get('alphaMode')=='MASK':result+=['alpha_mask = true','alpha_cutoff = '+str(material.get('alphaCutoff',.5))]
+  if material.get('doubleSided'):result+=['double_sided = true']
+  if band is not None:result+=['[entities.lod_level]','min_distance = '+str(band[0]),'max_distance = '+str(band[1])]
+  return result
+ for suffix,path,minimum,maximum in levels(relative):
+  document=json.loads((assets/path).read_text())
+  for role,index in document['extras']['oathmereTreeParts'].items():
+   primitive=document['meshes'][index]['primitives'][0];material=document['materials'][primitive.get('material',0)]
+   part=entity(role+'_'+str(placement['instanceKey'])+suffix,path,index,placement['position'],placement['axisScale'],material,document,band=(minimum,maximum))
+   if role=='Canopy':part.insert(part.index('[entities.material]')+1,'foliage = true')
+   lines+=part
+ # A depleted resource uses one real cut trunk, independent of standing LOD.
+ bounds=_catalog('woodland',str(assets.resolve()))[placement['model']];cut=Path('vendor/kaykit/environment/tree_single_A_cut.gltf');stump=_catalog('kaykit',str(assets.resolve()))[cut.name]
+ sx,sy,sz=placement['axisScale'];px,py,pz=placement['position'];angle=math.radians(placement['yaw']);c,s=math.cos(angle),math.sin(angle)
+ cx=(bounds['min'][0]+bounds['max'][0])/2;cz=(bounds['min'][2]+bounds['max'][2])/2;x=px+c*cx*sx+s*cz*sz;z=pz-s*cx*sx+c*cz*sz;ground=py+bounds['min'][1]*sy
+ scale=.45/(stump['max'][1]-stump['min'][1]);cx=(stump['min'][0]+stump['max'][0])/2;cz=(stump['min'][2]+stump['max'][2])/2
+ document=json.loads((assets/cut).read_text());material=document['materials'][document['meshes'][0]['primitives'][0].get('material',0)]
+ lines+=entity('Stump_'+str(placement['instanceKey']),cut,0,[x-scale*(c*cx+s*cz),ground-stump['min'][1]*scale,z-scale*(-s*cx+c*cz)],[scale]*3,material,document,visible=False)
+ return lines
 
 def scene_additions(assets,world):
  assets=Path(assets);lines=[]
@@ -69,6 +117,7 @@ def scene_additions(assets,world):
  if __package__:from .geometry_lod import levels
  else:from geometry_lod import levels
  for p in placements(assets,world):
+  if p['assetVendor']=='woodland':lines+=_woodland_entities(assets,p);continue
   kenney=p['assetVendor']=='kenney'
   relative=Path('vendor/kenney_nature/models' if kenney else 'vendor/kaykit/environment')/p['model'];g=json.loads((assets/relative).read_text());primitive=g['meshes'][0]['primitives'][0]
   material=g['materials'][primitive.get('material',0)];texture=material['pbrMetallicRoughness'].get('baseColorTexture');albedo=None

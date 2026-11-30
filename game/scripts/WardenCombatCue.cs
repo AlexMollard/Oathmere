@@ -10,6 +10,8 @@ internal sealed class WardenCombatCue
 	private ulong sequence;
 	private double clock;
 	private WardenAttack attack;
+	private WardenAttack animationAttack;
+	private ulong animationStopTick;
 	private bool alive;
 	private ulong strikeTick;
 	private bool observedThisFrame,phaseEstablishedThisFrame;
@@ -25,7 +27,14 @@ internal sealed class WardenCombatCue
 	public float ImpactAge=>Recovery ? (float)((clock-attack.ImpactTick)/TickRate) : -1;
 	// The authored Attack raises the arm during its first half, then strikes and lowers it.
 	public float AnimationTime=>Windup ? Progress*.625f : Recovery ? .625f+Math.Clamp(ImpactAge,0,1)*.625f : Striking ? (float)((clock-strikeTick)/14)*1.25f : float.NaN;
-	public void Reset(){snapshotTick=-1;sequence=strikeTick=0;clock=0;attack=default;alive=false;observedThisFrame=phaseEstablishedThisFrame=false;}
+	public bool AnimationActiveAt(double tick)=>alive&&double.IsFinite(tick)&&animationAttack.Sequence>0&&tick>=animationAttack.StartTick&&tick<animationStopTick;
+	public float AnimationTimeAt(double tick)
+	{
+		if(!AnimationActiveAt(tick))return float.NaN;
+		double time=tick<=animationAttack.ImpactTick ? Math.Clamp((tick-animationAttack.StartTick)/(animationAttack.ImpactTick-animationAttack.StartTick),0,1)*.625 : .625+Math.Clamp((tick-animationAttack.ImpactTick)/(animationAttack.RecoveryEndTick-animationAttack.ImpactTick),0,1)*.625;
+		return Math.Clamp((float)time,0,MathF.BitDecrement(1.25f));
+	}
+	public void Reset(){snapshotTick=-1;sequence=strikeTick=animationStopTick=0;clock=0;attack=animationAttack=default;alive=false;observedThisFrame=phaseEstablishedThisFrame=false;}
 	public void Advance(float seconds)
 	{
 		if(!float.IsFinite(seconds) || seconds<0)return;
@@ -45,10 +54,12 @@ internal sealed class WardenCombatCue
 			clock=tick;phaseEstablishedThisFrame=true;
 		}
 		snapshotTick=tick;clock=Math.Max(clock,tick);alive=isAlive;observedThisFrame=true;
-		if(!isAlive){attack=default;strikeTick=0;return;}
+		if(!isAlive){attack=animationAttack=default;strikeTick=animationStopTick=0;return;}
 		if(!enemy.TryGetProperty("attack",out JsonElement value) || !WardenAttack.TryRead(value,out WardenAttack next)) {attack=default;return;}
 		if(next.Sequence<sequence)return;
 		sequence=next.Sequence;
+		if(next.Phase!="idle"){animationAttack=next;animationStopTick=next.RecoveryEndTick;}
+		else if(animationAttack.Sequence==next.Sequence)animationStopTick=Math.Min(animationStopTick,(ulong)tick);
 		if(value.TryGetProperty("lastStrikeTick",out JsonElement strike) && strike.TryGetUInt64(out ulong receivedStrike))strikeTick=Math.Max(strikeTick,receivedStrike);
 		// Idle is authoritative even when a delayed client has not reached the deadline.
 		attack=next.Phase=="idle" ? default : next;

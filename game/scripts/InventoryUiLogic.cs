@@ -3,6 +3,10 @@ using System.Collections.Generic;
 using System.Numerics;
 
 public readonly record struct BackpackSlot(string Item,int Count);
+public readonly record struct ContextMenuLayout(Vector4 Panel,float HeaderHeight,float RowHeight,int Scroll,int VisibleRows,float FooterHeight)
+{
+	public Vector4 Row(int visibleIndex)=>new(Panel.X+12,Panel.Y+HeaderHeight+visibleIndex*RowHeight,Panel.Z-24,RowHeight);
+}
 public readonly record struct BackpackLayout(HudLayout Hud)
 {
 	public Vector4 Panel=>Hud.Sidebar;
@@ -14,6 +18,22 @@ public readonly record struct BackpackLayout(HudLayout Hud)
 }
 public static class InventoryUiLogic
 {
+	public static string EquipmentFeedback(string feedback,Func<string,string?> itemName)
+	{
+		string prefix=feedback.StartsWith("Equipped ",StringComparison.Ordinal) ? "Equipped " : feedback.StartsWith("Unequipped ",StringComparison.Ordinal) ? "Unequipped " : "";
+		if(prefix.Length==0 || !feedback.EndsWith(".",StringComparison.Ordinal))return feedback;
+		string id=feedback[prefix.Length..^1];string? name=itemName(id);
+		return string.IsNullOrEmpty(name) || name==id ? feedback : prefix+name+".";
+	}
+	public static ContextMenuLayout ContextPanel(Vector2 pointer,int rows,Vector2 viewport,float width=284,int titleLines=1,int actionLines=1,int scroll=0,int hintRows=0)
+	{
+		float header=12+22*Math.Max(1,titleLines)+(hintRows>0 ? 8+16*hintRows : 0),row=10+20*Math.Max(1,actionLines);
+		int maximum=Math.Max(1,(int)((viewport.Y-16-header-4)/row));bool more=rows>maximum;float footer=more ? 20 : 0;
+		int visible=Math.Min(rows,Math.Max(1,(int)((viewport.Y-16-header-footer-4)/row)));
+		scroll=Math.Clamp(scroll,0,Math.Max(0,rows-visible));
+		Vector4 panel=ClampPopup(pointer,new(MathF.Min(width,viewport.X-16),header+visible*row+footer+4),viewport);
+		return new(panel,header,row,scroll,visible,footer);
+	}
 	public static readonly string[] ItemOrder={"bronze_axe","bronze_pickaxe","bronze_sword","log","ore","coin","copper_bar","copper_sword","bread","tempered_sword","warden_blade","ranger_hood","ranger_body","ranger_legs","ranger_boots"};
 	public static bool IsKnown(string item) => Array.IndexOf(ItemOrder,item)>=0;
 	public static bool IsWeapon(string item) => item is "bronze_axe" or "bronze_pickaxe" or "bronze_sword" or "copper_sword" or "tempered_sword" or "warden_blade";

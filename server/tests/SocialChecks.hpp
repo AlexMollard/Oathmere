@@ -127,7 +127,7 @@ namespace
 		saved["profiles"][0]["hp"] = 50; saved["profiles"][0]["inventory"] = {{"bread",1}}; world = AdventureLoad(saved);
 		Check(Command(world, {{"type","attack"},{"seq",1},{"target",202}}), "begin fight before food and social commands"); Advance(world,2);
 		Check(Command(world, {{"type","eat"},{"seq",2},{"item","bread"}}), "queue food before social command");
-		Check(Command(world, {{"type","chat"},{"seq",3},{"channel","nearby"},{"text","Eating"}}), "social message during queued food"); Advance(world,21);
+		Check(Command(world, {{"type","chat"},{"seq",3},{"channel","nearby"},{"text","Eating"}}), "social message during queued food"); Advance(world,32);
 		Check(Items(world,"bread") == 0 && Self(world)["action"] == "attack", "chat preserves queued food and combat intent");
 		World crowded(AdventureDefinition(), [id=0]() mutable { return "social-many-player-token-" + std::to_string(++id); });
 		for (int peer = 1; peer <= 513; ++peer) { Hello(crowded,peer); }
@@ -153,7 +153,7 @@ namespace
 		Check(Command(world, {{"type","attack"},{"seq",1},{"target",202}}), "begin combat before queued food"); Advance(world,2);
 		Check(Command(world, {{"type","eat"},{"seq",2},{"item","bread"}}), "queue food during cooldown");
 		Check(Command(world, {{"type","chat"},{"seq",3},{"channel","nearby"},{"text","Eating"}}), "chat leaves queued food intact");
-		Advance(world,20); Check(Items(world,"bread") == 0 && Self(world)["action"] == "attack", "queued bread executes and combat continues after chat");
+		Advance(world,32); Check(Items(world,"bread") == 0 && Self(world)["action"] == "attack", "queued bread executes and combat continues after chat");
 		std::filesystem::remove_all(kAdventurePath);
 	}
 	int SocialCoins(World& world, int peer)
@@ -161,9 +161,23 @@ namespace
 		for (const auto& item : Self(world,peer)["inventory"]) { if (item["item"] == "coin") { return item["count"]; } }
 		return 0;
 	}
+	World CooperativeFixture()
+	{
+		auto world = WardenFixture(); auto saved = AdventureSave(world);
+		// Reward tests use real equipped defense so a prepared solo participant can
+		// finish the longer authored melee cadence without changing encounter damage.
+		for (auto& profile : saved["profiles"])
+		{
+			profile["equipment"]["head"] = "ranger_hood"; profile["equipment"]["body"] = "ranger_body";
+			profile["equipment"]["legs"] = "ranger_legs"; profile["equipment"]["feet"] = "ranger_boots";
+		}
+		world = AdventureLoad(saved);
+		for (int peer = 2; peer <= 4; ++peer) { Hello(world, peer, "warden-combat-token-" + std::to_string(peer - 1)); }
+		return world;
+	}
 	void CooperativeWardenChecks()
 	{
-		auto world = WardenFixture();
+		auto world = CooperativeFixture();
 		Check(Command(world, {{"type","attack"},{"seq",1},{"target",202}}), "first contributor attacks Warden");
 		Check(Command(world, {{"type","attack"},{"seq",1},{"target",202}},2), "second contributor attacks Warden");
 		AdvanceUntil(world,[&]{return WardenState(world)["hp"] == 0;},"two players finish shared encounter",200);
@@ -173,57 +187,57 @@ namespace
 		Check(world.Snapshot(1)["message"].get<std::string>().find("together! Your share:") != std::string::npos && world.Snapshot(2)["message"].get<std::string>().find("together! Your share:") != std::string::npos, "all contributors including finisher retain their accurate share receipt");
 		const int coins = SocialCoins(world,1); Advance(world,25);
 		Check(SocialCoins(world,1) == coins, "dead boss never rewards twice");
-		world = WardenFixture(); auto unequal = AdventureSave(world); unequal["warden"]["hp"] = 30;
+		world = CooperativeFixture(); auto unequal = AdventureSave(world); unequal["warden"]["hp"] = 30;
 		unequal["profiles"][1]["equipment"] = {{"weapon","warden_blade"}}; unequal["profiles"][1]["skillXp"]["combat"] = 500;
 		world = AdventureLoad(unequal); Hello(world,2,"warden-combat-token-1");
-		Check(Command(world, {{"type","attack"},{"seq",1},{"target",202}}), "one-third contributor attacks"); Advance(world,1);
+		Check(Command(world, {{"type","attack"},{"seq",1},{"target",202}}), "one-third contributor attacks"); Advance(world,10);
 		Check(Command(world, {{"type","stop"},{"seq",2}}), "one-third contributor waits");
-		Check(Command(world, {{"type","attack"},{"seq",1},{"target",202}},2), "two-thirds contributor finishes"); Advance(world,1);
+		Check(Command(world, {{"type","attack"},{"seq",1},{"target",202}},2), "two-thirds contributor finishes"); Advance(world,10);
 		Check(WardenState(world)["hp"] == 0 && Self(world)["xp"] == 33 && Self(world,2)["xp"] == 67 && SocialCoins(world,1) == 5 && SocialCoins(world,2) == 10, "largest fractional remainder fairly awards unequal contributions before stable ID tie-break");
 
-		world = WardenFixture();
+		world = CooperativeFixture();
 		Check(Command(world, {{"type","attack"},{"seq",1},{"target",202}}), "first player contributes before ally reconnect");
-		Check(Command(world, {{"type","attack"},{"seq",1},{"target",202}},2), "ally contributes before reconnect"); Advance(world,1);
+		Check(Command(world, {{"type","attack"},{"seq",1},{"target",202}},2), "ally contributes before reconnect"); Advance(world,10);
 		world.Disconnect(2); Hello(world,2,"warden-combat-token-1");
 		Check(Command(world, {{"type","attack"},{"seq",1},{"target",202}},2), "same profile resumes fight after reconnect");
 		AdvanceUntil(world,[&]{return WardenState(world)["hp"] == 0;},"resumed contributors finish",200);
 		Check(SocialCoins(world,1)+SocialCoins(world,2) == 15 && Self(world)["xp"].get<int>()+Self(world,2)["xp"].get<int>() == 100, "reconnect does not duplicate contributor identities or pooled rewards");
 
-		world = WardenFixture();
-		Check(Command(world, {{"type","attack"},{"seq",1},{"target",202}}), "eventual offline contributor tags boss"); Advance(world,1); world.Disconnect(1);
+		world = CooperativeFixture();
+		Check(Command(world, {{"type","attack"},{"seq",1},{"target",202}}), "eventual offline contributor tags boss"); Advance(world,10); world.Disconnect(1);
 		Check(Command(world, {{"type","attack"},{"seq",1},{"target",202}},2), "remaining player finishes boss");
-		AdvanceUntil(world,[&]{return world.Snapshot(2)["enemies"][1]["hp"] == 0;},"online participant finishes",200);
+		AdvanceUntil(world,[&]{return world.Snapshot(2)["enemies"][1]["hp"] == 0;},"online participant finishes",320);
 		Hello(world,1,"warden-combat-first-token");
 		Check(world.Snapshot(1)["adventureStage"] == 2 && world.Snapshot(2)["adventureStage"] == 3 && SocialCoins(world,2) == 15, "offline contributor receives no deferred reward or quest credit");
 		Check(world.Snapshot(2)["message"].get<std::string>().find("together") == std::string::npos && world.Snapshot(2)["message"].get<std::string>().find("Return to Elowen") != std::string::npos, "sole eligible recipient gets solo wording and valid quest direction");
 
-		world = WardenFixture(); auto completed = AdventureSave(world); completed["profiles"][0]["adventureStage"] = 4; completed["warden"]["hp"] = 10;
+		world = CooperativeFixture(); auto completed = AdventureSave(world); completed["profiles"][0]["adventureStage"] = 4; completed["warden"]["hp"] = 10;
 		world = AdventureLoad(completed);
-		Check(Command(world, {{"type","attack"},{"seq",1},{"target",202}}), "protector repeats Warden encounter"); Advance(world,1);
+		Check(Command(world, {{"type","attack"},{"seq",1},{"target",202}}), "protector repeats Warden encounter"); Advance(world,10);
 		Check(SocialCoins(world,1) == 15 && Self(world)["xp"] == 100 && world.Snapshot(1)["message"].get<std::string>().find("Return to Elowen") == std::string::npos, "completed protector receives unchanged solo pool without false quest instruction");
 
-		world = WardenFixture();
-		Check(Command(world, {{"type","attack"},{"seq",1},{"target",202}}), "stale contributor tags boss"); Advance(world,1);
+		world = CooperativeFixture();
+		Check(Command(world, {{"type","attack"},{"seq",1},{"target",202}}), "stale contributor tags boss"); Advance(world,10);
 		Check(Command(world, {{"type","stop"},{"seq",2}}), "old contributor stops"); Advance(world,201);
 		Check(Command(world, {{"type","attack"},{"seq",1},{"target",202}},2), "recent player finishes stale encounter");
-		AdvanceUntil(world,[&]{return WardenState(world)["hp"] == 0;},"stale contribution encounter ends",200);
+		AdvanceUntil(world,[&]{return WardenState(world)["hp"] == 0;},"stale contribution encounter ends",320);
 		Check(world.Snapshot(1)["adventureStage"] == 2 && SocialCoins(world,2) == 15, "contribution older than ten seconds excluded");
 
-		world = WardenFixture(); auto distant = AdventureSave(world);
+		world = CooperativeFixture(); auto distant = AdventureSave(world);
 		distant["warden"]["hp"] = 30;
 		distant["profiles"][1]["equipment"] = {{"weapon","warden_blade"}}; distant["profiles"][1]["skillXp"]["combat"] = 9500;
 		world = AdventureLoad(distant); Hello(world,2,"warden-combat-token-1");
-		Check(Command(world, {{"type","attack"},{"seq",1},{"target",202}}), "soon distant player contributes"); Advance(world,1);
+		Check(Command(world, {{"type","attack"},{"seq",1},{"target",202}}), "soon distant player contributes"); Advance(world,10);
 		Check(Command(world, {{"type","move"},{"seq",2},{"x",24.6},{"z",.5}}), "contributor walks outside reward radius"); Advance(world,187);
-		Check(Self(world)["x"].get<double>() > 24.5 && world.TickCount() < 200, "contributor is distant but still recent");
-		Check(Command(world, {{"type","attack"},{"seq",1},{"target",202}},2), "nearby strong ally finishes"); Advance(world,1);
+		Check(Self(world)["x"].get<double>() > 24.5 && world.TickCount() - 10 < 200, "contributor is distant but still recent");
+		Check(Command(world, {{"type","attack"},{"seq",1},{"target",202}},2), "nearby strong ally finishes"); Advance(world,10);
 		Check(WardenState(world)["hp"] == 0 && world.Snapshot(1)["adventureStage"] == 2 && SocialCoins(world,2) == 15, "recent contributor outside twenty-four metres excluded from shared reward");
 
-		world = WardenFixture(); auto saved = AdventureSave(world);
+		world = CooperativeFixture(); auto saved = AdventureSave(world);
 		saved["profiles"][0]["inventory"] = {{"coin",std::numeric_limits<int>::max()-100}};
 		saved["profiles"][0]["pendingCoins"] = std::numeric_limits<int>::max()-100;
 		world = AdventureLoad(saved); Hello(world,2,"warden-combat-token-1");
-		Check(Command(world, {{"type","attack"},{"seq",1},{"target",202}}), "saturated reward store contributor tags boss"); Advance(world,1);
+		Check(Command(world, {{"type","attack"},{"seq",1},{"target",202}}), "saturated reward store contributor tags boss"); Advance(world,10);
 		Check(Command(world, {{"type","stop"},{"seq",2}}), "saturated contributor stays near");
 		Check(Command(world, {{"type","attack"},{"seq",1},{"target",202}},2), "other participant attempts final hit"); Advance(world,160);
 		Check(WardenState(world)["hp"] > 0 && Self(world)["xp"] == 0 && Self(world,2)["xp"] == 0 && SocialCoins(world,2) == 0 && world.Snapshot(2)["adventureStage"] == 2, "reward capacity failure commits no damage, XP, coins or quest credit for any participant");

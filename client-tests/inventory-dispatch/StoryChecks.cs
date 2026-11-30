@@ -5,7 +5,7 @@ using AetherCore;
 public sealed partial class OathmereClient
 {
 	private readonly Dictionary<int,Actor> residents=new();
-	private int Logs,Ore,CopperBars,CopperSwords,ContractsCompleted;
+	private int Logs,Ore,CopperBars,CopperSwords;
 	private sealed class MapLocation {public int Target;public Vector2 Position;}
 	private readonly List<MapLocation> mapLocations=new();
 	private WorldMapView? atlasView;
@@ -19,6 +19,7 @@ public sealed partial class OathmereClient
 	public void CheckStoryAcknowledgementsAndJournalModals()
 	{
 		static void Check(bool ok,string message){if(!ok)throw new Exception(message);}
+		static string Words(string text)=>string.Join(" ",text.Split((char[]?)null,StringSplitOptions.RemoveEmptyEntries));
 		Input.Left=Input.Right=Input.K=Input.J=Input.Held=Input.Released=Input.Escape=false;Ui.Activated=null;Ui.Editing=false;
 		Connected=itemHudReady=true;connection=new();HudWidth=640;HudHeight=360;canvas=Ui.CreateCanvas();
 		BuildItemHud();BuildWardrobeHud();BuildStoriesHud();
@@ -36,7 +37,8 @@ public sealed partial class OathmereClient
 		UpdateDialogue(0);Check(DialogueAction=="Offer help" && dialogueStoryTitle=="A warm hearth" && DialoguePageCount==1,"actual dialogue separates story metadata from its short primary action");
 		string originalConversation=conversationText;
 		conversationText=string.Concat(Enumerable.Repeat("The carrier is waiting by the road. ",58));UpdateDialogue(0);
-		string entireBody=DialogueBody;int pages=DialoguePageCount;Check(pages>1 && string.Concat(dialoguePages)==entireBody,"actual long conversation exposes every character through local pages");
+		string entireBody=DialogueBody;int pages=DialoguePageCount;Check(pages>1 && Words(string.Join('\n',dialoguePages))==Words(entireBody),"actual measured long conversation preserves every word in order through local pages");
+		Check(Ui.FontSizes[dialogueText.Id]==12 && Ui.LineHeights[dialogueText.Id]==17,"compact dialogue binds readable measured body size and line advance");
 		for(int page=1;page<pages;page++)
 		{
 			Ui.Activated=dialogueNext.Id;HandleDialogueInput();Ui.Activated=null;UpdateDialogue(0);
@@ -68,7 +70,7 @@ public sealed partial class OathmereClient
 		{
 			ClearModals();JournalOpen=true;JournalSelection=1;modal();int mapCalls=storyMapOpenCalls;
 			Ui.Activated=journalNext.Id;UpdateJourneyHud();Check(JournalSelection==1,"a higher-priority modal suppresses journal Next activation");
-			Check(!Entity.Visibility[journalPage.Id] && !Entity.Visibility[journalPrevious.Id] && !Entity.Visibility[journalNext.Id] && !Entity.Visibility[journeyTitle.Id],"journal labels and paging controls stay hidden beneath a higher-priority modal");
+			Check(!Entity.Visibility[journalPage.Id] && !Entity.Visibility[journalPrevious.Id] && !Entity.Visibility[journalNext.Id] && !Entity.Visibility[journalBodyPrevious.Id] && !Entity.Visibility[journalBodyNext.Id] && !Entity.Visibility[journeyTitle.Id],"journal labels and both paging controls stay hidden beneath a higher-priority modal");
 			Ui.Activated=journalPrevious.Id;UpdateJourneyHud();Check(JournalSelection==1,"a higher-priority modal suppresses journal Previous activation");
 			TrackedStory="";Ui.Activated=journeyTrack.Id;UpdateJourneyHud();Check(storyMapOpenCalls==mapCalls && TrackedStory=="","a higher-priority modal suppresses journal Track activation");
 		}
@@ -78,6 +80,32 @@ public sealed partial class OathmereClient
 		Check(TrackedStory=="hearth" && storyMapOpenCalls==opened+1 && storyMapDestination==new Vector2(4,2),"unblocked Track selects the actual story and current resident position");
 		ClearModals();residents[102].Target=new(7,0,5);Ui.Activated=journeyTrack.Id;UpdateJourneyHud();Ui.Activated=null;
 		Check(storyMapDestination==new Vector2(7,5) && connection.Sent.Count==sent,"tracking a moving resident refreshes the preview without world commands");
+		ClearModals();JournalOpen=true;JournalSelection=1;localStoryStates["hearth"]="bring_logs";inventory["log"]=1;
+		string narrative=string.Join(" ",Enumerable.Repeat("Mara remembers the old road and asks for timber to restore the hearth.",35));
+		localStories[0]=localStories[0] with {Steps=new[]{new LocalStoryStep("bring_logs",102,narrative,new Dictionary<string,int>{{"log",2}})}};
+		UpdateJourneyHud();Check(JournalBodyPageCount>1 && JournalBodyPage==1,"actual long local story opens a bounded first Journal page");
+		string expectedLocal=narrative+"\n\nDeliver to Mara:\n"+ItemName("log")+" 1 / 2";
+		List<string> journalPages=new(){Ui.TextValues[journalBodyText.Id]};
+		for(int page=1;page<JournalBodyPageCount;page++)
+		{
+			Ui.Activated=journalBodyNext.Id;UpdateJourneyHud();Ui.Activated=null;journalPages.Add(Ui.TextValues[journalBodyText.Id]);
+			Check(JournalBodyPage==page+1,"Next advances actual Journal body independently of the selected story");
+		}
+		Check(Words(string.Join('\n',journalPages))==Words(expectedLocal),"full authored local narrative and actual supply counts remain accessible");
+		Ui.Activated=journalBodyPrevious.Id;UpdateJourneyHud();Ui.Activated=null;Check(JournalBodyPage==JournalBodyPageCount-1,"Journal Previous returns to its preceding body page");
+		Check(TrackedLocalJourney()!.Value.Instruction.Contains(ItemName("log")+" 1/2",StringComparison.Ordinal),"tracked objective exposes current item progress instead of long narrative");
+		Check(Ui.FontSizes[journalBodyText.Id]==12 && Ui.LineHeights[journalBodyText.Id]==17,"compact Journal retains body12 and line17");
+		JournalSelection=0;JournalObjective="Main story\n"+narrative+"\nFurnace: 2 ore + 1 log per bar.\nReward: 5 coins";UpdateJourneyHud();
+		Check(JournalBodyPage==1,"changing selected story resets Journal body to first page");
+		journalPages=new(){Ui.TextValues[journalBodyText.Id]};
+		for(int page=1;page<JournalBodyPageCount;page++){Ui.Activated=journalBodyNext.Id;UpdateJourneyHud();Ui.Activated=null;journalPages.Add(Ui.TextValues[journalBodyText.Id]);}
+		Check(Words(string.Join('\n',journalPages))==Words(MainJourney().Instruction+"\n"+narrative+"\nFurnace: 2 ore + 1 log per bar."),"main Journal retains all actual requirements separately from reward/footer");
+		HudWidth=1280;HudHeight=720;UpdateJourneyHud();Check(Ui.FontSizes[journalBodyText.Id]==14 && Ui.LineHeights[journalBodyText.Id]==20,"normal Journal binds measured body14 and line20 after resize");
+		HudWidth=640;HudHeight=360;TrackedStory="";AdventureStage=2;inventory["copper_sword"]=1;EquippedWeapon="";BackpackOpen=false;JournalOpen=true;
+		Entity trackLabel=new(Ui.NextId++);hudSkins[journeyTrack]=new(){Label=trackLabel};UpdateJourneyHud();
+		Check(Ui.TextValues[trackLabel.Id]=="Open backpack","equip objective names its real footer destination");
+		Ui.Activated=journeyTrack.Id;UpdateJourneyHud();Ui.Activated=null;
+		Check(BackpackOpen && !JournalOpen && !SkillsOpen,"actual equip-objective footer opens compact backpack instead of closing into hidden bag");
 		Console.WriteLine("Actual story acknowledgement/dismissal and journal modal dispatch checks passed.");
 	}
 }

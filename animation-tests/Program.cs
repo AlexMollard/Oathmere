@@ -1,6 +1,7 @@
 using AetherCore;
 
 int assertions=0;
+CombatAnimationChecks.Run();
 var runState=new CharacterAnimationState();runState.ObserveSnapshot(1,100,"walking");
 Check(runState.Step(.016f,new(4.16f,0,0),"").ToString()=="Run","authoritative4.16m/s uses real Run rather than sped-up Walk");
 Entity root=new("Actor");
@@ -120,7 +121,7 @@ Check(CharacterAnimationState.NearestWorkStation("interact",System.Numerics.Vect
 activities.ObserveSnapshot(2,100,"interact");Check(activities.Step(.01f,System.Numerics.Vector3.Zero,"",602)==CharacterPose.Hammer,"default station interact also animates anvil work");
 Check(activities.Step(.01f,new(3.3f,0,0),"",602)==CharacterPose.Walk,"exact3.3m/s remains Walk while approaching station");
 Check(activities.Step(.01f,new(3.3001f,0,0),"",602)==CharacterPose.Run,"velocity above3.3 selects Run while approaching rather than premature Hammer");
-activities.ObserveSnapshot(3,90,"work");Check(activities.Step(.01f,new(4.16f,0,0),"",602)==CharacterPose.Hit,"real health hit keeps priority over Run and Hammer");
+activities.ObserveSnapshot(3,90,"work");Check(activities.Step(.01f,new(4.16f,0,0),"",602)==CharacterPose.Run&&activities.HitCount==1,"real damage records feedback while preserving Run locomotion");
 activities.ObserveSnapshot(4,0,"idle");Check(activities.Step(.01f,new(4.16f,0,0),"")==CharacterPose.Death,"accepted zero health selects real Death");
 Check(MathF.Abs(CharacterAnimationState.RunSpeed(4.16f)-1)<.001 && CharacterAnimationState.RunSpeed(0)==.45f && CharacterAnimationState.RunSpeed(100)==1.8f,"run cadence uses4.16m/s reference and bounded rates");
 Entity onlineRoot=new("OnlineActor"),onlineBody=new("Model"),onlineAxe=new("ToolAxe"),onlinePick=new("ToolPickaxe"),onlineSword=new("ToolSword"),onlineHammer=new("ToolHammer");
@@ -155,14 +156,15 @@ namespace AetherCore
 		public List<Entity> Children=new(); public int ChildCount=>Children.Count;
 		public readonly HashSet<string> Missing=new();
 		public Entity GetChild(int index)=>Children[index];
-		public int Clip=-1,CrossFades; public float Time,FadeTime,FadeWeight,Speed=1,FadeRate;
+		public int Clip=-1,CrossFades,AvailableClips=10; public float Time,FadeTime,FadeWeight,Speed=1,FadeRate;
 		public void SetActive(bool active)=>Active=active;
 	}
 	public static class MeshRenderer {public static void SetVisible(Entity entity,bool visible)=>entity.Visible=visible;}
 	public static class Animation
 	{
-		public static int ClipCount(Entity entity)=>10;
-		public static int Find(Entity entity,string name)=>entity.Missing.Contains(name) ? -1 : Array.IndexOf(new[]{"Idle","Walk","Run","Chop","Mine","Attack","Hit","Work","Hammer","Death"},name);
+		public static int ClipCount(Entity entity)=>entity.AvailableClips;
+		public static int Find(Entity entity,string name){int index=Array.IndexOf(new[]{"Idle","Walk","Run","Chop","Mine","Attack","Hit","Work","Hammer","Death","UnarmedAttack"},name);return entity.Missing.Contains(name)||index>=entity.AvailableClips ? -1 : index;}
+		public static float ClipDuration(Entity entity)=>entity.Clip==6 ? 1f/3 : entity.Clip==9 ? 1.1f : entity.Clip==5 ? 1.533333f : 1;
 		public static int CurrentClip(Entity entity)=>entity.Clip;
 		public static float GetTime(Entity entity)=>entity.Time;
 		public static void SetTime(Entity entity,float time)=>entity.Time=time;

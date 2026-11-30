@@ -13,10 +13,57 @@ new OathmereClient().CheckOverlayDismissal();
 new OathmereClient().CheckStoryAcknowledgementsAndJournalModals();
 new OathmereClient().CheckSkillsHudInvalidation();
 new OathmereClient().CheckAuthoredSceneryPrecedence();
+new OathmereClient().CheckReferenceViewportDispatch();
+new OathmereClient().CheckApprovedMenuOverflow();
+new OathmereClient().CheckCompactModalVisibility();
+new OathmereClient().CheckStationRecipeDispatch();
+new OathmereClient().CheckContextKeyboardDispatch();
 Console.WriteLine("Actual inventory input/menu command dispatch checks passed.");
 
 public sealed partial class OathmereClient
 {
+	public void CheckReferenceViewportDispatch()
+	{
+		static void Check(bool value,string message){if(!value)throw new Exception(message);}
+		canvas=Ui.CreateCanvas();Connected=itemHudReady=true;connection=new();HudWidth=1280;HudHeight=720;BuildItemHud();BuildWardrobeHud();
+		Ui.CanvasPhysicalSize=Vector2.Zero;RefreshHudViewport();
+		Check(!hudViewportChanged && HudScale==1 && HudWidth==1280 && HudHeight==720,"unresolved first-frame canvas retains finite reference geometry");
+		inventory["log"]=2;authoritativeBagSlots=Enumerable.Repeat("",28).ToArray();authoritativeBagSlots[0]="log";RefreshDisplayedSlots();
+		foreach(Vector2 physical in new[]{new Vector2(640,360),new Vector2(1280,720),new Vector2(1920,1080),new Vector2(2560,1440),new Vector2(3440,1440)})
+		{
+			Input.Left=Input.Right=Input.K=Input.Held=Input.Released=Input.Escape=false;Ui.Activated=null;
+			Ui.CanvasPhysicalSize=physical;
+			inventoryGesture.Begin(0,"log",false,new(1,1));ContextOpen=true;
+			RefreshHudViewport();
+			Check(hudViewportChanged && !inventoryGesture.Active && !ContextOpen,"physical resize cancels drag/context before dispatch");
+			Check(new Vector2(ScreenWidth,ScreenHeight)==physical && new Vector2(HudWidth,HudHeight)==physical/HudScale,"actual HUD adapter keeps physical viewport separate");
+			RefreshHudViewport();Check(!hudViewportChanged,"same physical resize does not loop on rounded logical dimensions");
+			Check(Ui.GetCanvasScale(canvas)==HudScale,"actual canvas is configured before input");
+			if(CompactHud && !BackpackOpen){Ui.Activated=bagToggle.Id;HandleItemInput();Ui.Activated=null;Check(BackpackOpen,"compact Bag action expands the full28slot overlay");}
+			Vector4 slot=backpackLayout.Slot(0);Input.MousePosition=HudScreen(new Vector2(slot.X+slot.Z/2,slot.Y+slot.W/2));
+			Check(SlotUnderPointer()==0 && MathF.Abs(FirstSlotX-Input.MousePosition.X)<.01f && MathF.Abs(FirstSlotY-Input.MousePosition.Y)<.01f,"physical public slot probes hit actual logical slot");
+			GearOpen=false;CancelInventoryGesture(false);suppressItemRelease=false;Input.Left=Input.Held=true;Input.Released=false;HandleItemInput();Input.Left=false;
+			Vector4 destination=backpackLayout.Slot(1);Input.MousePosition=HudScreen(new Vector2(destination.X+destination.Z/2,destination.Y+destination.W/2));HandleItemInput();
+			int before=connection.Sent.Count;Input.Held=false;Input.Released=true;HandleItemInput();Input.Released=false;
+			Check(connection.Sent.Count==before+1 && connection.Sent[^1].Contains("\"reorder\""),"scaled inventory drag dispatches one authoritative reorder");
+			OpenContext("Logs",new(){new("Examine","examine","log")});
+			Check(ContextX==contextRect.X*HudScale && ContextWidth==contextRect.Z*HudScale && ContextHeaderHeight==contextHeaderHeight*HudScale,"context public geometry remains physical while custom row math remains logical");
+			CloseContext();GearOpen=true;Vector4 gear=wardrobeLayout.Slot(2);Input.MousePosition=HudScreen(new Vector2(gear.X+gear.Z/2,gear.Y+gear.W/2));
+			Check(EquipmentSlotUnderPointer()=="body","scaled wardrobe hit testing uses logical pointer");GearOpen=false;
+		}
+		Ui.CanvasPhysicalSize=new(1280,720);Ui.DisplayScale=1;RefreshHudViewport();RefreshHudViewport();
+		inventoryGesture.Begin(0,"log",false,new(1,1));ContextOpen=true;Ui.DisplayScale=2;RefreshHudViewport();
+		Check(hudViewportChanged && HudScale==2 && HudWidth==640 && HudHeight==360 && ScreenWidth==1280 && ScreenHeight==720,"density-only change recomputes compact layout at fixed physical viewport");
+		Check(!inventoryGesture.Active && !ContextOpen && Ui.GetCanvasScale(canvas)==2,"density-only change cancels old gesture/context and configures matching scale");
+		RefreshHudViewport();Check(!hudViewportChanged && !contextClosedForResize,"density-adjusted layout stabilizes on the following input frame");
+		Ui.DisplayScale=.75f;Ui.CanvasPhysicalSize=new(480,270);RefreshHudViewport();
+		Check(HudScale==.75f && HudWidth==640 && HudHeight==360 && Ui.GetCanvasScale(canvas)==.75f,"fractional density uses reference mode even below one");
+		Ui.CanvasPhysicalSize=new(1280,720);RefreshHudViewport();RefreshHudViewport();
+		inventoryGesture.Begin(0,"log",false,new(1,1));Ui.DisplayScale=1;RefreshHudViewport();
+		Check(!hudViewportChanged && inventoryGesture.Active,"density changes that leave effective layout unchanged do not cancel gestures");
+		CancelInventoryGesture(false);Ui.DisplayScale=1;
+		Console.WriteLine("Actual reference canvas resize, density-only changes, scaled inventory reorder/context and wardrobe dispatch passed.");
+	}
 	private Entity camera;
 	public void CheckOverlayDismissal()
 	{
@@ -187,15 +234,15 @@ public sealed partial class OathmereClient
 		HandleItemInput();Input.K=false;Check(!SkillsOpen && connection.Sent.Count==sent,"uncaptured K toggles without world packet");
 		Ui.Editing=true;Input.K=true;HandleItemInput();Check(!SkillsOpen,"K does not open from bag during text capture");Ui.Editing=false;Input.K=false;
 		stations.Add(new(){Id=602,Name="Anvil"});hoverTarget=602;
-		using(var world=JsonDocument.Parse("{\"recipes\":[{\"id\":\"tempered_sword\",\"target\":602,\"name\":\"Tempered sword\",\"requiredSkill\":\"smithing\",\"requiredLevel\":2,\"requiredAdventureStage\":0},{\"id\":\"warden_blade\",\"target\":602,\"name\":\"Warden blade\",\"requiredSkill\":\"smithing\",\"requiredLevel\":5,\"requiredAdventureStage\":0}]}")) ReadSkillsWorld(world.RootElement);
+		using(var world=JsonDocument.Parse(File.ReadAllText(Path.GetFullPath(Path.Combine(AppContext.BaseDirectory,"../../../../../game/assets/world/world.json"))))) ReadSkillsWorld(world.RootElement);
 		OpenWorldMenu();Check(contextActions[1].Label.Contains("Smithing 2") && contextActions[2].Label.Contains("Smithing 5"),"locked specialty recipes are inspectable after primary action");
 		Input.MousePosition=new(ContextX+30,ContextY+ContextHeaderHeight+ContextRowHeight*1.5f);Input.Left=true;HandleItemInput();Input.Left=false;
 		Check(connection.Sent.Count==sent+1,"real specialty row sends exactly once");
 		using(var work=JsonDocument.Parse(connection.Sent[^1])) {var root=work.RootElement;Check(root.EnumerateObject().Count()==5 && root.GetProperty("type").GetString()=="work" && root.GetProperty("target").GetInt32()==602 && root.GetProperty("recipe").GetString()=="tempered_sword","actual specialty dispatch has exact authoritative work contract");}
-		groundAvailable=true;hoverTarget=-1;minBounds=new(-40,-40);maxBounds=new(40,40);
-		scenery.Add(new(){Name="Bank stone",Kind="scenery",Bounds=new(-1,-1,1,1)});
+		groundAvailable=interactionRayAvailable=true;hoverTarget=-1;minBounds=new(-40,-40);maxBounds=new(40,40);
+		scenery.Add(new(){Id=50001,Name="Bank stone",Kind="scenery",Bounds=new(-1,-1,1,1)});
 		OpenWorldMenu();Check(ContextTitle=="Bank stone" && contextActions.Count(a=>a.Command=="move")==1,"scenery menu keeps one explicit ground walk action");
-		CloseContext();groundAvailable=false;
+		CloseContext();groundAvailable=interactionRayAvailable=false;
 		scenery.Clear();interactionRayAvailable=true;SelectedItem="";
 		scenery.Add(new(){Id=50000,Name="Woodland leaves",Examine="Low leaves shelter the forest floor.",Kind="prop",Bounds=new(-1,-1,1,1),Height=.3f});
 		OpenWorldMenu();Check(ContextTitle=="Woodland leaves" && contextActions.Any(a=>a.Command=="world-examine" && a.Item.Contains("forest floor")),"small visible plants expose their own Examine through volume picking");
@@ -206,7 +253,7 @@ public sealed partial class OathmereClient
 	}
 	private sealed class Actor {public string Name="";public Vector3 Target;public Entity Entity;}
 	private bool TryResident(int id,[System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out Actor? resident)=>residents.TryGetValue(id,out resident);
-	private sealed class Resource {public int Id;public string Kind="",Name="Tree",Description="Useful timber.";public bool Available,Depleted;}
+	private sealed class Resource {public int Id;public string Kind="",Name="Tree",Description="Useful timber.";public bool Available,Depleted,CanopyHidden;public Vector3 Position;public float PickHalfX=.9f,PickHalfZ=.9f,PickHeight=1.5f,TrunkHalfX=.55f,TrunkHalfZ=.55f,TrunkHeight=2;}
 	private sealed class Station {public int Id;public string Name="",Description="";}
 	private readonly List<Resource> resources=new();private readonly Dictionary<int,Resource> resourcesById=new();private readonly List<Station> stations=new();private readonly Dictionary<int,Actor> actors=new();
 	private int InsideHouseId;
@@ -214,10 +261,23 @@ public sealed partial class OathmereClient
 	private bool slimeAlive,WardenAlive,CameraDragging,Connected,AutoReconnectPending,SessionOpen,MapExpanded;
 	private bool WorldLabelsVisible=>!MapExpanded && !SessionOpen && !GearOpen && !AppearanceOpen && !SuppliesOpen;
 	public int CommandSequence,Experience,Coins;
-	private int HudWidth,HudHeight;
+	public OathmereClient(){tooltipTitle=new(Ui.NextId++);tooltipText=new(Ui.NextId++);}
+	private float HudWidth=1280,HudHeight=720,minimapLayoutWidth;
+	private bool CompactHud=>HudLayout.Calculate(HudWidth,HudHeight).Compact;
+	private Entity vitalsPanel,playerNameText,topPanel,adventurePanel,statusText,titleText,adventureText,healthTrack,healthFill,weaponSocket;
+	private void LayoutHud(float width,float height){HudWidth=width;HudHeight=height;LayoutItemHud();LayoutActivityHud();LayoutWardrobeHud();LayoutStoriesHud();}
+	private static bool TrySocialLabel(out int id){id=0;return false;}
+	private static bool TrySocialPlayer(out int id){id=0;return false;}
+	private readonly SocialState social=new();
+	private static void GreetPlayer(int id)=>throw new Exception("Unexpected social dispatch");
+	private static void InvitePlayer(int id)=>throw new Exception("Unexpected social dispatch");
+	private static void ToggleMuted(int id)=>throw new Exception("Unexpected social dispatch");
+	private string WardenAttackPhase="idle";
+	private bool WardenLocalThreat;
+	private float WardenAttackRemaining,SocialChatCanvasExtraHeight;
 	private Vector2 minBounds,maxBounds;
 	private Entity canvas,statsPanel,journalText,healthText,questText,inventoryText,hoverText,nameBox,coinsText,levelUpPanel;
-	private string JournalObjective="",CurrentAction="idle";
+	private string JournalObjective="",CurrentAction="idle",RecoveryFeedback="";
 	private int Health=100,MaxHealth=100,Bread,AdventureStage;
 	private static void BuildPlayerHeader(){}
 	private static void LayoutPlayerHeader(){}
@@ -226,7 +286,7 @@ public sealed partial class OathmereClient
 	private static void UpdateHudSkins(){}
 	private static void SetHudActive(Entity entity,bool active)=>entity.SetActive(active);
 	private static void SetHudInteractable(Entity entity,bool enabled)=>Ui.SetInteractable(entity,enabled);
-	private static Entity FramedPanel(Vector2 a,float x,float y,float w,float h)=>new();
+	private static Entity FramedPanel(Vector2 a,float x,float y,float w,float h)=>new(Ui.NextId++);
 	private static readonly Vector4 Gold=Vector4.One,Cream=Vector4.One,Ink=Vector4.One;
 	private ServerConnection? connection;
 	private readonly Notice commandNotice=new();private sealed class Notice {public void Show(string text){}}
@@ -236,20 +296,22 @@ public sealed partial class OathmereClient
 	private static Vector3 Position(JsonElement e)=>new(Number(e,"x"),0,Number(e,"z"));
 	private static string Quote(string value)=>JsonSerializer.Serialize(value);
 	private static void Place(Entity e,Vector2 a,float x,float y,float w,float h){Ui.PlaceWrites[e.Id]=Ui.PlaceWrites.GetValueOrDefault(e.Id)+1;}
-	private static Entity TextElement(Vector2 a,float x,float y,float w,float h,string t,float size,Vector4 color)=>new();
+	private static Entity TextElement(Vector2 a,float x,float y,float w,float h,string t,float size,Vector4 color){Entity entity=new(Ui.NextId++);Ui.SetFontSize(entity,size);Ui.SetText(entity,t);return entity;}
 	private static Entity Button(string t,Vector2 a,float x,float y,float w,float h)=>new(Ui.NextId++);
-	private static Entity Panel(Vector2 a,float x,float y,float w,float h)=>new();
+	private static Entity Panel(Vector2 a,float x,float y,float w,float h)=>new(Ui.NextId++);
 	private static WorldLabel Label(float size)=>new();
 	private static void DestroyOwned(Entity e){}
 	private static bool ShowTarget(int id,Vector3 p)=>false;
-	private bool PointerOnHud() {HudLayout l=HudLayout.Calculate(HudWidth,HudHeight);return PointerOnWardrobe() || ActivityContainsPointer() || new[]{l.Sidebar,l.Map,l.Region,l.Objective,l.Bottom}.Any(r=>Contains(r,Input.MousePosition));}
+	private bool PointerOnHud() {HudLayout l=HudLayout.Calculate(HudWidth,HudHeight);return PointerOnWardrobe() || ActivityContainsPointer() || new[]{l.Sidebar,l.Map,l.Region,l.Objective,l.Bottom}.Any(r=>Contains(r,HudPointer));}
 	private static bool groundAvailable;
 	private static bool TryGround(Vector2 p,out Vector2 ground) {ground=default;return groundAvailable;}
 	private static bool interactionRayAvailable;
 	private static bool TryInteractionRay(out Vector3 origin,out Vector3 direction){origin=new(0,.1f,10);direction=-Vector3.UnitZ;return interactionRayAvailable;}
 	private static float InteractionGroundHeight(float x,float z)=>0;
-	private static void Pick(){}
-	private static void SendCommand(string t,int target=0,Vector2 ground=default){}
+	private void Pick(){hoverScenery=null;if(hoverTarget>0&&(resources.Any(value=>value.Id==hoverTarget)||stations.Any(value=>value.Id==hoverTarget)||hoverTarget==guideId||hoverTarget==slimeId||hoverTarget==wardenId||groundItems.ContainsKey(hoverTarget)))return;if(TryInteractionRay(out Vector3 origin,out Vector3 direction)&&TryPickWorldVolume(origin,direction,out WorldPick hit)){hoverScenery=hit.Scenery;hoverTarget=hit.Target;}}
+	// The other suites retain their existing external-world boundary. Recipe tests
+	// record the base request here; specialty requests use the linked real sender.
+	private void SendCommand(string t,int target=0,Vector2 ground=default){if(!(RecipeOpen||recordContextCommands) || !Connected || connection==null)return;CommandSequence=++sequence;string extra=t=="move" ? ",\"x\":"+ground.X.ToString(System.Globalization.CultureInfo.InvariantCulture)+",\"z\":"+ground.Y.ToString(System.Globalization.CultureInfo.InvariantCulture) : target>0 ? ",\"target\":"+target : "";connection.Send("{\"v\":1,\"type\":"+Quote(t)+",\"seq\":"+sequence+extra+"}");}
 	private int conversationCancellations;
 	private void CancelConversationFacing()=>conversationCancellations++;
 	private void Leave(string reason)=>throw new Exception(reason);
@@ -258,9 +320,10 @@ public sealed partial class OathmereClient
 
 namespace AetherCore
 {
+	public enum UiScaleMode {ConstantPixel,ScaleWithReference}
 	public enum UiHAlign {Left,Center,Right}
 	public enum UiVAlign {Top,Middle,Bottom}
-	public record struct Entity(uint Id) {public string Name {get;set;}=""; public Vector3 Position {get;set;} public bool IsValid=>Id!=0;public bool ActiveInHierarchy=>true;public static readonly Dictionary<uint,bool> Visibility=new();public static readonly Dictionary<uint,List<Entity>> Children=new();public int ChildCount=>Children.TryGetValue(Id,out var children) ? children.Count : 0;public Entity GetChild(int index)=>Children[Id][index];public void SetActive(bool b){Visibility[Id]=b;}}
+	public record struct Entity(uint Id) {public string Name {get;set;}=""; public Vector3 Position {get;set;} public bool IsValid=>Id!=0;public bool ActiveInHierarchy=>IsValid&&Visibility.GetValueOrDefault(Id,true);public static readonly Dictionary<uint,bool> Visibility=new();public static readonly Dictionary<uint,List<Entity>> Children=new();public int ChildCount=>Children.TryGetValue(Id,out var children) ? children.Count : 0;public Entity GetChild(int index)=>Children[Id][index];public void SetActive(bool b){Visibility[Id]=b;}}
 	public static class World
 	{
 		public static readonly HashSet<uint> InvalidEntities=new();
@@ -272,12 +335,13 @@ namespace AetherCore
 		public static bool GetVisible(Entity entity)=>entity.IsValid && visible.GetValueOrDefault(entity.Id,true);
 		public static void SetVisible(Entity entity,bool value)=>visible[entity.Id]=value;
 	}
-	public enum Key {Escape,K,J}
+	public enum Key {Escape,K,J,M,Up,Down,Home,End,Enter}
 	public enum MouseButton {Left,Right}
 	public static class Input
 	{
 		public static Vector2 MousePosition,ScrollDelta;public static bool Left,Right,K,J,Held,Released,Escape;
-		public static bool IsKeyPressed(Key key)=>key==Key.K ? K : key==Key.J ? J : Escape;
+		public static readonly HashSet<Key> PressedKeys=new();
+		public static bool IsKeyPressed(Key key)=>PressedKeys.Contains(key)||(key==Key.K ? K : key==Key.J ? J : key==Key.Escape && Escape);
 		public static bool IsMousePressed(MouseButton button)=>button==MouseButton.Left ? Left : Right;
 		public static bool IsMouseDown(MouseButton button)=>button==MouseButton.Left && (Held || Left);
 		public static bool IsMouseReleased(MouseButton button)=>button==MouseButton.Left && Released;
@@ -292,18 +356,29 @@ namespace AetherCore
 		public static void SetRenderRoot(Entity camera,Entity root=default){RenderRoots[camera.Id]=root;RenderRootWrites++;}
 		public static Entity GetRenderRoot(Entity camera)=>RenderRoots.GetValueOrDefault(camera.Id);
 	}
-	public static class Ui
+	public static partial class Ui
 	{
+		public static Vector2 CanvasPhysicalSize=new(1280,720);
+		public static float DisplayScale=1;
+		public static float GetDisplayScale()=>DisplayScale;
+		private static readonly Dictionary<uint,(UiScaleMode Mode,Vector2 Reference)> Scaling=new();
+		public static bool SetCanvasScaling(Entity entity,UiScaleMode mode,Vector2 reference){Scaling[entity.Id]=(mode,reference);return true;}
+		public static float GetCanvasScale(Entity entity)=>Scaling.TryGetValue(entity.Id,out var config) && config.Mode==UiScaleMode.ScaleWithReference ? MathF.Min(CanvasPhysicalSize.X/config.Reference.X,CanvasPhysicalSize.Y/config.Reference.Y) : 1;
+		public static Vector2 GetCanvasSize(Entity entity)=>CanvasPhysicalSize/GetCanvasScale(entity);
 		public static readonly Dictionary<uint,int> TextWrites=new(),PlaceWrites=new();
 		public static readonly Dictionary<uint,string> TextValues=new();
 		public static bool Editing;public static bool IsEditing(Entity entity)=>Editing;
-		public static Entity CreateImage(Entity parent)=>new();public static Entity CreateText(Entity parent,string text)=>new();
+		public static Entity CreateImage(Entity parent)=>new(NextId++);public static Entity CreateText(Entity parent,string text)=>new(NextId++);
 		public static uint NextId=1;public static uint? Activated;
-		public static Entity CreateCanvas()=>new(NextId++);public static void ClearFocus(){}
+		public static Entity CreateCanvas()=>new(NextId++);public static void ClearFocus()=>Editing=false;
 		public static bool SetCanvasSortBias(Entity canvas,int sortBias)=>true;
 		public static bool WasActivated(Entity entity)=>Activated.HasValue && entity.Id==Activated.Value;
 		public static void SetImageColor(Entity e,Vector4 c){}public static void SetImagePixelArt(Entity e,bool b){}
-		public static void SetFontSize(Entity e,float size){}public static void SetText(Entity e,string text){TextWrites[e.Id]=TextWrites.GetValueOrDefault(e.Id)+1;TextValues[e.Id]=text;}
+		public static readonly Dictionary<uint,float> FontSizes=new(),LineHeights=new();
+		public static void SetFontSize(Entity e,float size)=>FontSizes[e.Id]=size;
+		public static bool SetTextLineHeight(Entity e,float height){LineHeights[e.Id]=height;return e.IsValid;}
+		public static float MeasureTextWidth(Entity e,string text)=>!e.IsValid ? -1 : text.Split('\n').Select(line=>line.Sum(c=>FontSizes.GetValueOrDefault(e.Id,14)*(c=='W' ? .95f : c=='i' ? .25f : .55f))).DefaultIfEmpty(0).Max();
+		public static void SetText(Entity e,string text){TextWrites[e.Id]=TextWrites.GetValueOrDefault(e.Id)+1;TextValues[e.Id]=text;}
 		public static void SetFont(Entity e,string font){}public static void SetTextWrap(Entity e,bool wrap){}
 		public static void SetClip(Entity e,bool enabled,float padding=0){}
 		public static void SetTextAlign(Entity e,UiHAlign horizontal,UiVAlign vertical){}

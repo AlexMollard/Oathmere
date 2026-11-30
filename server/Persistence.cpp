@@ -177,7 +177,7 @@ namespace willowmere
 			profile.adventureStage = value.contains("adventureStage") ? static_cast<int>(Unsigned(value, "adventureStage", 4)) : (profile.questComplete ? 1 : 0);
 			profile.contractsCompleted = value.contains("contractsCompleted") ? static_cast<int>(Unsigned(value, "contractsCompleted", 1000000)) : 0;
 			if (profile.questComplete != (profile.adventureStage > 0) || (profile.contractsCompleted > 0 && profile.adventureStage != 4)) { throw std::runtime_error("Inconsistent adventure progression"); }
-			profile.nextAction = Unsigned(value, "nextAction", restored.m_tick + kRate);
+			profile.nextAction = Unsigned(value, "nextAction", restored.m_tick + 32);
 			if (token.size() < 16 || token.size() > 128 || profile.id < 1000 || profile.id >= restored.m_next_id || !ids.insert(profile.id).second
 			    || !std::isfinite(profile.position.x) || !std::isfinite(profile.position.z) || profile.hp < 1 || profile.hp > 100 || profile.xp < 0 || profile.name.empty() || profile.name.size() > 32)
 			{
@@ -266,13 +266,13 @@ namespace willowmere
 		}
 		restored.m_enemy.hp = static_cast<int>(Unsigned(saved.at("enemy"), "hp", restored.m_enemy.maxHp));
 		restored.m_enemy.readyAt = Unsigned(saved.at("enemy"), "readyAt", restored.m_tick + restored.m_enemy.respawnTicks);
-		restored.m_enemy.nextAttack = Unsigned(saved.at("enemy"), "nextAttack", restored.m_tick + kRate);
+		restored.m_enemy.nextAttack = Unsigned(saved.at("enemy"), "nextAttack", restored.m_tick + 44);
 		if (restored.m_enemy.hp < 0 || restored.m_enemy.hp > restored.m_enemy.maxHp) { throw std::runtime_error("Invalid saved enemy"); }
 		if (saved.contains("warden") && restored.m_has_warden)
 		{
 			restored.m_warden.hp = static_cast<int>(Unsigned(saved.at("warden"), "hp", restored.m_warden.maxHp));
 			restored.m_warden.readyAt = Unsigned(saved.at("warden"), "readyAt", restored.m_tick + restored.m_warden.respawnTicks);
-			restored.m_warden.nextAttack = Unsigned(saved.at("warden"), "nextAttack", restored.m_tick + kRate);
+			restored.m_warden.nextAttack = Unsigned(saved.at("warden"), "nextAttack", restored.m_tick + 44);
 		}
 		restored.UpdateResidents();
 		*this = std::move(restored);

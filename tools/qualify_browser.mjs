@@ -4,19 +4,28 @@ import {mkdir,writeFile,readFile} from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {isHardwareAdapter} from '../engine/AetherCore/tools/experiments/rust-webgpu/browser-checks.mjs';
-import {qualifyAdventure} from './adventure_browser_route.mjs';
+import {qualifyAdventure,wardenDodgePoint} from './adventure_browser_route.mjs';
+import {qualifyWorkshop,workshopLowerWallPoint} from './workshop_browser_route.mjs';
+import {qualifyStationRecipes} from './station_recipe_browser_route.mjs';
 import {qualifySkills} from './skills_browser_route.mjs';
 import {qualifySkillsUi} from './skills_browser_ui.mjs';
+import {qualifySocialUi} from './social_browser_ui.mjs';
+import {qualifyPanelsUi,panelsAtlasTravel} from './panels_browser_ui.mjs';
+import {qualifyCharacters,characterOrbitGesture,stationaryPoseGuard} from './character_browser_route.mjs';
+import {qualifyCombat,qualifyTinyHud,worldClickHudRects,tinyWorldHudRects} from './combat_browser_route.mjs';
 import {qualifyBackpack} from './backpack_browser_route.mjs';
 import {qualifyBackpackUi} from './backpack_browser_ui.mjs';
 import {qualifyHud,hudGeometry} from './hud_browser_route.mjs';
+import {prepareHudGeometry} from './hud_geometry.mjs';
+import {contextRect,contextRowPoint,sessionControls,cameraDragRequest,tinyHudGesture} from './qualification_geometry.mjs';
+import {projectRelativeTarget} from './qualification_projection.mjs';
 import {qualifyNetwork} from './network_browser_route.mjs';
 import {spawn} from 'node:child_process';
 
 const require=createRequire(import.meta.url);
 const {chromium}=require(process.env.AETHER_PLAYWRIGHT_MODULE || 'playwright');
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
-const world=JSON.parse(await readFile(path.join(root,'game/assets/world/world.json'),'utf8'));
+const world=JSON.parse(await readFile(process.env.OATHMERE_WORLD_FILE || path.join(root,'game/assets/world/world.json'),'utf8'));
 const url=process.env.OATHMERE_URL || 'http://127.0.0.1:18991/';
 const logs=path.resolve(process.env.OATHMERE_REPORT_DIR || path.join(root,'logs/oathmere'));
 const report={status:'failed',steps:[],errors:[],consoleErrors:[]};
@@ -29,7 +38,7 @@ async function until(check,label,seconds=35){
 }
 async function open(context){
  const page=await context.newPage();
- const wire={state:null,welcome:null,commands:[],commandPackets:[],closed:0,snapshots:0,rejections:[]};
+ const wire={state:null,welcome:null,commands:[],commandPackets:[],commandResults:[],closed:0,snapshots:0,rejections:[],socialEvents:[]};
  page.on('pageerror',e=>report.errors.push(e.stack));
  page.on('console',m=>{if(m.type()==='error'){
   if(networkFaultWindow && /^WebSocket connection to 'ws:\/\/127\.0\.0\.1:8790\//.test(m.text()))(report.expectedNetworkDiagnostics??=[]).push(m.text());
@@ -41,8 +50,10 @@ async function open(context){
    try{
     const packet=JSON.parse(payload.subarray(8).toString('utf8'));
     if(packet.type==='welcome')wire.welcome={player:packet.player};
-    if(packet.type==='state'){wire.state=packet;wire.snapshots++;}
+    if(packet.type==='state'){wire.state=packet;wire.snapshots++;wire.combatObserver?.(packet);}
     if(packet.type==='error')wire.rejections.push(packet.message);
+    if(packet.type==='command_result'){wire.commandResults.push(packet);if(wire.commandResults.length>256)wire.commandResults.shift();}
+    if(packet.type==='social'&&packet.event){wire.socialEvents.push(packet.event);if(wire.socialEvents.length>256)wire.socialEvents.shift();}
    }catch{}
   });
   socket.on('framesent',({payload})=>{
@@ -62,34 +73,82 @@ async function open(context){
 function own(client){return client.wire.state?.players.find(p=>p.id===client.wire.state.you);}
 function count(client,item){return own(client)?.inventory?.find(i=>i.item===item)?.count || 0;}
 function record(step,client){report.steps.push({step,player:client.wire.state.you,tick:client.wire.state.tick,hp:own(client).hp,xp:own(client).xp,coins:count(client,'coin'),logs:count(client,'log'),ore:count(client,'ore'),visible:client.wire.state.players.length});}
-async function poseFrames(client,label,action){
+async function poseFrames(client,label,action,options={}){
+ const state=()=>({tick:client.wire.state.tick,action:own(client)?.action,serverAction:structuredClone(client.wire.state.action)});
+ const attempt={label,action,startedAt:Date.now(),started:state(),status:'running',timings:[],captures:[]};
+ (report.animationAttempts??=[]).push(attempt);
+ async function measured(stage,work){
+  const start=Date.now(),before=state();
+  try{return await work();}
+  finally{const after=state();attempt.timings.push({stage,wallMs:Date.now()-start,ticks:after.tick-before.tick,before,after});}
+ }
+ try{
  // Observe the rendered body during stationary public activity. This reads pixels
  // and the existing network stream; it adds no bridge to production gameplay.
  const canvas=client.page.locator('#canvas');
  const rect=await canvas.boundingBox();
  const size=await canvas.evaluate(c=>({w:c.width,h:c.height}));
  // Use a real zoom gesture; leaf-only occlusion now reveals the gathering body.
- await client.page.mouse.move(rect.x+rect.width*.45,rect.y+rect.height*.5);
- await client.page.mouse.wheel(0,-200);await inputFrames(client);
- let previous,stableSince=Date.now();
- await until(()=>{
-  const actor=own(client);
-  if(!actor || actor.action!==action){previous=undefined;stableSince=Date.now();return false;}
-  if(!previous || Math.hypot(actor.x-previous.x,actor.z-previous.z)>.005)stableSince=Date.now();
-  previous={x:actor.x,z:actor.z};
-  return Date.now()-stableSince>=800;
- },'stationary animation '+label);
+ await measured('zoom',async()=>{await client.page.mouse.move(rect.x+rect.width*.45,rect.y+rect.height*.5);await client.page.mouse.wheel(0,options.zoomWheel??-200);await inputFrames(client);});
+ const stationary=stationaryPoseGuard(action,{resource:options.resource,tool:options.tool});
+ await measured('stationary',async()=>await until(()=>stationary(own(client),Date.now(),client.wire.state.action),'stationary animation '+label));
  // Public gather intent starts while walking to the resource. Only compare poses
  // once that authoritative movement and the following camera have settled.
- const initial={x:own(client).x,z:own(client).z};await pause(700);
+ const initial={x:own(client).x,z:own(client).z};await measured('settle',async()=>await pause(options.settleMs??700));
  assert.equal(own(client).action,action);
  const scale=rect.height/size.h;
- const clip={x:rect.x+rect.width/2-72*scale,y:rect.y+rect.height/2-96*scale,width:144*scale,height:192*scale};
- const first=await client.page.screenshot({path:path.join(logs,`webgpu-animation-${label}-a.png`),clip});
- await pause(220);
- const second=await client.page.screenshot({path:path.join(logs,`webgpu-animation-${label}-b.png`),clip});
+ const width=options.width??144,height=options.height??192,phases=options.phases??2;
+ assert.ok(Number.isInteger(phases)&&phases>=2&&phases<=4,'Animation capture requires two to four phases');
+ assert.ok(width>0&&height>0&&width<=size.w&&height<=size.h,'Actor crop fits actual canvas');
+ const clip={x:rect.x+rect.width/2-width/2*scale,y:rect.y+rect.height/2-height/2*scale,width:width*scale,height:height*scale};
+ const frameFormat=options.frameFormat??'png',frameExtension=frameFormat==='jpeg'?'jpg':'png';
+ const canvasScreenshot=options.fullCanvas?path.join(logs,`webgpu-animation-${label}-canvas.${frameExtension}`):undefined;
+ if(canvasScreenshot&&!options.fromCanvasFrame)await canvas.screenshot({path:canvasScreenshot});
+ const images=[],rawFrames=[],captures=attempt.captures;
+ function checkActivePhase(){
+  const actor=own(client);
+  assert.equal(actor.action,action,'Authoritative activity remains active for each pose');
+  assert.ok(Math.hypot(actor.x-initial.x,actor.z-initial.z)<.03,'Each captured phase remains stationary');
+  if(options.tool)assert.ok(actor.equipment?.some(e=>e.slot==='weapon'&&e.item===options.tool),'Actual equipped gathering tool remains present');
+  if(options.resource)assert.ok(client.wire.state.action?.phase==='active'&&client.wire.state.action.target===options.resource.id,'Server confirms active gathering on actual picked target for every phase');
+  return actor;
+ }
+ for(let phase=0;phase<phases;phase++){
+  if(phase>0)await pause(options.phaseMs??220);
+  const actor=checkActivePhase(),tick=client.wire.state.tick;
+  const screenshot=path.join(logs,`webgpu-animation-${label}-${String.fromCharCode(97+phase)}.png`);
+  const fullFrame=options.fromCanvasFrame ? (phase===0?canvasScreenshot:path.join(logs,`webgpu-animation-${label}-${String.fromCharCode(97+phase)}-canvas.${frameExtension}`)) : undefined;
+  const capture={phase,screenshot,canvasScreenshot:fullFrame,tick,action:actor.action,x:actor.x,z:actor.z,started:state(),activeAfter:false};captures.push(capture);
+  await measured('capture phase '+phase,async()=>{
+   if(options.fromCanvasFrame)rawFrames.push(options.pageFrame
+    ? await client.page.screenshot({path:fullFrame,clip:rect,type:frameFormat,...(frameFormat==='jpeg'?{quality:85}:{}),scale:'device'})
+    : await canvas.screenshot({path:fullFrame}));
+   else images.push(await client.page.screenshot({path:screenshot,clip}));
+  });
+  capture.finishedTick=client.wire.state.tick;capture.finished=state();
+  checkActivePhase();
+  capture.activeAfter=true;
+ }
  assert.equal(own(client).action,action);
  assert.ok(Math.hypot(own(client).x-initial.x,own(client).z-initial.z)<.03,'Skeletal proof actor remains stationary');
+ // Derive closeups from the same already-captured full-frame pixels afterwards.
+ // Encoding a second screenshot during each one-second gather charge wastes the
+ // finite active window; this does not freeze gameplay or accept an idle frame.
+ for(let phase=0;phase<rawFrames.length;phase++){
+  const cropped=await measured('derive crop '+phase,async()=>await client.page.evaluate(async ({image,mime,rect,clip})=>{
+   const bitmap=await createImageBitmap(await (await fetch('data:'+mime+';base64,'+image)).blob());
+   const x=Math.round((clip.x-rect.x)*bitmap.width/rect.width),y=Math.round((clip.y-rect.y)*bitmap.height/rect.height);
+   const width=Math.round(clip.width*bitmap.width/rect.width),height=Math.round(clip.height*bitmap.height/rect.height);
+   if(width<=0||height<=0||x<0||y<0||x+width>bitmap.width||y+height>bitmap.height)throw new Error('Actor crop lies outside captured full canvas');
+   const surface=new OffscreenCanvas(width,height),context=surface.getContext('2d');context.imageSmoothingEnabled=false;
+   context.drawImage(bitmap,x,y,width,height,0,0,width,height);
+   const bytes=new Uint8Array(await (await surface.convertToBlob({type:'image/png'})).arrayBuffer());let binary='';
+   for(let offset=0;offset<bytes.length;offset+=32768)binary+=String.fromCharCode(...bytes.subarray(offset,offset+32768));
+   return btoa(binary);
+  },{image:rawFrames[phase].toString('base64'),mime:'image/'+frameFormat,rect,clip}));
+  const image=Buffer.from(cropped,'base64');images.push(image);await writeFile(captures[phase].screenshot,image);
+ }
+ const [first,second]=images;
  const changed=await client.page.evaluate(async ([a,b])=>{
   async function pixels(value){const bitmap=await createImageBitmap(await (await fetch('data:image/png;base64,'+value)).blob());const surface=new OffscreenCanvas(bitmap.width,bitmap.height);const context=surface.getContext('2d');context.drawImage(bitmap,0,0);return context.getImageData(0,0,bitmap.width,bitmap.height).data;}
   const x=await pixels(a),y=await pixels(b);let changed=0;
@@ -97,12 +156,19 @@ async function poseFrames(client,label,action){
   return changed;
  },[first.toString('base64'),second.toString('base64')]);
  assert.ok(changed>=10,'Rendered actor region must change across skeletal poses: '+JSON.stringify({label,changed}));
- (report.animationFrames??=[]).push({label,action,changedPixels:changed,clip,stationary:{...initial}});
- await key(client,'Home',100);client.camera={yaw:225,pitch:42,distance:18,fov:45};
+ const evidence={label,action,changedPixels:changed,clip,stationary:{...initial},canvasScreenshot,derivedFromCanvasFrames:!!options.fromCanvasFrame,captures};
+ (report.animationFrames??=[]).push(evidence);
+ if(options.resetCamera!==false){await key(client,'Home',100);client.camera={yaw:225,pitch:42,distance:18,fov:45};}
+ attempt.status='passed';attempt.wallMs=Date.now()-attempt.startedAt;
+ return evidence;
+ }catch(error){attempt.status='failed';attempt.wallMs=Date.now()-attempt.startedAt;attempt.error=error.message;throw error;}
 }
+async function canvasSize(client){return await client.page.locator('#canvas').evaluate(c=>{
+ const rect=c.getBoundingClientRect();return {w:c.width,h:c.height,displayScale:rect.width>0&&rect.height>0?Math.max(c.width/rect.width,c.height/rect.height):1};
+});}
 async function pixel(client,x,y,button='left'){
  const canvas=client.page.locator('#canvas');const rect=await canvas.boundingBox();
- const size=await canvas.evaluate(c=>({w:c.width,h:c.height}));
+ const size=await canvasSize(client);
  client.lastInput={x,y,canvas:size,css:rect};
  await client.page.mouse.up({button});
  await client.page.mouse.move(rect.x+x*rect.width/size.w,rect.y+y*rect.height/size.h);
@@ -112,7 +178,7 @@ async function pixel(client,x,y,button='left'){
 }
 async function dragPointer(client,position){
  const canvas=client.page.locator('#canvas'),rect=await canvas.boundingBox();
- const size=await canvas.evaluate(c=>({w:c.width,h:c.height}));
+ const size=await canvasSize(client);
  client.lastInput={x:position[0],y:position[1],canvas:size,css:rect};
  await client.page.mouse.move(rect.x+position[0]*rect.width/size.w,rect.y+position[1]*rect.height/size.h);
  await inputFrames(client);
@@ -128,39 +194,41 @@ async function endDrag(client,position){
  await client.page.mouse.up({button:'left'});await inputFrames(client);
 }
 async function click(client,x,y,z,button='left'){
- // Following camera settles onto the authoritative local player's displayed position.
+ // Following camera settles onto the grounded local player's displayed position.
+ // y is a relative object offset; the independent oracle adds authored terrain once.
  await pause(900);
- const size=await client.page.locator('#canvas').evaluate(c=>({w:c.width,h:c.height}));
- const yaw=client.camera.yaw*Math.PI/180,pitch=client.camera.pitch*Math.PI/180;
- const forward=[-Math.sin(yaw)*Math.cos(pitch),-Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch)];
- const focus=[own(client).x,.8,own(client).z];
- const position=focus.map((v,i)=>v-forward[i]*client.camera.distance);
- const d=[x-position[0],y-position[1],z-position[2]];
- const right=[Math.cos(yaw),0,-Math.sin(yaw)],up=[-Math.sin(yaw)*Math.sin(pitch),Math.cos(pitch),-Math.cos(yaw)*Math.sin(pitch)];
- const dot=v=>v.reduce((sum,value,i)=>sum+value*d[i],0);
- const depth=dot(forward);assert.ok(depth>0,'Target is in front of camera');
- const focal=size.h/(2*Math.tan(client.camera.fov*Math.PI/360));
- const screen=[size.w/2+dot(right)*focal/depth,size.h/2-dot(up)*focal/depth];
+ const size=await canvasSize(client);
+ const {position,forward,focus,target,screen}=projectRelativeTarget(world,own(client),[x,y,z],client.camera,size);
  assert.ok(screen[0]>0 && screen[0]<size.w && screen[1]>0 && screen[1]<size.h,'Target inside actual canvas: '+JSON.stringify({x,y,z,screen,size}));
  const geometry=hudGeometry(size);
- const hud=[geometry.sidebar,geometry.map,geometry.region,geometry.objectiveRect,geometry.bottom,geometry.activity];
+ const hud=worldClickHudRects(geometry,client.qualificationHudVisibility);
  assert.ok(!hud.some(([px,py,w,h])=>screen[0]>=px && screen[0]<=px+w && screen[1]>=py && screen[1]<=py+h),'Target unobscured by HUD: '+JSON.stringify(screen));
- client.lastProjection={position,forward,screen,size,expectedCamera:client.camera};
+ client.lastProjection={position,forward,focus,target,screen,size,expectedCamera:client.camera};
  await pixel(client,...screen,button);
+}
+async function immediateWorldInput(client,x,y,z){
+ // Warning/recovery windows cannot wait for the ordinary travel helper's camera settle.
+ // Keep the same independent projection and active HUD obstruction checks.
+ const size=await canvasSize(client),projection=projectRelativeTarget(world,own(client),[x,y,z],client.camera,size),screen=projection.screen;
+ assert.ok(screen[0]>0&&screen[0]<size.w&&screen[1]>0&&screen[1]<size.h,'Timed target inside actual canvas');
+ assert.ok(!worldClickHudRects(hudGeometry(size),client.qualificationHudVisibility).some(([px,py,w,h])=>screen[0]>=px&&screen[0]<=px+w&&screen[1]>=py&&screen[1]<=py+h),'Timed target unobscured by active HUD');
+ client.lastProjection={...projection,size,expectedCamera:client.camera};
+ const start=client.wire.commandPackets.length;await pixel(client,...screen);
+ await until(()=>client.wire.commandPackets.length>start,'ordinary timed world input',2);
+ return {tick:client.wire.state.tick,screen,packet:structuredClone(client.wire.commandPackets[start])};
 }
 const itemOrder=['bronze_axe','bronze_pickaxe','bronze_sword','log','ore','coin','copper_bar','copper_sword','bread','tempered_sword','warden_blade'];
 function bagSlots(client){return client.wire.state?.bagSlots ?? itemOrder.flatMap(item=>{const n=count(client,item);return n>0 ? item==='coin' ? [item] : Array(Math.min(n,28)).fill(item) : [];}).slice(0,28);}
 async function bagLayout(client){
  return await hudLayout(client);
 }
-async function hudLayout(client){return hudGeometry(await client.page.locator('#canvas').evaluate(c=>({w:c.width,h:c.height})));}
+async function hudLayout(client){return hudGeometry(await canvasSize(client));}
 async function itemPixel(client,item,button='left'){
  const l=await bagLayout(client),index=bagSlots(client).indexOf(item);assert.ok(index>=0,'Backpack contains '+item);
  const [x,y]=l.slot(index);
  await pixel(client,x,y,button);return {x,y,size:l.size};
 }
-function contextRect(at,rows){return {x:Math.max(0,Math.min(at.x,at.size.w-250)),y:Math.max(0,Math.min(at.y,at.size.h-(25+24*rows)))};}
-async function menuRow(client,rect,row){await pixel(client,rect.x+30,rect.y+25+row*24+12);await pause(200);}
+async function menuRow(client,rect,row){await pixel(client,...contextRowPoint(rect,row));await pause(200);}
 async function equip(client,item){
  if(own(client).equipment?.some(e=>e.item===item))return;
  await itemPixel(client,item);await until(()=>own(client).equipment?.some(e=>e.item===item),'equip '+item);
@@ -221,28 +289,15 @@ async function inputFrames(client,frames=2){
 }
 async function ground(client,x,z){
  const before=client.wire.commandPackets.length;
- await click(client,x,0,z);
- await until(()=>client.wire.commandPackets.length>before,'ground intent');
- let packet=client.wire.commandPackets.at(-1);
- if(packet.type!=='move'){
-  // A canopy/object can occupy the same projected pixel as walkable ground.
-  // Use the game's ordinary Walk here menu; keep checking the actual move ray.
-  assert.ok(['gather','talk','attack','interact','pickup'].includes(packet.type),'Recognized object under ground projection');
-  const primary=packet;
-  await pixel(client,...(await hudLayout(client)).stop);
-  await until(()=>own(client).action==='idle','stop overlapping object action');
-  let selected=false;
-  const specialties=primary.type==='interact' ? (world.recipes??[]).filter(recipe=>recipe.target===primary.target).length : 0;
-  const trade=primary.type==='talk' && primary.target===world.guide.id ? 1 : 0;
-  for(const [rows,row] of [[4+specialties+trade,1+specialties+trade],[3,0]]){
-   await click(client,x,0,z,'right');
-   const at=client.lastInput,commands=client.wire.commandPackets.length;
-   await menuRow(client,contextRect({...at,size:at.canvas},rows),row);await inputFrames(client);
-   if(client.wire.commandPackets.length>commands){packet=client.wire.commandPackets.at(-1);selected=true;break;}
-  }
-  assert.ok(selected,'Walk here sends a command from a real context menu');
-  (report.walkHereFallbacks??=[]).push({x,z,primary:primary.type,target:primary.target});
- }
+ // Valid world menus end in Walk here, Examine, Cancel. Keyboard selection
+ // intentionally walks without first starting work on an overlapping model.
+ await click(client,x,0,z,'right');
+ for(const name of ['End','ArrowUp','ArrowUp'])await key(client,name,80);
+ assert.equal(client.wire.commandPackets.length,before,'Selecting Walk here sends no gameplay command');
+ await key(client,'Enter',80);
+ await until(()=>client.wire.commandPackets.length>before,'explicit Walk here intent');
+ assert.equal(client.wire.commandPackets.length,before+1,'Intentional walking sends exactly one command');
+ const packet=client.wire.commandPackets.at(-1);
  assert.equal(packet.type,'move');assert.ok(Math.abs(packet.x-x)<.3 && Math.abs(packet.z-z)<.3,'Perspective ground ray agrees with independent projection: '+JSON.stringify({packet,x,z,camera:client.camera}));
  await until(()=>Math.abs(own(client).x-x)<.3 && Math.abs(own(client).z-z)<.3,'ground arrival');
  record('perspective ground ray',client);
@@ -273,11 +328,54 @@ function qualificationNavigation(world){
  return {step,center,walkable,route};
 }
 const navigation=qualificationNavigation(world);
+async function wardenDodge(client,attack){
+ const selected=wardenDodgePoint(world,navigation,own(client),attack),[x,z]=selected.point;
+ const input=await immediateWorldInput(client,x,0,z);
+ assert.equal(input.packet.type,'move','Dodge uses an actual unobscured ground click');
+ assert.ok(Math.abs(input.packet.x-x)<.3&&Math.abs(input.packet.z-z)<.3,'Dodge ray agrees with independent ground projection');
+ return {...selected,...input};
+}
+async function wardenAttackNow(client,warden){
+ const input=await immediateWorldInput(client,warden.x,1,warden.z);
+ assert.equal(input.packet.type,'attack');assert.equal(input.packet.target,warden.id);return input;
+}
+async function workshopLowerWall(client,house,photo){
+ const camera=projectRelativeTarget(world,own(client),[house.maxX,.3,(house.minZ+house.maxZ)/2],client.camera,await canvasSize(client));
+ const point=workshopLowerWallPoint(house,camera.position),commands=client.wire.commandPackets.length;await click(client,...point,'right');await pause(150);
+ await photo('lower-wall-examine-menu',true);
+ const at=client.lastInput;await menuRow(client,contextRect({...at,size:at.canvas},3),1);
+ assert.equal(client.wire.commandPackets.length,commands,'Actual lower-wall Examine stays local');
+ return {point,camera:camera.position,expectedHouse:house.name,expectedAction:'Examine',commandDelta:0,visualReview:'pending'};
+}
 function walkable(cell){return navigation.walkable(cell);}
 async function walkNear(client,x,z,radius=4){
  if(world.stations.some(s=>Math.hypot(s.x-x,s.z-z)<.01) && world.buildings.some(b=>b.enterable && x>b.minX && x<b.maxX && z>b.minZ && z<b.maxZ))radius=Math.min(radius,2);
  const actor=own(client),route=navigation.route([actor.x,actor.z],[x,z],radius);
  for(let i=0;i<route.length;i+=3){const point=route[Math.min(i+2,route.length-1)];await ground(client,...point);}
+}
+async function characterAtlasApproach(client,resource){
+ const actor=own(client),route=navigation.route([actor.x,actor.z],[resource.x,resource.z],2);
+ // Atlas must target a planner-confirmed walkable approach, never the resource's
+ // blocked center. Travel sends one ordinary move and closes the Atlas itself.
+ const [x,z]=route.at(-1)??[actor.x,actor.z];
+ await panelsAtlasTravel(client,x,z,{world,own,until,pause,pixel,key,hudLayout});
+}
+async function characterFrontView(client){
+ const size=await canvasSize(client),geometry=await hudLayout(client),gesture=characterOrbitGesture(size,geometry);
+ const commands=client.wire.commandPackets.length;
+ await client.page.mouse.up({button:'middle'});await inputFrames(client);
+ await dragPointer(client,gesture.start);
+ await client.page.mouse.down({button:'middle'});const downTicks=await inputFrames(client,3);
+ const start=await client.page.evaluate(()=>({x:aetherInput.x,y:aetherInput.y,buttons:aetherInput.buttons}));
+ assert.ok(start.buttons&4,'Production input acknowledges held middle button before orbit');
+ await dragPointer(client,[start.x+gesture.end[0]-gesture.start[0],start.y]);
+ const end=await client.page.evaluate(()=>({x:aetherInput.x,y:aetherInput.y,buttons:aetherInput.buttons}));
+ await client.page.mouse.up({button:'middle'});await inputFrames(client,3);await pause(900);
+ const delta=[end.x-start.x,end.y-start.y];
+ assert.ok(Math.abs(delta[0]*gesture.degreesPerPhysicalPixel-180)<.025&&Math.abs(delta[1])<.1,'Measured production render-pixel drag is exactly a horizontal half-turn');
+ assert.equal(client.wire.commandPackets.length,commands,'Front-view middle-drag sends no gameplay intent');
+ client.camera={...client.camera,yaw:(client.camera.yaw+delta[0]*gesture.degreesPerPhysicalPixel)%360};
+ return {view:'front',gesture,start,end,delta,downTicks,expectedCamera:{...client.camera},verification:'Measured production input and following wire-target projection; rendered front angle requires screenshot review'};
 }
 async function cameraChecks(client){
  const canvas=client.page.locator('#canvas'),rect=await canvas.boundingBox(),size=await canvas.evaluate(c=>({w:c.width,h:c.height}));
@@ -297,29 +395,32 @@ async function cameraChecks(client){
  // Focus/screenshot can scroll the page by a CSS pixel. Project from the actual
  // anchored render position and current canvas rect, rather than an earlier rect.
  const dragRect=await canvas.boundingBox();
- await client.page.mouse.move(dragRect.x+(dragStart.x+80)*dragRect.width/size.w,dragRect.y+(dragStart.y+40)*dragRect.height/size.h,{steps:4});
+ const orbitContract=(await hudLayout(client)).cameraOrbit,dragRequest=cameraDragRequest(orbitContract);
+ await client.page.mouse.move(dragRect.x+(dragStart.x+dragRequest[0])*dragRect.width/size.w,dragRect.y+(dragStart.y+dragRequest[1])*dragRect.height/size.h,{steps:4});
  const moveTicks=await inputFrames(client);
  const dragEnd=await client.page.evaluate(()=>({x:aetherInput.x,y:aetherInput.y,buttons:aetherInput.buttons}));
  await client.page.mouse.up({button:'middle'});await inputFrames(client);
  await client.page.mouse.wheel(0,100);await inputFrames(client);
  const dragPixels=[dragEnd.x-dragStart.x,dragEnd.y-dragStart.y];
- assert.ok(Math.abs(dragPixels[0]-80)<.1 && Math.abs(dragPixels[1]-40)<.1,'Actual production render-pixel drag matches requested80x40: '+JSON.stringify({dragStart,dragEnd}));
- client.camera={yaw:225+dragPixels[0]*.25,pitch:42+dragPixels[1]*.25,distance:20,fov:45};
+ assert.ok(Math.abs(dragPixels[0]-dragRequest[0])<.1 && Math.abs(dragPixels[1]-dragRequest[1])<.1,'Actual production drag matches requested80x40 display points: '+JSON.stringify({dragStart,dragEnd,dragRequest}));
+ client.camera={yaw:225+dragPixels[0]*orbitContract.yawPerPhysicalPixel,pitch:42+dragPixels[1]*orbitContract.pitchPerPhysicalPixel,distance:20,fov:45};
  assert.equal(client.wire.commands.length,before,'Middle drag and wheel emit no gameplay intents');
  await client.page.screenshot({path:path.join(logs,'webgpu-camera-orbit-zoom.png')});
- report.cameraInput={dragPixels,dragStart,dragEnd,downTicks,moveTicks,wheelPixels:100,expectedPose:{...client.camera}};
+ report.cameraInput={dragPixels,dragRequest,displayScale:orbitContract.displayScale,orbitContract,dragStart,dragEnd,downTicks,moveTicks,wheelPixels:100,expectedPose:{...client.camera}};
  // A real ground intent with the independent moved-camera projection proves both controls and picking.
  await ground(client,world.spawn.x-2,world.spawn.z+2);
  report.cameraInput.groundIntent=client.wire.commandPackets.at(-1);
  await key(client,'Home',100);client.camera={yaw:225,pitch:42,distance:18,fov:45};
  await ground(client,world.spawn.x-2,world.spawn.z+4);
  await client.page.screenshot({path:path.join(logs,'webgpu-camera-reset.png')});
- const compact=size.w<900 || size.h<500,margin=compact?8:16,column=(Math.min(460,size.w*.45)-36)/2;
+ const connection=sessionControls(await hudLayout(client));
  const commands=client.wire.commands.length;
- await pixel(client,margin+12+column/2,size.h-margin-45.5);
+ await pixel(client,...connection.toggle);await pause(150);
+ await pixel(client,...connection.name);
  await key(client,'ArrowRight');await key(client,'ArrowUp');
  assert.equal(client.wire.commands.length,commands,'Nickname HUD captures input');
  await key(client,'Escape',100);
+ await key(client,'Escape',100); // Release textbox editing, then close the session panel.
  await ground(client,world.spawn.x-1,world.spawn.z+5); // The default projection must still match after typing arrows.
  report.cameraInput.nicknameCapture=true;
  const beforeHorizon=client.wire.commands.length;
@@ -329,6 +430,45 @@ async function cameraChecks(client){
  await canvas.screenshot({path:path.join(logs,'webgpu-camera-horizon.png')});
  report.cameraInput.horizon={...client.camera,topRayElevationDegrees:7.5};
  await key(client,'Home',100);client.camera={yaw:225,pitch:42,distance:18,fov:45};
+}
+async function tinyCameraChecks(client,result={status:'failed',checks:[]}){
+ await key(client,'Home',100);client.camera={yaw:225,pitch:42,distance:18,fov:45};
+ const geometry=await hudLayout(client),density=geometry.cameraOrbit?.displayScale,size=await canvasSize(client);
+ const controls=[['Menu',geometry.sessionToggleRect],['Stop',geometry.controlRects?.[3]]];
+ const canvas=client.page.locator('#canvas');await canvas.focus();
+ for(const [control,rect] of controls){
+  const gesture=tinyHudGesture(rect,density),commands=client.wire.commandPackets.length,receipt={control,rect,gesture,expectedCamera:{...client.camera}};
+  result.checks.push(receipt);
+  await dragPointer(client,gesture.start);await client.page.mouse.down({button:'middle'});
+  receipt.downTicks=await inputFrames(client);
+  receipt.start=await client.page.evaluate(()=>({x:aetherInput.x,y:aetherInput.y,buttons:aetherInput.buttons}));
+  assert.ok(receipt.start.buttons&4,'Tiny '+control+' drag acknowledges production middle-down before movement');
+  await dragPointer(client,gesture.end);
+  receipt.end=await client.page.evaluate(()=>({x:aetherInput.x,y:aetherInput.y,buttons:aetherInput.buttons}));
+  await client.page.mouse.up({button:'middle'});await inputFrames(client);
+  await client.page.mouse.wheel(0,100);receipt.wheelTicks=await inputFrames(client);receipt.wheelPixels=100;
+  for(const point of [receipt.start,receipt.end])assert.ok(point.x>=rect[0]&&point.x<=rect[0]+rect[2]&&point.y>=rect[1]&&point.y<=rect[1]+rect[3],'Actual production pointer remains over compiled '+control);
+  assert.ok(Math.abs(receipt.end.x-receipt.start.x-(gesture.end[0]-gesture.start[0]))<.2,'Tiny blocked-camera gesture actually moved the production pointer');
+  assert.equal(client.wire.commandPackets.length,commands,'Middle drag/wheel over '+control+' emits no gameplay intent');
+  // Choose only planner-confirmed nearby ground whose independent default-camera
+  // projection lies in the small remaining world area, outside every active HUD.
+  const actor=own(client),b=world.bounds,step=navigation.step,cell=[Math.floor((actor.x-b.minX)/step),Math.floor((actor.z-b.minZ)/step)],candidates=[];
+  const blocked=tinyWorldHudRects(geometry,client.qualificationHudVisibility);
+  for(let dx=-8;dx<=8;dx++)for(let dz=-8;dz<=8;dz++){
+   const at=[cell[0]+dx,cell[1]+dz];if(!navigation.walkable(at))continue;
+   const point=navigation.center(at),distance=Math.hypot(point[0]-actor.x,point[1]-actor.z);if(distance<2||distance>4)continue;
+   const projection=projectRelativeTarget(world,actor,[point[0],0,point[1]],client.camera,size),screen=projection.screen;
+   if(!screen.every(Number.isFinite)||screen[0]<8*density||screen[0]>size.w-8*density||screen[1]<8*density||screen[1]>size.h-8*density||blocked.some(([x,y,w,h])=>w>0&&h>0&&screen[0]>=x-4*density&&screen[0]<=x+w+4*density&&screen[1]>=y-4*density&&screen[1]<=y+h+4*density))continue;
+   candidates.push({point,screen,distance});
+  }
+  candidates.sort((a,b)=>b.distance-a.distance||a.point[0]-b.point[0]||a.point[1]-b.point[1]);
+  assert.ok(candidates.length,'Tiny viewport needs unobscured nearby walkable ground to prove unchanged camera without weakening active HUD guards');
+  receipt.ground=candidates[0];await ground(client,...receipt.ground.point);
+  receipt.groundIntent=structuredClone(client.wire.commandPackets.at(-1));receipt.projection=structuredClone(client.lastProjection);
+  assert.ok(client.wire.commandPackets.slice(commands).every(packet=>packet.type==='move'),'Tiny oracle uses ordinary unobscured ground only');
+  receipt.status='passed';
+ }
+ result.status='passed';return result;
 }
 async function buildingViews(client){
  const canvas=client.page.locator('#canvas');
@@ -344,16 +484,21 @@ async function buildingViews(client){
   await client.page.mouse.down({button:'middle'});await inputFrames(client);
   const start=await client.page.evaluate(()=>({x:aetherInput.x,y:aetherInput.y}));
   const current=await canvas.boundingBox();
-  await client.page.mouse.move(current.x+(start.x+360)*current.width/size.w,current.y+start.y*current.height/size.h,{steps:6});
+  const quarterTurn=90/(await hudLayout(client)).cameraOrbit.yawPerPhysicalPixel;
+  await client.page.mouse.move(current.x+(start.x+quarterTurn)*current.width/size.w,current.y+start.y*current.height/size.h,{steps:6});
   await inputFrames(client);await client.page.mouse.up({button:'middle'});await inputFrames(client);
  }
  await key(client,'Home',100);client.camera={yaw:225,pitch:42,distance:18,fov:45};
 }
 await mkdir(logs,{recursive:true});
 try{
+ report.layout=prepareHudGeometry();
  browser=await chromium.launch({...(process.env.AETHER_CHROME_EXECUTABLE ? {executablePath:path.resolve(process.env.AETHER_CHROME_EXECUTABLE)} : {channel:'chrome'}),headless:true,args:['--enable-gpu']});
  report.browserVersion=browser.version();
- const context=await browser.newContext({viewport:{width:1440,height:1000}});
+ const deviceScaleFactor=Number(process.env.OATHMERE_DEVICE_SCALE_FACTOR || (process.env.OATHMERE_CHARACTERS_ONLY==='1'?2:1));
+ assert.ok(Number.isFinite(deviceScaleFactor) && deviceScaleFactor>=1 && deviceScaleFactor<=3,'Device scale factor must be between one and three');
+ report.deviceScaleFactor=deviceScaleFactor;
+ const context=await browser.newContext({viewport:{width:1440,height:1000},deviceScaleFactor});
  const a=await open(context);
  activeClient=a;
  report.adapter=await a.page.evaluate(()=>aetherRuntime.adapter);
@@ -368,7 +513,7 @@ try{
   'Remote players expose no private inventory or progression');
  report.remoteProgressPrivate=true;
  record('join',a);
- if(process.env.OATHMERE_ADVENTURE_ONLY!=='1' && process.env.OATHMERE_SKILLS_ONLY!=='1' && process.env.OATHMERE_SKILLS_UI_ONLY!=='1' && process.env.OATHMERE_BACKPACK_ONLY!=='1' && process.env.OATHMERE_BACKPACK_UI_ONLY!=='1' && process.env.OATHMERE_HUD_ONLY!=='1'){
+ if(process.env.OATHMERE_RECIPES_ONLY!=='1' && process.env.OATHMERE_WORKSHOP_ONLY!=='1' && process.env.OATHMERE_TINY_UI_ONLY!=='1' && process.env.OATHMERE_CAMERA_ONLY!=='1' && process.env.OATHMERE_COMBAT_ONLY!=='1' && process.env.OATHMERE_CHARACTERS_ONLY!=='1' && process.env.OATHMERE_ADVENTURE_ONLY!=='1' && process.env.OATHMERE_SKILLS_ONLY!=='1' && process.env.OATHMERE_SKILLS_UI_ONLY!=='1' && process.env.OATHMERE_BACKPACK_ONLY!=='1' && process.env.OATHMERE_BACKPACK_UI_ONLY!=='1' && process.env.OATHMERE_HUD_ONLY!=='1' && process.env.OATHMERE_SOCIAL_UI_ONLY!=='1' && process.env.OATHMERE_PANELS_UI_ONLY!=='1'){
  await inventoryChecks(a);
  await cameraChecks(a);
  await buildingViews(a);
@@ -426,13 +571,12 @@ try{
  const player=a.wire.state.you;
  await a.page.setViewportSize({width:900,height:800});await pause(300);
  await a.page.screenshot({path:path.join(logs,'webgpu-compact.png')});
- const size=await a.page.locator('#canvas').evaluate(c=>({w:c.width,h:c.height}));
- const margin=size.w<900 || size.h<500 ? 8 : 16;
- const column=(Math.min(460,size.w*.45)-36)/2;
- await pixel(a,margin+12+column/2,size.h-margin-21.5);
+ const connection=sessionControls(await hudLayout(a));
+ await pixel(a,...connection.toggle);await pause(150);
+ await pixel(a,...connection.disconnect);
  await until(()=>a.wire.closed>closed,'Disconnect button');
  a.wire.state=null;a.wire.welcome=null;
- await pixel(a,margin+24+column*1.5,size.h-margin-45.5);
+ await pixel(a,...connection.reconnect);
  await until(()=>a.wire.welcome && a.wire.state,'Reconnect button');
  assert.equal(a.wire.state.you,player);assert.equal(count(a,'coin'),7);record('reconnect preserves profile',a);
  await until(()=>a.page.evaluate(()=>aetherRuntime.platform?.committedWrites>0),'credential storage');
@@ -443,13 +587,42 @@ try{
  await until(()=>a.wire.welcome && a.wire.state,'reload resumes saved profile');
  assert.equal(a.wire.state.you,player);assert.equal(count(a,'coin'),7);record('reload preserves profile',a);
  }
- if(process.env.OATHMERE_HUD_ONLY==='1')await qualifyHud(a,{world,own,count,until,pause,walkNear,click,pixel,itemPixel,equip,record,bagLayout,hudLayout,menuRow,contextRect,beginDrag,moveDrag,endDrag,key,logs,screenshot:path.join(logs,'webgpu-hud.png')});
- else if(process.env.OATHMERE_BACKPACK_UI_ONLY==='1')report.backpackUi=await qualifyBackpackUi(a,{pixel,bagLayout,pause,logs,beginDrag,moveDrag,endDrag,key});
+ if(process.env.OATHMERE_RECIPES_ONLY==='1'){
+  report.stationRecipes={};await qualifyStationRecipes(a,{world,own,count,until,pause,walkNear,click,pixel,itemPixel,key,equip,hudLayout,logs,record,result:report.stationRecipes});
+ }
+ else if(process.env.OATHMERE_WORKSHOP_ONLY==='1'){
+  report.workshop={};await qualifyWorkshop(a,{world,own,count,until,pause,walkNear,click,pixel,itemPixel,key,equip,hudLayout,logs,record,frontView:characterFrontView,examineLowerWall:workshopLowerWall,journey:process.env.OATHMERE_WORKSHOP_JOURNEY==='1',result:report.workshop});
+ }
+ else if(process.env.OATHMERE_TINY_UI_ONLY==='1'){
+  report.tinyHud={};await qualifyTinyHud(a,{own,pause,pixel,key,hudLayout,tinyCameraChecks,logs,result:report.tinyHud});
+ }
+ else if(process.env.OATHMERE_CAMERA_ONLY==='1'){
+  report.cameraOnly={status:'running'};await cameraChecks(a);report.cameraOnly.status='passed';
+ }
+ else if(process.env.OATHMERE_COMBAT_ONLY==='1'){
+  report.combat={};await qualifyCombat(a,{world,own,count,until,pause,atlasApproach:characterAtlasApproach,frontView:characterFrontView,click,pixel,itemPixel,equip,key,inputFrames,hudLayout,logs,result:report.combat});
+ }
+ else if(process.env.OATHMERE_CHARACTERS_ONLY==='1'){
+  report.characters={worldFixture:path.join(root,'game/assets/world/world.json'),scope:'Character presentation against the existing host; not a latest-world qualification'};await qualifyCharacters(a,{world,own,count,until,pause,walkNear,atlasApproach:characterAtlasApproach,frontView:characterFrontView,click,pixel,equip,key,inputFrames,hudLayout,poseFrames,record,action:process.env.OATHMERE_CHARACTER_ACTION??'both',view:process.env.OATHMERE_CHARACTER_VIEW??'rear',result:report.characters});
+ }
+ else if(process.env.OATHMERE_PANELS_UI_ONLY==='1'){
+  report.panelsUi={};await qualifyPanelsUi(a,{world,own,until,pause,walkNear,click,pixel,key,inputFrames,hudLayout,logs,result:report.panelsUi});
+ }
+ else if(process.env.OATHMERE_SOCIAL_UI_ONLY==='1'){
+  report.socialUi={};
+  await qualifySocialUi(a,{until,pause,pixel,key,inputFrames,hudLayout,hardwareAdapter:isHardwareAdapter,logs,result:report.socialUi,openSecond:async()=>{
+   const peerContext=await browser.newContext({viewport:{width:640,height:360},deviceScaleFactor});
+   try{return {client:await open(peerContext),close:async()=>await peerContext.close()};}
+   catch(error){await peerContext.close();throw error;}
+  }});
+ }
+ else if(process.env.OATHMERE_HUD_ONLY==='1')await qualifyHud(a,{world,own,count,until,pause,walkNear,click,pixel,itemPixel,equip,record,bagLayout,hudLayout,menuRow,contextRect,beginDrag,moveDrag,endDrag,key,logs,screenshot:path.join(logs,'webgpu-hud.png')});
+ else if(process.env.OATHMERE_BACKPACK_UI_ONLY==='1')report.backpackUi=await qualifyBackpackUi(a,{pixel,bagLayout,pause,logs,beginDrag,moveDrag,endDrag,key,until,own});
  else if(process.env.OATHMERE_BACKPACK_ONLY==='1')await qualifyBackpack(a,{world,own,count,until,pause,walkNear,click,pixel,itemPixel,equip,record,bagLayout,menuRow,contextRect,beginDrag,moveDrag,endDrag,key,logs,screenshot:path.join(logs,'webgpu-backpack.png')});
- else if(process.env.OATHMERE_SKILLS_UI_ONLY==='1')report.skillsUi=await qualifySkillsUi(a,{pixel,bagLayout,pause,logs});
- else if(process.env.OATHMERE_SKILLS_ONLY==='1')await qualifySkills(a,{world,own,count,until,pause,walkNear,click,pixel,itemPixel,equip,record,bagLayout,menuRow,contextRect,screenshot:path.join(logs,'webgpu-skills.png')});
- else if(world.stations)await qualifyAdventure(a,{world,own,count,until,pause,walkNear,click,pixel,itemPixel,equip,record,screenshot:path.join(logs,'webgpu-adventure.png')});
- if(process.env.OATHMERE_ADVENTURE_ONLY!=='1' && process.env.OATHMERE_SKILLS_ONLY!=='1' && process.env.OATHMERE_SKILLS_UI_ONLY!=='1' && process.env.OATHMERE_BACKPACK_ONLY!=='1' && process.env.OATHMERE_BACKPACK_UI_ONLY!=='1' && process.env.OATHMERE_HUD_ONLY!=='1')for(const command of ['move','gather','use','attack','equip','unequip','drop','pickup'])assert.ok(a.wire.commands.includes(command),'Actual client sent '+command);
+ else if(process.env.OATHMERE_SKILLS_UI_ONLY==='1')report.skillsUi=await qualifySkillsUi(a,{pixel,bagLayout,pause,logs,key});
+ else if(process.env.OATHMERE_SKILLS_ONLY==='1')await qualifySkills(a,{world,own,count,until,pause,walkNear,click,pixel,itemPixel,equip,record,bagLayout,menuRow,contextRect,key,screenshot:path.join(logs,'webgpu-skills.png')});
+ else if(world.stations){report.adventure={};await qualifyAdventure(a,{world,own,count,until,pause,walkNear,click,pixel,itemPixel,equip,record,dodge:wardenDodge,attackNow:wardenAttackNow,result:report.adventure,screenshot:path.join(logs,'webgpu-adventure.png')});}
+ if(process.env.OATHMERE_RECIPES_ONLY!=='1' && process.env.OATHMERE_WORKSHOP_ONLY!=='1' && process.env.OATHMERE_TINY_UI_ONLY!=='1' && process.env.OATHMERE_CAMERA_ONLY!=='1' && process.env.OATHMERE_COMBAT_ONLY!=='1' && process.env.OATHMERE_CHARACTERS_ONLY!=='1' && process.env.OATHMERE_ADVENTURE_ONLY!=='1' && process.env.OATHMERE_SKILLS_ONLY!=='1' && process.env.OATHMERE_SKILLS_UI_ONLY!=='1' && process.env.OATHMERE_BACKPACK_ONLY!=='1' && process.env.OATHMERE_BACKPACK_UI_ONLY!=='1' && process.env.OATHMERE_HUD_ONLY!=='1' && process.env.OATHMERE_SOCIAL_UI_ONLY!=='1' && process.env.OATHMERE_PANELS_UI_ONLY!=='1')for(const command of ['move','gather','use','attack','equip','unequip','drop','pickup'])assert.ok(a.wire.commands.includes(command),'Actual client sent '+command);
  if(process.env.OATHMERE_NETWORK_CHECKS==='1'){
   const cycleHelper=process.env.OATHMERE_NETWORK_CYCLE_HELPER;
   assert.ok(cycleHelper,'Provide an explicit owned QA host cycle helper');
@@ -476,5 +649,5 @@ try{
 finally{
  await browser?.close();report.browserClosed=!browser || !browser.isConnected();
  await writeFile(path.join(logs,'browser-gameplay.json'),JSON.stringify(report,null,2));
- console.log(JSON.stringify(report,null,2));process.exitCode=report.status==='passed'?0:1;
+ console.log(JSON.stringify({status:report.status,report:path.join(logs,'browser-gameplay.json'),error:report.error,tinyHud:report.tinyHud,cameraOnly:report.cameraOnly,combat:report.combat?{status:report.combat.status,checks:report.combat.checks,captures:report.combat.captures?.map(capture=>({label:capture.label,path:capture.path})),ledger:{samples:report.combat.ledger?.samples?.length,dropped:report.combat.ledger?.dropped,errors:report.combat.ledger?.errors},normalCanvas:report.combat.normalCanvas,compactCanvas:report.combat.compactCanvas}:undefined},null,2));process.exitCode=report.status==='passed'?0:1;
 }

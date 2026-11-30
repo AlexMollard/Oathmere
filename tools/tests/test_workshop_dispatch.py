@@ -1,0 +1,41 @@
+"""Compile the actual house lifecycle and production station/context pick methods."""
+from pathlib import Path
+import subprocess
+import tempfile
+import unittest
+from tools.tests.test_enemy_interest_dispatch import method
+
+ROOT=Path(__file__).resolve().parents[2]
+
+
+class WorkshopDispatchTests(unittest.TestCase):
+ def test_actual_visibility_lifecycle_and_picking(self):
+  houses=(ROOT/'game/scripts/OathmereHouses.cs').read_text()
+  client=(ROOT/'game/scripts/OathmereClient.cs').read_text()
+  inventory=(ROOT/'game/scripts/OathmereInventory.cs').read_text()
+  fixture=(ROOT/'tools/tests/fixtures/WorkshopCutawayHarness.cs').read_text()
+  occupancy=method(houses,'private void UpdateHouses(float deltaTime,float simulationDeltaTime)')
+  occupancy=occupancy[occupancy.index('{')+1:occupancy.index('\t\tResidentMovingCount=')]
+  replacements={
+   'HOUSE_TYPES':method(houses,'private sealed class HouseWall')+'\n'+method(houses,'private sealed class VillageHouse'),
+   'DISCOVER':method(houses,'private static void DiscoverHouseRoof'),
+   'CUTAWAYS':method(houses,'private void UpdateHouseCutaways'),
+   'WALL_PICK':method(houses,'private bool TryWorkshopWallPick'),
+   'RESET':method(houses,'private void ResetHouses'),
+   'PICK':method(client,'private void Pick()'),
+   'SOCIAL_BODY':method((ROOT/'game/scripts/OathmereSocialMap.cs').read_text(),'private bool TrySocialPlayer('),
+   'SCENERY_PICK':method(inventory,'private SceneryInfo? PickSceneryVolume'),
+   'OCCUPANCY':occupancy,
+  }
+  for key,value in replacements.items():fixture=fixture.replace('/* '+key+' */',value)
+  self.assertIn('UpdateCamera(deltaTime);\n\t\tUpdateHouseCutaways();\n\t\tUpdateCanopies',client)
+  with tempfile.TemporaryDirectory(prefix='workshop-dispatch-',dir=ROOT/'.temp') as directory:
+   folder=Path(directory);(folder/'Program.cs').write_text(fixture)
+   links=''.join(f'<Compile Include="{(ROOT/path).as_posix()}" />' for path in ('game/scripts/PerspectiveCameraMath.cs','game/scripts/WorldInteractionMath.cs','game/scripts/OathmereWorldPicking.cs'))
+   (folder/'Workshop.csproj').write_text('<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable><NoWarn>CS0649;CS0414</NoWarn></PropertyGroup><ItemGroup>'+links+'</ItemGroup></Project>')
+   result=subprocess.run(['dotnet','run','--project',str(folder/'Workshop.csproj')],capture_output=True,text=True,timeout=120)
+   self.assertEqual(result.returncode,0,result.stdout+result.stderr)
+   self.assertIn('Actual workshop visibility/picking:',result.stdout)
+
+
+if __name__=='__main__':unittest.main()

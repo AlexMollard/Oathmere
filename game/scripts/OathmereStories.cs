@@ -21,6 +21,7 @@ public sealed partial class OathmereClient
 	private IReadOnlyList<string> dialoguePages=new[]{""};
 	private int dialoguePage;
 	private string dialogueStoryTitle="",dialogueLayoutText="",dialogueLayoutTitle="";
+	private string dialogueDisplayTitle="",dialogueDisplayRole="",dialogueDisplayStory="";
 	private float dialogueLayoutWidth=-1,dialogueLayoutHeight=-1;
 	private ulong dialogueRevision;
 	private float storyPending;
@@ -42,7 +43,7 @@ public sealed partial class OathmereClient
 	private void BuildStoriesHud()
 	{
 		journalPrevious=Button("<",Vector2.Zero,0,0,1,1);journalNext=Button(">",Vector2.Zero,0,0,1,1);journalPage=TextElement(Vector2.Zero,0,0,1,1,"Main story",12,HudTheme.Muted);
-		Entity original=canvas;dialogueCanvas=hudWidgets.Own(Ui.CreateCanvas());
+		Entity original=canvas;dialogueCanvas=hudWidgets.Own(Ui.CreateCanvas());ConfigureHudCanvas(dialogueCanvas);
 		if(!Ui.SetCanvasSortBias(dialogueCanvas,15))throw new InvalidOperationException("Conversation layer is unavailable");
 		canvas=dialogueCanvas;
 		dialoguePanel=FramedPanel(Vector2.Zero,0,0,1,1);dialogueTitle=TextElement(Vector2.Zero,0,0,1,1,"",20,Gold);Ui.SetFont(dialogueTitle,"Cinzel");
@@ -53,22 +54,41 @@ public sealed partial class OathmereClient
 		dialogueAction=Button("Offer help",Vector2.Zero,0,0,1,1);dialogueAbout=Button("About this place",Vector2.Zero,0,0,1,1);dialogueClose=Button("Goodbye",Vector2.Zero,0,0,1,1);
 		canvas=original;dialogueCanvas.SetActive(false);LayoutStoriesHud();
 	}
-	private void LayoutStoriesHud()
+	private bool TryStoryLines(Entity entity,string copy,float width,float font,float line,out List<string> lines)
 	{
-		if(!dialogueCanvas.IsValid)return;
-		if(dialogueLayoutWidth==HudWidth && dialogueLayoutHeight==HudHeight && dialogueLayoutText==DialogueBody && dialogueLayoutTitle==dialogueStoryTitle)return;
-		if(dialogueLayoutText!=DialogueBody || dialogueLayoutTitle!=dialogueStoryTitle)dialoguePage=0;
-		dialogueLayoutWidth=HudWidth;dialogueLayoutHeight=HudHeight;dialogueLayoutText=DialogueBody;dialogueLayoutTitle=dialogueStoryTitle;
-		var layout=StoryDialogueLayout.Calculate(HudWidth,HudHeight,DialogueBody,dialogueStoryTitle);bool small=HudHeight<400;
-		dialoguePages=StoryDialogueLayout.Pages(DialogueBody,layout.Body.Z,StoryDialogueLayout.BodyFont(HudHeight),layout.Body.W);dialoguePage=Math.Clamp(dialoguePage,0,dialoguePages.Count-1);
+		lines=new();if(!entity.IsValid)return false;Ui.SetFontSize(entity,font);Ui.SetTextLineHeight(entity,line);Ui.SetTextWrap(entity,false);
+		if(Ui.MeasureTextWidth(entity,"")<0)return false;
+		lines=ChatUiLogic.WrapMeasured(copy,MathF.Max(1,width),text=>Ui.MeasureTextWidth(entity,text));return true;
+	}
+	private static string FirstStoryLines(List<string> lines,int count)=>string.Join("\n",lines.GetRange(0,Math.Min(lines.Count,count)));
+	private bool LayoutStoriesHud()
+	{
+		if(!dialogueCanvas.IsValid)return false;
+		string role=residentRoles.TryGetValue(DialogueTarget,out string? authoredRole) && authoredRole.Length>0 ? char.ToUpperInvariant(authoredRole[0])+authoredRole[1..] : "Resident";
+		string headingKey=DialogueSpeaker+"\n"+role+"\n"+dialogueStoryTitle;
+		if(dialogueLayoutWidth==HudWidth && dialogueLayoutHeight==HudHeight && dialogueLayoutText==DialogueBody && dialogueLayoutTitle==headingKey)return true;
+		bool small=HudLayout.Calculate(HudWidth,HudHeight).Compact;float width=MathF.Min(520,HudWidth-24)-(small ? 24 : 32),font=StoryPanelLayout.Font(small),line=StoryPanelLayout.LineHeight(small);
+		if(!TryStoryLines(dialogueTitle,DialogueSpeaker,width,small ? 16 : 20,small ? 22 : 26,out var titleLines)
+			|| !TryStoryLines(dialogueRole,role,width,font,line,out var roleLines)
+			|| !TryStoryLines(dialogueStory,dialogueStoryTitle,width,font,line,out var storyLines))return false;
+		string body=DialogueBody;
+		if(titleLines.Count>2)body=DialogueSpeaker+"\n\n"+body;
+		if(roleLines.Count>2)body=role+"\n\n"+body;
+		if(storyLines.Count>2)body=dialogueStoryTitle+"\n\n"+body;
+		if(!TryStoryLines(dialogueText,body,width,font,line,out var bodyLines))return false;
+		if(dialogueLayoutText!=DialogueBody || dialogueLayoutTitle!=headingKey)dialoguePage=0;
+		dialogueLayoutWidth=HudWidth;dialogueLayoutHeight=HudHeight;dialogueLayoutText=DialogueBody;dialogueLayoutTitle=headingKey;
+		var layout=StoryPanelLayout.Dialogue(HudWidth,HudHeight,titleLines.Count,roleLines.Count,dialogueStoryTitle.Length==0 ? 0 : storyLines.Count,bodyLines.Count);
+		dialoguePages=StoryPanelLayout.Pages(bodyLines,(int)MathF.Floor(layout.Body.W/line));dialoguePage=Math.Clamp(dialoguePage,0,dialoguePages.Count-1);
+		dialogueDisplayTitle=FirstStoryLines(titleLines,2);dialogueDisplayRole=FirstStoryLines(roleLines,2);dialogueDisplayStory=FirstStoryLines(storyLines,2);
 		void Rect(Entity entity,Vector4 r)=>Place(entity,Vector2.Zero,r.X,r.Y,r.Z,r.W);
 		Rect(dialoguePanel,layout.Panel);Rect(dialogueTitle,layout.Title);Rect(dialogueRole,layout.Role);Rect(dialogueStory,layout.Story);
 		Rect(dialoguePrevious,layout.Previous);Rect(dialogueNext,layout.Next);Rect(dialoguePageLabel,layout.Page);
 		Rect(dialogueText,layout.Body);Rect(dialogueAction,layout.Action);Rect(dialogueAbout,layout.About);Rect(dialogueClose,layout.Close);
-		Ui.SetFontSize(dialogueTitle,small ? 15 : 20);Ui.SetFontSize(dialogueText,StoryDialogueLayout.BodyFont(HudHeight));Ui.SetFontSize(dialogueRole,small ? 11 : 12);Ui.SetFontSize(dialogueStory,small ? 12 : 13);
-		DialogueActionX=layout.Action.X+layout.Action.Z/2;DialogueActionY=layout.Action.Y+layout.Action.W/2;
-		DialogueAboutX=layout.About.X+layout.About.Z/2;DialogueAboutY=layout.About.Y+layout.About.W/2;
-		DialogueCloseX=layout.Close.X+layout.Close.Z/2;DialogueCloseY=layout.Close.Y+layout.Close.W/2;
+		DialogueActionX=(layout.Action.X+layout.Action.Z/2)*HudScale;DialogueActionY=(layout.Action.Y+layout.Action.W/2)*HudScale;
+		DialogueAboutX=(layout.About.X+layout.About.Z/2)*HudScale;DialogueAboutY=(layout.About.Y+layout.About.W/2)*HudScale;
+		DialogueCloseX=(layout.Close.X+layout.Close.Z/2)*HudScale;DialogueCloseY=(layout.Close.Y+layout.Close.W/2)*HudScale;
+		return true;
 	}
 	private void CloseDialogue()
 	{
@@ -117,10 +137,8 @@ public sealed partial class OathmereClient
 				if(step!=null && step.Items.Count>0)foreach(var item in step.Items)DialogueBody+="\n"+ItemName(item.Key)+": "+(inventory.TryGetValue(item.Key,out int amount) ? Math.Min(amount,item.Value) : 0)+" / "+item.Value;
 			}
 		}
-		dialogueStoryTitle=story?.Title ?? "";LayoutStoriesHud();
-		Ui.SetText(dialogueTitle,DialogueSpeaker);
-		string role=residentRoles.TryGetValue(DialogueTarget,out string? authoredRole) && authoredRole.Length>0 ? char.ToUpperInvariant(authoredRole[0])+authoredRole[1..] : "Resident";
-		Ui.SetText(dialogueRole,role);Ui.SetText(dialogueStory,dialogueStoryTitle);dialogueStory.SetActive(dialogueStoryTitle.Length>0);
+		dialogueStoryTitle=story?.Title ?? "";if(!LayoutStoriesHud())return;
+		Ui.SetText(dialogueTitle,dialogueDisplayTitle);Ui.SetText(dialogueRole,dialogueDisplayRole);Ui.SetText(dialogueStory,dialogueDisplayStory);dialogueStory.SetActive(dialogueStoryTitle.Length>0);
 		Ui.SetText(dialogueText,DialoguePageText);
 		bool paged=DialoguePageCount>1;SetHudActive(dialoguePrevious,paged);SetHudActive(dialogueNext,paged);dialoguePageLabel.SetActive(paged);
 		SetHudInteractable(dialoguePrevious,dialoguePage>0);SetHudInteractable(dialogueNext,dialoguePage+1<DialoguePageCount);
@@ -154,7 +172,14 @@ public sealed partial class OathmereClient
 	private JourneyGoal? TrackedLocalJourney()
 	{
 		var story=localStories.Find(s=>s.Id==TrackedStory);if(story==null || StoryState(story)=="complete")return null;
-		string state=StoryState(story);return new(story.Title,state.Length==0 ? "Speak with "+ResidentName(story.Giver) : LocalStoryRules.Step(story,state)!.Text,"resident:"+LocalStoryRules.Target(story,state),"coin");
+		string state=StoryState(story),instruction="Speak with "+ResidentName(LocalStoryRules.Target(story,state));
+		if(state.Length>0)
+		{
+			var step=LocalStoryRules.Step(story,state)!;List<string> progress=new();
+			foreach(var item in step.Items)progress.Add(ItemName(item.Key)+" "+(inventory.TryGetValue(item.Key,out int amount) ? Math.Min(amount,item.Value) : 0)+"/"+item.Value);
+			if(progress.Count>0)instruction=string.Join(", ",progress)+". Bring to "+ResidentName(step.Resident)+".";
+		}
+		return new(story.Title,instruction,"resident:"+LocalStoryRules.Target(story,state),"coin");
 	}
 	private bool TryLocalJourneyDestination(out Vector2 destination)
 	{

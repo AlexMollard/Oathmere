@@ -47,7 +47,7 @@ class MetricWorldTests(unittest.TestCase):
  def test_furnace_keeps_open_mouth_below_adult_eye_level(self):
   mesh=adventure.furnace(); points=vertices(mesh)
   self.assertAlmostEqual(max(v[1] for v in points),1.6,places=5)
-  self.assertTrue(any(.6<v[1]<1.1 and v[2]>.45 for v in mesh.parts['stone']))
+  self.assertTrue(any(.6<v[1]<1.1 and v[0]<-.6 for v in mesh.parts['stone']))
 
  def test_anvil_face_is_at_knuckle_height_and_bench_stays_usable(self):
   mesh=adventure.anvil()
@@ -87,19 +87,23 @@ class MetricWorldTests(unittest.TestCase):
   self.assertTrue(.8<max(v[1] for v in mesh.parts['reed'])<1.1)
   bounds={('kaykit',r['model']):r for r in json.loads((assets/'vendor/kaykit/import-manifest.json').read_text())['environmentBounds']}
   bounds.update({('kenney',r['model']):r for r in json.loads((assets/'vendor/kenney_nature/import-manifest.json').read_text())['models']})
-  dressing={p['id']:p for p in world['dressing']}
+  bounds.update({('woodland',r['model']):r for r in json.loads((assets/'vendor/quaternius_nature/import-manifest.json').read_text())['models']})
+  dressing={p['id']:p for key in ('dressing','densityFoliage','compositionProps') for p in world.get(key,[])}
   for prop in placements(assets,world):
    box=bounds[(prop.get('assetVendor','kaykit'),prop['model'])]
-   height=(box['max'][1]-box['min'][1])*prop['scale'];authored=dressing.get(prop.get('instanceKey'),{})
+   height=(box['max'][1]-box['min'][1])*prop['axisScale'][1];authored=dressing.get(prop.get('instanceKey'),{})
    if prop['model']=='tree_single_A_cut.gltf':self.assertTrue(.4<=height<=.8)
-   elif prop['model'].startswith('tree_single_'):self.assertTrue(4.5<=height<=8)
+   elif prop['model'].startswith(('tree_single_','WoodlandTree')):self.assertTrue(4.5<=height<=8)
    elif authored.get('anchor'):self.assertTrue(1.2<=height-authored.get('sink',0)<=2)
-   elif prop['model'].startswith('rock_single_'):self.assertTrue((.25<=height<=1.1) if authored.get('density') else (.4<=height<=2))
+   elif prop['model'].startswith('rock_single_'):
+    minimum=.25 if authored.get('density') or authored.get('composition') else .4
+    maximum=1.1 if authored.get('density') else 2
+    self.assertTrue(minimum-1e-6<=height<=maximum+1e-6,f"{prop['name']}: {height}m")
    elif prop.get('assetVendor')=='kenney':self.assertTrue(.25<=height<=.6)
-   elif prop['model']=='waterplant_A.gltf':self.assertTrue(.25<=height<=.6)
+   elif prop['model']=='waterplant_A.gltf':self.assertTrue(.25-1e-6<=height<=.6+1e-6)
    elif 'water lily' in prop['name']:self.assertTrue(.02<=height<=.1)
-   elif prop['model'] in ('barrel.gltf','wheelbarrow.gltf','resource_lumber.gltf','tree_single_A_cut.gltf'):self.assertTrue(.3<=height<=1)
-   elif prop['model']=='sack.gltf':self.assertTrue(.2<=height<=.4)
+   elif prop['model'] in ('barrel.gltf','wheelbarrow.gltf','resource_lumber.gltf','tree_single_A_cut.gltf'):self.assertTrue(.3-1e-6<=height<=1+1e-6)
+   elif prop['model']=='sack.gltf':self.assertTrue(.2-1e-6<=height<=.4+1e-6)
    else:self.assertTrue(.3<=height<=.6)
 
  def test_authored_house_and_legacy_prop_have_visible_mass(self):
@@ -108,7 +112,7 @@ class MetricWorldTests(unittest.TestCase):
   self.assertNotIn('plaster',set(mesh.parts),'house shells must be removable independent prefabs')
   for building in world['buildings']:
    structure,_=meshes(building)
-   self.assertTrue(structure.parts.get('plaster'))
+   self.assertTrue(structure.parts.get('stonedark' if building['id']==303 else 'plaster'))
   for x,z in ((-8.42,-.85),(8.42,-.85),(14.7,-.8)):
    self.assertTrue(any(abs(v[0]-x)<.4 and abs(v[2]-z)<.4 and .3<v[1]<.8 for v in mesh.parts['woodlight']))
   self.assertEqual(mesh.scenery,world['scenery'])

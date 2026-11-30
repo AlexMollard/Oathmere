@@ -43,8 +43,9 @@ public sealed partial class OathmereClient
 	}
 	private int PhysicalSlotUnderPointer()
 	{
+		if(!BackpackVisible)return -1;
 		if(SkillsOpen || JournalOpen) return -1;
-		for(int i=0;i<28;i++) if(Contains(backpackLayout.Slot(i),Input.MousePosition)) return i;return -1;
+		for(int i=0;i<28;i++) if(Contains(backpackLayout.Slot(i),HudPointer)) return i;return -1;
 	}
 	private string GestureSourceItem()=>inventoryGesture.FromEquipment ? EquipmentAt(draggedEquipmentSlot) : inventoryGesture.Source>=0 && inventoryGesture.Source<displayedSlots.Count ? displayedSlots[inventoryGesture.Source].Item : "";
 	private void CancelInventoryGesture(bool swallowRelease=true)
@@ -70,14 +71,14 @@ public sealed partial class OathmereClient
 		if(inventoryGesture.Active)
 		{
 			if(!Connected || SkillsOpen || JournalOpen || !inventoryGesture.SourceMatches(GestureSourceItem())) {CancelInventoryGesture();if(released) suppressItemRelease=false;return true;}
-			inventoryGesture.Move(Input.MousePosition,held,released);
+			inventoryGesture.Move(HudPointer,held,released);
 			if(inventoryGesture.Dragging) {SelectedItem="";selectedItemSlot=-1;}
 			if(inventoryGesture.Dragging && (BackpackPage!=0 || authoritativeBagSlots==null)) {CancelInventoryGesture();if(released) suppressItemRelease=false;return true;}
 			InventoryDragging=inventoryGesture.Dragging;DragFromEquipment=inventoryGesture.FromEquipment;DragSourceSlot=inventoryGesture.Source;DragItem=inventoryGesture.Item;
 			int target=PhysicalSlotUnderPointer();string equipmentTarget=EquipmentSlotUnderPointer();
 			bool canPlace=BackpackPage==0 && authoritativeBagSlots!=null && target>=0 && target!=inventoryGesture.Source && (!inventoryGesture.FromEquipment || displayedSlots[target].Item.Length==0);
 			bool canEquip=!inventoryGesture.FromEquipment && BackpackPage==0 && authoritativeBagSlots!=null && WardrobeUiLogic.CanEquip(inventoryGesture.Item,equipmentTarget);
-			Vector2 pointer=Input.MousePosition;
+			Vector2 pointer=HudPointer;
 			DragWillDrop=inventoryGesture.Dragging && !inventoryGesture.FromEquipment && !PointerOnHud() && pointer.X>=0 && pointer.Y>=0 && pointer.X<HudWidth && pointer.Y<HudHeight;
 			DragTargetSlot=canPlace ? target : canEquip ? -2 : -1;dragEquipmentTarget=canEquip ? equipmentTarget : "";
 			if(released)
@@ -97,7 +98,7 @@ public sealed partial class OathmereClient
 		{
 			if(!Connected) return true;
 			string item=weapon ? EquipmentAt(draggedEquipmentSlot) : displayedSlots[slot].Item;
-			inventoryGesture.Begin(weapon ? -1 : slot,item,weapon,Input.MousePosition);DragSourceSlot=weapon ? -1 : slot;DragItem=item;DragFromEquipment=weapon;
+			inventoryGesture.Begin(weapon ? -1 : slot,item,weapon,HudPointer);DragSourceSlot=weapon ? -1 : slot;DragItem=item;DragFromEquipment=weapon;
 			// At low frame rates both SDK edges may arrive in one poll.
 			return released ? HandleInventoryGesture(slot,weapon) : true;
 		}
@@ -123,7 +124,7 @@ public sealed partial class OathmereClient
 		dragGhost.SetActive(show);dragGhostCount.SetActive(show);dragTargetHighlight.SetActive(show && DragTargetSlot!=-1);
 		if(!show) return;
 		SetIcon(dragGhost,DragItem);Ui.SetImageColor(dragGhost,new(1,1,1,.8f));
-		float size=MathF.Max(22,MathF.Min(36,backpackLayout.Cell));Vector2 at=Input.MousePosition+new Vector2(10,10);
+		float size=MathF.Max(22,MathF.Min(36,backpackLayout.Cell));Vector2 at=HudPointer+new Vector2(10,10);
 		Place(dragGhost,Vector2.Zero,at.X,at.Y,size,size);Place(dragGhostCount,Vector2.Zero,at.X,at.Y+size-12,90,16);
 		Ui.SetText(dragGhostCount,DragWillDrop ? "Drop" : DragItem=="coin" && inventory.TryGetValue("coin",out int coins) ? CompactCount(coins) : "");
 		if(DragWillDrop) Ui.SetText(hoverText,"Release to drop "+ItemName(DragItem));

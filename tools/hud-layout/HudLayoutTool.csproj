@@ -1,0 +1,40 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <GameScripts Condition="'$(GameScripts)' == ''">../../game/scripts</GameScripts>
+    <DefineConstants Condition="Exists('$(GameScripts)/HudViewport.cs')">$(DefineConstants);REFERENCE_HUD</DefineConstants>
+    <DefineConstants Condition="Exists('$(GameScripts)/StoryPanelLayout.cs')">$(DefineConstants);APPROVED_HUD</DefineConstants>
+    <DefineConstants Condition="Exists('$(GameScripts)/PartyPanelLayout.cs')">$(DefineConstants);PARTY_LAYOUT</DefineConstants>
+    <DefineConstants Condition="Exists('$(GameScripts)/StationRecipeLayout.cs')">$(DefineConstants);STATION_RECIPES</DefineConstants>
+    <ChatReaderParameter Condition="Exists('$(GameScripts)/ChatUiLogic.cs')">$([System.IO.File]::ReadAllText('$(GameScripts)/ChatUiLogic.cs').Contains('bool reading=false'))</ChatReaderParameter>
+    <DefineConstants Condition="'$(ChatReaderParameter)' == 'True'">$(DefineConstants);CHAT_READER</DefineConstants>
+    <ContextHintParameter>$([System.IO.File]::ReadAllText('$(GameScripts)/InventoryUiLogic.cs').Contains('int hintRows=0'))</ContextHintParameter>
+    <DefineConstants Condition="'$(ContextHintParameter)' == 'True'">$(DefineConstants);CONTEXT_HINTS</DefineConstants>
+    <DefineConstants Condition="Exists('$(GameScripts)/PerspectiveCameraMath.cs')">$(DefineConstants);CAMERA_MATH</DefineConstants>
+    <CameraDensityParameter Condition="Exists('$(GameScripts)/PerspectiveCameraMath.cs')">$([System.IO.File]::ReadAllText('$(GameScripts)/PerspectiveCameraMath.cs').Contains('OrbitDrag(Vector2 pixels,float displayScale'))</CameraDensityParameter>
+    <DefineConstants Condition="'$(CameraDensityParameter)' == 'True'">$(DefineConstants);CAMERA_DENSITY</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(GameScripts)/PerspectiveCameraMath.cs" Link="PerspectiveCameraMath.cs" Condition="Exists('$(GameScripts)/PerspectiveCameraMath.cs')" />
+    <Compile Include="$(GameScripts)/HudLayout.cs" Link="HudLayout.cs" />
+    <Compile Include="$(GameScripts)/HudViewport.cs" Link="HudViewport.cs" Condition="Exists('$(GameScripts)/HudViewport.cs')" />
+    <Compile Include="$(GameScripts)/SkillPanelLayout.cs" Link="SkillPanelLayout.cs" />
+    <Compile Include="$(GameScripts)/SkillUiLogic.cs" Link="SkillUiLogic.cs" />
+    <Compile Include="$(GameScripts)/InventoryUiLogic.cs" Link="InventoryUiLogic.cs" />
+    <Compile Include="$(GameScripts)/AdventureUiLogic.cs" Link="AdventureUiLogic.cs" />
+    <Compile Include="$(GameScripts)/ActivityUiLogic.cs" Link="ActivityUiLogic.cs" />
+    <Compile Include="$(GameScripts)/VillageMapLayout.cs" Link="VillageMapLayout.cs" />
+    <Compile Include="$(GameScripts)/WorldMapView.cs" Link="WorldMapView.cs" />
+    <Compile Include="$(GameScripts)/ChatUiLogic.cs" Link="ChatUiLogic.cs" Condition="Exists('$(GameScripts)/StoryPanelLayout.cs')" />
+    <Compile Include="$(GameScripts)/SocialState.cs" Link="SocialState.cs" Condition="Exists('$(GameScripts)/StoryPanelLayout.cs')" />
+    <Compile Include="$(GameScripts)/PartyPanelLayout.cs" Link="PartyPanelLayout.cs" Condition="Exists('$(GameScripts)/PartyPanelLayout.cs')" />
+    <Compile Include="$(GameScripts)/StationRecipeLayout.cs" Link="StationRecipeLayout.cs" Condition="Exists('$(GameScripts)/StationRecipeLayout.cs')" />
+    <Compile Include="$(GameScripts)/WardrobeUiLogic.cs" Link="WardrobeUiLogic.cs" Condition="Exists('$(GameScripts)/StoryPanelLayout.cs')" />
+    <Compile Include="$(GameScripts)/AvatarRules.cs" Link="AvatarRules.cs" Condition="Exists('$(GameScripts)/StoryPanelLayout.cs')" />
+    <Compile Include="$(GameScripts)/StoryPanelLayout.cs" Link="StoryPanelLayout.cs" Condition="Exists('$(GameScripts)/StoryPanelLayout.cs')" />
+    <Compile Include="$(GameScripts)/LocalStoryRules.cs" Link="LocalStoryRules.cs" Condition="Exists('$(GameScripts)/StoryPanelLayout.cs')" />
+  </ItemGroup>
+</Project>

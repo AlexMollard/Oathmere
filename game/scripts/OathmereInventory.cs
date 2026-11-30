@@ -11,7 +11,17 @@ public sealed partial class OathmereClient
 	public bool ContextOpen;
 	public float ContextX, ContextY, ContextWidth, ContextHeight, FirstSlotX, FirstSlotY, WeaponX, WeaponY;
 	public float SlotStepX,SlotStepY;
+	public bool BackpackOpen;
+	private bool BackpackVisible=>!RecipeOpen && !SkillsOpen && !JournalOpen && (!CompactHud || BackpackOpen || GearOpen && !AppearanceOpen && !SuppliesOpen);
 	public float ContextHeaderHeight=32,ContextRowHeight=28;
+	private Vector4 contextRect;
+	private float contextHeaderHeight=32,contextRowHeight=28;
+	public int ContextScroll,ContextVisibleRows;
+	public int ContextSelectedIndex=-1;
+	public bool ContextKeyboard;
+	private Vector2 contextLastPointer;
+	private Entity contextHint;
+	private int contextHintRows;
 	public string BackpackItems="";
 	private sealed class ItemInfo
 	{
@@ -21,7 +31,7 @@ public sealed partial class OathmereClient
 	}
 	private sealed class SceneryInfo
 	{
-		public int Id;
+		public int Id,InteractionTarget;
 		public string Name="",Examine="",Kind="";
 		public Vector4 Bounds;
 		public float Height=1.5f;
@@ -89,7 +99,7 @@ public sealed partial class OathmereClient
 				{
 					float x=Number(value,"x"),z=Number(value,"z");bounds=new(x-halfX.GetSingle(),z-halfZ.GetSingle(),x+halfX.GetSingle(),z+halfZ.GetSingle());
 				}
-				scenery.Add(new() {Id=value.TryGetProperty("id",out var id) ? id.GetInt32() : 0,Name=Text(value,"name"),Kind=kind,Examine=value.TryGetProperty("examine",out JsonElement examine) ? examine.GetString() ?? "" : key=="water" ? "Willows trail their leaves over the quiet water. The mere cannot be crossed on foot." : "Stone and timber shelter the people of Willowmere.",Bounds=bounds,
+				scenery.Add(new() {Id=value.TryGetProperty("id",out var id) ? id.GetInt32() : 0,InteractionTarget=ReadSceneryInteractionTarget(value,root),Name=Text(value,"name"),Kind=kind,Examine=value.TryGetProperty("examine",out JsonElement examine) ? examine.GetString() ?? "" : key=="water" ? "Willows trail their leaves over the quiet water. The mere cannot be crossed on foot." : "Stone and timber shelter the people of Willowmere.",Bounds=bounds,
 					Height=value.TryGetProperty("pickHeight",out var height) ? height.GetSingle() : kind=="building" ? (value.TryGetProperty("wallHeight",out var wall) ? wall.GetSingle() : 2.6f)+1.35f : kind=="water" ? .04f : 1.5f,
 					BaseY=value.TryGetProperty("pickBaseY",out var baseY) ? baseY.GetSingle() : null});
 			}
@@ -121,7 +131,7 @@ public sealed partial class OathmereClient
 		weaponText=TextElement(Vector2.Zero,0,0,120,34,"Unarmed\nDamage 2",12,Cream);
 		bagPageText=TextElement(Vector2.Zero,0,0,100,18,"",11,Gold);
 		bagPrevious=Button("<",Vector2.Zero,0,0,22,18);bagNext=Button(">",Vector2.Zero,0,0,22,18);
-		Entity gameplayCanvas=canvas;tooltipCanvas=hudWidgets.Own(Ui.CreateCanvas());
+		Entity gameplayCanvas=canvas;tooltipCanvas=hudWidgets.Own(Ui.CreateCanvas());ConfigureHudCanvas(tooltipCanvas);
 		if(!Ui.SetCanvasSortBias(tooltipCanvas,10))throw new InvalidOperationException("Tooltip canvas layer is unavailable");
 		try {canvas=tooltipCanvas;tooltipPanel=FramedPanel(Vector2.Zero,0,0,260,94);tooltipTitle=TextElement(Vector2.Zero,0,0,240,22,"",15,Gold);tooltipText=TextElement(Vector2.Zero,0,0,240,82,"",13,Cream);}
 		finally {canvas=gameplayCanvas;}
@@ -138,27 +148,28 @@ public sealed partial class OathmereClient
 		HudLayout themeLayout=HudLayout.Calculate(HudWidth,HudHeight);
 		void Rect(Entity entity,Vector4 rect)=>Place(entity,Vector2.Zero,rect.X,rect.Y,rect.Z,rect.W);
 		Rect(statsPanel,panel);
-		Rect(journalText,new(panel.X+16,panel.Y+10,panel.Z-88,24));Ui.SetFontSize(journalText,themeLayout.Small ? 12 : 16);Ui.SetTextWrap(journalText,false);
-		Rect(healthText,new(panel.X+16,panel.Y+(themeLayout.Small ? 26 : themeLayout.Compact ? 30 : 40),panel.Z-(themeLayout.Small ? 88 : 32),themeLayout.Small ? 14 : 18));Ui.SetFontSize(healthText,themeLayout.Small ? 11 : 13);
-		Rect(questText,new(panel.X+16,panel.Y+(themeLayout.Compact ? 99 : 116),panel.Z-32,16));Ui.SetFontSize(questText,12);questText.SetActive(!themeLayout.Small);
-		Rect(inventoryText,new(panel.X+12,panel.Y+panel.W-18,panel.Z/2-12,themeLayout.Small ? 16 : 14));Ui.SetFontSize(inventoryText,themeLayout.Small ? 10 : 11);
+		Rect(journalText,new(panel.X+12,panel.Y+(themeLayout.Compact ? 10 : 44),panel.Z-24,24));Ui.SetFontSize(journalText,16);Ui.SetTextWrap(journalText,false);
+		Vector4 vitals=themeLayout.Vitals;
+		Rect(healthText,new(vitals.X+48,vitals.Y+24,vitals.Z-60,16));Ui.SetFontSize(healthText,13);Ui.SetTextWrap(healthText,false);
+		questText.SetActive(false);weaponText.SetActive(false);
+		float footerY=panel.Y+panel.W-24;
+		Rect(inventoryText,new(panel.X+12,footerY,panel.Z/2-12,18));Ui.SetFontSize(inventoryText,12);
+		Rect(coinsText,new(panel.X+panel.Z/2,footerY,panel.Z/2-12,18));Ui.SetFontSize(coinsText,13);Ui.SetTextAlign(coinsText,UiHAlign.Right,UiVAlign.Top);
 		Rect(weaponIcon,backpackLayout.Weapon);
-		Rect(weaponText,new(backpackLayout.Weapon.X+backpackLayout.Weapon.Z+10,backpackLayout.Weapon.Y,panel.Z-backpackLayout.Weapon.Z-42,36));Ui.SetFontSize(weaponText,themeLayout.Small ? 11 : 13);
 		for(int i=0;i<28;i++)
 		{
-			Vector4 r=backpackLayout.Slot(i);Rect(slotBackground[i],r);
-			Rect(slotInset[i],new(r.X+1,r.Y+1,r.Z-2,r.W-2));
-			float iconSize=MathF.Min(r.Z,r.W)-4;
-			Rect(slotIcon[i],new(r.X+(r.Z-iconSize)/2,r.Y+2,iconSize,iconSize));
-			Rect(slotCount[i],new(r.X+1,r.Y+MathF.Max(0,r.W-13),r.Z-2,13));Ui.SetFontSize(slotCount[i],backpackLayout.Cell<24 ? 9 : 11);
+			Vector4 cell=backpackLayout.Slot(i);Rect(slotBackground[i],cell);
+			Rect(slotInset[i],new(cell.X+1,cell.Y+1,cell.Z-2,cell.W-2));
+			float iconSize=cell.Z-4;Rect(slotIcon[i],new(cell.X+2,cell.Y+2,iconSize,iconSize));
+			Rect(slotCount[i],new(cell.X+2,cell.Y+cell.W-16,cell.Z-4,16));Ui.SetFontSize(slotCount[i],12);Ui.SetTextAlign(slotCount[i],UiHAlign.Right,UiVAlign.Top);
 		}
-		Rect(bagPageText,new(panel.X+42,panel.Y+panel.W-(themeLayout.Small ? 13 : 18),panel.Z-84,themeLayout.Small ? 11 : 14));
-		float pageY=panel.Y+panel.W-(themeLayout.Small ? 16 : 19);Rect(bagPrevious,new(panel.X+12,pageY,24,themeLayout.Small ? 14 : 16));Rect(bagNext,new(panel.X+panel.Z-36,pageY,24,themeLayout.Small ? 14 : 16));
-		Vector4 first=backpackLayout.Slot(0);FirstSlotX=first.X+first.Z/2;FirstSlotY=first.Y+first.W/2;
-		WeaponX=backpackLayout.Weapon.X+backpackLayout.Weapon.Z/2;WeaponY=backpackLayout.Weapon.Y+backpackLayout.Weapon.W/2;
-		SlotStepX=SlotStepY=backpackLayout.Cell;
+		Rect(bagPageText,new(panel.X+42,footerY,panel.Z-84,18));Ui.SetFontSize(bagPageText,12);
+		Rect(bagPrevious,new(panel.X+12,footerY-2,24,22));Rect(bagNext,new(panel.X+panel.Z-36,footerY-2,24,22));
+		Vector4 first=backpackLayout.Slot(0);FirstSlotX=(first.X+first.Z/2)*HudScale;FirstSlotY=(first.Y+first.W/2)*HudScale;
+		WeaponX=(backpackLayout.Weapon.X+backpackLayout.Weapon.Z/2)*HudScale;WeaponY=(backpackLayout.Weapon.Y+backpackLayout.Weapon.W/2)*HudScale;
+		SlotStepX=SlotStepY=backpackLayout.Cell*HudScale;
 		LayoutSkillsHud();
-		LayoutPlayerHeader();
+		LayoutPlayerHeader();UpdateDockVisibility();
 	}
 	private void SetIcon(Entity entity,string item)
 	{
@@ -175,62 +186,85 @@ public sealed partial class OathmereClient
 			string item=displayedSlots[i].Item;
 			SetIcon(slotIcon[i],item);Ui.SetText(slotCount[i],displayedSlots[i].Count>1 ? CompactCount(displayedSlots[i].Count) : "");
 			bool source=inventoryGesture.Active && !DragFromEquipment && DragSourceSlot==i;
-			bool hover=!ContextOpen && !InventoryDragging && item.Length>0 && Contains(backpackLayout.Slot(i),Input.MousePosition);
+			bool hover=!ContextOpen && !InventoryDragging && item.Length>0 && Contains(backpackLayout.Slot(i),HudPointer);
 			Ui.SetImageColor(slotBackground[i],source ? HudTheme.Outer : hover || SelectedItem==item && item.Length>0 ? HudTheme.Accent : item.Length>0 ? HudTheme.Trim : HudTheme.SlotEdge);
 			Ui.SetImageColor(slotIcon[i],source && InventoryDragging ? new(1,1,1,.35f) : Vector4.One);
-			slotBackground[i].SetActive(!SkillsOpen && !JournalOpen);slotInset[i].SetActive(!SkillsOpen && !JournalOpen);slotIcon[i].SetActive(!SkillsOpen && !JournalOpen && item.Length>0);slotCount[i].SetActive(!SkillsOpen && !JournalOpen);
+			slotBackground[i].SetActive(BackpackVisible);slotInset[i].SetActive(BackpackVisible);slotIcon[i].SetActive(BackpackVisible && item.Length>0);slotCount[i].SetActive(BackpackVisible);
 		}
+		SetHudActive(statsPanel,BackpackVisible);journalText.SetActive(BackpackVisible);Ui.SetText(journalText,"BACKPACK");weaponText.SetActive(false);
 		BackpackItems=string.Join("|",displayedSlots.ConvertAll(slot=>slot.Item));
 		SetIcon(weaponIcon,EquippedWeapon);
 		Ui.SetImageColor(weaponIcon,InventoryDragging && DragFromEquipment && draggedEquipmentSlot=="weapon" ? new(1,1,1,.35f) : Vector4.One);
 		Ui.SetText(weaponText,EquippedWeapon.Length>0 ? ItemName(EquippedWeapon)+"\nEquipped" : "Unarmed\nWeapon slot");
 		Ui.SetText(bagPageText,pages>1 ? $"{BackpackPage+1}/{pages}"+(BackpackPage>0 ? " / no drag" : "") : "");
-		SetHudActive(bagPrevious,!SkillsOpen && !JournalOpen && pages>1);SetHudActive(bagNext,!SkillsOpen && !JournalOpen && pages>1);bagPageText.SetActive(!SkillsOpen && !JournalOpen && pages>1);inventoryText.SetActive(pages==1 && !SkillsOpen && !JournalOpen);coinsText.SetActive(pages==1 && !SkillsOpen && !JournalOpen);
+		SetHudActive(bagPrevious,BackpackVisible && pages>1);SetHudActive(bagNext,BackpackVisible && pages>1);bagPageText.SetActive(BackpackVisible && pages>1);inventoryText.SetActive(pages==1 && BackpackVisible);coinsText.SetActive(pages==1 && BackpackVisible);
 		if(PendingCoins>0) Ui.SetText(coinsText,$"{CompactCount(Coins)} +{CompactCount(PendingCoins)} pending");
 		if(SelectedItem.Length>0) Ui.SetText(hoverText,"Use "+ItemName(SelectedItem)+" on a world target / Esc: cancel");
 		foreach(GroundDrop drop in groundItems.Values)
 		{
 			Vector2 screen=Camera.WorldToScreen(drop.Position+Vector3.UnitY*.35f);
 			bool show=Connected && WorldLabelsVisible && screen.X>=0 && screen.Y>=0;
-			drop.Icon.SetActive(show);if(show) Place(drop.Icon,Vector2.Zero,screen.X-10,screen.Y-10,20,20);
+			drop.Icon.SetActive(show);if(show) Place(drop.Icon,Vector2.Zero,hudViewport.ScreenToCanvas(screen).X-10,hudViewport.ScreenToCanvas(screen).Y-10,20,20);
 			drop.Label.Track(drop.Position+Vector3.UnitY*.7f,show && ShowTarget(drop.Id,drop.Position) ? ItemName(drop.Item)+(drop.Count>1 ? $" x{drop.Count}" : "") : "");
 		}
 		UpdateTooltip();
 		UpdateSkillsHud();
 		UpdateInventoryGestureHud();
-		LayoutPlayerHeader();
+		LayoutPlayerHeader();UpdateDockVisibility();
 	}
 	private bool Contains(Vector4 rect,Vector2 point)=>point.X>=rect.X && point.Y>=rect.Y && point.X<rect.X+rect.Z && point.Y<rect.Y+rect.W;
 	private int SlotUnderPointer()
 	{
+		if(!BackpackVisible)return -1;
 		if(MapExpanded || SessionOpen || AppearanceOpen || SuppliesOpen || SkillsOpen || JournalOpen) return -1;
-		for(int i=0;i<displayedSlots.Count;i++) if(displayedSlots[i].Item.Length>0 && Contains(backpackLayout.Slot(i),Input.MousePosition)) return i;
+		for(int i=0;i<displayedSlots.Count;i++) if(displayedSlots[i].Item.Length>0 && Contains(backpackLayout.Slot(i),HudPointer)) return i;
 		return -1;
 	}
+	private bool tooltipShowing;
+	private int tooltipScroll;
+	private string tooltipCopy="";
+	private float tooltipWidth;
+	private readonly List<string> tooltipBodyLines=new(),tooltipTitleLines=new();
 	private void UpdateTooltip()
 	{
-		int slot=SlotUnderPointer();HoverItem=slot>=0 ? displayedSlots[slot].Item : Contains(backpackLayout.Weapon,Input.MousePosition) ? EquippedWeapon : "";
-		string gearSlot=EquipmentSlotUnderPointer();if(GearOpen && gearSlot.Length>0 && Contains(wardrobeLayout.Panel,Input.MousePosition))HoverItem=EquipmentAt(gearSlot);
-		if(HoverItem!=previousHover || slot!=previousHoverSlot) {previousHover=HoverItem;previousHoverSlot=slot;hoverStarted=inventoryUiClock;}
+		int slot=SlotUnderPointer();HoverItem=slot>=0 ? displayedSlots[slot].Item : !CompactOverlay && Contains(backpackLayout.Weapon,HudPointer) ? EquippedWeapon : "";
+		string gearSlot=EquipmentSlotUnderPointer();if(GearOpen && gearSlot.Length>0 && Contains(wardrobeLayout.Panel,HudPointer))HoverItem=EquipmentAt(gearSlot);
+		if(HoverItem!=previousHover || slot!=previousHoverSlot) {previousHover=HoverItem;previousHoverSlot=slot;hoverStarted=inventoryUiClock;tooltipScroll=0;}
 		InventoryActionHint=HoverItem.Length==0 || ContextOpen || inventoryGesture.Active ? "" : (slot<0 ? "Unequip" : InventoryUiLogic.IsEquipment(HoverItem) ? "Equip" : InventoryUiLogic.IsFood(HoverItem) ? "Eat" : "Use")+" "+ItemName(HoverItem)+" / right-click for more";
 		if(InventoryActionHint.Length>0) Ui.SetText(hoverText,InventoryActionHint);
 		bool show=HoverItem.Length>0 && !DialogueOpen && !MapExpanded && !SessionOpen && !AppearanceOpen && !SuppliesOpen && !ContextOpen && !inventoryGesture.Active && inventoryUiClock-hoverStarted>=.3f;
 		SetHudActive(tooltipPanel,show);tooltipTitle.SetActive(show);tooltipText.SetActive(show);tooltipCanvas.SetActive(show);
-		if(!show) return;
-		bool compact=HudLayout.Calculate(HudWidth,HudHeight).Compact;float width=MathF.Min(compact ? 248 : 316,HudWidth),font=compact ? 11 : 13;
+		tooltipShowing=show;if(!show) return;
+		float width=MathF.Min(316,HudWidth-16);
 		string copy=ItemExamine(HoverItem)+(inventory.TryGetValue(HoverItem,out int amount) ? amount>1 ? $"\n\nCarrying {amount}" : "" : "\n\nEquipped");
-		int lines=0;foreach(string line in copy.Split('\n'))lines+=Math.Max(1,(int)MathF.Ceiling(line.Length/MathF.Max(1,(width-28)/(font*.55f))));
-		float height=MathF.Min(HudHeight-16,52+lines*font*1.25f);
-		Vector2 tooltipAt=new(MathF.Max(8,backpackLayout.Panel.X-width-12),Math.Clamp(Input.MousePosition.Y+16,8,MathF.Max(8,HudHeight-height-8)));
+		Ui.SetFontSize(tooltipTitle,16);Ui.SetFontSize(tooltipText,14);
+		if(Ui.MeasureTextWidth(tooltipTitle,"M")<0 || Ui.MeasureTextWidth(tooltipText,"M")<0){tooltipCanvas.SetActive(false);tooltipShowing=false;return;}
+		string key=ItemName(HoverItem)+"\n"+copy;
+		if(tooltipCopy!=key || tooltipWidth!=width)
+		{
+			tooltipCopy=key;tooltipWidth=width;tooltipScroll=0;
+			tooltipTitleLines.Clear();tooltipTitleLines.AddRange(ChatUiLogic.WrapMeasured(ItemName(HoverItem),width-28,text=>Ui.MeasureTextWidth(tooltipTitle,text)));
+			tooltipBodyLines.Clear();tooltipBodyLines.AddRange(ChatUiLogic.WrapMeasured(copy,width-28,text=>Ui.MeasureTextWidth(tooltipText,text)));
+		}
+		float titleHeight=tooltipTitleLines.Count*22,available=MathF.Max(20,HudHeight-16-titleHeight-36);
+		int rows=Math.Max(1,(int)(available/20));bool overflow=tooltipBodyLines.Count>rows;
+		if(overflow)rows=Math.Max(1,rows-1);
+		rows=Math.Min(rows,tooltipBodyLines.Count);tooltipScroll=Math.Clamp(tooltipScroll,0,Math.Max(0,tooltipBodyLines.Count-rows));
+		float height=titleHeight+36+rows*20+(overflow ? 20 : 0);
+		Vector2 tooltipAt=new(MathF.Max(8,backpackLayout.Panel.X-width-12),Math.Clamp(HudPointer.Y+16,8,MathF.Max(8,HudHeight-height-8)));
 		Vector4 rect=InventoryUiLogic.ClampPopup(tooltipAt,new(width,height),new(HudWidth,HudHeight));
 		Place(tooltipPanel,Vector2.Zero,rect.X,rect.Y,rect.Z,rect.W);
-		Place(tooltipTitle,Vector2.Zero,rect.X+14,rect.Y+12,rect.Z-28,22);Ui.SetFontSize(tooltipTitle,compact ? 13 : 16);Ui.SetText(tooltipTitle,ItemName(HoverItem));
-		Place(tooltipText,Vector2.Zero,rect.X+14,rect.Y+40,rect.Z-28,rect.W-52);Ui.SetFontSize(tooltipText,font);
-		Ui.SetText(tooltipText,copy);
+		Place(tooltipTitle,Vector2.Zero,rect.X+14,rect.Y+12,rect.Z-28,titleHeight);
+		Ui.SetTextLineHeight(tooltipTitle,22);Ui.SetTextWrap(tooltipTitle,false);Ui.SetText(tooltipTitle,string.Join("\n",tooltipTitleLines));
+		Place(tooltipText,Vector2.Zero,rect.X+14,rect.Y+20+titleHeight,rect.Z-28,rows*20+(overflow ? 20 : 0));
+		Ui.SetTextLineHeight(tooltipText,20);Ui.SetTextWrap(tooltipText,false);
+		Ui.SetText(tooltipText,string.Join("\n",tooltipBodyLines.GetRange(tooltipScroll,rows))+(overflow ? "\nWheel over item for more" : ""));
+
 	}
 	private bool HandleItemInput()
 	{
 		if(!itemHudReady) return false;
+		if(tooltipShowing && !ContextOpen && Input.ScrollDelta.Y!=0 && SlotUnderPointer()>=0){tooltipScroll=Math.Clamp(tooltipScroll-(int)MathF.Sign(Input.ScrollDelta.Y),0,Math.Max(0,tooltipBodyLines.Count-1));return true;}
 		if(inventoryGesture.Active && (Input.IsKeyPressed(Key.Escape) || Input.IsMousePressed(MouseButton.Right))) {CancelInventoryGesture();return true;}
 		if(!Connected && inventoryGesture.Active) CancelInventoryGesture();
 		if(contextClosedForResize) {contextClosedForResize=false;return true;}
@@ -243,13 +277,15 @@ public sealed partial class OathmereClient
 		}
 		if(ContextOpen)
 		{
+			if(HandleContextKeyboard())return true;
 			UpdateContextHover();
+			if(Input.ScrollDelta.Y!=0 && Contains(contextRect,HudPointer)){var actions=new List<MenuAction>(contextActions);OpenContext(ContextTitle,actions,ContextScroll-(int)MathF.Sign(Input.ScrollDelta.Y),new(contextRect.X,contextRect.Y));return true;}
 			if(Input.IsMousePressed(MouseButton.Left))
 			{
-				int row=(int)((Input.MousePosition.Y-ContextY-ContextHeaderHeight)/ContextRowHeight);
-				if(Contains(new(ContextX,ContextY+ContextHeaderHeight,ContextWidth,ContextHeight-ContextHeaderHeight),Input.MousePosition) && row>=0 && row<contextActions.Count)
+				int row=(int)((HudPointer.Y-contextRect.Y-contextHeaderHeight)/contextRowHeight);
+				if(Contains(new(contextRect.X,contextRect.Y+contextHeaderHeight,contextRect.Z,ContextVisibleRows*contextRowHeight),HudPointer) && row>=0 && row<ContextVisibleRows)
 				{
-					MenuAction action=contextActions[row];CloseContext();RunMenuAction(action);
+					MenuAction action=contextActions[ContextScroll+row];CloseContext();RunMenuAction(action);
 				}
 				else CloseContext();
 				return true;
@@ -260,7 +296,7 @@ public sealed partial class OathmereClient
 		if(HandleSkillsInput()) return true;
 		if(!SkillsOpen && !JournalOpen && Ui.WasActivated(bagPrevious)) {CancelInventoryGesture();BackpackPage=Math.Max(0,BackpackPage-1);RefreshDisplayedSlots();return true;}
 		if(!SkillsOpen && !JournalOpen && Ui.WasActivated(bagNext)) {CancelInventoryGesture();BackpackPage++;RefreshDisplayedSlots();return true;}
-		int slot=SlotUnderPointer();bool weapon=Contains(backpackLayout.Weapon,Input.MousePosition) && EquippedWeapon.Length>0;
+		int slot=SlotUnderPointer();bool weapon=!CompactOverlay && Contains(backpackLayout.Weapon,HudPointer) && EquippedWeapon.Length>0;
 		if(Input.IsMousePressed(MouseButton.Right))
 		{
 			if(slot>=0) OpenInventoryMenu(displayedSlots[slot].Item,displayedSlots[slot].Count,false,authoritativeBagSlots!=null && BackpackPage==0 ? slot : -1);
@@ -288,6 +324,9 @@ public sealed partial class OathmereClient
 	}
 	private void OpenWorldMenu()
 	{
+		// Right-click is processed before the normal update's Pick; resolve this
+		// pointer now rather than borrowing last frame's hover identity.
+		Pick();
 		List<MenuAction> actions=new();string title="Ground",description="Grass and well-worn paths surround Willowmere.";bool playerTarget=false;
 		bool groundHit=TryGround(Input.MousePosition,out contextGround);
 		// Visible player text is an explicit target, even above a nearby resource.
@@ -308,23 +347,20 @@ public sealed partial class OathmereClient
 		else if(TryResident(hoverTarget,out Actor? resident)) {title=resident.Name;description=ResidentDescription(hoverTarget);actions.Add(new("Talk-to","talk",Target:hoverTarget));}
 		else if(hoverTarget==slimeId && slimeAlive) {title=slime.Name;description="A restless creature from the meadow.";actions.Add(new("Attack","attack",Target:slimeId));}
 		else if(hoverTarget==wardenId && WardenAlive && warden!=null) {title=warden.Name;description="The Mire Warden guards the southeast mire. Speak with Elowen, then equip a copper sword or an unlocked stronger blade.";actions.Add(new("Attack","attack",Target:wardenId));}
+		else if(hoverTarget==slimeId && slime!=null && slime.Entity.ActiveInHierarchy){title="Meadow Slime remains";description="The restless creature has fallen. The meadow is quiet again, for now.";}
+		else if(hoverTarget==wardenId && warden!=null && warden.Entity.ActiveInHierarchy){title="Mire Warden remains";description="The old guardian lies still. A brief opening of peace in the mire.";}
 		else if(groundItems.TryGetValue(hoverTarget,out GroundDrop? drop)) {title=ItemName(drop.Item);description=ItemExamine(drop.Item);actions.Add(new("Take","pickup",Target:drop.Id));}
 		foreach(Station station in stations) if(hoverTarget==station.Id) {title=station.Name;description=station.Description;actions.Add(new(AdventureUiLogic.StationAction(station.Id),"interact",Target:station.Id,Hint:station.Description));AddSpecialtyActions(station.Id,actions);}
 		if(title is "Ground" or "Sky")
 		{
-			if(TrySocialPlayer(out int player))
+			if(hoverScenery!=null){title=hoverScenery.Name;description=hoverScenery.Examine;}
+			else if(hoverTarget!=PlayerId && actors.ContainsKey(hoverTarget))
 			{
+				int player=hoverTarget;
 				title=actors[player].Name;description="A fellow traveller in Oathmere.";playerTarget=true;
 				actions.Add(new("Greet","social-greet",Target:player));actions.Add(new("Invite to party","social-invite",Target:player));
 				actions.Add(new(social.IsMuted((ulong)player) ? "Unmute" : "Mute","social-mute",Target:player));
 			}
-			if(title is "Ground" or "Sky")
-			{
-				SceneryInfo? selected=PickSceneryVolume();
-				if(selected!=null){title=selected.Name;description=selected.Examine;}
-			}
-			foreach(SceneryInfo prop in scenery) if(title=="Ground" && groundHit && !resourcesById.ContainsKey(prop.Id) && contextGround.X>=prop.Bounds.X && contextGround.X<prop.Bounds.Z && contextGround.Y>=prop.Bounds.Y && contextGround.Y<prop.Bounds.W)
-			{title=prop.Name;description=prop.Examine;break;}
 		}
 		if(groundHit && contextGround.X>=minBounds.X && contextGround.X<maxBounds.X && contextGround.Y>=minBounds.Y && contextGround.Y<maxBounds.Y) actions.Add(new("Walk here","move",Ground:contextGround));
 		if(SelectedItem.Length>0 && title!="Sky" && !playerTarget) actions.Insert(0,new("Use "+ItemName(SelectedItem)+" -> "+title,"use",SelectedItem,hoverTarget));
@@ -333,49 +369,79 @@ public sealed partial class OathmereClient
 	private SceneryInfo? PickSceneryVolume()
 	{
 		if(!TryInteractionRay(out Vector3 origin,out Vector3 direction))return null;
-		SceneryInfo? selected=null;float nearest=float.PositiveInfinity;
-		foreach(SceneryInfo prop in scenery)
-		{
-			if(prop.Kind=="ground" || prop.Kind=="building" && prop.Id==InsideHouseId || resourcesById.ContainsKey(prop.Id))continue;
-			float y=prop.BaseY ?? InteractionGroundHeight((prop.Bounds.X+prop.Bounds.Z)/2,(prop.Bounds.Y+prop.Bounds.W)/2);
-			// Water is the rendered surface plane. Its composite bank bounds must
-			// never form an invisible lid over floating lilies and low bank plants.
-			float top=prop.Kind=="water" ? y : y+MathF.Max(.02f,prop.Height);
-			if(WorldInteractionMath.TryBounds(origin,direction,new(prop.Bounds.X,y,prop.Bounds.Y),new(prop.Bounds.Z,top,prop.Bounds.W),out float distance) && distance<nearest)
-			{nearest=distance;selected=prop;}
-		}
-		return selected;
+		return TryPickWorldVolume(origin,direction,out WorldPick picked) ? picked.Scenery : null;
 	}
-	private void OpenContext(string title,List<MenuAction> actions)
+	private void OpenContext(string title,List<MenuAction> actions,int scroll=0,Vector2? anchor=null,int selected=-1,bool keyboard=false)
 	{
-		CloseContext();ContextTitle=title;contextActions.AddRange(actions);ContextActions=string.Join(" | ",actions.ConvertAll(a=>a.Label));
-		bool compact=HudLayout.Calculate(HudWidth,HudHeight).Compact;ContextHeaderHeight=compact ? 28 : 34;ContextRowHeight=compact ? 26 : 30;
-		float menuWidth=MathF.Max(compact ? 236 : 284,title.Length*(compact ? 6 : 7.5f)+32);foreach(MenuAction action in actions) menuWidth=MathF.Max(menuWidth,action.Label.Length*(compact ? 6 : 7.5f)+32);
-		Vector4 rect=InventoryUiLogic.ClampPopup(Input.MousePosition,new(menuWidth,ContextHeaderHeight+ContextRowHeight*actions.Count+4),new(HudWidth,HudHeight));
-		ContextX=rect.X;ContextY=rect.Y;ContextWidth=rect.Z;ContextHeight=rect.W;
-		contextPanel=contextWidgets.Own(Ui.CreateImage(canvas));contextPanel.Name="Oathmere context panel";Place(contextPanel,Vector2.Zero,rect.X,rect.Y,rect.Z,rect.W);Ui.SetImageColor(contextPanel,Ink);Ui.SetImageCornerRadius(contextPanel,6);
-		Entity contextBody=contextWidgets.Own(Ui.CreateImage(canvas));Place(contextBody,Vector2.Zero,rect.X+1,rect.Y+1,rect.Z-2,rect.W-2);Ui.SetImageColor(contextPanel,HudTheme.Trim);Ui.SetImageColor(contextBody,HudTheme.Body);
-		Ui.SetImageCornerRadius(contextPanel,0);Ui.SetImageCornerRadius(contextBody,0);
+		Ui.SetFontSize(tooltipTitle,16);Ui.SetFont(tooltipTitle,"Cinzel");Ui.SetFontSize(tooltipText,14);
+		float titleWidth=Ui.MeasureTextWidth(tooltipTitle,title);
+		if(titleWidth<0 || Ui.MeasureTextWidth(tooltipText,"M")<0)return;
+		float width=MathF.Max(284,titleWidth+32);
+		foreach(MenuAction action in actions)width=MathF.Max(width,Ui.MeasureTextWidth(tooltipText,action.Label)+32);
+		width=MathF.Min(width,HudWidth-16);
+		var titleRows=ChatUiLogic.WrapMeasured(title,width-24,text=>Ui.MeasureTextWidth(tooltipTitle,text));
+		List<List<string>> wrapped=new();int maxLines=1;
+		foreach(MenuAction action in actions){var lines=ChatUiLogic.WrapMeasured(action.Label,width-24,text=>Ui.MeasureTextWidth(tooltipText,text));wrapped.Add(lines);maxLines=Math.Max(maxLines,lines.Count);}
+		Ui.SetFontSize(tooltipText,12);int hintRows=0;
+		foreach(MenuAction action in actions)if(action.Hint.Length>0)hintRows=Math.Max(hintRows,ChatUiLogic.WrapMeasured(action.Hint,width-24,text=>Ui.MeasureTextWidth(tooltipText,text)).Count);
+		int fittingHintRows=Math.Max(0,(int)MathF.Floor((HudHeight-16-(12+22*titleRows.Count)-(10+20*maxLines)-24-8)/16));hintRows=Math.Min(hintRows,Math.Min(3,fittingHintRows));Ui.SetFontSize(tooltipText,14);
+		ContextMenuLayout menu=InventoryUiLogic.ContextPanel(anchor ?? HudPointer,actions.Count,new(HudWidth,HudHeight),width,titleRows.Count,maxLines,scroll,hintRows);
+		CloseContext();ContextTitle=title;contextActions.AddRange(actions);ContextActions=string.Join(" | ",actions.ConvertAll(action=>action.Label));
+		contextRect=menu.Panel;contextHeaderHeight=menu.HeaderHeight;contextRowHeight=menu.RowHeight;ContextScroll=menu.Scroll;ContextVisibleRows=menu.VisibleRows;
+		contextHintRows=hintRows;ContextSelectedIndex=selected;ContextKeyboard=keyboard;contextLastPointer=HudPointer;
+		Vector4 rect=menu.Panel,screenRect=HudScreen(rect);ContextX=screenRect.X;ContextY=screenRect.Y;ContextWidth=screenRect.Z;ContextHeight=screenRect.W;ContextHeaderHeight=contextHeaderHeight*HudScale;ContextRowHeight=contextRowHeight*HudScale;
+		contextPanel=contextWidgets.Own(Ui.CreateImage(canvas));Place(contextPanel,Vector2.Zero,rect.X,rect.Y,rect.Z,rect.W);Ui.SetImageColor(contextPanel,HudTheme.Trim);
+		Entity body=contextWidgets.Own(Ui.CreateImage(canvas));Place(body,Vector2.Zero,rect.X+1,rect.Y+1,rect.Z-2,rect.W-2);Ui.SetImageColor(body,HudTheme.Body);
 		contextHover=contextWidgets.Own(Ui.CreateImage(canvas));Ui.SetImageColor(contextHover,HudTheme.Hover);contextHover.SetActive(false);
-		Entity separator=contextWidgets.Own(Ui.CreateImage(canvas));Place(separator,Vector2.Zero,rect.X+12,rect.Y+ContextHeaderHeight-2,rect.Z-24,1);Ui.SetImageColor(separator,HudTheme.Trim);
-		Vector4 headingRect=InventoryUiLogic.ContextTextRect(rect,-1,ContextHeaderHeight,ContextRowHeight);
-		Entity heading=contextWidgets.Own(Ui.CreateText(canvas,title));heading.Name="Oathmere context heading";Place(heading,Vector2.Zero,headingRect.X,headingRect.Y,headingRect.Z,headingRect.W);Ui.SetTextColor(heading,Gold);Ui.SetFontSize(heading,compact ? 12 : 16);Ui.SetFont(heading,"Cinzel");Ui.SetTextWrap(heading,false);
-		for(int i=0;i<actions.Count;i++)
+		Entity heading=contextWidgets.Own(Ui.CreateText(canvas,string.Join("\n",titleRows)));heading.Name="Oathmere context heading";Place(heading,Vector2.Zero,rect.X+12,rect.Y+6,rect.Z-24,22*titleRows.Count);Ui.SetTextColor(heading,Gold);Ui.SetFontSize(heading,16);Ui.SetFont(heading,"Cinzel");Ui.SetTextLineHeight(heading,22);Ui.SetTextWrap(heading,false);
+		contextHint=contextWidgets.Own(Ui.CreateText(canvas,""));contextHint.Name="Oathmere context hint";Place(contextHint,Vector2.Zero,rect.X+12,rect.Y+12+22*titleRows.Count,rect.Z-24,hintRows*16);Ui.SetFontSize(contextHint,12);Ui.SetTextLineHeight(contextHint,16);Ui.SetTextColor(contextHint,HudTheme.Muted);Ui.SetTextWrap(contextHint,false);Ui.SetClip(contextHint,true);
+		for(int row=0;row<menu.VisibleRows;row++)
 		{
-			Vector4 actionRect=InventoryUiLogic.ContextTextRect(rect,i,ContextHeaderHeight,ContextRowHeight);
-			Entity label=contextWidgets.Own(Ui.CreateText(canvas,actions[i].Label));label.Name="Oathmere context action";Place(label,Vector2.Zero,actionRect.X,actionRect.Y,actionRect.Z,actionRect.W);Ui.SetTextColor(label,actions[i].Command=="drop" ? HudTheme.Error : actions[i].Command=="cancel" ? HudTheme.Muted : i==0 ? Gold : Cream);Ui.SetFontSize(label,compact ? 11 : 14);Ui.SetTextWrap(label,false);
+			int index=menu.Scroll+row;MenuAction action=actions[index];Vector4 at=menu.Row(row);
+			Entity label=contextWidgets.Own(Ui.CreateText(canvas,string.Join("\n",wrapped[index])));label.Name="Oathmere context action";Place(label,Vector2.Zero,at.X,at.Y+5,at.Z,at.W-10);Ui.SetTextColor(label,action.Command=="drop" ? HudTheme.Error : action.Command=="cancel" ? HudTheme.Muted : index==0 ? Gold : Cream);Ui.SetFontSize(label,14);Ui.SetTextLineHeight(label,20);Ui.SetTextWrap(label,false);
 		}
-		ContextOpen=true;CameraDragging=false;UpdateContextHover();
+		if(menu.FooterHeight>0)
+		{
+			Entity footer=contextWidgets.Own(Ui.CreateText(canvas,$"Wheel / arrows / Enter / {menu.Scroll+1}-{menu.Scroll+menu.VisibleRows} of {actions.Count}"));Place(footer,Vector2.Zero,rect.X+12,rect.Y+rect.W-20,rect.Z-24,18);Ui.SetFontSize(footer,12);Ui.SetTextColor(footer,HudTheme.Muted);
+		}
+		ContextOpen=true;CameraDragging=false;Ui.ClearFocus();UpdateContextHover();
 	}
 	private void UpdateContextHover()
 	{
-		int row=(int)((Input.MousePosition.Y-ContextY-ContextHeaderHeight)/ContextRowHeight);bool hover=Contains(new(ContextX,ContextY+ContextHeaderHeight,ContextWidth,ContextHeight-ContextHeaderHeight),Input.MousePosition) && row>=0 && row<contextActions.Count;
-		contextHover.SetActive(hover);if(hover) Place(contextHover,Vector2.Zero,ContextX+2,ContextY+ContextHeaderHeight+row*ContextRowHeight,ContextWidth-4,ContextRowHeight);
-		ContextPreview=hover ? contextActions[row].Hint : "";
+		if(HudPointer!=contextLastPointer){ContextKeyboard=false;contextLastPointer=HudPointer;}
+		int row=(int)((HudPointer.Y-contextRect.Y-contextHeaderHeight)/contextRowHeight);bool hover=Contains(new(contextRect.X,contextRect.Y+contextHeaderHeight,contextRect.Z,ContextVisibleRows*contextRowHeight),HudPointer) && row>=0 && row<ContextVisibleRows;
+		if(!ContextKeyboard)ContextSelectedIndex=hover ? ContextScroll+row : -1;
+		int selected=ContextSelectedIndex-ContextScroll;bool highlighted=ContextSelectedIndex>=0 && selected>=0 && selected<ContextVisibleRows;
+		contextHover.SetActive(highlighted);if(highlighted)Place(contextHover,Vector2.Zero,contextRect.X+2,contextRect.Y+contextHeaderHeight+selected*contextRowHeight,contextRect.Z-4,contextRowHeight);
+		ContextPreview=ContextSelectedIndex>=0 && ContextSelectedIndex<contextActions.Count ? contextActions[ContextSelectedIndex].Hint : "";
+		contextHint.SetActive(contextHintRows>0 && ContextPreview.Length>0);
+		if(contextHintRows>0){var lines=ChatUiLogic.WrapMeasured(ContextPreview,contextRect.Z-24,text=>Ui.MeasureTextWidth(contextHint,text));Ui.SetText(contextHint,StoryPanelLayout.Preview(lines,contextHintRows,contextRect.Z-24,text=>Ui.MeasureTextWidth(contextHint,text)));}
+	}
+	private bool HandleContextKeyboard()
+	{
+		if(Ui.IsEditing(nameBox))return false;
+		int selected=ContextSelectedIndex;bool navigate=true;
+		if(Input.IsKeyPressed(Key.Home))selected=0;
+		else if(Input.IsKeyPressed(Key.End))selected=contextActions.Count-1;
+		else if(Input.IsKeyPressed(Key.Down))selected=selected<0 ? 0 : Math.Min(contextActions.Count-1,selected+1);
+		else if(Input.IsKeyPressed(Key.Up))selected=selected<0 ? contextActions.Count-1 : Math.Max(0,selected-1);
+		else navigate=false;
+		if(navigate && contextActions.Count>0)
+		{
+			int scroll=ContextScroll;if(selected<scroll)scroll=selected;else if(selected>=scroll+ContextVisibleRows)scroll=selected-ContextVisibleRows+1;
+			if(scroll!=ContextScroll)OpenContext(ContextTitle,new List<MenuAction>(contextActions),scroll,new(contextRect.X,contextRect.Y),selected,true);
+			else {ContextSelectedIndex=selected;ContextKeyboard=true;contextLastPointer=HudPointer;UpdateContextHover();}
+			return true;
+		}
+		if(Input.IsKeyPressed(Key.Enter))
+		{
+			if(selected>=0 && selected<contextActions.Count){MenuAction action=contextActions[selected];CloseContext();RunMenuAction(action);}return true;
+		}
+		return false;
 	}
 	private void CloseContext()
 	{
-		contextWidgets.DestroyAll(DestroyOwned);contextPanel=default;ContextOpen=false;contextActions.Clear();ContextTitle=ContextActions=ContextPreview="";
+		contextWidgets.DestroyAll(DestroyOwned);contextPanel=contextHint=default;ContextOpen=ContextKeyboard=false;ContextSelectedIndex=-1;contextHintRows=0;contextActions.Clear();ContextTitle=ContextActions=ContextPreview="";
 	}
 	private void RunMenuAction(MenuAction action)
 	{

@@ -3,17 +3,27 @@ import json
 import math
 import struct
 from pathlib import Path
+if __package__:from . import world_biomes
+else:
+ try:import world_biomes
+ except ModuleNotFoundError as error:
+  if error.name!='world_biomes':raise
+  from tools import world_biomes
 
-def growth(x,z,world):
- if __package__:from .generate_art import ground_cover
- else:from generate_art import ground_cover
+def growth(x,z,world,elevation=None):
+ if __package__:from .generate_art import ground_cover,triangulated_ground_height
+ else:from generate_art import ground_cover,triangulated_ground_height
  worn=ground_cover(x,z,world)
- return (.58*(.85+.15*math.sin(x*.13+math.sin(z*.11)))*(1-worn*.90),.78+.12*math.sin(z*.09-x*.06),.04+worn*.08,1)
+ if elevation is None:elevation=triangulated_ground_height(x,z,world)
+ biome=world_biomes.sample(world,x,z,elevation)
+ density=biome['grassDensity']*(.85+.15*math.sin(x*.13+math.sin(z*.11)))*(1-worn*.90)
+ dryness=.04+worn*.08*(1-biome['wetlandWeight']*.8)+max(0,.78-biome['moisture'])*.35
+ return (max(0,min(1,density)),.78+.12*math.sin(z*.09-x*.06),max(0,min(1,dryness)),1)
 
 def surface(world):
  terrain=world['terrain'];xs,zs=terrain['xs'],terrain['zs'];nx=len(xs)
  vertices=[(x,terrain['heights'][j*nx+i],z) for j,z in enumerate(zs) for i,x in enumerate(xs)]
- colors=[growth(x,z,world) for x,_,z in vertices];indices=[]
+ colors=[growth(x,z,world,y) for x,y,z in vertices];indices=[]
  for j in range(len(zs)-1):
   for i in range(nx-1):
    a=j*nx+i;b=(j+1)*nx+i;c=b+1;d=a+1;indices.extend((a,b,c,a,c,d))

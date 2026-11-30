@@ -33,6 +33,14 @@ public sealed class CharacterGroundingVisual
 		if(ReferenceEquals(profile,contacts))return;
 		controller?.Clear();profile=contacts;controller=null;retry=0;
 	}
+	public void Reset()
+	{
+		// Clear owns the existing public SDK contact/override reset primitive.
+		// Retain good rig/profile bindings, including the Warden's null profile.
+		controller?.Clear();Ready=false;OverrideCount=0;ContactSummary="";
+		retry=diagnosticDelay=0;diagnosticSample=0;
+		diagnosticAnchors.Clear();diagnosticTransforms.Clear();
+	}
 
 	public void Step(float deltaTime,float simulationDeltaTime,CharacterPose activity,Func<Vector3,GroundContact?> ground,bool diagnostics=false)
 	{

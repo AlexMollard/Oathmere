@@ -7,6 +7,12 @@ using AetherCore;
 
 public sealed partial class OathmereClient
 {
+	private sealed class HouseWall
+	{
+		public Entity Entity;
+		public Vector2 Normal;
+		public bool Hidden;
+	}
 	private sealed class VillageHouse
 	{
 		public int Id;
@@ -14,6 +20,7 @@ public sealed partial class OathmereClient
 		public Entity Root;
 		public bool Hidden;
 		public readonly List<Entity> Roofs=new();
+		public readonly List<HouseWall> Walls=new();
 	}
 	private readonly List<VillageHouse> houses=new();
 	private HouseFloorOffsetQuery houseFloors=new(ReadOnlySpan<Vector4>.Empty);
@@ -65,14 +72,68 @@ public sealed partial class OathmereClient
 		house.Root=Scene.Find("House_"+house.Id);
 		if(!World.IsValid(house.Root))return;
 		house.Roofs.Clear();
+		house.Walls.Clear();
 		void Visit(Entity entity,bool roof)
 		{
 			roof=roof || entity.Name.StartsWith("Roof_",StringComparison.Ordinal);
 			if(roof)house.Roofs.Add(entity);
+			if(house.Id==303)
+			{
+				Vector2 normal=entity.Name.StartsWith("Cutaway_West_",StringComparison.Ordinal) ? new(-1,0) :
+					entity.Name.StartsWith("Cutaway_East_",StringComparison.Ordinal) ? new(1,0) :
+					entity.Name.StartsWith("Cutaway_North_",StringComparison.Ordinal) ? new(0,-1) :
+					entity.Name.StartsWith("Cutaway_South_",StringComparison.Ordinal) ? new(0,1) : default;
+				if(normal!=Vector2.Zero)house.Walls.Add(new(){Entity=entity,Normal=normal});
+			}
 			for(int index=0;index<entity.ChildCount;index++)Visit(entity.GetChild(index),roof);
 		}
 		Visit(house.Root,false);
 		foreach(Entity roof in house.Roofs)MeshRenderer.SetVisible(roof,!house.Hidden);
+	}
+
+	private void UpdateHouseCutaways()
+	{
+		foreach(VillageHouse house in houses)
+		{
+			Vector2 toward=new(CameraX-(house.Bounds.X+house.Bounds.Z)/2,CameraZ-(house.Bounds.Y+house.Bounds.W)/2);
+			if(toward.LengthSquared()>.0001f)toward=Vector2.Normalize(toward);
+			foreach(HouseWall wall in house.Walls)
+			{
+				// A two-degree dead band keeps an edge-on wall stable during tiny
+				// orbit changes, while a deliberate opposite orbit restores it.
+				float facing=Vector2.Dot(toward,wall.Normal);
+				bool hide=house.Hidden && float.IsFinite(facing) && facing>(wall.Hidden ? -.035f : .035f);
+				if(hide==wall.Hidden)continue;
+				wall.Hidden=hide;
+				if(World.IsValid(wall.Entity))MeshRenderer.SetVisible(wall.Entity,!hide);
+			}
+		}
+	}
+
+	private bool TryWorkshopWallPick(Vector3 origin,Vector3 direction,out float distance)
+	{
+		distance=float.PositiveInfinity;
+		foreach(VillageHouse house in houses)
+		{
+			if(house.Id!=303 || !house.Hidden)continue;
+			float cx=(house.Bounds.X+house.Bounds.Z)/2,cz=(house.Bounds.Y+house.Bounds.W)/2;
+			float nearest=float.PositiveInfinity;
+			void Band(Vector2 normal,float x0,float x1,float z0,float z1,float bottom=0)
+			{
+				bool hidden=false;
+				foreach(HouseWall wall in house.Walls)if(wall.Normal==normal){hidden=wall.Hidden;break;}
+				float top=hidden ? .75f : 2.60f;
+				if(top<=bottom)return;
+				if(WorldInteractionMath.TryBounds(origin,direction,new(cx+x0,bottom,cz+z0),new(cx+x1,top,cz+z1),out float hit))nearest=MathF.Min(nearest,hit);
+			}
+			Band(new(0,-1),-3,3,-3,-2.76f);Band(new(0,1),-3,3,2.76f,3);
+			Band(new(1,0),2.76f,3,-2.76f,2.76f);
+			// Authored west doorway stays open; the lintel belongs to its wall.
+			Band(new(-1,0),-3,-2.76f,-3,-.70f);Band(new(-1,0),-3,-2.76f,.70f,3);
+			Band(new(-1,0),-3,-2.76f,-.70f,.70f,2.10f);
+			distance=nearest;return float.IsFinite(distance);
+		}
+		return false;
 	}
 
 	private void UpdateHouses(float deltaTime,float simulationDeltaTime)
@@ -143,6 +204,7 @@ public sealed partial class OathmereClient
 		{
 			house.Hidden=false;
 			foreach(Entity roof in house.Roofs)if(World.IsValid(roof))MeshRenderer.SetVisible(roof,true);
+			foreach(HouseWall wall in house.Walls){wall.Hidden=false;if(World.IsValid(wall.Entity))MeshRenderer.SetVisible(wall.Entity,true);}
 		}
 		foreach(Actor resident in residents.Values)resident.Label.Track(resident.Target,"");
 	}

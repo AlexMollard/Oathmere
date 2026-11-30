@@ -1,17 +1,33 @@
 import assert from 'node:assert/strict';
+import {chooseHudTab} from './qualification_ui.mjs';
+import {startStationRecipe} from './station_recipe_browser_ui.mjs';
+
+export async function qualifySkillsPanel(a,api,label){
+ const {bagLayout,own,count,pixel,pause,record,key}=api;
+ const layout=await bagLayout(a),sequence=a.wire.commands.length,equipment=JSON.stringify(own(a).equipment);
+ assert.ok(count(a,'bronze_sword')>0,'Starter sword supplies hidden inventory hit target');
+ const index=a.wire.state.bagSlots.indexOf('bronze_sword');assert.ok(index>=0,'Hidden target is an actual authoritative bag slot');
+ await chooseHudTab(a,'skills',{key,pixel,pause,layout:bagLayout});
+ await pixel(a,...layout.slot(index));await pause(200);
+ assert.equal(a.wire.commands.length,sequence,'Skills modal/hidden inventory produces no world intent');
+ assert.equal(JSON.stringify(own(a).equipment),equipment,'Hidden item cannot equip');
+ record(label,a);
+ const image=api.screenshot?.replace(/\.png$/,`-${label}.png`);
+ if(image)await a.page.screenshot({path:image});
+ await chooseHudTab(a,'bag',{key,pixel,pause,layout:bagLayout});
+ assert.equal(a.wire.commands.length,sequence,'Bag tab produces no world intent');
+}
 
 // Observe ordinary snapshots and use only the qualifier's real canvas input.
 export async function qualifySkills(a,api){
- const {world,own,count,until,pause,walkNear,click,pixel,itemPixel,equip,record,bagLayout,menuRow,contextRect}=api;
+ const {world,own,count,until,pause,walkNear,click,pixel,itemPixel,equip,record,bagLayout,key}=api;
  const stage=()=>a.wire.state.adventureStage;
  const skills=()=>({...a.wire.state.skills});
  const expected=(woodcutting,mining,smithing,combat)=>({woodcutting,mining,smithing,combat});
  const check=(...xp)=>assert.deepEqual(skills(),expected(...xp),'Actual earned skill XP');
  async function approach(value,height=.7){await walkNear(a,value.x,value.z,2);return [value.x,height,value.z];}
  async function stop(){
-  const size=await a.page.locator('#canvas').evaluate(c=>({w:c.width,h:c.height}));
-  const margin=size.w<900||size.h<500?8:16,column=(Math.min(460,size.w*.45)-36)/2;
-  await pixel(a,margin+24+column*1.5,size.h-margin-16.5);
+  await pixel(a,...(await bagLayout(a)).stop);
   await until(()=>own(a).action==='idle','stop gathering');
  }
  async function gather(kind,item,quantity){
@@ -27,35 +43,30 @@ export async function qualifySkills(a,api){
  }
  async function station(identifier,changed){
   const fixture=world.stations.find(s=>s.id===identifier);
-  await click(a,...await approach(fixture));await until(changed,'station '+identifier);
+  await approach(fixture);
+  if(identifier===601||identifier===602){
+   const recipe=world.recipes.find(value=>value.target===identifier&&value.command==='interact');
+   assert.ok(recipe,'Actual base station recipe required');await startStationRecipe(a,api,identifier,recipe.id);
+  }else await click(a,fixture.x,.7,fixture.z);
+  await until(changed,'station '+identifier);
  }
  async function specialty(identifier,changed){
   const recipe=world.recipes.find(r=>r.id===identifier),fixture=world.stations.find(s=>s.id===recipe.target);
   await click(a,...await approach(fixture),'right');await pause(200);
   // Client order: primary interaction, all specialties, Walk here, Examine, Cancel.
-  const recipes=world.recipes.filter(r=>r.target===recipe.target),at=a.lastInput;
+  const recipes=world.recipes.filter(r=>r.target===recipe.target&&r.command==='work');
   const row=1+recipes.findIndex(r=>r.id===identifier);
-  await menuRow(a,contextRect({...at,size:at.canvas},recipes.length+4),row);
+  const before=a.wire.commandPackets.length;
+  await key(a,'Home',80);for(let index=0;index<row;index++)await key(a,'ArrowDown',80);
+  assert.equal(a.wire.commandPackets.length,before,'Keyboard menu selection does not start work');
+  await key(a,'Enter',80);
   await until(changed,recipe.name);
   const packet=a.wire.commandPackets.findLast(p=>p.type==='work');
   assert.equal(packet?.target,recipe.target);assert.equal(packet?.recipe,identifier,'Real specialty work command');
  }
  async function guide(next){await click(a,...await approach(world.guide,1));await until(()=>stage()===next,'guide stage '+next);}
  async function panel(label){
-  const l=await bagLayout(a),tab=(l.width-28)/2,sequence=a.wire.commands.length;
-  const equipment=JSON.stringify(own(a).equipment),index=count(a,'bronze_axe')+count(a,'bronze_pickaxe');
-  assert.ok(count(a,'bronze_sword')>0,'Starter sword supplies hidden inventory hit target');
-  const hidden={x:l.x+12+(index%4)*(l.width-24)/4+((l.width-24)/4-3)/2,y:l.y+132+Math.floor(index/4)*l.cell+(l.cell-3)/2};
-  await pixel(a,l.x+16+tab*1.5,l.y+107);await pause(200);
-  // The first hidden item position may select a skill row; it cannot equip or move.
-  await pixel(a,hidden.x,hidden.y);await pause(200);
-  assert.equal(a.wire.commands.length,sequence,'Skills tab/hidden inventory produces no world intent');
-  assert.equal(JSON.stringify(own(a).equipment),equipment,'Hidden item cannot equip');
-  record(label,a);
-  const image=api.screenshot?.replace(/\.png$/,`-${label}.png`);
-  if(image)await a.page.screenshot({path:image});
-  await pixel(a,l.x+12+tab/2,l.y+107);await pause(200);
-  assert.equal(a.wire.commands.length,sequence,'Bag tab produces no world intent');
+  await qualifySkillsPanel(a,api,label);
  }
  await a.page.setViewportSize({width:1440,height:1000});await pause(400);
  assert.equal(stage(),0,'Skills route requires fresh profile');check(0,0,0,0);assert.equal(a.wire.state.legacyXp,0);

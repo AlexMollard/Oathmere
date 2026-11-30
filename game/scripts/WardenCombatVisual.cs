@@ -20,6 +20,8 @@ internal sealed class WardenCombatVisual
 	public bool AnimationActive=>cue.Active || cue.Striking;
 	public bool AimAtTarget=>cue.Active;
 	public float AnimationTime=>cue.AnimationTime;
+	public bool AnimationActiveAt(double tick)=>cue.AnimationActiveAt(tick);
+	public float AnimationTimeAt(double tick)=>cue.AnimationTimeAt(tick);
 	public Vector3 Target=>new(cue.Center.X,height(cue.Center.X,cue.Center.Y),cue.Center.Y);
 	public string Phase=>cue.Windup ? "windup" : cue.Recovery ? "recovery" : "idle";
 	public float SecondsRemaining=>cue.Remaining;

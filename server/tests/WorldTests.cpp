@@ -159,7 +159,8 @@ namespace
 		world.Tick();
 		Check(Items(world, "log") == 1, "reconnect cannot bypass server action cooldown");
 		Advance(world, 19);
-		Check(Items(world, "log") == 2, "cooldown naturally expires after reconnect");
+		Check(Items(world, "log") == 1, "reconnect also waits the last tick of its fresh windup");
+		world.Tick(); Check(Items(world, "log") == 2, "fresh harvest windup naturally completes after reconnect");
 	}
 	void DeathRespawnsAndPreservesBelongings()
 	{
@@ -172,10 +173,11 @@ namespace
 		{
 			belongings = Items(world, "coin");
 			Check(Command(world, {{"type", "attack"}, {"seq", battle + 1}, {"target", 201}}), "repeated fight accepted after enemy respawn");
-			for (int step = 0; step < 600; ++step)
+			for (int step = 0; step < 1200; ++step)
 			{
 				world.Tick();
 				if (world.Snapshot(1)["message"].get<std::string>().find("You wake") != std::string::npos) { died = true; break; }
+				if (!world.Snapshot(1)["enemies"][0]["alive"].get<bool>()) { Advance(world, 300); break; }
 			}
 		}
 		Check(died && belongings > 0, "slime retaliation eventually defeats a player");
@@ -348,8 +350,11 @@ namespace
 
 #include "AdventureChecks.hpp"
 #include "WardenCombatChecks.hpp"
+#include "MeleeChecks.hpp"
 #include "SocialChecks.hpp"
 #include "SkillChecks.hpp"
+#include "RecipeCatalogChecks.hpp"
+#include "HarvestWindupChecks.hpp"
 #include "BackpackChecks.hpp"
 #include "FeedbackChecks.hpp"
 #include "InteriorChecks.hpp"
@@ -361,6 +366,11 @@ int main()
 {
 	try
 	{
+		HarvestWindupChecks();
+		RecipeConversationChecks();
+		RecipePreflightChecks();
+		MeleeChecks();
+		RecipeCatalogChecks();
 		FeedbackChecks();
 		BackpackChecks();
 		SkillChecks();

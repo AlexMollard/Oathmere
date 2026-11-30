@@ -19,6 +19,9 @@ def _prototype(name,size=1,phase=0):
  elif name=='Trail sign':art.trail_sign(mesh,0,0,'')
  elif name=='Quarry boulder':mesh.rock((0,.5*size,0),(size,.85*size,.85*size),'stonedark',6,phase=phase)
  elif name=='Bank stone':mesh.rock((0,.17,0),(.45,.27,.36),'stone',6,phase=phase)
+ elif name in ('Meadow plants','Meadow flowers'):
+  mesh.rock((0,.10,0),(.25,.15,.23),'leaflight',5)
+  if name=='Meadow flowers':mesh.rock((.12,.23,0),(.07,.07,.07),'flower',5)
  return _bounds(mesh)
 
 def _apply(record,minimum,maximum,base=0):
@@ -55,7 +58,11 @@ def apply(world,records):
   for mesh in (structure,roof):
    for color,vertices in mesh.parts.items():combined.parts.setdefault(color,[]).extend(vertices)
   houses[building['id']]=(_bounds(combined),building.get('baseHeight',0))
- heights={7001:.76,7002:.47,7003:.47,7004:1.26,7005:1.5,7006:.85,7007:1.78,7008:.76,7009:.47,7010:1.5,7011:2.2,7012:1.7,7013:.76}
+ heights={7001:.76,7002:.47,7003:.47,7004:1.26,7005:1.5,7006:.85,7007:1.78,7008:.76,7009:.47,7012:1.7,7013:.76}
+ # The station proxies retain their asymmetric physical XZ footprints. Their
+ # tops follow the same authored meshes as the serialized station prefabs.
+ for identifier,factory in ((7010,adventure.anvil),(7011,adventure.furnace)):
+  minimum,maximum=_bounds(factory());heights[identifier]=maximum[1]-minimum[1]
  for record in records:
   name=record['name'];identifier=record['id']
   if record['kind']=='building' and identifier in houses:
@@ -66,6 +73,11 @@ def apply(world,records):
   elif name=='Market stall':_apply(record,(-1.1,0,-.75),(1.1,2.35,.55))
   elif name=='Reeds':_apply(record,(-.5,-.081,-.3),(.5,1.02,.3))
   elif name=='Old jetty':record.update(pickHalfX=.75,pickHalfZ=.76,pickBaseY=-.2,pickHeight=.75)
+  elif 90000<=identifier<90035 and name in ('Meadow plants','Meadow flowers'):
+   # Rigid clumps follow their centre's terrain elevation. Their lower leaves
+   # can remain visible below that elevation on a slope; keep both endpoints.
+   minimum,maximum=_prototype(name)
+   record.update(pickBaseY=art.triangulated_ground_height(record['x'],record['z'],world)+minimum[1],pickHeight=maximum[1]-minimum[1])
   elif record['kind']=='water':record.update(pickBaseY=-.075,pickHeight=.075)
   elif identifier in {garden['id'] for garden in world.get('gardens',[])}:
    import math

@@ -26,11 +26,15 @@ manifest is verified before those sources are read.
 
 ## Offline reproduction
 
-Python 3.11+, numpy and Pillow are required. From the repository root:
+Python 3.11+, numpy and Pillow can run the importer. The checked-in outputs and
+byte-for-byte reproduction test use Python 3.13.3, numpy 2.3.5 and Pillow 12.3.0;
+other Python math builds can
+produce different final floating-point rounding in the manifest. From the
+repository root on Windows:
 
 ```powershell
-rtk python tools/import_modular_characters.py
-rtk python tools/tests/test_import_modular_characters.py
+rtk proxy py -3.13 tools/import_modular_characters.py
+rtk proxy py -3.13 -m unittest tools.tests.test_import_modular_characters
 ```
 
 The importer never accesses the network. `--staging` accepts the curated source
@@ -53,10 +57,49 @@ animation in the other clips is preserved.
 ![Offline source-pose comparison of old floating/open-hand tools above and corrected palm grips below](images/oathmere-grip-source-proof.png)
 
 *Textured CPU source-pose preview, not an in-game screenshot. The canonical
-importer and assets were regenerated together. Thirteen importer tests pass,
+importer and assets were regenerated together. Twenty importer tests pass,
 including rigid tool contact through four tools, eight clips and four phases,
 authored-finger preservation and exact offline reproduction. Actual Vulkan/WebGPU
 qualification of this revision remains pending with the combined art pass.*
+
+### Two-handed mining
+
+The adult Mine clip now bakes a two-hand constraint into its six arm rotation
+channels. The KayKit source keeps both mittens on the pickaxe, but directly
+retargeting its chibi arm rotations left the adult support palm up to 10.58cm
+off the shaft. The existing primary palm placement and sparse finger fallback
+remain intact.
+
+The support palm sits above the primary grip on the bare wooden haft. Separation
+comes from actual male/female hand, glove and bracer surfaces across both outfits,
+including clearance; finger landmark centers alone allowed the hands to overlap.
+Both grips remain between the source model's actual butt and head. A closest
+common reachable frame moves the primary grip at most 1.89cm, preserving its
+authored orientation. Two-bone arm solutions retain bone lengths, authored elbow
+poles and the closest wrist roll. Impossible or missing geometry fails explicitly.
+
+Only Mine's six arm rotation samplers change, sampled at 120Hz with ordinary
+LINEAR quaternion interpolation. The nine other clips, torso/finger channels,
+all 52 mesh parts, source files, textures, licenses and four reviewed item icons
+remain unchanged. No runtime IK layer or extra per-frame solver is added.
+
+Quarter-key FK verification over 1,793 phases measures at most 1.18mm offhand
+center error and 0.077 degrees of shaft-axis error. Both body types and all outfit
+hand/glove surfaces have a separating plane at dense phases and between keys.
+The loop endpoints coincide; the original clip's velocity cusp is retained.
+Offline CPU before/after evidence is under
+`logs/character-presentation-audit-20261130/`, separate from real renderer captures.
+
+### Unarmed combat
+
+`UnarmedAttack` appends the existing CC0 UAL1 `Punch_Cross` as clip 10, after the
+ten established clips. It retains the source's authored fingers and anatomical
+right-handed punch, with a one-second authored duration and locked planar root.
+The current rig's right middle-knuckle forward maximum is at about 0.260 seconds.
+Gameplay chooses and clocks this separately from the armed `Attack`; no held tool
+belongs in the unarmed pose. The importer appends its channels after the complete
+existing payload, preserving all previous clips, the qualified Mine constraint,
+and all mesh/skin/material/texture data exactly.
 
 `OathmereAdultModular.gltf` owns one canonical 65-joint Regular male Peasant rig.
 Every part is rebound into that rig using weighted target bind transforms times
@@ -109,9 +152,9 @@ brows and beard can remain visible. Head/eyes and the selected Peasant/Ranger pa
 are body-specific; never show both body types simultaneously. Root's appearance
 adapter chooses the part sets and the manifest's skin/hair/clothing controls.
 
-Tools are rigidly skinned to `hand_r`, retaining the original KayKit wrist-to-grip
-offset and reviewed tool geometry/scales. No fictitious `handslot.r` is added to
-the Quaternius rig.
+Tools are rigidly skinned to `hand_r`, using the Quaternius palm grip described
+above and retaining the reviewed tool geometry/scales. No fictitious `handslot.r`
+is added to the Quaternius rig.
 
 ## Motion sources
 

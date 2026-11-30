@@ -1,0 +1,99 @@
+{
+  "schemaVersion": 1,
+  "renderer": "Blender 5.3.0 Cycles CPU, 48 samples, orthographic 512 -> premultiplied 256 RGBA",
+  "toolSha256": "1a75967cb1fb3297164a66d5c5e9ecdd8b0a86f295fb9a7e72035aad70bca790",
+  "sources": [
+    {
+      "path": "game/assets/vendor/quaternius/licenses/outfits-License_Standard.txt",
+      "sha256": "2202cc2f608c4210790b112e5f121bc2e7f8dced7b5b1c7f4be6203461bdebbb"
+    },
+    {
+      "path": "game/assets/vendor/quaternius/OathmereAdultModular.bin",
+      "sha256": "74fa2fda477c0f18054b86f1bfe0463b24b709000fee16a8c48c3128659c5901"
+    },
+    {
+      "path": "game/assets/vendor/quaternius/OathmereAdultModular.gltf",
+      "sha256": "2a7bf5666d1c8d229f674f57b27f8752d02781eb3c7c5f0227072619899d680f"
+    },
+    {
+      "path": "game/assets/vendor/quaternius/Q_846ef2170b04.png",
+      "sha256": "3068ca10a6c337067e058957fb40eb0b49dc9ffc3c8adb313cb335c2dac2cdf7"
+    }
+  ],
+  "outputs": [
+    {
+      "name": "ranger_hood",
+      "path": "ranger_hood.png",
+      "sha256": "9559fd4324ca25cb2bd4be0fb9e2999ccc6733fb8af2a1604f994b22c4c0ce73",
+      "width": 256,
+      "height": 256
+    },
+    {
+      "name": "ranger_body",
+      "path": "ranger_body.png",
+      "sha256": "f9147872934ae4e3f697a5c14752305948c250de5c24ca2db8180fb77cfdd2db",
+      "width": 256,
+      "height": 256
+    },
+    {
+      "name": "ranger_legs",
+      "path": "ranger_legs.png",
+      "sha256": "7a787cd20a5c316022f7ed38c817ccc292c6e3e8d233a19499614442a811c5b4",
+      "width": 256,
+      "height": 256
+    },
+    {
+      "name": "ranger_boots",
+      "path": "ranger_boots.png",
+      "sha256": "91fc09c7b2275fa1176f8dc93f137b1a296d814d87791eab35143b248d2370dc",
+      "width": 256,
+      "height": 256
+    }
+  ],
+  "preservedIcons": [
+    {
+      "path": "game/assets/ui/items/bread.png",
+      "sha256": "69861daacb70fa3a19031ecb7386159d7262b42acd715e1f79f7b5dd36f45d38"
+    },
+    {
+      "path": "game/assets/ui/items/bronze_axe.png",
+      "sha256": "9df0f637598cab9fab458152e6155c2002d8b214cf8247854296bc2809711de7"
+    },
+    {
+      "path": "game/assets/ui/items/bronze_pickaxe.png",
+      "sha256": "e986a858230ee6d4bcf7a1227d6ff37bfa5b641f1e40b10c6cad27b25f3ed38b"
+    },
+    {
+      "path": "game/assets/ui/items/bronze_sword.png",
+      "sha256": "93ce39d8480e56fd24c372d1884f913009f20df3b2a16c9c6ebf448f43e59f14"
+    },
+    {
+      "path": "game/assets/ui/items/coins.png",
+      "sha256": "c24a7095e266673bfa2322325c8cd7b9e574b2c2bc9c5f8d137972898b77fed1"
+    },
+    {
+      "path": "game/assets/ui/items/copper_bar.png",
+      "sha256": "8e50c0f0e5eebdbeb1012e45f38b799ee15d532cf9a9a0ab20b784dbfd999bef"
+    },
+    {
+      "path": "game/assets/ui/items/copper_ore.png",
+      "sha256": "f258485dd1949db8e180d96cfd7e6e5bc853dfcd382baec1b04637f733c190b3"
+    },
+    {
+      "path": "game/assets/ui/items/copper_sword.png",
+      "sha256": "f42ffd7524faecc4af84593f0d52eb37d06eec2e7d108bd8f3383cbf9b1f21f9"
+    },
+    {
+      "path": "game/assets/ui/items/tempered_sword.png",
+      "sha256": "883df054d735dd1cd2c58ccaf291cd1efb4ed7b3d33c63634341ff69fefc24e0"
+    },
+    {
+      "path": "game/assets/ui/items/warden_blade.png",
+      "sha256": "a7d9c7d4bc32321c837d9dc2aa7b1ff5ad8e5a2bc776b6abfeb75f0ff1e89c0d"
+    },
+    {
+      "path": "game/assets/ui/items/willow_logs.png",
+      "sha256": "c262a52a4dfe04daa1ee6c3a9321db36656704f7a120a9192da001546b1c87c5"
+    }
+  ]
+}

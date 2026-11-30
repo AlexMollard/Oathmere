@@ -23,22 +23,6 @@ metallic = 0
 albedo = 'project://assets/vendor/polyhaven/weathered_brown_planks.png'
 
 [[entities]]
-name = 'Structure_plaster'
-position = [0,0,0]
-scale = [1,1,1]
-parent = 0
-mesh_renderer = true
-[entities.mesh]
-kind = 'model'
-path = 'project://assets/models/WillowmereHouse303Structure.gltf'
-index = 1
-[entities.material]
-base_color = [0.88,0.9,0.85,1]
-roughness = 0.93
-metallic = 0
-albedo = 'project://assets/vendor/polyhaven/rough_plaster_03.png'
-
-[[entities]]
 name = 'Structure_stonedark'
 position = [0,0,0]
 scale = [1,1,1]
@@ -47,7 +31,7 @@ mesh_renderer = true
 [entities.mesh]
 kind = 'model'
 path = 'project://assets/models/WillowmereHouse303Structure.gltf'
-index = 2
+index = 1
 [entities.material]
 base_color = [0.53,0.59,0.57,1]
 roughness = 0.93
@@ -63,7 +47,7 @@ mesh_renderer = true
 [entities.mesh]
 kind = 'model'
 path = 'project://assets/models/WillowmereHouse303Structure.gltf'
-index = 3
+index = 2
 [entities.material]
 base_color = [0.58,0.52,0.43,1]
 roughness = 0.93
@@ -79,45 +63,14 @@ mesh_renderer = true
 [entities.mesh]
 kind = 'model'
 path = 'project://assets/models/WillowmereHouse303Structure.gltf'
-index = 4
+index = 3
 [entities.material]
 base_color = [0.22,0.24,0.23,1]
 roughness = 0.93
 metallic = 0
 
 [[entities]]
-name = 'Structure_ember'
-position = [0,0,0]
-scale = [1,1,1]
-parent = 0
-mesh_renderer = true
-[entities.mesh]
-kind = 'model'
-path = 'project://assets/models/WillowmereHouse303Structure.gltf'
-index = 5
-[entities.material]
-base_color = [0.72,0.32,0.08,1]
-roughness = 0.93
-metallic = 0
-
-emissive = [1.4,0.48,0.08]
-[[entities]]
-name = 'Structure_eye'
-position = [0,0,0]
-scale = [1,1,1]
-parent = 0
-mesh_renderer = true
-[entities.mesh]
-kind = 'model'
-path = 'project://assets/models/WillowmereHouse303Structure.gltf'
-index = 6
-[entities.material]
-base_color = [0.09,0.11,0.1,1]
-roughness = 0.93
-metallic = 0
-
-[[entities]]
-name = 'Roof_plaster'
+name = 'Roof_stonedark'
 position = [0,0,0]
 scale = [1,1,1]
 parent = 0
@@ -127,10 +80,10 @@ kind = 'model'
 path = 'project://assets/models/WillowmereHouse303Roof.gltf'
 index = 0
 [entities.material]
-base_color = [0.88,0.9,0.85,1]
+base_color = [0.53,0.59,0.57,1]
 roughness = 0.93
 metallic = 0
-albedo = 'project://assets/vendor/polyhaven/rough_plaster_03.png'
+albedo = 'project://assets/vendor/polyhaven/medieval_blocks_03.png'
 
 [[entities]]
 name = 'Roof_roofdark'
@@ -179,3 +132,256 @@ base_color = [0.44,0.51,0.59,1]
 roughness = 0.93
 metallic = 0
 albedo = 'project://assets/vendor/polyhaven/roof_09.jpg'
+
+[[entities]]
+name = 'Roof_wood'
+position = [0,0,0]
+scale = [1,1,1]
+parent = 0
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/WillowmereHouse303Roof.gltf'
+index = 4
+[entities.material]
+base_color = [0.58,0.52,0.43,1]
+roughness = 0.93
+metallic = 0
+albedo = 'project://assets/vendor/polyhaven/weathered_brown_planks.png'
+
+[[entities]]
+name = 'Cutaway_West_wood'
+position = [0,0,0]
+scale = [1,1,1]
+parent = 0
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/WillowmereHouse303Cutaway_West.gltf'
+index = 0
+[entities.material]
+base_color = [0.58,0.52,0.43,1]
+roughness = 0.93
+metallic = 0
+albedo = 'project://assets/vendor/polyhaven/weathered_brown_planks.png'
+
+[[entities]]
+name = 'Cutaway_West_woodlight'
+position = [0,0,0]
+scale = [1,1,1]
+parent = 0
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/WillowmereHouse303Cutaway_West.gltf'
+index = 1
+[entities.material]
+base_color = [0.86,0.77,0.64,1]
+roughness = 0.93
+metallic = 0
+albedo = 'project://assets/vendor/polyhaven/weathered_brown_planks.png'
+
+[[entities]]
+name = 'Cutaway_West_iron'
+position = [0,0,0]
+scale = [1,1,1]
+parent = 0
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/WillowmereHouse303Cutaway_West.gltf'
+index = 2
+[entities.material]
+base_color = [0.22,0.24,0.23,1]
+roughness = 0.93
+metallic = 0
+
+[[entities]]
+name = 'Cutaway_West_ember'
+position = [0,0,0]
+scale = [1,1,1]
+parent = 0
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/WillowmereHouse303Cutaway_West.gltf'
+index = 3
+[entities.material]
+base_color = [0.72,0.32,0.08,1]
+roughness = 0.93
+metallic = 0
+
+emissive = [1.4,0.48,0.08]
+[[entities]]
+name = 'Cutaway_West_stonedark'
+position = [0,0,0]
+scale = [1,1,1]
+parent = 0
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/WillowmereHouse303Cutaway_West.gltf'
+index = 4
+[entities.material]
+base_color = [0.53,0.59,0.57,1]
+roughness = 0.93
+metallic = 0
+albedo = 'project://assets/vendor/polyhaven/medieval_blocks_03.png'
+
+[[entities]]
+name = 'Cutaway_East_wood'
+position = [0,0,0]
+scale = [1,1,1]
+parent = 0
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/WillowmereHouse303Cutaway_East.gltf'
+index = 0
+[entities.material]
+base_color = [0.58,0.52,0.43,1]
+roughness = 0.93
+metallic = 0
+albedo = 'project://assets/vendor/polyhaven/weathered_brown_planks.png'
+
+[[entities]]
+name = 'Cutaway_East_stonedark'
+position = [0,0,0]
+scale = [1,1,1]
+parent = 0
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/WillowmereHouse303Cutaway_East.gltf'
+index = 1
+[entities.material]
+base_color = [0.53,0.59,0.57,1]
+roughness = 0.93
+metallic = 0
+albedo = 'project://assets/vendor/polyhaven/medieval_blocks_03.png'
+
+[[entities]]
+name = 'Cutaway_North_wood'
+position = [0,0,0]
+scale = [1,1,1]
+parent = 0
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/WillowmereHouse303Cutaway_North.gltf'
+index = 0
+[entities.material]
+base_color = [0.58,0.52,0.43,1]
+roughness = 0.93
+metallic = 0
+albedo = 'project://assets/vendor/polyhaven/weathered_brown_planks.png'
+
+[[entities]]
+name = 'Cutaway_North_eye'
+position = [0,0,0]
+scale = [1,1,1]
+parent = 0
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/WillowmereHouse303Cutaway_North.gltf'
+index = 1
+[entities.material]
+base_color = [0.09,0.11,0.1,1]
+roughness = 0.93
+metallic = 0
+
+[[entities]]
+name = 'Cutaway_North_woodlight'
+position = [0,0,0]
+scale = [1,1,1]
+parent = 0
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/WillowmereHouse303Cutaway_North.gltf'
+index = 2
+[entities.material]
+base_color = [0.86,0.77,0.64,1]
+roughness = 0.93
+metallic = 0
+albedo = 'project://assets/vendor/polyhaven/weathered_brown_planks.png'
+
+[[entities]]
+name = 'Cutaway_North_stonedark'
+position = [0,0,0]
+scale = [1,1,1]
+parent = 0
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/WillowmereHouse303Cutaway_North.gltf'
+index = 3
+[entities.material]
+base_color = [0.53,0.59,0.57,1]
+roughness = 0.93
+metallic = 0
+albedo = 'project://assets/vendor/polyhaven/medieval_blocks_03.png'
+
+[[entities]]
+name = 'Cutaway_South_wood'
+position = [0,0,0]
+scale = [1,1,1]
+parent = 0
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/WillowmereHouse303Cutaway_South.gltf'
+index = 0
+[entities.material]
+base_color = [0.58,0.52,0.43,1]
+roughness = 0.93
+metallic = 0
+albedo = 'project://assets/vendor/polyhaven/weathered_brown_planks.png'
+
+[[entities]]
+name = 'Cutaway_South_eye'
+position = [0,0,0]
+scale = [1,1,1]
+parent = 0
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/WillowmereHouse303Cutaway_South.gltf'
+index = 1
+[entities.material]
+base_color = [0.09,0.11,0.1,1]
+roughness = 0.93
+metallic = 0
+
+[[entities]]
+name = 'Cutaway_South_woodlight'
+position = [0,0,0]
+scale = [1,1,1]
+parent = 0
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/WillowmereHouse303Cutaway_South.gltf'
+index = 2
+[entities.material]
+base_color = [0.86,0.77,0.64,1]
+roughness = 0.93
+metallic = 0
+albedo = 'project://assets/vendor/polyhaven/weathered_brown_planks.png'
+
+[[entities]]
+name = 'Cutaway_South_stonedark'
+position = [0,0,0]
+scale = [1,1,1]
+parent = 0
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/WillowmereHouse303Cutaway_South.gltf'
+index = 3
+[entities.material]
+base_color = [0.53,0.59,0.57,1]
+roughness = 0.93
+metallic = 0
+albedo = 'project://assets/vendor/polyhaven/medieval_blocks_03.png'

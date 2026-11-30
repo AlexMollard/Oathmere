@@ -7,6 +7,8 @@ from tools.audit_textures import audit,family,mip_bytes
 
 
 class TextureAuditTests(unittest.TestCase):
+ def test_curated_woodland_has_its_own_environment_family(self):
+  self.assertEqual(family('assets/vendor/quaternius_nature/textures/bark.png'),'environment-quaternius')
  def setUp(self):
   self.temporary=tempfile.TemporaryDirectory();self.addCleanup(self.temporary.cleanup)
   self.project=Path(self.temporary.name)/'game';self.assets=self.project/'assets';self.assets.mkdir(parents=True)

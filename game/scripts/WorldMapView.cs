@@ -47,4 +47,25 @@ public sealed class WorldMapView
 		float x=MathF.Max(viewport.X,pixel.X-size.X/2),y=MathF.Max(viewport.Y,pixel.Y-size.Y/2),right=MathF.Min(viewport.X+viewport.Z,pixel.X+size.X/2),bottom=MathF.Min(viewport.Y+viewport.W,pixel.Y+size.Y/2);
 		clipped=new(x,y,MathF.Max(0,right-x),MathF.Max(0,bottom-y));return clipped.Z>0 && clipped.W>0;
 	}
+	public bool TryLabel(Vector2 world,Vector2 size,Vector4 viewport,ReadOnlySpan<Vector4> markers,out Vector4 label)
+	{
+		label=default;if(!Finite(world) || !Finite(size) || size.X<=0 || size.Y<=0 || size.X>viewport.Z || size.Y>viewport.W)return false;
+		Vector2 anchor=Pixel(world,viewport);
+		if(anchor.X<viewport.X || anchor.X>viewport.X+viewport.Z || anchor.Y<viewport.Y || anchor.Y>viewport.Y+viewport.W)return false;
+		float x=Math.Clamp(anchor.X-size.X/2,viewport.X,viewport.X+viewport.Z-size.X);
+		static bool Clear(Vector4 rect,ReadOnlySpan<Vector4> obstacles)
+		{
+			foreach(Vector4 marker in obstacles)if(marker.Z>0 && marker.W>0 && rect.X<marker.X+marker.Z+2 && rect.X+rect.Z+2>marker.X && rect.Y<marker.Y+marker.W+2 && rect.Y+rect.W+2>marker.Y)return false;
+			return true;
+		}
+		Vector4 Candidate(float y)=>new(x,Math.Clamp(y,viewport.Y,viewport.Y+viewport.W-size.Y),size.X,size.Y);
+		Vector4 candidate=Candidate(anchor.Y-size.Y-8);if(Clear(candidate,markers)){label=candidate;return true;}
+		candidate=Candidate(anchor.Y+8);if(Clear(candidate,markers)){label=candidate;return true;}
+		foreach(Vector4 marker in markers)
+		{
+			candidate=Candidate(marker.Y-size.Y-4);if(Clear(candidate,markers)){label=candidate;return true;}
+			candidate=Candidate(marker.Y+marker.W+4);if(Clear(candidate,markers)){label=candidate;return true;}
+		}
+		return false;
+	}
 }

@@ -311,9 +311,10 @@ namespace willowmere
 			if (!recipes.is_array() || recipes.size() > 64) { throw std::runtime_error("Invalid work recipes"); }
 			for (const auto& value : recipes)
 			{
-				if (!Keys(value, {"id", "target", "name", "requiredSkill", "requiredLevel", "requiredAdventureStage", "inputs", "output", "xp", "seconds"})) { throw std::runtime_error("Invalid recipe fields"); }
+				if (!Keys(value, {"id", "command", "target", "name", "requiredSkill", "requiredLevel", "requiredAdventureStage", "inputs", "output", "xp", "seconds"})) { throw std::runtime_error("Invalid recipe fields"); }
 				const auto id = value.at("id").get<std::string>();
 				Recipe recipe;
+				recipe.command = value.at("command").get<std::string>();
 				for (const auto* field : {"target", "requiredLevel", "requiredAdventureStage", "xp", "seconds"})
 				{
 					if (!Integer(value.at(field)) || value.at(field).get<std::int64_t>() < 0 || value.at(field).get<std::uint64_t>() > 1000000) { throw std::runtime_error("Invalid recipe integer"); }
@@ -321,7 +322,9 @@ namespace willowmere
 				recipe.target = value.at("target"); recipe.name = value.at("name"); recipe.skill = value.at("requiredSkill"); recipe.level = value.at("requiredLevel");
 				recipe.adventureStage = value.at("requiredAdventureStage"); recipe.xp = value.at("xp"); recipe.seconds = value.at("seconds");
 				if (id.empty() || id.size() > 64 || std::any_of(id.begin(), id.end(), [](unsigned char c) { return !(c >= 'a' && c <= 'z') && c != '_' && !(c >= '0' && c <= '9'); })
-					|| !m_stations.contains(recipe.target) || recipe.name.empty() || recipe.name.size() > 128 || recipe.skill != "smithing" || recipe.level < 1 || recipe.level > 20 || recipe.adventureStage > 4 || recipe.seconds < 1 || recipe.seconds > 60
+					|| !m_stations.contains(recipe.target) || (recipe.target != 601 && recipe.target != 602 && recipe.target != 604)
+					|| (recipe.command != "interact" && recipe.command != "work") || (recipe.command == "interact" && recipe.target == 604)
+					|| !AuthoredText(recipe.name, 128) || recipe.skill != "smithing" || recipe.level < 1 || recipe.level > 20 || recipe.adventureStage > 4 || recipe.seconds < 1 || recipe.seconds > 60
 					|| !value.at("inputs").is_object() || value.at("inputs").empty() || value.at("inputs").size() > 16 || !Keys(value.at("output"), {"item", "count"})) { throw std::runtime_error("Invalid work recipe"); }
 				for (auto input = value.at("inputs").begin(); input != value.at("inputs").end(); ++input)
 				{
@@ -331,8 +334,21 @@ namespace willowmere
 				recipe.output = value.at("output").at("item"); const auto& count = value.at("output").at("count");
 				if (!m_items.contains(recipe.output) || !Integer(count) || count.get<std::int64_t>() < 1 || count.get<std::uint64_t>() > 1000000) { throw std::runtime_error("Invalid recipe output"); }
 				recipe.count = count;
+				if (recipe.command == "interact" && !m_default_recipes.emplace(recipe.target, id).second) { throw std::runtime_error("Duplicate default station recipe"); }
 				if (!m_recipes.emplace(id, std::move(recipe)).second) { throw std::runtime_error("Duplicate work recipe"); }
 			}
+		}
+		for (const int target : {601, 602})
+		{
+			if (m_stations.contains(target) && !m_default_recipes.contains(target)) { throw std::runtime_error("Missing default station recipe"); }
+		}
+		std::set<int> proxyIds;
+		for (const auto& scenery : m_definition.value("scenery", Json::array()))
+		{
+			if (!scenery.contains("interactionTarget")) { continue; }
+			const int id = AuthoredCount(scenery.at("id"), 1, 1000000);
+			const int target = AuthoredCount(scenery.at("interactionTarget"), 1, 1000000);
+			if (!proxyIds.insert(id).second || !m_default_recipes.contains(target) || (m_stations.contains(id) && id != target)) { throw std::runtime_error("Invalid station interaction alias"); }
 		}
 		ReadLocalStories();
 		UpdateResidents();
@@ -638,7 +654,8 @@ namespace willowmere
 			replacement.inventory[recipe.output] += recipe.count;
 		}
 		GrantExperience(replacement, recipe.xp); GrantSkillExperience(replacement, recipe.skill, recipe.xp);
-		ReconcileBag(replacement); profile = std::move(replacement); message = "Completed " + recipe.name + "."; return true;
+		ReconcileBag(replacement); profile = std::move(replacement);
+		message = recipe.command == "interact" ? "Received " + recipe.output + "." : "Completed " + recipe.name + "."; return true;
 	}
 
 	bool World::CanFightWarden(const Profile& profile) const
@@ -651,6 +668,7 @@ namespace willowmere
 
 	bool World::StationExchange(Profile& profile, int target, std::string& message) const
 	{
+		if (const auto recipe = m_default_recipes.find(target); recipe != m_default_recipes.end()) { return RecipeExchange(profile, m_recipes.at(recipe->second), message); }
 		auto replacement = profile;
 		auto spend = [&](const char* item, int count)
 		{
@@ -658,9 +676,7 @@ namespace willowmere
 			replacement.inventory[item] -= count; return true;
 		};
 		std::string output; int xp = 0;
-		if (target == 601) { if (!spend("ore", 2) || !spend("log", 1)) { message = "Bring two ore and one log to smelt a copper bar."; return false; } output = "copper_bar"; xp = 20; }
-		else if (target == 602) { if (!spend("copper_bar", 2)) { message = "Bring two copper bars to forge a copper sword."; return false; } output = "copper_sword"; xp = 30; }
-		else if (target == 603) { if (!spend("coin", 2)) { message = "Bread costs two coins."; return false; } output = "bread"; }
+		if (target == 603) { if (!spend("coin", 2)) { message = "Bread costs two coins."; return false; } output = "bread"; }
 		else if (target == 604)
 		{
 			if (replacement.adventureStage < 4 || replacement.contractsCompleted >= 1000000) { message = "Finish Elowen's story first, or contract limit reached."; return false; }
@@ -675,7 +691,6 @@ namespace willowmere
 			++replacement.inventory[output];
 		}
 		GrantExperience(replacement, xp);
-		if (target == 601 || target == 602) { GrantSkillExperience(replacement, "smithing", xp); }
 		ReconcileBag(replacement); profile = std::move(replacement);
 		message = output.empty() ? "Supply contract delivered: ten coins and 40 XP." : "Received " + output + ".";
 		return true;
@@ -973,6 +988,7 @@ namespace willowmere
 		}
 		Session session;
 		session.token = token;
+		session.identity = m_next_session_identity++;
 		session.runExhausted = m_profiles.at(token).runEnergyUnits < 100;
 		session.window = m_tick / kRate;
 		m_sessions.emplace(peer, std::move(session));
@@ -982,6 +998,18 @@ namespace willowmere
 	}
 
 	Reply World::Handle(PeerId peer, std::string_view bytes)
+	{
+		std::uint64_t correlation = 0; bool crafting = false;
+		auto reply = HandleCommand(peer, bytes, correlation, crafting);
+		if (correlation != 0)
+		{
+			if (!reply.accepted) { reply.packet = {{"v",1},{"type",reply.social ? "social_error" : "error"},{"seq",correlation},{"message",reply.error}}; }
+			else if (crafting) { reply.packet = {{"v",1},{"type","command_result"},{"seq",correlation},{"accepted",true}}; }
+		}
+		return reply;
+	}
+
+	Reply World::HandleCommand(PeerId peer, std::string_view bytes, std::uint64_t& correlation, bool& crafting)
 	{
 		auto active = m_sessions.find(peer);
 		if (active != m_sessions.end())
@@ -1002,6 +1030,7 @@ namespace willowmere
 			const bool socialCommand = type == "rename" || type == "chat" || type == "greet" || type == "party_invite" || type == "party_accept" || type == "party_decline" || type == "party_leave";
 			if (!packet.contains("seq") || !Integer(packet["seq"]) || (packet["seq"].is_number_integer() && !packet["seq"].is_number_unsigned() && packet["seq"].get<std::int64_t>() <= 0)) { return {false, "Invalid command sequence", {}, true, socialCommand}; }
 			const auto sequence = packet["seq"].get<std::uint64_t>();
+			correlation = sequence; crafting = type == "interact" || type == "work";
 			if (sequence <= session.sequence) { return {false, "Stale command sequence", {}, true, socialCommand}; }
 			if (socialCommand)
 			{
@@ -1036,7 +1065,7 @@ namespace willowmere
 				session.sequence = sequence; session.conversation = nullptr;
 				return {true, {}, {}};
 			}
-			session.conversation = nullptr;
+			if (type != "interact" && type != "work") { session.conversation = nullptr; }
 			Point destination;
 			double interactionReach = kReach;
 			int target = 0;
@@ -1178,9 +1207,10 @@ namespace willowmere
 			{
 				if (!Keys(packet, {"v", "type", "seq", "target", "recipe"}) || !Integer(packet.at("target")) || !packet.at("recipe").is_string()) { return {false, "Invalid work fields", {}}; }
 				selectedRecipe = packet.at("recipe").get<std::string>();
-				if (selectedRecipe.empty() || selectedRecipe.size() > 64 || !m_recipes.contains(selectedRecipe) || packet.at("target") != m_recipes.at(selectedRecipe).target) { return {false, "Unknown work recipe or target", {}}; }
+				if (selectedRecipe.empty() || selectedRecipe.size() > 64 || !m_recipes.contains(selectedRecipe) || m_recipes.at(selectedRecipe).command != "work" || packet.at("target") != m_recipes.at(selectedRecipe).target) { return {false, "Unknown work recipe or target", {}}; }
 				const auto& recipe = m_recipes.at(selectedRecipe); std::string message;
-				if (!RecipeUnlocked(profile, recipe, message)) { return {false, message, {}, false}; }
+				auto preview = profile;
+				if (!RecipeExchange(preview, recipe, message)) { return {false, message, {}, false}; }
 				target = recipe.target; destination = m_stations.at(target);
 			}
 			else if (type == "move")
@@ -1200,7 +1230,16 @@ namespace willowmere
 					if (!CanFightWarden(profile)) { return {false, "Elowen must send you to the mire. Equip a copper sword or an unlocked stronger sword", {}, false}; }
 					destination = m_warden.position;
 				}
-				else if (type == "interact" && m_stations.contains(target)) { destination = m_stations.at(target); }
+				else if (type == "interact" && m_stations.contains(target))
+				{
+					if (const auto recipe = m_default_recipes.find(target); recipe != m_default_recipes.end())
+					{
+						selectedRecipe = recipe->second; std::string message;
+						auto preview = profile;
+						if (!RecipeExchange(preview, m_recipes.at(selectedRecipe), message)) { return {false, message, {}, false}; }
+					}
+					destination = m_stations.at(target);
+				}
 				else if (type == "gather")
 				{
 					auto resource = std::find_if(m_resources.begin(), m_resources.end(), [target](const Resource& value) { return value.id == target; });
@@ -1214,8 +1253,15 @@ namespace willowmere
 				else { return {false, "Unknown or unavailable target", {}, false}; }
 			}
 			else { return {false, "Unknown command", {}}; }
+			if ((type == "attack" || type == "gather") && session.action == type && session.target == target)
+			{
+				session.sequence = sequence;
+				return {true, {}, {}};
+			}
 			auto path = FindPath(profile.position, destination, type == "move" ? 0 : interactionReach);
 			if (path.empty()) { return {false, "Destination blocked or unreachable", {}, false}; }
+			if (type == "interact" || type == "work") { session.conversation = nullptr; }
+			CancelMelee(session.melee);
 			session.stationReadyAt = 0;
 			session.gatherStartedAt = 0; session.gatherInterval = 0;
 			session.recipe = std::move(selectedRecipe);
@@ -1236,6 +1282,7 @@ namespace willowmere
 
 	void World::Stop(Session& session)
 	{
+		CancelMelee(session.melee);
 		session.running = false;
 		session.gatherStartedAt = 0; session.gatherInterval = 0;
 		session.stationReadyAt = 0;
@@ -1252,7 +1299,8 @@ namespace willowmere
 
 	void World::Interact(Profile& profile, Session& session)
 	{
-		if (m_tick < profile.nextAction) { return; }
+		if (session.action == "attack") { TickPlayerMelee(profile, session); return; }
+		if (m_tick < profile.nextAction && session.action != "gather") { return; }
 		if (!session.pendingStory.empty())
 		{
 			const int target = session.target;
@@ -1271,7 +1319,7 @@ namespace willowmere
 			if (station == m_stations.end() || Distance(profile.position, station->second) > kReach) { Stop(session); return; }
 			const auto recipe = m_recipes.find(session.recipe);
 			if (session.action == "work" && recipe == m_recipes.end()) { Stop(session); return; }
-			if (session.stationReadyAt == 0) { session.stationReadyAt = m_tick + (session.action == "work" ? recipe->second.seconds : session.target <= 602 ? 2 : 1) * kRate; return; }
+			if (session.stationReadyAt == 0) { session.stationReadyAt = m_tick + (recipe != m_recipes.end() ? recipe->second.seconds : 1) * kRate; return; }
 			if (m_tick < session.stationReadyAt) { return; }
 			if (session.action == "work") { RecipeExchange(profile, recipe->second, session.message); }
 			else { StationExchange(profile, session.target, session.message); }
@@ -1296,6 +1344,13 @@ namespace willowmere
 			const auto perk = GatheringPerk(SkillLevel(profile.skillXp.at(skill)));
 			if (!HasTool(profile, resource->kind == "tree" ? "axe" : "pickaxe")) { session.message = "You need the correct tool."; Stop(session); return; }
 			if (!CanAdd(profile, item, perk.yield)) { session.message = "Your backpack needs room for the full gathering yield."; Stop(session); return; }
+			if (session.gatherInterval == 0)
+			{
+				profile.nextAction = std::max(profile.nextAction, m_tick + perk.intervalTicks);
+				session.gatherStartedAt = m_tick; session.gatherInterval = profile.nextAction - m_tick;
+				return;
+			}
+			if (m_tick < profile.nextAction) { return; }
 			--resource->remaining;
 			profile.inventory[item] += perk.yield;
 			const int xp = (resource->kind == "tree" ? 10 : 15) * perk.yield;
@@ -1343,35 +1398,6 @@ namespace willowmere
 			profile.nextAction = m_tick + kRate;
 			Stop(session);
 		}
-		else if (session.action == "attack")
-		{
-			auto& enemy = m_has_warden && session.target == m_warden.id ? m_warden : m_enemy;
-			const bool warden = enemy.id == 202;
-			if (warden && !CanFightWarden(profile)) { session.message = "Equip a copper sword or an unlocked stronger sword to fight the Warden."; Stop(session); return; }
-			if (enemy.hp <= 0) { Stop(session); return; }
-			if (Distance(profile.position, enemy.position) > kReach) { return; }
-			const auto weapon = profile.equipment.find("weapon");
-			if (weapon != profile.equipment.end() && SkillLevel(profile.skillXp.at("combat")) < m_items.at(weapon->second).requiredCombatLevel) { session.message = "Your Combat level is too low to wield that weapon."; Stop(session); return; }
-			const int damage = (weapon == profile.equipment.end() ? 2 : m_items.at(weapon->second).attackDamage) + std::min(9, SkillLevel(profile.skillXp.at("combat")) / 2);
-			const int actualDamage = std::min(enemy.hp, damage);
-			if (enemy.hp <= damage && !(warden ? RewardWarden(enemy, profile, actualDamage) : RewardCoins(profile, 2))) { session.message = "Claim pending rewards before finishing this encounter."; Stop(session); return; }
-			if (warden && enemy.hp > damage)
-			{
-				auto& contribution = enemy.contributions[profile.id]; contribution.damage += actualDamage; contribution.tick = m_tick;
-			}
-			enemy.hp = std::max(0, enemy.hp - damage);
-			profile.nextAction = m_tick + kRate;
-			if (enemy.hp == 0)
-			{
-				enemy.slamPhase = Enemy::SlamPhase::Idle;
-				enemy.regularStrikes = 0;
-				if (!warden) { GrantExperience(profile, 30); GrantSkillExperience(profile, "combat", 30); }
-				enemy.contributions.clear();
-				enemy.readyAt = m_tick + enemy.respawnTicks;
-				if (!warden) { session.message = "The meadow slime dissolves. You earned two coins and 30 XP."; }
-				Stop(session);
-			}
-		}
 	}
 
 	void World::Tick()
@@ -1390,6 +1416,8 @@ namespace willowmere
 			{
 				enemy->hp = enemy->maxHp; enemy->readyAt = 0; enemy->nextAttack = m_tick;
 				enemy->slamPhase = Enemy::SlamPhase::Idle; enemy->regularStrikes = 0;
+				enemy->melee = {};
+				enemy->hit = {};
 				enemy->contributions.clear();
 			}
 		}
@@ -1446,65 +1474,8 @@ namespace willowmere
 			}
 			ReconcileBag(profile);
 		}
-		auto damagePlayer = [&](Profile& profile, Session& session, int baseDamage)
-		{
-			int defense = 0;
-			for (const auto& [slot, item] : profile.equipment) { defense += m_items.at(item).defense; }
-			profile.hp -= std::max(1, baseDamage - defense);
-			if (profile.hp <= 0) { profile.hp = 100; profile.position = m_spawn; session.message = "You wake in the village. Your belongings and progress are safe. Eat bread and retry the fight."; Stop(session); }
-		};
-		for (auto* entry : {&m_enemy, &m_warden})
-		{
-			if (entry == &m_warden && !m_has_warden) { continue; }
-			auto& enemy = *entry;
-			if (enemy.hp <= 0) { continue; }
-			if (enemy.slamPhase == Enemy::SlamPhase::Windup)
-			{
-				if (m_tick < enemy.slamImpact) { continue; }
-				// Resolve the fixed ground area once, including players who stopped attacking.
-				enemy.slamPhase = Enemy::SlamPhase::Recovery;
-				enemy.nextAttack = enemy.slamRecoveryEnd;
-				for (auto& [peer, session] : m_sessions)
-				{
-					auto& profile = m_profiles.at(session.token);
-					const double dx = profile.position.x - enemy.slamPosition.x, dz = profile.position.z - enemy.slamPosition.z;
-					if (dx * dx + dz * dz <= kSlamRadius * kSlamRadius)
-					{
-						session.message = "The Mire Warden's slam hits you. Move out of the marked ground before impact.";
-						damagePlayer(profile, session, 18);
-					}
-				}
-				continue;
-			}
-			if (enemy.slamPhase == Enemy::SlamPhase::Recovery)
-			{
-				if (m_tick < enemy.slamRecoveryEnd) { continue; }
-				enemy.slamPhase = Enemy::SlamPhase::Idle;
-			}
-			if (enemy.hp > 0 && m_tick >= enemy.nextAttack)
-		{
-			for (auto& [peer, session] : m_sessions)
-			{
-				auto& profile = m_profiles.at(session.token);
-				if (session.action == "attack" && session.target == enemy.id && Distance(profile.position, enemy.position) <= kReach)
-				{
-					if (enemy.id == 202 && ++enemy.regularStrikes == 3)
-					{
-						enemy.regularStrikes = 0; ++enemy.slamSequence;
-						enemy.slamPhase = Enemy::SlamPhase::Windup; enemy.slamPosition = profile.position;
-						enemy.slamStart = m_tick; enemy.slamImpact = m_tick + kSlamWindupTicks;
-						enemy.slamRecoveryEnd = enemy.slamImpact + kRate; enemy.nextAttack = m_tick + kRate;
-						session.message = "The Mire Warden raises its arms. Move out of the marked ground!";
-						break;
-					}
-					damagePlayer(profile, session, enemy.id == 202 ? 12 : 8);
-					enemy.lastStrikeTick = m_tick;
-					enemy.nextAttack = m_tick + kRate;
-					break;
-				}
-			}
-		}
-		}
+		TickEnemyCombat(m_enemy);
+		if (m_has_warden) { TickEnemyCombat(m_warden); }
 	}
 
 	void World::Disconnect(PeerId peer)
@@ -1524,6 +1495,7 @@ namespace willowmere
 		int total = 0, progress = 0;
 		if (session.action == "gather")
 		{
+			if (session.gatherInterval == 0 && phase == "active") { phase = "approaching"; }
 			const auto resource = std::find_if(m_resources.begin(), m_resources.end(), [&](const Resource& value) { return value.id == session.target; });
 			if (resource != m_resources.end())
 			{
@@ -1535,9 +1507,9 @@ namespace willowmere
 		else if (session.action == "interact" || session.action == "work")
 		{
 			const auto recipe = m_recipes.find(session.recipe);
-			const int seconds = session.action == "work" && recipe != m_recipes.end() ? recipe->second.seconds : session.target <= 602 ? 2 : 1;
+			const int seconds = recipe != m_recipes.end() ? recipe->second.seconds : 1;
 			total = seconds * static_cast<int>(kRate);
-			name = session.action == "work" && recipe != m_recipes.end() ? recipe->second.name : session.target == 601 ? "Smelt copper bar" : session.target == 602 ? "Forge copper sword" : session.target == 603 ? "Buy bread" : "Supply contract";
+			name = recipe != m_recipes.end() ? recipe->second.name : session.target == 603 ? "Buy bread" : "Supply contract";
 			if (phase == "active" && session.stationReadyAt > 0) { progress = total - static_cast<int>(std::min<std::uint64_t>(total, session.stationReadyAt > m_tick ? session.stationReadyAt - m_tick : 0)); }
 		}
 		else if (session.action == "attack") { name = session.target == m_warden.id ? "Mire Warden" : "Meadow slime"; }
@@ -1566,7 +1538,8 @@ namespace willowmere
 		{
 			const auto& profile = m_profiles.at(session.token);
 			if (!own && Distance(self.position, profile.position) > radius) { return; }
-			Json value{{"id", profile.id}, {"name", profile.name}, {"x", profile.position.x}, {"z", profile.position.z}, {"hp", profile.hp}, {"maxHp", 100}, {"action", session.action}};
+			Json value{{"id", profile.id}, {"name", profile.name}, {"x", profile.position.x}, {"z", profile.position.z}, {"hp", profile.hp}, {"maxHp", 100}, {"action", session.action},
+				{"melee", MeleeSnapshot(session.melee)}, {"lastDeathTick", profile.lastDeathTick}, {"hit", {{"tick", profile.hit.tick}, {"damage", profile.hit.damage}}}};
 			value["appearance"] = profile.appearance;
 			value["equipment"] = Json::array();
 			for (const auto& [slot, item] : profile.equipment) { value["equipment"].push_back({{"slot", slot}, {"item", item}}); }
@@ -1582,18 +1555,22 @@ namespace willowmere
 		appendPlayer(active->second, true);
 		// A bounded visual interest set preserves the transport's 64 KiB contract.
 		// All sessions remain simulated; density only limits each recipient's view.
-		struct VisiblePlayer { double distance; std::uint64_t id; const Session* session; };
+		struct VisiblePlayer { bool party; double distance; std::uint64_t id; const Session* session; };
 		std::vector<VisiblePlayer> visible;
+		const auto ownSocial = m_social_profiles.find(self.id);
+		const auto ownParty = ownSocial == m_social_profiles.end() ? 0 : ownSocial->second.party;
 		for (const auto& [id, session] : m_sessions)
 		{
 			if (id == peer) { continue; }
 			const auto& profile = m_profiles.at(session.token);
 			const auto distance = Distance(self.position, profile.position);
-			if (distance <= radius) { visible.push_back({distance, profile.id, &session}); }
+			const auto otherSocial = m_social_profiles.find(profile.id);
+			const bool party = ownParty != 0 && otherSocial != m_social_profiles.end() && otherSocial->second.party == ownParty;
+			if (distance <= radius) { visible.push_back({party, distance, profile.id, &session}); }
 		}
 		std::sort(visible.begin(), visible.end(), [](const VisiblePlayer& a, const VisiblePlayer& b)
 		{
-			return a.distance < b.distance || (a.distance == b.distance && a.id < b.id);
+			return a.party != b.party ? a.party > b.party : a.distance < b.distance || (a.distance == b.distance && a.id < b.id);
 		});
 		for (std::size_t index = 0; index < std::min<std::size_t>(63, visible.size()); ++index) { appendPlayer(*visible[index].session, false); }
 		std::vector<const Resource*> visibleResources;
@@ -1617,7 +1594,7 @@ namespace willowmere
 			if (Distance(self.position, enemy->position) <= radius)
 			{
 				const char* phase = enemy->slamPhase == Enemy::SlamPhase::Windup ? "windup" : enemy->slamPhase == Enemy::SlamPhase::Recovery ? "recovery" : "idle";
-				enemies.push_back({{"id", enemy->id}, {"x", enemy->position.x}, {"z", enemy->position.z}, {"hp", enemy->hp}, {"maxHp", enemy->maxHp}, {"alive", enemy->hp > 0},
+				enemies.push_back({{"id", enemy->id}, {"x", enemy->position.x}, {"z", enemy->position.z}, {"hp", enemy->hp}, {"maxHp", enemy->maxHp}, {"alive", enemy->hp > 0}, {"melee", MeleeSnapshot(enemy->melee)}, {"hit", {{"tick", enemy->hit.tick}, {"damage", enemy->hit.damage}}},
 				    {"attack", {{"kind", "slam"}, {"phase", phase}, {"sequence", enemy->slamSequence}, {"startTick", enemy->slamStart}, {"impactTick", enemy->slamImpact},
 				        {"recoveryEndTick", enemy->slamRecoveryEnd}, {"x", enemy->slamPosition.x}, {"z", enemy->slamPosition.z}, {"radius", kSlamRadius}, {"lastStrikeTick", enemy->lastStrikeTick}}}});
 			}
@@ -1626,9 +1603,20 @@ namespace willowmere
 		{
 			if (Distance(self.position, ground.position) <= radius) { groundItems.push_back({{"id", id}, {"item", ground.item}, {"count", ground.count}, {"x", ground.position.x}, {"z", ground.position.z}}); }
 		}
-		return {{"v", 1}, {"type", "state"}, {"tick", m_tick}, {"you", self.id}, {"players", players}, {"resources", resources}, {"enemies", enemies}, {"groundItems", groundItems}, {"message", active->second.message}, {"questComplete", self.questComplete}, {"adventureStage", self.adventureStage}, {"contractsCompleted", self.contractsCompleted}, {"skills", self.skillXp}, {"legacyXp", self.legacyXp}, {"bagSlots", ReconciledBag(self)},
+		Json snapshot{{"v", 1}, {"type", "state"}, {"tick", m_tick}, {"you", self.id}, {"players", players}, {"resources", resources}, {"enemies", enemies}, {"groundItems", groundItems}, {"message", active->second.message}, {"questComplete", self.questComplete}, {"adventureStage", self.adventureStage}, {"contractsCompleted", self.contractsCompleted}, {"skills", self.skillXp}, {"legacyXp", self.legacyXp}, {"bagSlots", ReconciledBag(self)},
 			{"movement", {{"runEnabled", self.runEnabled}, {"energy", self.runEnergyUnits / 20}, {"running", active->second.running}}}, {"action", ActionFeedback(self, active->second)},
 			{"onlineCount", m_sessions.size()}, {"party", PartySnapshot(self)}, {"partyInvites", InviteSnapshot(self)},
 			{"residents", residents}, {"localStories", stories}, {"conversation", active->second.conversation}};
+		// Exact UTF-8 JSON bytes include escaped names, nonzero combat clocks and
+		// all world records. Trim the lowest-priority remote actors, never self or
+		// a partial record. Serialize once, then subtract each removed array entry.
+		auto bytes = snapshot.dump().size();
+		auto& publicPlayers = snapshot["players"];
+		while (bytes > kMaxSnapshotBytes && publicPlayers.size() > 1)
+		{
+			bytes -= publicPlayers.back().dump().size() + 1;
+			publicPlayers.erase(publicPlayers.end() - 1);
+		}
+		return snapshot;
 	}
 }

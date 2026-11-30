@@ -10,23 +10,28 @@ public sealed class CharacterAnimationVisual
 		public required Entity Entity;
 		public string Name="";
 		public readonly CharacterClipSelection Selection=new();
-		public readonly int[] Clips={-1,-1,-1,-1,-1,-1,-1,-1,-1,-1};
+		public readonly int[] Clips={-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1};
 		public int Count;
 		public bool Active=true;
 		public float Speed=-1;
 		public float Cadence=1;
+		public float Duration;
+		public bool Snap;
 	}
-	private static readonly string[] Names={"Idle","Walk","Chop","Mine","Attack","Hit","Run","Work","Hammer","Death"};
+	private static readonly string[] Names={"Idle","Walk","Chop","Mine","Attack","Hit","Run","Work","Hammer","Death","UnarmedAttack"};
 	private readonly Entity root;
 	private readonly IReadOnlySet<string>? bodyParts;
 	private readonly Func<string,bool>? partVisible;
 	private readonly List<Animator> animators=new();
 	private float retry;
 	private Animator? model;
+	private CharacterPose? previousPose;
+	private double poseAge;
 	public int Transitions { get; private set; }
 	public int Clip => model==null || model.Count<=0 ? -1 : Animation.CurrentClip(model.Entity);
 	public int ClipCount => model?.Count ?? 0;
 	public float Time => model==null || model.Count<=0 ? -1 : Animation.GetTime(model.Entity);
+	public float Duration => model==null || model.Count<=0 ? 0 : Animation.ClipDuration(model.Entity);
 	public float Speed => model?.Cadence ?? 0;
 	public uint ModelId => model?.Entity.Id ?? 0;
 	public Entity Model => model?.Entity ?? default!;
@@ -53,8 +58,15 @@ public sealed class CharacterAnimationVisual
 		for(int i=0;i<entity.ChildCount;i++) Discover(entity.GetChild(i));
 	}
 
+	public void Reset()
+	{
+		previousPose=null;poseAge=0;
+		foreach(Animator animator in animators){animator.Selection.Reset();animator.Snap=true;animator.Speed=-1;}
+	}
 	public void Step(float deltaTime,CharacterPose pose,float movementSpeed,string heldTool,float simulationDeltaTime=-1,float authoredTime=float.NaN)
 	{
+		if(previousPose!=pose){previousPose=pose;poseAge=0;}
+		else if(float.IsFinite(deltaTime))poseAge+=MathF.Max(0,deltaTime);
 		float multiplier=PresentationFrameClock.AnimationMultiplier(deltaTime,simulationDeltaTime);
 		retry-=MathF.Max(0,deltaTime);
 		if(retry<=0)
@@ -80,17 +92,26 @@ public sealed class CharacterAnimationVisual
 			if(clip>=0)
 			{
 				float duration=pose==CharacterPose.Hit ? .07f : .18f;
-				Animation.CrossFade(animator.Entity,clip,multiplier>0 ? duration/multiplier : duration);
+				Animation.CrossFade(animator.Entity,clip,animator.Snap ? 0 : multiplier>0 ? duration/multiplier : duration);
+				animator.Snap=false;
+				animator.Duration=Animation.ClipDuration(animator.Entity);
 				if(animator==model) Transitions++;
 			}
 			// Hidden tools keep ticking, including both sides of an in-flight crossfade.
 			animator.Cadence=pose==CharacterPose.Run ? CharacterAnimationState.RunSpeed(movementSpeed) : pose==CharacterPose.Walk ? CharacterAnimationState.WalkSpeed(movementSpeed) : 1;
-			float speed=float.IsFinite(authoredTime) ? 0 : animator.Cadence*multiplier;
+			bool oneShot=pose is CharacterPose.Hit or CharacterPose.Death;
+			float speed=float.IsFinite(authoredTime)||oneShot ? 0 : animator.Cadence*multiplier;
 			if(MathF.Abs(animator.Speed-speed)>.025f)
 			{
 				Animation.SetPlaybackSpeed(animator.Entity,speed);animator.Speed=speed;
 			}
-			if(float.IsFinite(authoredTime))Animation.SetTime(animator.Entity,MathF.Max(0,authoredTime));
+			if(float.IsFinite(authoredTime)||oneShot)
+			{
+				if(!float.IsFinite(animator.Duration)||animator.Duration<=0)animator.Duration=Animation.ClipDuration(animator.Entity);
+				float end=float.IsFinite(animator.Duration)&&animator.Duration>0 ? MathF.BitDecrement(animator.Duration) : 0;
+				float time=float.IsFinite(authoredTime) ? authoredTime : (float)Math.Min(float.MaxValue,poseAge);
+				Animation.SetTime(animator.Entity,Math.Clamp(time,0,end));
+			}
 		}
 	}
 }

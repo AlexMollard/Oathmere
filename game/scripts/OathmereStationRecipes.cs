@@ -1,0 +1,137 @@
+using System;
+using System.Collections.Generic;
+using System.Numerics;
+using System.Text.Json;
+using AetherCore;
+
+public sealed partial class OathmereClient
+{
+	public bool RecipeOpen,RecipeDetail,RecipePending;
+	public int RecipeStation,RecipePage,RecipePages=1,RecipeFirstRow,RecipeVisibleRows;
+	public string SelectedRecipe="",RecipeSummary="",RecipeStatus="";
+	public float RecipeCraftX,RecipeCraftY,RecipeCloseX,RecipeCloseY,RecipeBackX,RecipeBackY,RecipeRowX,RecipeRowY,RecipeRowStep,RecipePreviousX,RecipePreviousY,RecipeNextX,RecipeNextY;
+	private IReadOnlyList<StationRecipe> stationRecipeCatalog=Array.Empty<StationRecipe>();
+	private readonly List<StationRecipe> visibleStationRecipes=new();
+	private readonly Dictionary<int,string> stationRecipeSelections=new();
+	private Entity recipeCanvas,recipePanel,recipeTitle,recipeClose,recipeBack,recipeCraft,recipeBody,recipeIcon,recipeName,recipePrevious,recipeNext,recipePageLabel;
+	private readonly Entity[] recipeRows=new Entity[3],recipeRowIcons=new Entity[3];
+	private StationRecipeLayout recipeLayout;
+	private bool recipeReady;
+	private int recipePendingSequence,recipeOpenHealth;
+	private StationRecipe? SelectedStationRecipe(){foreach(StationRecipe recipe in visibleStationRecipes)if(recipe.Id==SelectedRecipe)return recipe;return null;}
+	private int StationRecipeLevel(StationRecipe recipe){int index=Array.IndexOf(SkillUiLogic.Ids,recipe.Skill);return index>=0 ? skillLogic.Level(skillXp[index]) : 0;}
+	private void EnsureStationRecipeHud()
+	{
+		if(recipeReady)return;
+		Entity previous=canvas;recipeCanvas=hudWidgets.Own(Ui.CreateCanvas());ConfigureHudCanvas(recipeCanvas);
+		if(!Ui.SetCanvasSortBias(recipeCanvas,15))throw new InvalidOperationException("Recipe canvas layer is unavailable.");
+		try
+		{
+			canvas=recipeCanvas;recipePanel=FramedPanel(Vector2.Zero,0,0,1,1);recipeTitle=TextElement(Vector2.Zero,0,0,1,1,"",16,Gold);Ui.SetFont(recipeTitle,"Cinzel");
+			recipeClose=Button("Close",Vector2.Zero,0,0,1,1);recipeBack=Button("Back",Vector2.Zero,0,0,1,1);recipeCraft=Button("Craft",Vector2.Zero,0,0,1,1);StylePrimary(recipeCraft);
+			recipeBody=TextElement(Vector2.Zero,0,0,1,1,"",14,Cream);Ui.SetTextWrap(recipeBody,false);Ui.SetClip(recipeBody,true);
+			recipeName=TextElement(Vector2.Zero,0,0,1,1,"",14,Gold);Ui.SetClip(recipeName,true);Ui.SetTextWrap(recipeName,true);recipeIcon=ItemImage(canvas);
+			recipePrevious=Button("<",Vector2.Zero,0,0,1,1);recipeNext=Button(">",Vector2.Zero,0,0,1,1);recipePageLabel=TextElement(Vector2.Zero,0,0,1,1,"",12,Gold);Ui.SetTextAlign(recipePageLabel,UiHAlign.Center,UiVAlign.Middle);
+			for(int i=0;i<3;i++){recipeRows[i]=Button("",Vector2.Zero,0,0,1,1);recipeRowIcons[i]=ItemImage(canvas);}
+		}
+		finally{canvas=previous;}
+		recipeReady=true;
+	}
+	private bool TryOpenStationRecipes(int target)
+	{
+		if(target is not (601 or 602))return false;
+		visibleStationRecipes.Clear();foreach(StationRecipe recipe in stationRecipeCatalog)if(recipe.Target==target)visibleStationRecipes.Add(recipe);
+		if(visibleStationRecipes.Count==0)return false;
+		EnsureStationRecipeHud();CloseStationRecipes();CloseContext();CancelInventoryGesture();SetSkillsOpen(false);ResetWardrobe();SetMapExpanded(false);CloseDialogue();SessionOpen=BackpackOpen=PartyRosterOpen=false;
+		RecipeStation=target;SelectedRecipe=visibleStationRecipes[0].Id;
+		if(stationRecipeSelections.TryGetValue(target,out string? selected))foreach(StationRecipe recipe in visibleStationRecipes)if(recipe.Id==selected)SelectedRecipe=selected;
+		RecipeOpen=true;RecipeDetail=!CompactHud;RecipePage=RecipeFirstRow=0;RecipeStatus="";recipeOpenHealth=Health;Ui.ClearFocus();UpdateStationRecipeHud();return true;
+	}
+	private void CloseStationRecipes()
+	{
+		RecipeOpen=RecipePending=false;recipePendingSequence=0;
+		if(recipeCanvas.IsValid)recipeCanvas.SetActive(false);
+	}
+	private bool ReadStationRecipeResult(JsonElement root)
+	{
+		string type=Text(root,"type");if(type is not ("command_result" or "error"))return false;
+		if(RecipeOpen && RecipePending && root.TryGetProperty("seq",out JsonElement seq) && seq.TryGetInt32(out int received) && received==recipePendingSequence)
+		{
+			if(type=="command_result" && root.TryGetProperty("accepted",out JsonElement accepted) && accepted.ValueKind==JsonValueKind.True)CloseStationRecipes();
+			else {RecipePending=false;recipePendingSequence=0;RecipePage=0;RecipeStatus=root.TryGetProperty("message",out JsonElement message) ? message.GetString() ?? "Craft rejected." : "Craft rejected.";}
+		}
+		return type=="command_result";
+	}
+	private void DismissStationRecipeForState()
+	{
+		if(!RecipeOpen)return;
+		if(!Connected || Health<=0 || Health<recipeOpenHealth || DialogueOpen || MapExpanded || SessionOpen || AppearanceOpen || GearOpen || SuppliesOpen || WardenLocalThreat && WardenAttackPhase=="windup")CloseStationRecipes();
+		else recipeOpenHealth=Health;
+	}
+	private bool HandleStationRecipeInput()
+	{
+		if(!RecipeOpen)return false;
+		if(Input.IsKeyPressed(Key.Escape) || Ui.WasActivated(recipeClose)){CloseStationRecipes();Ui.ClearFocus();return true;}
+		if(Ui.WasActivated(sessionToggle) || Ui.WasActivated(stopButton) || Ui.WasActivated(bagToggle) || Ui.WasActivated(skillsToggle) || Ui.WasActivated(journalToggle) || Ui.WasActivated(gearToggle) || Input.IsKeyPressed(Key.K) || Input.IsKeyPressed(Key.J) || Input.IsKeyPressed(Key.M))
+		{CloseStationRecipes();return false;}
+		if(RecipePending)return true;
+		if(Ui.WasActivated(recipeBack)){RecipeDetail=false;RecipePage=0;UpdateStationRecipeHud();return true;}
+		for(int i=0;i<3;i++)if(recipeRows[i].ActiveInHierarchy && Ui.WasActivated(recipeRows[i]) && RecipeFirstRow+i<visibleStationRecipes.Count)
+		{
+			SelectedRecipe=visibleStationRecipes[RecipeFirstRow+i].Id;stationRecipeSelections[RecipeStation]=SelectedRecipe;RecipeDetail=true;RecipePage=0;RecipeStatus="";UpdateStationRecipeHud();return true;
+		}
+		bool list=recipeLayout.Compact && !RecipeDetail;
+		int rowCount=Math.Max(1,recipeLayout.RowCount),lastRow=(visibleStationRecipes.Count-1)/rowCount*rowCount;
+		if(recipePrevious.ActiveInHierarchy && Ui.WasActivated(recipePrevious)){if(list)RecipeFirstRow=Math.Max(0,RecipeFirstRow-rowCount);else RecipePage=Math.Max(0,RecipePage-1);UpdateStationRecipeHud();return true;}
+		if(recipeNext.ActiveInHierarchy && Ui.WasActivated(recipeNext)){if(list)RecipeFirstRow=Math.Min(lastRow,RecipeFirstRow+rowCount);else RecipePage=Math.Min(RecipePages-1,RecipePage+1);UpdateStationRecipeHud();return true;}
+		if(!recipeLayout.Compact && Input.ScrollDelta.Y!=0 && Contains(recipeLayout.List,HudPointer)){RecipeFirstRow=Math.Clamp(RecipeFirstRow+(Input.ScrollDelta.Y<0 ? rowCount : -rowCount),0,lastRow);UpdateStationRecipeHud();return true;}
+		if(recipeCraft.ActiveInHierarchy && Ui.WasActivated(recipeCraft) && SelectedStationRecipe() is StationRecipe selected)
+		{
+			RecipeStatus=StationRecipeUiLogic.Blocked(selected,inventory,StationRecipeLevel(selected),AdventureStage);
+			if(RecipeStatus.Length>0 || !Connected || Ui.MeasureTextWidth(recipeBody,"M")<0){if(RecipeStatus.Length>0)RecipePage=0;UpdateStationRecipeHud();return true;}
+			int before=CommandSequence;if(selected.Command=="interact")SendCommand("interact",selected.Target);else SendWorkCommand(selected.Target,selected.Id);
+			if(Connected && CommandSequence>before){RecipePending=true;recipePendingSequence=CommandSequence;RecipeStatus="Waiting for the world...";}else RecipeStatus="Not connected. Open Menu to reconnect.";
+			RecipePage=0;
+			UpdateStationRecipeHud();return true;
+		}
+		return true;
+	}
+	private void UpdateStationRecipeHud()
+	{
+		if(!recipeReady)return;
+		recipeCanvas.SetActive(RecipeOpen);if(!RecipeOpen)return;
+		ConfigureHudCanvas(recipeCanvas);recipeLayout=StationRecipeLayout.Calculate(HudWidth,HudHeight,RecipeDetail);StationRecipeLayout layout=recipeLayout;
+		void Rect(Entity entity,Vector4 rect){Place(entity,Vector2.Zero,rect.X,rect.Y,rect.Z,rect.W);SetHudActive(entity,rect.Z>0 && rect.W>0);}
+		Rect(recipePanel,layout.Panel);Rect(recipeTitle,layout.Title);Rect(recipeClose,layout.Close);Rect(recipeBack,layout.Back);Rect(recipeCraft,layout.Craft);Rect(recipeBody,layout.Body);Rect(recipeIcon,layout.Icon);Rect(recipeName,layout.RecipeName);Rect(recipePrevious,layout.Previous);Rect(recipeNext,layout.Next);Rect(recipePageLabel,layout.Page);
+		string station="Crafting";foreach(Station value in stations)if(value.Id==RecipeStation)station=value.Name;Ui.SetText(recipeTitle,station);Ui.SetFontSize(recipeTitle,layout.Compact ? 14 : 18);
+		bool list=layout.Compact && !RecipeDetail;
+		if(layout.RowCount>0)RecipeFirstRow=Math.Clamp(RecipeFirstRow/layout.RowCount*layout.RowCount,0,(visibleStationRecipes.Count-1)/layout.RowCount*layout.RowCount);
+		for(int i=0;i<3;i++)
+		{
+			Vector4 row=layout.Row(i);bool visible=row.Z>0 && RecipeFirstRow+i<visibleStationRecipes.Count;Rect(recipeRows[i],visible ? row : default);
+			if(!visible){recipeRowIcons[i].SetActive(false);continue;}
+			StationRecipe recipe=visibleStationRecipes[RecipeFirstRow+i];float icon=MathF.Min(28,row.W-8);Rect(recipeRowIcons[i],new(row.X+5,row.Y+(row.W-icon)/2,icon,icon));SetIcon(recipeRowIcons[i],recipe.Output);
+			if(hudSkins.TryGetValue(recipeRows[i],out HudSkin? skin))
+			{
+				Place(skin.Label,Vector2.Zero,row.X+icon+12,row.Y+3,row.Z-icon-18,row.W-6);Ui.SetFontSize(skin.Label,12);Ui.SetTextLineHeight(skin.Label,16);Ui.SetText(skin.Label,ItemName(recipe.Output)+"\n"+StationRecipeUiLogic.SkillName(recipe.Skill)+" "+recipe.Level+(StationRecipeLevel(recipe)>=recipe.Level && AdventureStage>=recipe.Stage ? " / Unlocked" : " / Locked"));
+			}
+			StyleTab(recipeRows[i],SelectedRecipe==recipe.Id);
+		}
+		if(SelectedStationRecipe() is StationRecipe selected)
+		{
+			Ui.SetText(recipeName,selected.Name);Ui.SetFontSize(recipeName,layout.Font);Ui.SetTextLineHeight(recipeName,layout.LineHeight);if(layout.Icon.Z>0)SetIcon(recipeIcon,selected.Output);
+			Ui.SetFontSize(recipeBody,layout.Font);Ui.SetTextLineHeight(recipeBody,layout.LineHeight);
+			var lines=new List<string>(StationRecipeUiLogic.Lines(selected,inventory,StationRecipeLevel(selected),AdventureStage,ItemName));if(RecipeStatus.Length>0)lines.Insert(0,RecipeStatus);
+			var pages=StationRecipeUiLogic.Pages(lines,layout.BodyRows,layout.Body.Z,text=>Ui.MeasureTextWidth(recipeBody,text));RecipePages=pages.Count;RecipePage=Math.Clamp(RecipePage,0,RecipePages-1);RecipeSummary=string.Join("\n",lines);
+			Ui.SetText(recipeBody,Ui.MeasureTextWidth(recipeBody,"M")<0 ? "Loading recipe font..." : pages[RecipePage]);
+			if(hudSkins.TryGetValue(recipeCraft,out HudSkin? craft)){Ui.SetFontSize(craft.Label,layout.Font);Ui.SetText(craft.Label,RecipePending ? "Waiting..." : selected.Target==601 ? "Smelt "+ItemName(selected.Output) : "Forge "+ItemName(selected.Output));}
+		}
+		int visibleRows=Math.Max(1,layout.RowCount);RecipeVisibleRows=layout.RowCount;
+		int listPages=Math.Max(1,(visibleStationRecipes.Count+visibleRows-1)/visibleRows);bool paged=(list ? listPages : RecipePages)>1;
+		SetHudActive(recipePrevious,paged);SetHudActive(recipeNext,paged);recipePageLabel.SetActive(paged);
+		Ui.SetText(recipePageLabel,list ? (RecipeFirstRow/visibleRows+1)+" / "+listPages : (RecipePage+1)+" / "+RecipePages);
+		Vector2 Center(Vector4 r)=>HudScreen(new Vector2(r.X+r.Z/2,r.Y+r.W/2));Vector2 action=Center(layout.Craft),close=Center(layout.Close),back=Center(layout.Back),first=Center(layout.Row(0));
+		RecipeCraftX=action.X;RecipeCraftY=action.Y;RecipeCloseX=close.X;RecipeCloseY=close.Y;RecipeBackX=back.X;RecipeBackY=back.Y;RecipeRowX=first.X;RecipeRowY=first.Y;RecipeRowStep=layout.List.W/visibleRows*HudScale;
+		Vector2 previous=Center(layout.Previous),next=Center(layout.Next);RecipePreviousX=previous.X;RecipePreviousY=previous.Y;RecipeNextX=next.X;RecipeNextY=next.Y;
+	}
+}

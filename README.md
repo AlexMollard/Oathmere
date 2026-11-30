@@ -8,10 +8,10 @@ hearths beside the mere. Gather what you need, learn a trade, forge your equipme
 and take on the Mire Warden. Beyond the village, a winter flood has stranded
 carters, spoiled stores and put pressure on the quarry crews.
 
-![Oathmere gameplay: a traveller beside Willowmere's worn green ground, stone paths and weathered houses](docs/images/oathmere-frontier-textures.png)
+![Current native Vulkan gameplay: a recovered traveller at 100 HP with belongings and the village HUD intact](docs/images/oathmere-recovered-native-20261130.png)
 
-*Native Vulkan gameplay from the November 29 texture pass: Willowmere's weathered
-stone, smoked roofs and worn greenery, with the backpack and minimap visible.*
+*Native Vulkan gameplay from the November 30 working-tree qualification: back in
+Willowmere with belongings kept, a brief recovery cue and the shared village HUD.*
 
 [Build and run](#build-and-run) · [Host a world](#host-a-world) ·
 [Controls](CLIENT.md) · [Skills and recipes](docs/skills-and-unlocks.md)
@@ -49,10 +49,15 @@ scale, Internet capacity or complete platform parity.
 
 ## In the village
 
-![Mara moving out of the Mire Warden's marked slam area, with the warning and countdown visible](docs/images/oathmere-warden-slam.png)
+![Current WebGPU gameplay: the Mire Warden's late windup remains visible after the traveller moves out of the marked slam](docs/images/oathmere-warden-windup-webgpu-20261130.jpg)
 
 *A Mire Slam in browser WebGPU gameplay. Leave the amber circle before impact,
 then use the Warden's recovery to strike. Nearby fighters share the reward pool.*
+
+![The traveller strikes during the Mire Warden's recovery opening](docs/images/oathmere-warden-opening-webgpu-20261130.jpg)
+
+*A real recovery-window strike from the same ordinary quest route. Two loaves,
+a dodge and a forged blade carry the traveller through the Warden encounter.*
 
 ![A traveller among Rookwood's trees and ground cover, with foreground canopies cleared from the view](docs/images/oathmere-rookwood-woodland.png)
 
@@ -74,12 +79,30 @@ follow shared work routines, and local story progress belongs to your character.
 *Rookwood Lodge is one of seven new countryside homes, entered directly from the
 same landscape. Native Vulkan gameplay at the normal camera angle.*
 
-![Willowmere gameplay: a house roof hidden while the player visits its furnished interior](docs/images/willowmere-interior.png)
+![WebGPU smelting inside Willowmere's forge, with the hearth, working hands and full village HUD visible](docs/images/oathmere-workshop-smelting-webgpu-20261201.jpg)
 
-*A continuous interior in the playable village. Screenshots show the game running,
-including its HUD.*
+*Smelting in the continuous forge interior. Near upper walls yield to the camera,
+leaving the hearth, working hands and current recipe visible. This full-HUD
+capture comes from the accepted December 1 hardware WebGPU DPR2 route.*
 
-![Oathmere gameplay: the Worn Gear panel open beside armored characters in Willowmere](docs/images/oathmere-gear.png)
+See the [opposite workshop view](docs/images/oathmere-workshop-opposite-webgpu-20261201.jpg),
+[empty Party help](docs/images/oathmere-empty-party-webgpu-20261201.jpg) and
+[Journal objective in the Atlas](docs/images/oathmere-slime-atlas-webgpu-20261201.jpg).
+The [earned supply objective](docs/images/oathmere-supply-journey-webgpu-20261201.jpg)
+follows ordinary gathering, forging and food use.
+
+![The anvil recipe view after earning Smithing 2, with exact materials and an explicit Forge action](docs/images/oathmere-station-recipes-webgpu-20261201.jpg)
+
+*Learn the trade before making the blade. The anvil shows recipe unlocks,
+owned materials, work time and XP; choosing a recipe leaves crafting to an
+explicit Forge action. This actual hardware WebGPU capture follows ordinary
+gathering and smithing. The [compact view](docs/images/oathmere-station-recipes-compact-webgpu-20261201.jpg)
+uses the same requirements in a single column. See the
+[matching Vulkan view](docs/images/oathmere-station-recipes-vulkan-20261201.png) and
+[station qualification](docs/qualification/2026-12-01-station-recipes.md) for
+the completed Vulkan and hardware WebGPU checks.*
+
+![Oathmere's Worn Gear panel alongside the 28-slot backpack](docs/images/oathmere-ui-gear-20261130.png)
 
 *The Worn Gear panel beside the village market. These captures come from the
 browser build qualified on 29 November 2026.*
@@ -103,15 +126,33 @@ records the shared chat, parties, cooperative rewards and new frontier landmarks
 including the remaining live acceptance checks. The
 [host recovery report](docs/qualification/2026-11-29-final-facing-and-host-update.md)
 records the separate live-world recovery status.
+The [current combat and recovery qualification](docs/qualification/2026-11-30-combat-readability.md)
+binds the November 30 working-tree native/Web packages, complete local checks and
+actual UI, work and Warden captures. This is an isolated private-QA vertical slice;
+it does not claim a main-world deployment or full RuneScape 3 graphics quality.
+The [December 1 workshop and journey acceptance](docs/qualification/2026-12-01-workshop-final-acceptance.md)
+records the clearer forge, empty Party help and actual Journal-to-Atlas route.
+Its nine qualification gates passed, including native Vulkan and hardware
+WebGPU at DPR1/DPR2, with 21 accepted views. Earlier captures remain historical evidence.
 
 ## A traveller's tools
 
-![Oathmere's redesigned skills panel with skill icons, levels, progress and unlocks](docs/images/oathmere-skills-redesign.png)
+![Compact WebGPU recovery: 100 HP, a neutral traveller and one brief recovery cue](docs/images/oathmere-recovery-webgpu-20261130.jpg)
+
+*Recover without losing your belongings, then return to play. The compact layout
+keeps chat, movement, health and map controls available.*
+
+![Actual WebGPU rematch: Combat level 2 unlock, 44 HP and a defeated Slime beside the traveller](docs/images/oathmere-combat-level-up-webgpu-20261130.jpg)
+
+*A completed rematch earns real progress. The level unlock, remaining health and
+defeated Slime stay readable beside the chat panel.*
+
+![Oathmere's slate and bronze skills panel with separate skill cards, XP and level unlocks](docs/images/oathmere-ui-skills-20261130.png)
 
 *Train a trade and see what each level brings. Dark stone panels, brass accents
 and clear item cells carry through the backpack, journal, gear and world atlas.*
 
-![Oathmere appearance screen with a front-facing character preview and Apply and Cancel controls](docs/images/oathmere-appearance-redesign.png)
+![Oathmere appearance screen with a visible character preview and separate Apply and Cancel controls](docs/images/oathmere-ui-appearance-20261130.png)
 
 *Preview your appearance before saving it. These are actual Windows Vulkan
 captures from the November 29 interface pass; the browser uses the same UI code.*

@@ -17,7 +17,7 @@ void Check(bool condition,string message){checks++;if(!condition)throw new Excep
 Check(parts.Length==52 && data.Parts.Count==48,"actual model has48 body parts and four legacy tools");
 using JsonDocument model=JsonDocument.Parse(File.ReadAllText(Path.Combine(folder,"OathmereAdultModular.gltf")));
 Animation.Names=model.RootElement.GetProperty("animations").EnumerateArray().Select(x=>x.GetProperty("name").GetString()!).ToArray();
-Check(Animation.Names.Length==10,"actual runtime model supplies ten named motions");
+Check(Animation.Names.Length==11&&Animation.Names[10]=="UnarmedAttack"&&Animation.Names.Take(10).SequenceEqual(new[]{"Idle","Walk","Run","Chop","Mine","Attack","Hit","Work","Hammer","Death"}),"actual runtime model retains ten established motions and appends UnarmedAttack");
 
 Entity MakeActor(string prefab)
 {
@@ -123,6 +123,16 @@ Check(ModularAvatarManifest.Read(null)==null && ModularAvatarManifest.Read("{}")
     }
     visual.Step(1f/60,CharacterPose.Idle,0,"",1f/60);
     Check(root.Children.First(e=>e.Name=="Model").Speed==1,"ordinary playback resumes after encounter timeline ends");
+    uint recoveryModelId=visual.ModelId;
+    visual.Step(1f/60,CharacterPose.Attack,0,"ToolSword",1f/60,.5f);
+    visual.Reset();visual.Step(1f/60,CharacterPose.Idle,0,"",1f/60);
+    foreach(Entity part in root.Children.Where(e=>data.Parts.ContainsKey(e.Name)||e.Name.StartsWith("Tool",StringComparison.Ordinal)))
+        Check(part.Clip==Array.IndexOf(Animation.Names,"Idle") && part.FadeDuration==0 && part.Time==0 && part.Speed==1,"recovery snaps every body/hidden primitive to neutral without blending an old swing");
+    Check(visual.ModelId==recoveryModelId,"recovery reset preserves the existing model binding");
+    visual.Reset();visual.Step(1f/60,CharacterPose.Idle,0,"",1f/60);
+    Check(root.Children.First(e=>e.Name=="Model").FadeDuration==0,"same-pose recovery still clears an in-flight transition");
+    visual.Step(1f/60,CharacterPose.Walk,2.6f,"",1f/60);
+    Check(root.Children.First(e=>e.Name=="Model").FadeDuration>0,"ordinary pose transitions retain crossfades after recovery");
 }
 Entity groundedRoot=MakeActor("TravellerAnimated");
 CharacterAnimationVisual groundedAnimation=new(groundedRoot,data.BodyNames);
@@ -175,9 +185,29 @@ Check(grounding.OverrideCount==0 && Animation.LastOverrides.Length==0,"missing s
 Animation.PoseReady=false;grounding.Step(1f/60,.02f,CharacterPose.Idle,_=>new GroundContact(Vector3.Zero,Vector3.UnitY));
 Check(!grounding.Ready && Animation.LastOverrides.Length==0,"unloaded pose leaves no stale character correction");Animation.PoseReady=true;
 Entity creatureRoot=new("MireWarden");creatureRoot.Children.Add(new("MireWarden stone"));creatureRoot.Children.Add(new("MireWarden wood"));
+Animation.Names=Animation.Names.Take(10).ToArray();
 CharacterAnimationVisual creatureAnimation=new(creatureRoot,new HashSet<string>{"MireWarden stone","MireWarden wood"});
 creatureAnimation.Step(1f/60,CharacterPose.Idle,0,"");
 Check(creatureAnimation.Model==creatureRoot.Children[0] && creatureAnimation.ClipCount==10,"creature material primitives share one discovered pose driver without modular clothing rules");
+foreach(CharacterPose hiddenPose in new[]{CharacterPose.Attack,CharacterPose.Death})
+{
+    creatureAnimation.Step(1f/60,hiddenPose,0,"");creatureAnimation.Step(1f/60,CharacterPose.Idle,0,"");
+    Check(creatureRoot.Children.All(e=>e.FadeDuration>0),"retained offscreen creature pose otherwise blends into alive reentry");
+    uint retainedModel=creatureAnimation.ModelId;creatureAnimation.Step(1f/60,hiddenPose,0,"");creatureAnimation.Reset();creatureAnimation.Step(1f/60,CharacterPose.Idle,0,"");
+    Check(creatureRoot.Children.All(e=>e.FadeDuration==0&&e.Clip==Array.IndexOf(Animation.Names,"Idle")),"interest reset prevents old Death/Attack from blending onto alive creature");
+    Check(creatureAnimation.ModelId==retainedModel,"interest visual reset retains creature model bindings");
+}
+CharacterGroundingVisual creatureGrounding=new(creatureRoot,creatureAnimation,true);
+GroundContact? CreaturePlane(Vector3 point)=>new(new(point.X,0,point.Z),Vector3.UnitY);
+for(int frame=0;frame<60;frame++)creatureGrounding.Step(1f/60,.02f,CharacterPose.Idle,CreaturePlane,true);
+Check(creatureGrounding.Ready && creatureGrounding.OverrideCount==7 && creatureGrounding.ContactSummary.Length>0,"null-profile Warden obtains owned procedural corrections and diagnostics");
+var controllerField=typeof(CharacterGroundingVisual).GetField("controller",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic)!;
+object? boundController=controllerField.GetValue(creatureGrounding);
+creatureGrounding.Configure(null);creatureGrounding.Reset();
+Check(!creatureGrounding.Ready && creatureGrounding.OverrideCount==0 && creatureGrounding.ContactSummary=="" && Animation.LastOverrides.Length==0,"interest reset clears null-profile Warden contacts, owned pose overrides and diagnostics");
+Check(boundController!=null && ReferenceEquals(boundController,controllerField.GetValue(creatureGrounding)),"interest reset retains valid rig bindings instead of reallocating the controller");
+creatureGrounding.Step(1f/60,.02f,CharacterPose.Idle,CreaturePlane,true);
+Check(creatureGrounding.Ready && creatureGrounding.OverrideCount==7 && Animation.OverrideRoot==creatureRoot,"same bound Warden rig resumes cleanly after reentry");
 SurfaceBodyPlacement slimeBody=new(new(0,.005f,0),new(-.48f,.0165f,.08f),new(.46f,.0165f,.06f));
 GroundContact? Plane(Vector3 point)=>new GroundContact(new(point.X,.3f*point.X+.12f*point.Z,point.Z),Vector3.Normalize(new(-.3f,1,-.12f)));
 Check(slimeBody.Step(Vector3.Zero,1f/60,Plane),"legless slime accepts a sloping support plane");
@@ -204,7 +234,7 @@ namespace AetherCore
         private static uint next;
         public string Name=name;public uint Id=++next;public bool Visible=true;
         public List<Entity> Children=new();public int ChildCount=>Children.Count;public Entity GetChild(int index)=>Children[index];
-        public Vector3 Color=Vector3.One;public string? Texture;public int Clip=-1;public float Time,Speed=1;
+        public Vector3 Color=Vector3.One;public string? Texture;public int Clip=-1;public float Time,Speed=1,FadeDuration;
     }
     public static class World {public static bool IsValid(Entity entity)=>entity!=null;}
     public static class MeshRenderer
@@ -238,9 +268,10 @@ namespace AetherCore
         public static string[] Names=[];
         public static int ClipCount(Entity entity)=>Names.Length;public static int Find(Entity entity,string name)=>Array.IndexOf(Names,name);
         public static int CurrentClip(Entity entity)=>entity.Clip;public static float GetTime(Entity entity)=>entity.Time;
+        public static float ClipDuration(Entity entity)=>1;
         public static void SetPlaybackSpeed(Entity entity,float speed)=>entity.Speed=speed;
         public static void SetTime(Entity entity,float seconds)=>entity.Time=seconds;
-        public static void CrossFade(Entity entity,int clip,float duration){entity.Clip=clip;entity.Time=0;}
+        public static void CrossFade(Entity entity,int clip,float duration){entity.Clip=clip;entity.Time=0;entity.FadeDuration=duration;}
         public static void Tick(Entity entity,float delta)=>entity.Time+=delta*entity.Speed;
     }
 }

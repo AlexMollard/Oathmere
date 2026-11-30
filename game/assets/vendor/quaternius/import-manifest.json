@@ -851,7 +851,8 @@
     "Hit",
     "Work",
     "Hammer",
-    "Death"
+    "Death",
+    "UnarmedAttack"
   ],
   "motionChecks": [
     {
@@ -922,6 +923,13 @@
       "sourceClip": "Death01",
       "duration": 2.4000000953674316,
       "maxHandTravelMetres": 1.6754304745024524,
+      "maxRootPlanarTravel": 0.0
+    },
+    {
+      "name": "UnarmedAttack",
+      "sourceClip": "Punch_Cross",
+      "duration": 1.0,
+      "maxHandTravelMetres": 0.5605659895888506,
       "maxRootPlanarTravel": 0.0
     }
   ],
@@ -1038,13 +1046,13 @@
     },
     {
       "path": "assets/vendor/quaternius/OathmereAdultModular.bin",
-      "sha256": "aa0bf9eaf64592c59fa004517ed9e2bb829aec0bba5466966bb17a3ac9b23874",
-      "bytes": 7216892
+      "sha256": "74fa2fda477c0f18054b86f1bfe0463b24b709000fee16a8c48c3128659c5901",
+      "bytes": 7294900
     },
     {
       "path": "assets/vendor/quaternius/OathmereAdultModular.gltf",
-      "sha256": "3a0ae9758dcbb713976fac114627da2598ff0ad4198205fd00ed206b3b721165",
-      "bytes": 221129
+      "sha256": "2a7bf5666d1c8d229f674f57b27f8752d02781eb3c7c5f0227072619899d680f",
+      "bytes": 238070
     },
     {
       "path": "assets/vendor/quaternius/Q_0019ae4ae3f1.png",
@@ -1158,23 +1166,23 @@
     },
     {
       "path": "assets/ui/items/ranger_hood.png",
-      "sha256": "a23d3d8dcfe963e0250749b9eb274f65fdffd59b127cd02a25f2a33250ce902a",
-      "bytes": 5046
+      "sha256": "9559fd4324ca25cb2bd4be0fb9e2999ccc6733fb8af2a1604f994b22c4c0ce73",
+      "bytes": 32645
     },
     {
       "path": "assets/ui/items/ranger_body.png",
-      "sha256": "09edc56a37b018d757706f2f0f4eba80a1c215ba4660bdd34315bdda9ec9cede",
-      "bytes": 5566
+      "sha256": "f9147872934ae4e3f697a5c14752305948c250de5c24ca2db8180fb77cfdd2db",
+      "bytes": 41493
     },
     {
       "path": "assets/ui/items/ranger_legs.png",
-      "sha256": "a80e527f965180ef0a2a91a4e2d8aafbdeec442a17e5f8a789567fe256f3ab28",
-      "bytes": 3331
+      "sha256": "7a787cd20a5c316022f7ed38c817ccc292c6e3e8d233a19499614442a811c5b4",
+      "bytes": 27162
     },
     {
       "path": "assets/ui/items/ranger_boots.png",
-      "sha256": "8acfcbae3dff461589feb7d802b241ac9e20fd1aea62ff8c2cb43beafaa3d48a",
-      "bytes": 5788
+      "sha256": "91fc09c7b2275fa1176f8dc93f137b1a296d814d87791eab35143b248d2370dc",
+      "bytes": 35872
     }
   ],
   "footContacts": [
@@ -14488,5 +14496,35 @@
       1.0
     ],
     "missingFingerSource": "Idle_Loop"
+  },
+  "miningOffhand": {
+    "clip": "Mine",
+    "joints": [
+      "upperarm_l",
+      "lowerarm_l",
+      "hand_l",
+      "upperarm_r",
+      "lowerarm_r",
+      "hand_r"
+    ],
+    "keyCount": 449,
+    "palmOffsetAlongHaft": 0.12950403715784864,
+    "finiteButt": -0.11245139688253403,
+    "finiteHead": 0.40425774455070496,
+    "handSurfaceExtents": {
+      "l": [
+        -0.06345205614522056,
+        0.054051963983377825
+      ],
+      "r": [
+        -0.06348841934036968,
+        0.05405198101262806
+      ]
+    },
+    "minimumReachMargin": 0.009999999999999898,
+    "minimumPoleLength": 0.016718909786955182,
+    "maximumPrimaryGripTranslation": 0.01955228073815331,
+    "rmsPrimaryGripTranslation": 0.007033729671804375,
+    "method": "offline two-bone palm/shaft constraint, closest common reachable frame, authored poles and minimal-swing roll"
   }
 }

@@ -17,6 +17,8 @@
 /game/assets/models/characters/*.animset
 /game/assets/models/WardenSigil.skel
 /game/assets/models/WardenSigil.animset
+/game/assets/vendor/quaternius/OathmereAdultModular.skel
+/game/assets/vendor/quaternius/OathmereAdultModular.animset
 **/__pycache__/
 **/.aether/
 *.pyc

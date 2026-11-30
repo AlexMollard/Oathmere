@@ -53,14 +53,24 @@ public sealed partial class OathmereClient
 		Vector4 rect=AdventureUiLogic.JournalRect(HudWidth,HudHeight);
 		Place(adventurePanel,Vector2.Zero,rect.X,rect.Y,rect.Z,rect.W);
 		Place(adventureText,Vector2.Zero,rect.X+8,rect.Y+7,MathF.Max(0,rect.Z-16),MathF.Max(0,rect.W-14));
-		Ui.SetFontSize(adventureText,CompactHud ? 10 : 12);ObjectiveX=rect.X+rect.Z/2;ObjectiveY=rect.Y+rect.W/2;
+		Ui.SetFontSize(adventureText,CompactHud ? 12 : 14);Ui.SetTextLineHeight(adventureText,CompactHud ? 17 : 20);Ui.SetClip(adventureText,true);ObjectiveX=(rect.X+rect.Z/2)*HudScale;ObjectiveY=(rect.Y+rect.W/2)*HudScale;
 	}
 	private void UpdateAdventure()
 	{
 		JournalObjective=Connected ? AdventureUiLogic.Journal(AdventureStage,Logs,Ore,CopperBars,CopperSwords>0 || EquippedWeapon=="copper_sword",ContractsCompleted) : "A LIGHT IN THE MIRE\nReconnect to continue your adventure.";
-		if(adventureText.IsValid) Ui.SetText(adventureText,CurrentJourney().Title+"\nJournal [J]");
+		if(adventureText.IsValid)
+		{
+			JourneyGoal goal=CurrentJourney();Vector4 rect=AdventureUiLogic.JournalRect(HudWidth,HudHeight);float font=CompactHud ? 12 : 14,line=CompactHud ? 17 : 20;
+			if(TryStoryLines(adventureText,Connected ? goal.Instruction : "Reconnect to continue your adventure.",MathF.Max(1,rect.Z-16),font,line,out var rows))
+			{
+				int count=Math.Max(1,(int)MathF.Floor((rect.W-14)/line)-1);
+				string heading=StoryPanelLayout.Heading("[J] "+goal.Title,rect.Z-16,text=>Ui.MeasureTextWidth(adventureText,text));
+				string instruction=StoryPanelLayout.Preview(rows,count,rect.Z-16,text=>Ui.MeasureTextWidth(adventureText,text));
+				Ui.SetText(adventureText,heading+"\n"+instruction);
+			}
+		}
 		foreach(Station station in stations) station.Label.Track(station.Position+Vector3.UnitY*2,Connected && WorldLabelsVisible && HudLayout.ShowWorldLabel(station.Id,hoverTarget) ? station.Name+" / "+AdventureUiLogic.StationAction(station.Id) : "");
-		if(warden!=null) warden.Label.Track(warden.Target+Vector3.UnitY*2.5f,Connected && WorldLabelsVisible && WardenAlive && HudLayout.ShowWorldLabel(wardenId,hoverTarget,CurrentAction=="attack" && ShowTarget(wardenId,warden.Target)) ? $"Mire Warden {warden.Hp}/{warden.MaxHp}" : "");
+		if(warden!=null) warden.Label.Track(warden.Target+Vector3.UnitY*2.5f,Connected && WorldLabelsVisible && !CombatPlateVisible(wardenId) && HudLayout.ShowWorldLabel(wardenId,hoverTarget,CurrentAction=="attack" && ShowTarget(wardenId,warden.Target)) ? EnemyHealthLabel(warden,WardenAlive,"Mire Warden") : "");
 	}
 	private void ReadAdventureSnapshot(JsonElement root)
 	{
@@ -72,13 +82,15 @@ public sealed partial class OathmereClient
 		WardenAlive=false;WardenHealth=0;
 		if(warden!=null)
 		{
+			bool wardenPresent=false;
 			foreach(JsonElement enemy in root.GetProperty("enemies").EnumerateArray()) if(Integer(enemy,"id")==wardenId)
 			{
+				wardenPresent=true;warden.EnemyPresent=true;
 				WardenAlive=enemy.GetProperty("alive").GetBoolean();WardenHealth=warden.Hp=Integer(enemy,"hp");warden.MaxHp=Integer(enemy,"maxHp");warden.Target=Position(enemy);warden.Entity.Position=warden.Target;
-				warden.Motion.ObserveSnapshot(Integer(root,"tick"),warden.Hp,warden.Action);
+				ObserveCombat(warden,Integer(root,"tick"),WardenAlive,enemy);
 				wardenCombat?.Observe(Integer(root,"tick"),WardenAlive,enemy);
 			}
-			warden.Entity.SetActive(WardenAlive);
+			if(!wardenPresent)ResetEnemyCombatInterest(warden);
 		}
 	}
 	private void ResetAdventure()

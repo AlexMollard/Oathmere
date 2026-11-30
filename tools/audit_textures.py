@@ -19,6 +19,7 @@ def family(path):
                       ('assets/vendor/polyhaven/','world-surfaces-polyhaven'),
                       ('assets/vendor/kaykit/environment/','environment-kaykit'),
                       ('assets/vendor/kaykit/characters/','characters-kaykit'),
+                      ('assets/vendor/quaternius_nature/','environment-quaternius'),
                       ('assets/vendor/quaternius/','characters-quaternius')]:
   if path.startswith(prefix):return label
  if path=='assets/textures/world-paths.png':return 'world-map'

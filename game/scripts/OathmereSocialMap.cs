@@ -17,7 +17,7 @@ public sealed partial class OathmereClient
 	}
 	private bool SocialLabelHit(int id,Actor actor,out float score)
 	{
-		score=float.PositiveInfinity;Vector2 pointer=Input.MousePosition;
+		score=float.PositiveInfinity;Vector2 pointer=HudPointer;
 		if(!socialLabelPlacements.TryGetValue(id,out SocialLabelPlacement group))return false;
 		if(actor.Label.Element.ActiveInHierarchy)
 		{
@@ -40,17 +40,15 @@ public sealed partial class OathmereClient
 			partyMapMarkers[i].SetActive(show);if(show)Place(partyMapMarkers[i],Vector2.Zero,rect.X,rect.Y,rect.Z,rect.W);
 		}
 	}
-	private bool TrySocialPlayer(out int id)
+	private bool TrySocialPlayer(out int id,out float nearest)
 	{
-		id=0;if(!TryInteractionRay(out Vector3 origin,out Vector3 direction))return false;
-		float nearest=float.PositiveInfinity,labelScore=float.PositiveInfinity;int labelId=0;
+		id=0;nearest=float.PositiveInfinity;if(!TryInteractionRay(out Vector3 origin,out Vector3 direction))return false;
 		foreach(var pair in actors)
 		{
 			if(pair.Key==PlayerId)continue;Vector3 position=pair.Value.Entity.Position;
-			if(WorldLabelsVisible && SocialLabelHit(pair.Key,pair.Value,out float score) && (score<labelScore || score==labelScore && pair.Key<labelId)){labelScore=score;labelId=pair.Key;}
 			if(WorldInteractionMath.TryBounds(origin,direction,position+new Vector3(-.35f,0,-.35f),position+new Vector3(.35f,2,.35f),out float distance) && distance<nearest){nearest=distance;id=pair.Key;}
 		}
-		if(labelId>0)id=labelId;return id>0;
+		return id>0;
 	}
 	private bool TrySocialLabel(out int id)
 	{

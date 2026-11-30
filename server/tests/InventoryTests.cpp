@@ -101,6 +101,8 @@ namespace
 		const auto secondGround = world.Snapshot(1)["groundItems"][0];
 		world.Save(kDirectory); auto restored = Make(); restored.Load(kDirectory); Hello(restored, 1, welcome["resume"]); Hello(restored, 2);
 		Check(Self(restored)["equipment"][0]["item"] == "bronze_sword" && restored.Snapshot(1)["groundItems"][0] == secondGround, "restart preserves equipment and ground drops");
+		const auto gatherDeadline = ReadSave()["profiles"][0]["nextAction"].get<std::uint64_t>();
+		if (gatherDeadline > restored.TickCount()) { Tick(restored, static_cast<int>(gatherDeadline-restored.TickCount())); }
 		Check(Send(restored, {{"type", "pickup"}, {"seq", 1}, {"target", secondGround["id"]}}).accepted, "first racing pickup starts");
 		Check(Send(restored, {{"type", "pickup"}, {"seq", 1}, {"target", secondGround["id"]}}, 2).accepted, "second racing pickup starts"); Tick(restored);
 		Check(Count(restored, "log") == 26 && Count(restored, "log", 2) == 0 && restored.Snapshot(1)["groundItems"].empty(), "only one racing player can acquire a ground record");
@@ -133,9 +135,9 @@ namespace
 		Check(Send(world, {{"type", "drop"}, {"seq", 1}, {"item", "bronze_axe"}, {"count", 1}}).accepted, "owned axe drops");
 		auto rejected = Send(world, {{"type", "gather"}, {"seq", 2}, {"target", 1}});
 		Check(!rejected.accepted && !rejected.violation, "gather requires correct owned tool");
-		Check(Send(world, {{"type", "attack"}, {"seq", 3}, {"target", 201}}).accepted, "unarmed attack allowed"); Tick(world);
+		Check(Send(world, {{"type", "attack"}, {"seq", 3}, {"target", 201}}).accepted, "unarmed attack allowed"); Tick(world,10);
 		Check(world.Snapshot(1)["enemies"][0]["hp"] == 28, "unarmed damage is two");
-		Check(Send(world, {{"type", "equip"}, {"seq", 4}, {"item", "bronze_sword"}}).accepted, "sword equips for combat"); Tick(world, 20);
+		Check(Send(world, {{"type", "equip"}, {"seq", 4}, {"item", "bronze_sword"}}).accepted, "sword equips for combat"); Tick(world, 32);
 		Check(world.Snapshot(1)["enemies"][0]["hp"] == 22, "sword damage comes from server item catalog");
 		auto unsupported = Send(world, {{"type", "use"}, {"seq", 5}, {"item", "bronze_sword"}, {"target", 101}});
 		Check(!unsupported.accepted && !unsupported.violation, "unsupported use is ordinary feedback");
@@ -150,7 +152,7 @@ namespace
 		const auto ground = world.Snapshot(1)["groundItems"][0];
 		auto pickup = Send(world, {{"type", "pickup"}, {"seq", 1}, {"target", ground["id"]}});
 		Check(!pickup.accepted && !pickup.violation && world.Snapshot(1)["groundItems"][0] == ground && Count(world, "bronze_axe") == 1, "full backpack refuses pickup without loss");
-		Check(Send(world, {{"type", "attack"}, {"seq", 2}, {"target", 201}}).accepted, "full bag can still fight"); Tick(world);
+		Check(Send(world, {{"type", "attack"}, {"seq", 2}, {"target", 201}}).accepted, "full bag can still fight"); Tick(world,10);
 		Check(Self(world)["pendingCoins"] == 2 && Count(world, "coin") == 0 && Self(world)["slotsUsed"] == 28 && Self(world)["xp"] == 30, "full bag reward becomes persistent pending claim without exceeding capacity");
 		world.Save(kDirectory); auto restored = Make(); restored.Load(kDirectory); Hello(restored, 1, welcome["resume"]);
 		Check(Self(restored)["pendingCoins"] == 2, "pending reward survives restart");
@@ -166,6 +168,7 @@ namespace
 		Check(Count(world, "log") == 0 && Count(world, "coin") == 5 && world.Snapshot(1)["questComplete"] == true, "use logs performs authoritative quest exchange");
 		Check(Send(world, {{"type", "equip"}, {"seq", 2}, {"item", "bronze_axe"}}).accepted, "gather tool equips");
 		Check(Send(world, {{"type", "gather"}, {"seq", 3}, {"target", 1}}).accepted, "equipped tool permits gathering"); Tick(world, 20);
+		Check(Count(world, "log") == 0, "equipped tool still waits its first full work interval"); Tick(world);
 		Check(Count(world, "log") == 1, "equipped tool gathers without needing backpack copy");
 		auto saved = Fixture(initial, 1000); saved["profiles"][0]["starterGranted"] = true; WriteSave(saved);
 		auto bounded = Make(); bounded.Load(kDirectory); Hello(bounded, 1, welcome["resume"]);
@@ -258,6 +261,7 @@ namespace
 		saved["profiles"][0]["xp"] = std::numeric_limits<int>::max() - 105; WriteSave(saved);
 		auto world = Make(); world.Load(kDirectory); Hello(world, 1, welcome["resume"]);
 		Check(Send(world, {{"type", "gather"}, {"seq", 1}, {"target", 1}}).accepted, "near-limit profile can gather"); Tick(world);
+		Check(Self(world)["xp"] == std::numeric_limits<int>::max() - 105, "initial windup does not grant saturated XP early"); Tick(world,20);
 		Check(Self(world)["xp"] == std::numeric_limits<int>::max() - 100, "XP grant saturates at the persistence limit");
 		world.Save(kDirectory); auto restored = Make(); restored.Load(kDirectory); Hello(restored, 1, welcome["resume"]);
 		Check(Self(restored)["xp"] == std::numeric_limits<int>::max() - 100 && Count(restored, "log") == 1, "bounded XP and reward survive restart");
@@ -293,7 +297,7 @@ namespace
 		Check(remote["appearance"] == appearance && remote["equipment"].size() == 4 && !remote.contains("inventory") && !remote.contains("xp"), "remote visuals publish without private state");
 		world.Save(kDirectory); auto restored = Make(); restored.Load(kDirectory); Hello(restored,1,welcome["resume"]);
 		Check(Self(restored)["appearance"] == appearance && Self(restored)["equipment"].size() == 4, "modular state persists");
-		Check(Send(restored, {{"type","attack"},{"seq",1},{"target",201}}).accepted, "armored combat starts"); Tick(restored);
+		Check(Send(restored, {{"type","attack"},{"seq",1},{"target",201}}).accepted, "armored combat starts"); Tick(restored,7);
 		Check(Self(restored)["hp"] == 97, "five defense reduces eight damage to three");
 		Check(Send(restored, {{"type","unequip"},{"seq",2},{"equipment","head"},{"slot",10}}).accepted && Count(restored,"ranger_hood") == 1, "armor unequips into chosen slot");
 		const auto bag = restored.Snapshot(1).at("bagSlots");
@@ -315,7 +319,7 @@ namespace
 		for (auto& item : heavyDefinition["items"]) { if (item["id"] == "ranger_hood") { item["defense"] = 100; } }
 		auto heavySave = saved; heavySave["profiles"][0]["equipment"] = {{"head","ranger_hood"}}; WriteSave(heavySave);
 		World heavy(heavyDefinition); heavy.Load(kDirectory); Hello(heavy,1,welcome["resume"]);
-		Check(Send(heavy, {{"type","attack"},{"seq",1},{"target",201}}).accepted, "high defense fixture starts combat"); Tick(heavy);
+		Check(Send(heavy, {{"type","attack"},{"seq",1},{"target",201}}).accepted, "high defense fixture starts combat"); Tick(heavy,7);
 		Check(Self(heavy)["hp"] == 99, "defense never reduces incoming damage below one");
 		// Bound a worst-density host snapshot: 128 fully equipped connected players,
 		// JSON-escaped maximum names, and every permitted ground record in interest.
@@ -344,6 +348,45 @@ namespace
 		const auto nearestSnapshot = nearest.Snapshot(128);
 		Check(nearestSnapshot["players"][0]["id"] == 1127 && nearestSnapshot["players"][1]["id"] == 1126 && nearestSnapshot["players"][2]["id"] == 1000, "nearest actors outrank lower IDs, with stable tie breaks independent of join order");
 		Check(nearest.Snapshot(128,.1)["players"].size() == 2, "interest radius filters before the presentation cap");
+		// Exercise actual nonzero cycle JSON, large IDs/ticks and every bounded
+		// resource/drop slot, rather than estimating from the shorter idle object.
+		auto activeDefinition = Definition();
+		activeDefinition["buildings"] = Json::array(); activeDefinition["water"] = Json::array(); activeDefinition["scenery"] = Json::array();
+		activeDefinition.erase("stations");
+		activeDefinition.erase("recipes");
+		activeDefinition["resources"] = Json::array();
+		const double spawnX = activeDefinition["spawn"]["x"], spawnZ = activeDefinition["spawn"]["z"];
+		activeDefinition["warden"]["x"] = spawnX; activeDefinition["warden"]["z"] = spawnZ;
+		for (int index = 0; index < 256; ++index)
+		{
+			activeDefinition["resources"].push_back({{"id",10000+index},{"kind","tree"},{"x",spawnX+(index%16-7.5)*2},{"z",spawnZ+(index/16-7.5)*2},{"capacity",100},{"respawnSeconds",30},{"collisionRadius",.1}});
+		}
+		activeDefinition["slime"]["hp"] = 1000;
+		World templateWorld(activeDefinition,[] {return "active-crowd-initial-token";}); const auto activeWelcome=Hello(templateWorld); templateWorld.Save(kDirectory);
+		auto activeSave=ReadSave(); activeSave["tick"]=2000000000;activeSave["profiles"]=Json::array();activeSave["nextPlayer"]=999999256;
+		profile["x"]=spawnX;profile["z"]=spawnZ;profile["nextAction"]=0;profile["equipment"]["weapon"]="copper_sword";profile["questComplete"]=true;profile["adventureStage"]=2;
+		for(int index=0;index<256;++index){profile["id"]=999999000+index;profile["token"]="active-crowd-profile-"+std::to_string(index);activeSave["profiles"].push_back(profile);}
+		activeSave["groundItems"]=Json::array();activeSave["nextGround"]=1000256;
+		for(int index=0;index<256;++index){activeSave["groundItems"].push_back({{"id",1000000+index},{"item","bronze_pickaxe"},{"count",1000000},{"x",spawnX},{"z",spawnZ}});}
+		WriteSave(activeSave);World activeCrowd(activeDefinition);activeCrowd.Load(kDirectory);
+		for(int index=0;index<256;++index){Hello(activeCrowd,index+1,"active-crowd-profile-"+std::to_string(index));}
+		Check(Send(activeCrowd,{{"type","attack"},{"seq",1},{"target",202}},1).accepted,"arm real Warden slam for public hit metadata");
+		Tick(activeCrowd,41);Check(Send(activeCrowd,{{"type","stop"},{"seq",2}},1).accepted,"stop before next player impact while slam remains committed");
+		Tick(activeCrowd,24);Check(Self(activeCrowd,256)["hit"]==Json{{"tick",2000000065},{"damage",13}},"armored crowd receives real same-tick bystander hit");
+		for(int index=0;index<256;++index){Check(Send(activeCrowd,{{"type","attack"},{"seq",10},{"target",201}},index+1).accepted,"crowded ordinary attack intent");}
+		Check(Send(activeCrowd,{{"type","party_invite"},{"seq",11},{"target",999999254}},256).accepted,"crowded recipient invites highest-ID peer");
+		const auto invite = activeCrowd.Snapshot(255)["partyInvites"][0]["id"];
+		Check(Send(activeCrowd,{{"type","party_accept"},{"seq",11},{"invite",invite}},255).accepted,"crowded nearby party forms normally");
+		Tick(activeCrowd);
+		const auto activeSnapshot=activeCrowd.Snapshot(256);const auto activeBytes=activeSnapshot.dump().size();
+		std::cout<<"256 connected active melee, large ticks/IDs, 256 resources and drops: "<<activeBytes<<" bytes / "<<activeSnapshot["players"].size()<<" visible\n";
+		Check(activeSnapshot["players"][0]["melee"]["phase"]=="windup" && activeSnapshot["players"][0]["melee"]["sequence"]==2000000066,"crowded regression serializes real active cycle");
+		Check(activeBytes<65536 && activeSnapshot["players"][0]["id"]==999999255 && activeSnapshot["resources"].size()==256 && activeSnapshot["groundItems"].size()==256 && activeCrowd.PlayerCount()==256,"active combat interest fits wire budget without losing self, simulation, resources or ground state");
+		Check(activeSnapshot["players"][1]["id"] == 999999254 && activeSnapshot == activeCrowd.Snapshot(256), "exact-budget trimming preserves party priority and deterministic ordering");
+		Tick(activeCrowd,9);
+		const auto resolved=activeCrowd.Snapshot(1);
+		std::cout<<"256 connected resolved melee + recent victim hits: "<<resolved.dump().size()<<" bytes / "<<resolved["players"].size()<<" visible\n";
+		Check(resolved["players"][0]["melee"]["outcome"]=="hit" && resolved.dump().size()<65536 && resolved["enemies"][0]["hit"]==Json{{"tick",2000000075},{"damage",1000}},"resolved large-tick hit metadata and aggregate actual enemy damage remain within wire budget");
 	}
 }
 int main()

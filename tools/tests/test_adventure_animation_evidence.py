@@ -1,5 +1,6 @@
 """Deterministic checks for observational qualification, without a running app."""
 import importlib.util
+import subprocess
 from pathlib import Path
 from types import SimpleNamespace
 import unittest
@@ -8,8 +9,13 @@ ROOT=Path(__file__).resolve().parents[2]
 
 
 class AdventureAnimationEvidence(unittest.TestCase):
+    def test_browser_active_canvas_and_stationary_pixel_receipts(self):
+        result=subprocess.run(['node','--test','--test-name-pattern','adventure active canvas',str(ROOT/'tools/tests/warden_browser_route.test.mjs')],cwd=ROOT,text=True,capture_output=True,timeout=30)
+        self.assertEqual(result.returncode,0,result.stdout+result.stderr)
+        self.assertIn('# pass 3',result.stdout)
+
     def setUp(self):
-        spec=importlib.util.spec_from_file_location('adventure_evidence',ROOT/'tools/adventure_native_route.py')
+        spec=importlib.util.spec_from_file_location('tools.adventure_evidence',ROOT/'tools/adventure_native_route.py')
         self.route=importlib.util.module_from_spec(spec);spec.loader.exec_module(self.route)
         self.clock=0
         def sleep(delta):self.clock+=delta

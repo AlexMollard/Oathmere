@@ -2,7 +2,7 @@ using System.Text.Json;
 using AetherCore;
 
 new OathmereClient().CheckRecovery();
-Console.WriteLine("Actual connection recovery, credential/name continuity, no replay, backoff and resume-watchdog checks passed.");
+Console.WriteLine("Actual connection recovery, credential/name continuity, no replay, backoff, resume-watchdog and social cleanup ordering checks passed.");
 
 public sealed partial class OathmereClient
 {
@@ -16,13 +16,18 @@ public sealed partial class OathmereClient
 			Check(root.GetProperty("type").GetString()=="hello" && root.GetProperty("resume").GetString()=="saved-profile-token" && root.GetProperty("name").GetString()==expectedName,"automatic greeting retains exact credential and last joined nickname without command replay");
 		}
 		Join();ServerConnection original=connection!;original.IsConnected=true;PollNetwork(.01f);Hello(original,"Original name");original.Incoming.Enqueue(welcome);PollNetwork(.01f);
+		Check(socialCleanupCount==1,"initial attempt clears previous social session exactly once");
 		Check(Connected && PlayerId==1007,"initial handshake accepted");original.Send("{\"type\":\"move\"}");sequence=CommandSequence=12;Ui.Name="Edited but not joined";original.IsConnected=false;
 		PollNetwork(.1f);int count=ServerConnection.Instances.Count;Check(AutoReconnectPending && ReconnectIn==1 && original.Disposed,"loss schedules first bounded retry and releases old slot");
+		Check(socialCleanupCount==2,"transport loss performs exactly one social cleanup before retry scheduling");
 		PollNetwork(.5f);Check(ServerConnection.Instances.Count==count,"backoff does not retry before due");PollNetwork(.5f);
 		Check(ServerConnection.Instances.Count==count+1 && RetryAttempts==1 && CommandSequence==0,"transient loss creates exactly one fresh attempt without old sequence replay");
+		Check(socialCleanupCount==3,"fresh retry clears social session exactly once");
 		ServerConnection resumed=connection!;resumed.IsConnected=true;PollNetwork(.01f);Hello(resumed,"Original name");resumed.Incoming.Enqueue(welcome);PollNetwork(.01f);
 		Check(Connected && PlayerId==1007 && RetryAttempts==1 && !AutoReconnectPending,"resumed welcome restores same identity and retains recovery observation");
+		Check(socialCleanupCount==3,"successful resume does not clear the newly received social session");
 		count=ServerConnection.Instances.Count;Leave("Manual disconnect");PollNetwork(25);Check(!Connected && !AutoReconnectPending && RetryAttempts==1 && ServerConnection.Instances.Count==count,"explicit disconnect stays disconnected beyond maximum retry delay");
+		Check(socialCleanupCount==4,"explicit leave cleans social state once without later timer-driven cleanup");
 		Ui.Name="Original name";Join();connection!.IsConnected=true;PollNetwork(.01f);ServerConnection rejected=connection;
 		rejected.Incoming.Enqueue("{\"type\":\"error\",\"message\":\"Profile already connected\"}");rejected.Incoming.Enqueue("stale-invalid-old-packet");PollNetwork(.01f);
 		Check(AutoReconnectPending && rejected.Incoming.Count==1,"temporary stale-session rejection retries and never drains disposed transport's old packets");PollNetwork(1);
@@ -47,6 +52,16 @@ public sealed partial class OathmereClient
 		Join();connection!.IsConnected=true;connection.Incoming.Enqueue("malformed packet");PollNetwork(.1f);count=ServerConnection.Instances.Count;PollNetwork(100);
 		Check(!AutoReconnectPending && LastDisconnectReason.Contains("invalid message") && ServerConnection.Instances.Count==count,"protocol corruption permanently stops recovery");
 		Check(ServerConnection.MaximumLive<=1,"all attempts dispose old SDK connection before allocating a replacement");
+		Check(socialCleanupCount==35,"all exercised starts, failures and explicit leaves perform exactly the expected social cleanups");
+		for(int start=0;start<RecoveryTrace.Events.Count;)
+		{
+			Check(RecoveryTrace.Events[start]=="social","social cleanup precedes every transport lifecycle transition");
+			int end=RecoveryTrace.Events.IndexOf("social",start+1);if(end<0)end=RecoveryTrace.Events.Count;
+			string[] events=RecoveryTrace.Events.GetRange(start+1,end-start-1).ToArray();
+			if(events.FirstOrDefault()=="disconnect") {Check(events.Length>=2 && events[1]=="dispose","old transport disconnects and disposes after social cleanup");events=events.Skip(2).ToArray();}
+			Check(events.SequenceEqual(new[]{"allocate","players"}) || events.SequenceEqual(new[]{"players"}),"social cleanup and old-slot release precede replacement allocation and player cleanup");
+			start=end;
+		}
 	}
 	private ServerConnection? connection;
 	private bool worldReady=true,joining,Connected,helloSent,keyboardUiMode,receivedSnapshotThisPoll,slimeAlive;
@@ -60,7 +75,11 @@ public sealed partial class OathmereClient
 	private sealed class Actor {public Entity Entity;}
 	private readonly Notice commandNotice=new();private sealed class Notice {public void Clear(){}}
 	private readonly Timeline presentationTime=new();private sealed class Timeline {public void Reset(){}}
-	private void ClearPlayers(){}
+	private int socialCleanupCount;
+	// Record the cross-partial boundary; the production social reset itself is
+	// deliberately not reproduced in this connection state-machine fixture.
+	private void SocialDisconnected(){socialCleanupCount++;RecoveryTrace.Events.Add("social");}
+	private void ClearPlayers()=>RecoveryTrace.Events.Add("players");
 	private static string Quote(string text)=>JsonSerializer.Serialize(text);
 	private void Receive(string packet)
 	{
@@ -70,6 +89,7 @@ public sealed partial class OathmereClient
 		else if(root.GetProperty("type").GetString()=="state") receivedSnapshotThisPoll=true;
 	}
 }
+public static class RecoveryTrace {public static readonly List<string> Events=new();}
 public static class VillageProtocol
 {
 	public const int ReceiveBudgetPerPoll=64;
@@ -87,12 +107,12 @@ namespace AetherCore
 		public static int Live,MaximumLive;
 		public bool IsConnected;public string LastError="";public bool ConnectResult=true,SendResult=true,Disposed;
 		public readonly List<string> Sent=new();public readonly Queue<string> Incoming=new();
-		public ServerConnection(){Instances.Add(this);if(ConnectPlans.TryDequeue(out bool result)) ConnectResult=result;MaximumLive=Math.Max(MaximumLive,++Live);}
+		public ServerConnection(){RecoveryTrace.Events.Add("allocate");Instances.Add(this);if(ConnectPlans.TryDequeue(out bool result)) ConnectResult=result;MaximumLive=Math.Max(MaximumLive,++Live);}
 		public bool Connect(string host,int port,string targetAlias="")=>ConnectResult;
 		public void Poll(){}
 		public bool Send(string packet) {Sent.Add(packet);return SendResult;}
 		public bool TryReceive(out string packet)=>Incoming.TryDequeue(out packet!);
-		public void Disconnect()=>IsConnected=false;
-		public void Dispose(){if(!Disposed) Live--;Disposed=true;IsConnected=false;}
+		public void Disconnect(){RecoveryTrace.Events.Add("disconnect");IsConnected=false;}
+		public void Dispose(){RecoveryTrace.Events.Add("dispose");if(!Disposed) Live--;Disposed=true;IsConnected=false;}
 	}
 }

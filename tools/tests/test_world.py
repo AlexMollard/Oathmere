@@ -144,13 +144,22 @@ class WorldTests(unittest.TestCase):
   items={item['id']:item for item in self.world['items']}
   stations={station['id'] for station in self.world['stations']}
   recipes={recipe['id']:recipe for recipe in self.world['recipes']}
-  self.assertEqual(set(recipes),{'tempered_sword','warden_blade','artisan_contract'})
+  self.assertEqual(set(recipes),{'copper_bar','copper_sword','tempered_sword','warden_blade','artisan_contract'})
+  for id,target,inputs,output,xp in [('copper_bar',601,{'ore':2,'log':1},'copper_bar',20),('copper_sword',602,{'copper_bar':2},'copper_sword',30)]:
+   self.assertEqual(recipes[id],dict(id=id,command='interact',target=target,name='Smelt copper bar' if target==601 else 'Forge copper sword',requiredSkill='smithing',requiredLevel=1,requiredAdventureStage=0,inputs=inputs,output={'item':output,'count':1},xp=xp,seconds=2))
+  for id in ('tempered_sword','warden_blade','artisan_contract'):self.assertEqual(recipes[id]['command'],'work')
+  for id,target,level,stage,inputs,output,count,xp,seconds in [('tempered_sword',602,2,0,{'copper_bar':2,'coin':5},'tempered_sword',1,45,2),('warden_blade',602,5,0,{'copper_bar':3,'coin':20},'warden_blade',1,75,2),('artisan_contract',604,3,4,{'copper_bar':2,'log':2},'coin',20,80,1)]:
+   recipe=recipes[id]
+   self.assertEqual((recipe['target'],recipe['requiredLevel'],recipe['requiredAdventureStage'],recipe['inputs'],recipe['output'],recipe['xp'],recipe['seconds']),(target,level,stage,inputs,{'item':output,'count':count},xp,seconds))
+  aliases={entry['id']:entry['interactionTarget'] for entry in self.world['scenery'] if 'interactionTarget' in entry}
+  self.assertEqual(aliases,{7010:602,7011:601})
   for id,level,damage in [('tempered_sword',2,14),('warden_blade',5,18)]:
    self.assertEqual(items[id]['requiredCombatLevel'],level)
    self.assertEqual(items[id]['attackDamage'],damage)
    self.assertEqual(items[id]['equipmentSlot'],'weapon')
    self.assertEqual(recipes[id]['requiredLevel'],level)
   for recipe in recipes.values():
+   self.assertIn(recipe['command'],('interact','work'))
    self.assertIn(recipe['target'],stations)
    self.assertIn(recipe['requiredSkill'],skills)
    self.assertGreater(recipe['xp'],0)
@@ -173,7 +182,7 @@ class WorldTests(unittest.TestCase):
    self.assertEqual(instance['prefab'],'WillowmereHouse'+str(identifier))
    self.assertEqual(instance['position'],[(building['minX']+building['maxX'])/2,building.get('baseHeight',0),(building['minZ']+building['maxZ'])/2])
 
- def test_distant_landscape_surrounds_flat_playable_ground_without_a_close_edge(self):
+ def test_distant_landscape_surrounds_authoritative_playable_ground_without_a_close_edge(self):
   mesh=art.village(self.world)
   self.assertTrue('landscape' in mesh.parts,'The village needs a surrounding distant landscape')
   vertices=mesh.parts['landscape']
@@ -181,7 +190,17 @@ class WorldTests(unittest.TestCase):
    self.assertLessEqual(min(v[axis] for v in vertices),-200)
    self.assertGreaterEqual(max(v[axis] for v in vertices),200)
   self.assertGreater(max(v[1] for v in vertices),3)
-  self.assertTrue(all(v[1]==0 for v in mesh.parts['grass'] if abs(v[0])<=40 and abs(v[2])<=40))
+  terrain=self.world['terrain'];nx=len(terrain['xs']);bounds=self.world['bounds']
+  # Independently index the serialized z-major lattice consumed by the client.
+  samples={(x,z):terrain['heights'][j*nx+i] for j,z in enumerate(terrain['zs']) for i,x in enumerate(terrain['xs'])}
+  playable=[v for v in mesh.parts['grass'] if bounds['minX']<=v[0]<=bounds['maxX'] and bounds['minZ']<=v[2]<=bounds['maxZ']]
+  self.assertTrue(playable)
+  for vertex in playable:
+   self.assertIn((vertex[0],vertex[2]),samples)
+   # Ten micrometres covers float32 export rounding of the metre-scale heights.
+   self.assertAlmostEqual(vertex[1],samples[(vertex[0],vertex[2])],delta=1e-5)
+  self.assertGreater(max(v[1] for v in playable if abs(v[0])<=40 and abs(v[2])<=40),.1,
+                     'Authored interior shoulders must remain visibly non-flat')
   self.assertGreater(max(v[1] for v in mesh.parts['grass']),1)
   self.assertLess(sum(len(v)//3 for v in mesh.parts.values()),320000)
 
@@ -273,6 +292,8 @@ class WorldTests(unittest.TestCase):
      expected.add(f'assets/prefabs/WillowmereHouse{identifier}.prefab.toml')
      for part in ('Structure','Roof'):
       for extension in ('gltf','bin'):expected.add(f'assets/models/WillowmereHouse{identifier}{part}.{extension}')
+    expected.update(f'assets/models/WillowmereHouse303Cutaway_{side}.{extension}'
+                    for side in ('West','East','North','South') for extension in ('gltf','bin'))
     expected.add('assets/textures/world-paths.png')
     expected.update('assets/models/'+name+'.'+extension for name in ('GrassGrowth','GrassExclusions','VillageOak') for extension in ('gltf','bin'))
     expected.add('assets/prefabs/VillageOak.prefab.toml')

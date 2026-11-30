@@ -42,7 +42,7 @@ public sealed partial class OathmereClient
 	private int shopNpc=101;
 	private WardrobeLayout wardrobeLayout;
 	private string draggedEquipmentSlot="weapon",dragEquipmentTarget="";
-	public float WardrobeLiveActorX=>AppearanceOpen ? wardrobeLayout.Panel.X/2 : HudWidth/2;
+	public float WardrobeLiveActorX=>(AppearanceOpen ? WardrobeUiLogic.PreviewCenter(wardrobeLayout,new(HudWidth,HudHeight)).X : HudWidth/2)*HudScale;
 	private void ReadWardrobeWorld(JsonElement root)
 	{
 		shopStock.Clear();
@@ -57,7 +57,7 @@ public sealed partial class OathmereClient
 		gearPanel=FramedPanel(Vector2.Zero,0,0,1,1);gearTitle=TextElement(Vector2.Zero,0,0,1,1,"WORN GEAR",13,Gold);gearClose=Button("Close",Vector2.Zero,0,0,44,22);
 		for(int i=0;i<5;i++){gearRows[i]=FramedPanel(Vector2.Zero,0,0,1,1);gearIcons[i]=ItemImage(canvas);gearLabels[i]=TextElement(Vector2.Zero,0,0,1,1,"",11,Cream);}
 		appearanceToggle=Button("Appearance",Vector2.Zero,0,0,1,1);suppliesToggle=Button("Elowen's supplies",Vector2.Zero,0,0,1,1);
-		Entity gameplayCanvas=canvas;appearanceCanvas=hudWidgets.Own(Ui.CreateCanvas());
+		Entity gameplayCanvas=canvas;appearanceCanvas=hudWidgets.Own(Ui.CreateCanvas());ConfigureHudCanvas(appearanceCanvas);
 		if(!Ui.SetCanvasSortBias(appearanceCanvas,20))throw new InvalidOperationException("Appearance canvas layer is unavailable");
 		try
 		{
@@ -91,32 +91,33 @@ public sealed partial class OathmereClient
 		for(int i=0;i<5;i++)
 		{
 			Vector4 r=wardrobeLayout.Slot(i);WardrobeRect(gearRows[i],r);float icon=MathF.Min(compact ? 28 : 40,r.W-4);
-			WardrobeRect(gearIcons[i],new(r.X+5,r.Y+(r.W-icon)/2,icon,icon));WardrobeRect(gearLabels[i],new(r.X+icon+14,r.Y+1,r.Z-icon-20,r.W-2));Ui.SetFontSize(gearLabels[i],compact ? 11 : 14);
+			WardrobeRect(gearIcons[i],new(r.X+5,r.Y+(r.W-icon)/2,icon,icon));WardrobeRect(gearLabels[i],new(r.X+icon+14,r.Y+1,r.Z-icon-20,r.W-2));Ui.SetFontSize(gearLabels[i],compact ? 12 : 14);Ui.SetTextLineHeight(gearLabels[i],compact ? 14 : 18);
 		}
 		WardrobeRect(appearanceToggle,wardrobeLayout.Appearance);WardrobeRect(suppliesToggle,wardrobeLayout.Supplies);
 		for(int i=0;i<6;i++)WardrobeRect(appearanceButtons[i],wardrobeLayout.Choice(i));
 		WardrobeRect(appearanceApply,wardrobeLayout.Apply);WardrobeRect(appearanceCancel,wardrobeLayout.Cancel);
-		WardrobeRect(appearanceHint,wardrobeLayout.PreviewHint);Ui.SetFontSize(appearanceHint,compact ? 11 : 13);
+		WardrobeRect(appearanceHint,wardrobeLayout.PreviewHint);Ui.SetFontSize(appearanceHint,compact ? 12 : 14);Ui.SetTextLineHeight(appearanceHint,compact ? 14 : 18);Ui.SetTextWrap(appearanceHint,false);
+		if(Ui.MeasureTextWidth(appearanceHint,"M")>=0)Ui.SetText(appearanceHint,string.Join("\n",ChatUiLogic.WrapMeasured("Preview your base outfit.\nWorn gear returns when you finish.",wardrobeLayout.PreviewHint.Z,text=>Ui.MeasureTextWidth(appearanceHint,text))));
 		for(int i=0;i<4;i++)
 		{
 			Vector4 r=wardrobeLayout.Slot(i);float icon=MathF.Min(compact ? 26 : 36,r.W-4),button=compact ? 56 : 64;
-			WardrobeRect(shopIcons[i],new(r.X,r.Y+2,icon,icon));WardrobeRect(shopLabels[i],new(r.X+icon+8,r.Y+2,r.Z-icon-button-16,r.W-4));WardrobeRect(shopButtons[i],new(r.X+r.Z-button,r.Y+2,button,r.W-4));Ui.SetFontSize(shopLabels[i],compact ? 11 : 14);
+			WardrobeRect(shopIcons[i],new(r.X,r.Y+2,icon,icon));WardrobeRect(shopLabels[i],new(r.X+icon+8,r.Y+1,r.Z-icon-button-16,r.W-2));WardrobeRect(shopButtons[i],new(r.X+r.Z-button,r.Y+2,button,r.W-4));Ui.SetFontSize(shopLabels[i],compact ? 12 : 14);Ui.SetTextLineHeight(shopLabels[i],compact ? 14 : 18);
 		}
 		Vector4 status=wardrobeLayout.Slot(4);WardrobeRect(shopStatus,status);WardrobeRect(shopWalk,wardrobeLayout.Supplies);
-		Ui.SetFontSize(shopStatus,compact ? 11 : 14);
-		void Center(Vector4 r,out float x,out float y){x=r.X+r.Z/2;y=r.Y+r.W/2;}
+		Ui.SetFontSize(shopStatus,compact ? 12 : 14);
+		void Center(Vector4 r,out float x,out float y){x=(r.X+r.Z/2)*HudScale;y=(r.Y+r.W/2)*HudScale;}
 		Center(wardrobeLayout.GearButton,out GearToggleX,out GearToggleY);Center(wardrobeLayout.Appearance,out AppearanceToggleX,out AppearanceToggleY);Center(wardrobeLayout.Supplies,out SuppliesToggleX,out SuppliesToggleY);Center(wardrobeLayout.Apply,out AppearanceApplyX,out AppearanceApplyY);Center(wardrobeLayout.Cancel,out AppearanceCancelX,out AppearanceCancelY);
 		Center(wardrobeLayout.Slot(1),out HeadSlotX,out HeadSlotY);Center(wardrobeLayout.Slot(2),out BodySlotX,out BodySlotY);Center(wardrobeLayout.Slot(3),out LegsSlotX,out LegsSlotY);Center(wardrobeLayout.Slot(4),out FeetSlotX,out FeetSlotY);
-		Center(wardrobeLayout.Choice(0),out AppearanceChoiceX,out AppearanceChoiceY);AppearanceChoiceStep=wardrobeLayout.Choice(1).Y-wardrobeLayout.Choice(0).Y;
-		Vector4 buy=wardrobeLayout.Slot(0);ShopBuyX=buy.X+buy.Z-(compact ? 28 : 32);ShopBuyY=buy.Y+buy.W/2;ShopBuyStep=wardrobeLayout.Step;
+		Center(wardrobeLayout.Choice(0),out AppearanceChoiceX,out AppearanceChoiceY);AppearanceChoiceStep=(wardrobeLayout.Choice(1).Y-wardrobeLayout.Choice(0).Y)*HudScale;
+		Vector4 buy=wardrobeLayout.Slot(0);ShopBuyX=(buy.X+buy.Z-(compact ? 28 : 32))*HudScale;ShopBuyY=(buy.Y+buy.W/2)*HudScale;ShopBuyStep=wardrobeLayout.Step*HudScale;
 	}
 	private string EquipmentSlotUnderPointer()
 	{
-		if(GearOpen && !AppearanceOpen && !SuppliesOpen)for(int i=0;i<5;i++)if(Contains(wardrobeLayout.Slot(i),Input.MousePosition))return AvatarRules.Slots[i];
-		return Contains(backpackLayout.Weapon,Input.MousePosition) ? "weapon" : "";
+		if(GearOpen && !AppearanceOpen && !SuppliesOpen)for(int i=0;i<5;i++)if(Contains(wardrobeLayout.Slot(i),HudPointer))return AvatarRules.Slots[i];
+		return !CompactOverlay && Contains(backpackLayout.Weapon,HudPointer) ? "weapon" : "";
 	}
 	private Vector4 EquipmentRect(string slot)=>GearOpen && !AppearanceOpen && !SuppliesOpen ? wardrobeLayout.Slot(Math.Max(0,Array.IndexOf(AvatarRules.Slots,slot))) : backpackLayout.Weapon;
-	private bool PointerOnWardrobe()=>AppearanceOpen || SuppliesOpen || Contains(wardrobeLayout.GearButton,Input.MousePosition) || GearOpen && Contains(wardrobeLayout.Panel,Input.MousePosition);
+	private bool PointerOnWardrobe()=>AppearanceOpen || SuppliesOpen || Contains(wardrobeLayout.GearButton,HudPointer) || GearOpen && Contains(wardrobeLayout.Panel,HudPointer);
 	private void UpdateWardrobeHud()
 	{
 		if(!wardrobeReady)return;
@@ -126,6 +127,7 @@ public sealed partial class OathmereClient
 		if(hudSkins.TryGetValue(appearanceToggle,out HudSkin? opener))Ui.SetText(opener.Label,CanPreviewAppearance ? "Appearance" : Connected ? "Waiting for player" : "Reconnect to edit");
 		EquippedHead=EquipmentAt("head");EquippedBody=EquipmentAt("body");EquippedLegs=EquipmentAt("legs");EquippedFeet=EquipmentAt("feet");
 		bool gear=GearOpen && !AppearanceOpen && !SuppliesOpen;
+		StyleTab(gearToggle,GearOpen || AppearanceOpen || SuppliesOpen);if(hudSkins.TryGetValue(gearToggle,out HudSkin? gearTab))Ui.SetFontSize(gearTab.Label,CompactHud ? 12 : 13);
 		SetHudActive(gearToggle,!MapExpanded);SetHudActive(gearPanel,gear);gearTitle.SetActive(gear);SetHudActive(gearClose,gear);SetHudActive(appearanceToggle,gear);SetHudActive(suppliesToggle,gear);
 		for(int i=0;i<5;i++)
 		{
@@ -163,7 +165,7 @@ public sealed partial class OathmereClient
 		if(!wardrobeReady || MapExpanded)return false;
 		if(AppearanceOpen && !CanPreviewAppearance){AppearanceOpen=appearancePreviewActive=AppearanceSaving=false;RestoreAppearancePortrait();return true;}
 		if(ContextOpen || inventoryGesture.Active && Input.IsKeyPressed(Key.Escape))return HandleItemInput();
-		if(Ui.WasActivated(gearToggle)){RestoreAppearancePortrait();CancelInventoryGesture();CloseContext();SelectedItem="";selectedItemSlot=-1;GearOpen=!GearOpen;AppearanceOpen=SuppliesOpen=appearancePreviewActive=AppearanceSaving=false;SkillsOpen=JournalOpen=false;return true;}
+		if(!CompactFullModal && Ui.WasActivated(gearToggle)){RestoreAppearancePortrait();CancelInventoryGesture();CloseContext();SelectedItem="";selectedItemSlot=-1;GearOpen=!GearOpen;AppearanceOpen=SuppliesOpen=appearancePreviewActive=AppearanceSaving=false;SkillsOpen=JournalOpen=false;return true;}
 		if((AppearanceOpen || SuppliesOpen || GearOpen) && Input.IsKeyPressed(Key.Escape))
 		{
 			if(AppearanceOpen){AppearanceOpen=appearancePreviewActive=AppearanceSaving=false;RestoreAppearancePortrait();GearOpen=true;}
@@ -200,7 +202,7 @@ public sealed partial class OathmereClient
 			if(Ui.WasActivated(appearanceToggle)){if(!CanPreviewAppearance)return true;CancelInventoryGesture();CloseContext();AppearanceOpen=appearancePreviewActive=true;appearancePreview=localAppearance;AppearanceSaving=false;return true;}
 			if(Ui.WasActivated(suppliesToggle)){OpenSupplies();return true;}
 			if(ContextOpen || inventoryGesture.Active)return false;
-			string slot=EquipmentSlotUnderPointer();bool inside=Contains(wardrobeLayout.Panel,Input.MousePosition);
+			string slot=EquipmentSlotUnderPointer();bool inside=Contains(wardrobeLayout.Panel,HudPointer);
 			if(inside && slot.Length>0 && EquipmentAt(slot).Length>0){if(Input.IsMousePressed(MouseButton.Right)){OpenInventoryMenu(EquipmentAt(slot),1,true,equipmentSlot:slot);return true;}if(Input.IsMousePressed(MouseButton.Left)){draggedEquipmentSlot=slot;return HandleInventoryGesture(-1,true);}}
 			if(inside)return Input.IsMousePressed(MouseButton.Left) || Input.IsMousePressed(MouseButton.Right) || Input.IsMouseReleased(MouseButton.Left);
 		}

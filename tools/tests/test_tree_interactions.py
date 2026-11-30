@@ -15,6 +15,39 @@ class TreeInteractionChecks(unittest.TestCase):
   cls.world=world_density.compose(copy.deepcopy(cls.old))
   cls.labels=art.village(cls.world,scenery_only=True).scenery
 
+ def test_biome_art_keeps_every_authored_tree_envelope_and_identity(self):
+  from tools import world_biomes
+  world=world_biomes.compose(copy.deepcopy(self.world));before=copy.deepcopy(world)
+  old=[p for p in world['dressing'] if p['model'] in ('tree_single_A','tree_single_B')]
+  for prop in old:
+   visual=tree_interactions.woodland_visual(prop,world)
+   self.assertEqual(visual['id'],prop['id']);self.assertEqual((visual['x'],visual['z'],visual['radius']),(prop['x'],prop['z'],prop['radius']))
+   expected=world_biomes.sample(world,prop['x'],prop['z'],art.triangulated_ground_height(prop['x'],prop['z'],world))['treeFamily']
+   self.assertEqual(visual['model'],'WoodlandTree'+expected)
+   for key,value in tree_interactions.picking(prop).items():self.assertAlmostEqual(tree_interactions.picking(visual)[key],value,places=6,msg=str(prop['id'])+'/'+key)
+  self.assertEqual(world,before,'Habitat presentation must not mutate authored world records')
+
+ def test_authored_woodland_requires_a_tree_supporting_biome(self):
+  from unittest.mock import patch
+  prop=next(p for p in self.world['dressing'] if p['model'] in ('tree_single_A','tree_single_B'))
+  for family in ('none','unknown'):
+   with patch('tools.world_biomes.sample',return_value={'treeFamily':family}):
+    with self.assertRaisesRegex(ValueError,'Authored woodland tree .*treeless or unsupported biome'):tree_interactions.woodland_visual(prop,self.world)
+
+ def test_standing_and_depleted_trees_share_the_exact_ground_anchor(self):
+  import math
+  assets=ROOT/'game/assets';world=self.world
+  placements=[p for p in presentation_scene.placements(assets,world) if p['assetVendor']=='woodland']
+  scene=tomllib.loads(presentation_scene.scene_additions(assets,world));entities={e['name']:e for e in scene['entities']}
+  old={p['id']:p for p in world['dressing']}
+  stump=tree_interactions._catalog('kaykit')['tree_single_A_cut.gltf']
+  for p in placements:
+   id=p['instanceKey'];e=entities['Stump_'+str(id)];scale=e['scale'][0]
+   self.assertFalse(e['mesh_renderer_visible']);self.assertTrue(e['mesh_renderer']);self.assertAlmostEqual((stump['max'][1]-stump['min'][1])*scale,.45)
+   self.assertAlmostEqual(e['position'][1]+stump['min'][1]*scale,art.triangulated_ground_height(old[id]['x'],old[id]['z'],world),places=6)
+   angle=math.radians(e['euler'][1]);c,s=math.cos(angle),math.sin(angle);cx=(stump['min'][0]+stump['max'][0])/2;cz=(stump['min'][2]+stump['max'][2])/2
+   self.assertAlmostEqual(e['position'][0]+scale*(c*cx+s*cz),old[id]['x'],places=6);self.assertAlmostEqual(e['position'][2]+scale*(-s*cx+c*cz),old[id]['z'],places=6)
+
  def test_all_playable_tree_identities_are_authoritative_resources(self):
   self.assertEqual([r for r in self.old['resources'] if not r.get('harvestTree')],[r for r in self.world['resources'] if not r.get('harvestTree')])
   new=[r for r in self.world['resources'] if r.get('harvestTree')]

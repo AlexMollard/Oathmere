@@ -122,5 +122,11 @@ def generate(assets):
 
 def levels(relative):
  """Near/far bands share the exact source anchor, transforms and semantic owner."""
+ relative=Path(relative)
+ if relative.parent==Path('vendor/quaternius_nature/models') and relative.stem in ('WoodlandTreeA','WoodlandTreeB','WoodlandTreeC','WoodlandTreeD'):
+  return (('',relative,0,32),('_LOD1',relative.with_stem(relative.stem+'_Lod1'),32,64),('_LOD2',relative.with_stem(relative.stem+'_Lod2'),64,0))
+ relative=Path(relative)
+ if relative.parent==Path('vendor/quaternius_nature/models') and relative.stem in ('WoodlandTreeA','WoodlandTreeB','WoodlandTreeC','WoodlandTreeD'):
+  return (('',relative,0,32.0),('_LOD1',relative.with_stem(relative.stem+'_Lod1'),32.0,64.0),('_LOD2',relative.with_stem(relative.stem+'_Lod2'),64.0,0))
  if Path(relative)==TREE_SOURCE:return (('',Path(relative),0,TREE_DISTANCE),('_LOD1',TREE_TARGET,TREE_DISTANCE,0))
  return (('',Path(relative),0,0),)

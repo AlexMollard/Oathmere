@@ -7,6 +7,7 @@ import struct
 import tempfile
 import tomllib
 import unittest
+from tools import world_biomes
 
 ROOT = Path(__file__).resolve().parents[2]
 spec = importlib.util.spec_from_file_location('generate_art', ROOT / 'tools/generate_art.py')
@@ -53,6 +54,7 @@ class TerrainTests(unittest.TestCase):
  @classmethod
  def setUpClass(cls):
   cls.world = json.loads((ROOT / 'game/assets/world/world.json').read_text())
+  world_biomes.compose(cls.world);art.prepare_terrain(cls.world)
   cls.mesh = art.village(cls.world)
 
  def terrain(self):
@@ -121,7 +123,10 @@ class TerrainTests(unittest.TestCase):
   self.assertGreater(len({v[8:11] for v in parts['grass']}), 100)
   for a,b,c in zip(parts['grass'][::3],parts['grass'][1::3],parts['grass'][2::3]):
    for left,right in ((a,b),(b,c),(c,a)):
-    self.assertLess(max(abs(left[i]-right[i]) for i in range(8,11)), .05)
+     # The authored grid mixes half-metre village and two-metre countryside
+     # cells. Bound the colour gradient in world metres, not per arbitrary edge.
+     distance=math.hypot(left[0]-right[0],left[2]-right[2])
+     self.assertLess(max(abs(left[i]-right[i]) for i in range(8,11)),.08*distance+1e-8)
 
  def test_opaque_substrate_covers_all_land_without_covering_the_mere(self):
   vertices = self.terrain()['grass']; area = 0
@@ -156,14 +161,17 @@ class TerrainTests(unittest.TestCase):
   self.assertEqual(path[(10,-3)],0)
   self.assertLess(sum(len(p)//3 for p in self.mesh.parts.values()),320000)
 
- def test_rolling_ground_retains_flat_centre_and_matches_mesh_triangles(self):
+ def test_rolling_ground_retains_level_working_pads_and_matches_mesh_triangles(self):
   axes=art.terrain_axes(self.world)
   for axis in axes:
    self.assertIn(-120,axis);self.assertIn(120,axis);self.assertIn(-40,axis);self.assertIn(40,axis)
    self.assertTrue(all(b-a<=.5 for a,b in zip(axis,axis[1:]) if -40<=a<40))
    self.assertTrue(all(b-a<=2 for a,b in zip(axis,axis[1:])))
-  for x in range(-40,41,4):
-   for z in range(-40,41,4):self.assertEqual(art.terrain_height(x,z,self.world),0)
+  for building in self.world['buildings']:
+   if building['id'] not in (301,302,303):continue
+   for x in range(int(building['minX'])-1,int(building['maxX'])+2):
+    for z in range(int(building['minZ'])-1,int(building['maxZ'])+2):self.assertEqual(art.terrain_height(x,z,self.world),0)
+  self.assertGreater(max(art.terrain_height(x,z,self.world) for x in range(-39,40) for z in range(-39,40)),.65)
   self.assertGreater(max(v[1] for v in self.terrain()['grass']),1)
   for vertices in self.terrain().values():
    for triangle in zip(vertices[::3],vertices[1::3],vertices[2::3]):
@@ -202,6 +210,8 @@ class TerrainTests(unittest.TestCase):
      expected.add(f'assets/prefabs/WillowmereHouse{identifier}.prefab.toml')
      for part in ('Structure','Roof'):
       for extension in ('gltf','bin'):expected.add(f'assets/models/WillowmereHouse{identifier}{part}.{extension}')
+    expected.update(f'assets/models/WillowmereHouse303Cutaway_{side}.{extension}'
+                    for side in ('West','East','North','South') for extension in ('gltf','bin'))
     expected.update('assets/models/'+name+'.'+extension for name in ('GrassGrowth','GrassExclusions','VillageOak') for extension in ('gltf','bin'))
     expected.add('assets/prefabs/VillageOak.prefab.toml')
     expected.update('assets/models/'+name+'.'+extension for name in ('GreywatchBeacon','WardenWestWard','WardenEastWard') for extension in ('gltf','bin'))

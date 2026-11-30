@@ -160,7 +160,7 @@ class HostingBoundaries(unittest.TestCase):
             root = Path(temporary)
             args = argparse.Namespace(state_dir=root, log_dir=root)
             state_path = root / "runtime.json"
-            ready = {"pid": 123, "birth": "fixture", "ready": True, **{key: "fixture" for key in ("webUrl", "gatewayUrl", "nativeHost", "nativePort", "webRoot", "dataDirectory", "logDirectory")}}
+            ready = {"pid": 123, "birth": "fixture", "ready": True, **{key: "fixture" for key in ("webUrl", "gatewayUrl", "nativeHost", "nativePort", "webRoot", "worldFile", "worldSha256", "dataDirectory", "logDirectory")}}
             attempts, spawned = [], []
             original = Path.read_text
             def read(path, *args, **kwargs):
@@ -312,6 +312,7 @@ class HostingBoundaries(unittest.TestCase):
         args = parser.parse_args([])
         root = module_path.parents[1]
         self.assertEqual(Path(args.web_root), root / "game/Builds/Web/Oathmere")
+        self.assertEqual(Path(args.world_file), root / "game/assets/world/world.json")
         self.assertEqual(Path(args.engine_dir), root / "engine/AetherCore")
         self.assertEqual(Path(args.server_build), root / ("out/server-win" if host.os.name == "nt" else "out/server-linux"))
         self.assertEqual(args.config, "Release")
@@ -336,11 +337,15 @@ class HostingBoundaries(unittest.TestCase):
             (gateway_dir / ("aether_net_gateway.dll" if host.os.name == "nt" else "libaether_net_gateway.so")).touch()
             parser = argparse.ArgumentParser()
             host.options(parser)
-            args = parser.parse_args(["--engine-dir", str(root / "engine source"), "--engine-build", str(root / "engine-build"), "--server-build", str(root / "standalone"), "--web-root", str(web)])
+            frozen_world = root / "frozen world.json"
+            frozen_world.write_text('{"frozen":true}')
+            args = parser.parse_args(["--engine-dir", str(root / "engine source"), "--engine-build", str(root / "engine-build"), "--server-build", str(root / "standalone"), "--web-root", str(web), "--world", str(frozen_world)])
             with patch.object(host.shutil, "which", return_value="dotnet"):
                 args = host.resolved_options(args)
             self.assertEqual(args.server, server_build / ("OathmereServer.exe" if host.os.name == "nt" else "OathmereServer"))
             self.assertEqual(args.gateway, gateway_dir / "NetGateway.dll")
+            self.assertEqual(args.world_file, frozen_world)
+            self.assertEqual(args.world_sha256, __import__('hashlib').sha256(frozen_world.read_bytes()).hexdigest())
     def test_private_directories_cannot_be_served(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)

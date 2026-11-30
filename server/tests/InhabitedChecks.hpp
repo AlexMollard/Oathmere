@@ -26,6 +26,43 @@ namespace
 		return definition;
 	}
 
+	void RecipeConversationChecks()
+	{
+		const auto definition = InhabitedDefinition();
+		const auto directory = std::filesystem::temp_directory_path() / "oathmere-recipe-conversation-tests";
+		World initial(definition, [] { return "recipe-conversation-test-token"; }); const auto welcome = Hello(initial); initial.Save(directory);
+		Json saved; { std::ifstream input(directory / "world.json"); input >> saved; }
+		for (const bool funded : {false,true})
+		{
+			auto fixture = saved;
+			fixture["profiles"][0]["skillXp"]["smithing"] = 50; fixture["profiles"][0]["xp"] = 50;
+			fixture["profiles"][0]["inventory"] = funded ? Json{{"ore",2},{"log",1},{"copper_bar",2},{"coin",5}} : Json::object();
+			fixture["profiles"][0].erase("bagSlots");
+			{ std::ofstream output(directory / "world.json"); output << fixture.dump(); }
+			for (const auto* identity : {"copper_bar","copper_sword","tempered_sword"})
+			{
+				World world(definition); world.Load(directory); Hello(world,1,welcome["resume"]);
+				Check(Command(world,{{"type","talk"},{"seq",1},{"target",102}}), "resident conversation precedes racing craft intent");
+				AdvanceUntil(world,[&] { return !world.Snapshot(1)["conversation"].is_null(); },"resident opens private dialogue before craft rejection test");
+				const auto before = world.Snapshot(1); const bool specialty = std::string(identity) == "tempered_sword";
+				Json command{{"v",1},{"type",specialty ? "work" : "interact"},{"seq",2},{"target",std::string(identity) == "copper_bar" ? 601 : 602}};
+				if (specialty) { command["recipe"] = identity; }
+				const auto reply = world.Handle(1,command.dump());
+				if (funded)
+				{
+					Check(reply.accepted && world.Snapshot(1)["conversation"].is_null(), "accepted craft clears prior conversation after admission");
+				}
+				else
+				{
+					Check(!reply.accepted && reply.packet["seq"] == 2, "racing unfunded craft rejects with exact private sequence");
+					Check(world.Snapshot(1)["conversation"] == before["conversation"], "rejected craft preserves every field of undelivered private dialogue");
+					Check(Self(world) == before["players"][0] && world.Snapshot(1)["action"] == before["action"], "rejected dialogue race preserves actor and activity");
+				}
+			}
+		}
+		std::filesystem::remove_all(directory);
+	}
+
 	void InhabitedChecks()
 	{
 		const auto definition = InhabitedDefinition();
@@ -167,6 +204,9 @@ namespace
 		World invalidIntent = make(); Hello(invalidIntent);
 		Check(story(invalidIntent, 1, "") && !Command(invalidIntent, {{"type", "move"}, {"seq", 2}, {"x", 1000000}, {"z", 0}}), "an invalid replacement is rejected");
 		AdvanceUntil(invalidIntent, [&] { return !invalidIntent.Snapshot(1)["localStories"].empty(); }, "a rejected packet does not cancel an accepted queued offer");
+		World unfundedCraft = make(); Hello(unfundedCraft);
+		Check(story(unfundedCraft, 1, "") && !Command(unfundedCraft, {{"type","interact"},{"seq",2},{"target",601}}), "unfunded crafting cannot replace an accepted queued story offer");
+		AdvanceUntil(unfundedCraft, [&] { return !unfundedCraft.Snapshot(1)["localStories"].empty(); }, "craft preflight rejection preserves queued story completion");
 		World disconnected = make(); const auto disconnectedWelcome = Hello(disconnected);
 		Check(story(disconnected, 1, ""), "offer queues before disconnect"); disconnected.Disconnect(1); Advance(disconnected, 100); Hello(disconnected, 2, disconnectedWelcome["resume"]);
 		Check(disconnected.Snapshot(2)["localStories"].empty(), "disconnected sessions cannot retain or replay an unapplied offer");

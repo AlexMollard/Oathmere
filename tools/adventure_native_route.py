@@ -1,5 +1,9 @@
 """Full adventure driven through the qualifier's ordinary input helpers."""
 import time
+if __package__:
+    from .station_recipe_native_ui import start_recipe
+else:
+    from station_recipe_native_ui import start_recipe
 
 
 def capture_animation_pair(api, pose, label, action, target_id=None, timeout=6, moving=False):
@@ -35,7 +39,7 @@ def capture_animation_pair(api, pose, label, action, target_id=None, timeout=6, 
     raise AssertionError(('No bounded actual animation pair',pose,label,api['state']()))
 
 
-def qualify(api):
+def adventure_actions(api):
     state, wait, click, pixel, walk_near, equip, item_pixel, record = (
         api[name] for name in ('state','wait','click','pixel','walk_near','equip','item_pixel','record'))
     world=api['world']
@@ -48,7 +52,11 @@ def qualify(api):
     def station(id,changed):
         value=next(x for x in world['stations'] if x['id']==id)
         walk_near(target(value))
-        click(target(value))
+        if id in (601,602):
+            recipe=next(r for r in world['recipes'] if r['target']==id and r['command']=='interact')
+            start_recipe(api,id,recipe['id'])
+        else:
+            click(target(value))
         if id in (601,602) and id not in sampled:
             capture_animation_pair(api,'Work' if id==601 else 'Hammer','smelt' if id==601 else 'anvil','interact',id)
             sampled.add(id)
@@ -62,12 +70,24 @@ def qualify(api):
         while state()[field]<quantity:
             assert time.monotonic()<deadline,('Gather quota',field,quantity,state())
             if state()['CurrentAction']=='idle':
-                click(target(resource,1.5 if kind=='tree' else .5))
-                if kind not in sampled:
+                before=state()[field];click(target(resource,1.5 if kind=='tree' else .5),'right')
+                menu=wait(lambda s:s['ContextOpen']);label='Chop' if kind=='tree' else 'Mine'
+                if label not in menu['ContextActions'].split(' | '):
+                    api['key']('escape',.1);time.sleep(.3);continue
+                api['menu_action'](label)
+                observed=wait(lambda s:s[field]>before or s['CurrentAction']=='gather' and s['ActionTarget']==resource['id'] and s['ActionPhase']=='active')
+                if kind not in sampled and observed['CurrentAction']=='gather' and observed['ActionPhase']=='active':
                     capture_animation_pair(api,'Chop' if kind=='tree' else 'Mine',kind,'gather',resource['id'])
                     sampled.add(kind)
             time.sleep(.3)
         stop()
+    return stop,station,gather
+
+
+def qualify(api):
+    state,wait,click,pixel,walk_near,equip,item_pixel,record=(api[name] for name in ('state','wait','click','pixel','walk_near','equip','item_pixel','record'))
+    world=api['world'];stop,station,gather=adventure_actions(api)
+    def target(value,height=.7):return (value['x'],height,value['z'])
     if state()['AdventureStage']==0:
         gather('tree','Logs',5)
         walk_near(target(world['guide'],1));click(target(world['guide'],1))

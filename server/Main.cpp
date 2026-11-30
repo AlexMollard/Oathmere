@@ -128,7 +128,7 @@ namespace
 	}
 	bool Send(ENetPeer* peer, const std::string& bytes, bool reliable)
 	{
-		if (bytes.size() > 64 * 1024 || Backlogged(*peer)) { return false; }
+		if (bytes.size() > willowmere::World::kMaxSnapshotBytes || Backlogged(*peer)) { return false; }
 		auto* packet = enet_packet_create(bytes.data(), bytes.size(), reliable ? ENET_PACKET_FLAG_RELIABLE : ENET_PACKET_FLAG_UNRELIABLE_FRAGMENT);
 		if (!packet) { return false; }
 		if (enet_peer_send(peer, reliable ? 0 : 1, packet) != 0) { enet_packet_destroy(packet); return false; }
@@ -164,7 +164,7 @@ int main(int argc, char** argv)
 		if (!host) { throw std::runtime_error("Cannot bind UDP server endpoint"); }
 		// ENet applies this ceiling to outgoing snapshots as well as incoming packets.
 		// Commands retain their stricter 2 KiB validation in World::Handle.
-		host->maximumPacketSize = 64 * 1024;
+		host->maximumPacketSize = willowmere::World::kMaxSnapshotBytes;
 		host->maximumWaitingData = 64 * 1024;
 		std::signal(SIGINT, StopSignal);
 		std::signal(SIGTERM, StopSignal);
@@ -206,14 +206,16 @@ int main(int argc, char** argv)
 					if (!reply.accepted)
 					{
 						++rejected;
-						if ((reply.violation && ++found->second.rejected > 8) || !Send(event.peer, willowmere::Json{{"v", 1}, {"type", reply.social ? "social_error" : "error"}, {"message", reply.error}}.dump(), true)) { drop(event.peer); }
+						const auto error = reply.packet.empty() ? willowmere::Json{{"v", 1}, {"type", reply.social ? "social_error" : "error"}, {"message", reply.error}} : reply.packet;
+						if ((reply.violation && ++found->second.rejected > 8) || !Send(event.peer, error.dump(), true)) { drop(event.peer); }
 					}
-					else if (!reply.packet.empty())
+					else if (!reply.packet.empty() && reply.packet.at("type") == "welcome")
 					{
 						found->second.joined = true;
 						welcomes.emplace_back(event.peer, found->second.id, reply.packet.dump());
 						savePending = true;
 					}
+					else if (!reply.packet.empty() && !Send(event.peer, reply.packet.dump(), true)) { drop(event.peer); }
 				}
 			}
 			if (Clock::now() >= nextTick)

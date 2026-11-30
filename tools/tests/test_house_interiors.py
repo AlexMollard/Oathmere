@@ -63,6 +63,14 @@ class HouseInteriorTests(unittest.TestCase):
   chair=next(r for r in records if r['id']==7002)
   self.assertAlmostEqual(chair['maxX']-chair['minX'],.45)
 
+ def test_crafting_collision_proxies_have_explicit_interaction_aliases_only(self):
+  records=houses.furniture_records()
+  self.assertEqual({r['id']:r['interactionTarget'] for r in records if 'interactionTarget' in r},{7010:602,7011:601})
+  for record,authored in zip(records,houses.FURNITURE):
+   identifier,house,name,x0,x1,z0,z1=authored
+   self.assertEqual((record['id'],record['minX'],record['maxX'],record['minZ'],record['maxZ']),(identifier,x0,x1,z0,z1))
+   self.assertTrue(record['blocksMovement'])
+
  def test_export_roof_children_are_independently_named_and_prefabs_grounded(self):
   with tempfile.TemporaryDirectory() as directory:
    houses.generate(Path(directory),self.world)

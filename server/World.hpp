@@ -44,9 +44,13 @@ namespace willowmere
 		std::size_t PlayerCount() const { return m_sessions.size(); }
 		std::uint64_t TickCount() const { return m_tick; }
 		static constexpr std::size_t kMaxCommandBytes = 2048;
+		// ENet and ServerConnections cap application payloads at 64 KiB. The Web
+		// gateway separately allows its eight-byte envelope (MaxPayload + 8).
+		static constexpr std::size_t kMaxSnapshotBytes = 64 * 1024;
 		static constexpr std::uint64_t kRate = 20;
 
 	private:
+		Reply HandleCommand(PeerId peer, std::string_view bytes, std::uint64_t& correlation, bool& crafting);
 		friend struct SocialTestAccess;
 		struct NavigationObstacle
 		{
@@ -85,6 +89,24 @@ namespace willowmere
 		// Searches run serially. Collision is immutable after construction, so static
 		// lattice results survive searches; generation tags isolate search-local state.
 		mutable NavigationWorkspace m_navigation;
+		struct MeleeCycle
+		{
+			enum class Phase { Idle, Windup, Recovery };
+			Phase phase = Phase::Idle;
+			std::uint64_t target = 0;
+			std::uint64_t startTick = 0, impactTick = 0, recoveryEndTick = 0;
+			std::string outcome = "none";
+			std::string style = "body";
+			int damage = 0;
+			std::string weapon;
+			PeerId peer = 0;
+			std::uint64_t sessionIdentity = 0;
+		};
+		struct HitEvent
+		{
+			std::uint64_t tick = 0;
+			int damage = 0;
+		};
 		struct Profile
 		{
 			std::uint64_t id = 0;
@@ -108,10 +130,14 @@ namespace willowmere
 			int contractsCompleted = 0;
 			std::map<std::string, std::string> localStories;
 			std::uint64_t nextAction = 0;
+			std::uint64_t lastDeathTick = 0;
+			HitEvent hit;
 		};
 		struct Session
 		{
 			std::string token;
+			std::uint64_t identity = 0;
+			MeleeCycle melee;
 			std::uint64_t sequence = 0;
 			std::uint64_t window = 0;
 			unsigned commands = 0;
@@ -160,7 +186,9 @@ namespace willowmere
 			std::uint64_t readyAt = 0;
 			std::uint64_t nextAttack = 0;
 			std::uint64_t lastStrikeTick = 0;
+			MeleeCycle melee;
 			SlamPhase slamPhase = SlamPhase::Idle;
+			HitEvent hit;
 			int regularStrikes = 0;
 			std::uint64_t slamSequence = 0;
 			std::uint64_t slamStart = 0, slamImpact = 0, slamRecoveryEnd = 0;
@@ -197,6 +225,7 @@ namespace willowmere
 		void GrantSkillExperience(Profile& profile, const std::string& skill, int amount) const;
 		struct Recipe
 		{
+			std::string command;
 			int target = 0;
 			std::string name;
 			std::string skill;
@@ -209,12 +238,20 @@ namespace willowmere
 			int seconds = 1;
 		};
 		std::map<std::string, Recipe> m_recipes;
+		std::map<int, std::string> m_default_recipes;
 		bool RecipeUnlocked(const Profile& profile, const Recipe& recipe, std::string& message) const;
 		bool RecipeExchange(Profile& profile, const Recipe& recipe, std::string& message) const;
 		Reply Hello(PeerId peer, const Json& packet);
 		std::vector<Point> FindPath(Point from, Point to, double reach) const;
 		void Interact(Profile& profile, Session& session);
 		void Stop(Session& session);
+		void TickPlayerMelee(Profile& profile, Session& session);
+		void TickEnemyCombat(Enemy& enemy);
+		int DamagePlayer(Profile& profile, Session& session, int baseDamage);
+		void RecordHit(HitEvent& hit, int damage);
+		static void CancelMelee(MeleeCycle& cycle);
+		static Json MeleeSnapshot(const MeleeCycle& cycle);
+		void StartMelee(MeleeCycle& cycle, std::uint64_t target, std::uint64_t windup, std::uint64_t duration);
 		Json ActionFeedback(const Profile& profile, const Session& session) const;
 		Json m_definition;
 		TokenFactory m_token_factory;
@@ -305,5 +342,6 @@ namespace willowmere
 		int m_guide_id = 101;
 		std::uint64_t m_tick = 0;
 		std::uint64_t m_next_id = 1000;
+		std::uint64_t m_next_session_identity = 1;
 	};
 }

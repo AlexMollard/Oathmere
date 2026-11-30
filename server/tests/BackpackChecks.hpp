@@ -24,6 +24,7 @@ namespace
 		auto send=[&](Json packet){packet["seq"]=++seq;return Command(world,packet);};
 		Check(send({{"type","reorder"},{"from",0},{"to",27}}),"prepare receipt hole");
 		Check(send({{"type","gather"},{"target",1}}),"start gather around rearranged bag");Advance(world,1);
+		Check(world.Snapshot(1)["bagSlots"][0]=="", "initial gather windup does not fill a backpack hole early");Advance(world,20);
 		Check(world.Snapshot(1)["bagSlots"][0]=="log" && world.Snapshot(1)["bagSlots"][4]=="log" && world.Snapshot(1)["bagSlots"][27]=="bronze_axe","gather fills first hole without sorting existing copies");
 		const auto xp=Self(world)["xp"], skill=world.Snapshot(1)["skills"];
 		Check(send({{"type","reorder"},{"from",1},{"to",26}}) && Self(world)["action"]=="gather","reorder preserves ongoing gathering");
@@ -47,7 +48,7 @@ namespace
 		world=BackpackLoad(fixture);seq=0;
 		Check(send({{"type","attack"},{"target",202}}),"combat before queued food");Advance(world,1);
 		Check(send({{"type","eat"},{"item","bread"},{"slot",18}}),"queue hinted food");
-		Check(send({{"type","reorder"},{"from",18},{"to",10}}),"reorder queued food across another item");Advance(world,20);
+		Check(send({{"type","reorder"},{"from",18},{"to",10}}),"reorder queued food across another item");Advance(world,32);
 		Check(Items(world,"bread")==1 && world.Snapshot(1)["bagSlots"][3]=="bread" && world.Snapshot(1)["bagSlots"][10]=="" && world.Snapshot(1)["bagSlots"][18]=="log","queued food tracks reorder and never consumes swapped non-food");
 		Check(Self(world)["action"]=="attack","queued food and reorder retain combat");
 		// Duplicate equipment source hints select that physical copy, and gates

@@ -82,7 +82,9 @@ def expand(world):
  world=compose(world)
  if __package__:from .lived_world import compose as live
  else:from lived_world import compose as live
- return live(world)
+ if __package__:from .world_biomes import compose as biomes
+ else:from world_biomes import compose as biomes
+ return live(biomes(world))
 
 if __name__=='__main__':
  path=ROOT/'game/assets/world/world.json'

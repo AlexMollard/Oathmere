@@ -2,25 +2,21 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 
-public readonly record struct ActivityLayout(Vector4 Panel,Vector4 Run,Vector4 Energy,Vector4 Icon,Vector4 Title,Vector4 Detail,Vector4 Progress,Vector4 Receipt);
+public readonly record struct ActivityLayout(Vector4 Panel,Vector4 Run,Vector4 Energy,Vector4 Icon,Vector4 Title,Vector4 Detail,Vector4 Progress,Vector4 Receipt,Vector4 Stop=default,Vector4 ProgressLabel=default);
 public static class ActivityUiLogic
 {
-	public static ActivityLayout Calculate(HudLayout hud,bool expanded=true)
+	public static ActivityLayout Calculate(HudLayout hud,bool expanded=true,bool brief=false)
 	{
-		if(!expanded)
+		Vector4 run=hud.RunControl;
+		if(!expanded)return new(default,run,default,default,default,default,default,default);
+		if(hud.Tiny){Vector4 warning=hud.Status;return new(warning,run,default,default,new(warning.X+4,warning.Y,warning.Z-8,warning.W),default,default,default);}
+		float width=MathF.Min(brief || hud.Compact ? 300 : 320,hud.Bottom.Z),height=brief ? 76 : 108;
+		float x=hud.Compact ? 8 : hud.Bottom.X,y=hud.Compact ? 8 : MathF.Max(8,hud.Bottom.Y-height-8);
+		if(brief)
 		{
-			Vector4 b=hud.Bottom;float chipWidth=hud.Compact ? 144 : 168,chipX=b.X+b.Z-chipWidth,chipY=b.Y-56;
-			return new(new(chipX,chipY,chipWidth,48),new(chipX+8,chipY+8,76,30),new(chipX+92,chipY+15,chipWidth-100,20),default,default,default,default,default);
+			return new(new(x,y,width,height),run,default,default,new(x+12,y+6,width-24,20),new(x+12,y+30,width-24,36),default,default);
 		}
-		Vector4 bottom=hud.Bottom;bool compact=hud.Compact;
-		float width=bottom.Z,height=compact ? 64 : 72,y=MathF.Max(8,bottom.Y-height-8);
-		float inset=compact ? 8 : 12,runWidth=compact ? 74 : 88,icon=compact ? 20 : 24;
-		float textX=bottom.X+inset+icon+8,right=bottom.X+width-inset-runWidth,textWidth=MathF.Max(24,right-textX-12);
-		Vector4 panel=new(bottom.X,y,width,height);
-		return new(panel,new(right,y+8,runWidth,compact ? 25 : 28),new(right,y+(compact ? 37 : 42),runWidth,22),
-			new(bottom.X+inset,y+9,icon,icon),new(textX,y+6,textWidth,compact ? 17 : 21),
-			new(textX,y+(compact ? 23 : 29),textWidth,compact ? 18 : 21),
-			new(bottom.X+inset,y+height-4,width-inset*2,3),new(bottom.X+inset,y+(compact ? 43 : 51),MathF.Max(24,right-bottom.X-inset-12),compact ? 16 : 18));
+		return new(new(x,y,width,height),run,default,new(x+10,y+10,32,32),new(x+52,y+6,width-64,20),new(x+52,y+28,width-64,36),new(x+12,y+84,width-24,4),new(x+12,y+90,width-24,16),default,new(x+12,y+66,width-24,16));
 	}
 	public static float Progress(string phase,int progressTicks,int totalTicks)=>phase=="active" && totalTicks>0 ? Math.Clamp((float)progressTicks/totalTicks,0,1) : 0;
 	public static string MovementText(bool enabled,int energy,bool running)=>running ? "Running" : enabled && energy<5 ? "Low energy: walk" : enabled ? "Run ready" : "Walking";

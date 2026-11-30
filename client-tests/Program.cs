@@ -2,6 +2,9 @@ using System.Numerics;
 using System.Text.Json;
 
 static void Check(bool ok, string what) { if (!ok) throw new Exception(what); }
+CameraDensityChecks.Run();
+CombatTimelineChecks.Run();
+CombatFlowChecks.Run();
 Vector2 downwardOrbit=PerspectiveCameraMath.OrbitDrag(new(40,40));
 Check(downwardOrbit==new Vector2(10,-10),"downward mouse drag lowers orbit elevation while horizontal direction stays unchanged");
 Vector2 upwardOrbit=PerspectiveCameraMath.OrbitDrag(new(0,-40));
@@ -14,6 +17,12 @@ SkillChecks.Run();
 BackpackChecks.Run();
 ConversationChecks.Run();
 HudChecks.Run();
+TinyHudChecks.Run();
+ApprovedHudChecks.Run();
+ApprovedStoryUiChecks.Run();
+ApprovedPartyUiChecks.Run();
+MapLabelChecks.Run();
+HudViewportChecks.Run();
 TerrainChecks.Run();
 HouseFloorChecks.Run();
 WardenCombatChecks.Run();
@@ -124,8 +133,8 @@ for(int frame=0;frame<240;frame++)
 foreach(var size in new[]{new Vector2(640,360),new Vector2(1280,720),new Vector2(1920,1080)})
 {
  var layout=VillagePresentation.Layout(size.X,size.Y);
- Check(layout.Top.Z<=250 && layout.Top.W<=76,"compact branding leaves the world readable");
- Check(layout.Bottom.W<=132 && layout.Stop.Y+layout.Stop.W<=size.Y,"compact action panel preserves controls within viewport");
+ Check(layout.Top.Z<=280 && layout.Top.W==28,"compact branding leaves the world readable");
+ Check(layout.Bottom.W<=214 && layout.Stop.Y+layout.Stop.W<=size.Y,"seven-row chat preserves controls within viewport");
  var map=VillagePresentation.MapRect(size.X,size.Y);
  Check(map.X>=0 && map.Y>=0 && map.X+map.Z<size.X && map.Y+map.W<layout.Bottom.Y,"minimap stays above action controls");
  Vector2 north=VillagePresentation.MapPoint(new(0,40),new(-40,-40),new(40,40),map);
@@ -148,7 +157,7 @@ motion.ObserveSnapshot(2,100,"attack");
 Check(motion.Step(.1f,Vector3.Zero,"")==CharacterPose.Attack,"stationary accepted attack plays attack");
 Check(motion.Step(.1f,new(3,0,0),"")==CharacterPose.Walk,"approaching attack walks");
 motion.ObserveSnapshot(3,90,"attack");
-Check(motion.Step(.1f,Vector3.Zero,"")==CharacterPose.Hit && motion.HitCount==1,"HP decrease triggers one hit");
+Check(motion.Step(.1f,Vector3.Zero,"")==CharacterPose.Attack && motion.HitCount==1,"HP decrease records one hit without interrupting accepted attack");
 motion.ObserveSnapshot(3,80,"idle");
 Check(motion.Step(.35f,Vector3.Zero,"")==CharacterPose.Attack && motion.HitCount==1,"duplicate snapshots neither restart hit nor replace accepted action");
 motion.ObserveSnapshot(4,85,"attack");
@@ -383,12 +392,12 @@ foreach (var size in new[] { new Vector2(1136,639), new Vector2(900,506), new Ve
 {
  var layout=VillageHudLayout.Calculate(size.X,size.Y);
  bool Contains(Vector4 r,Vector2 p) => p.X >= r.X && p.X <= r.X+r.Z && p.Y >= r.Y && p.Y <= r.Y+r.W;
- var combatPoint=new Vector2(size.X*.58f,size.Y*.83f);
+ var combatPoint=new Vector2(size.X*.5f,size.Y*.5f);
  foreach (var rect in new[] { layout.Top,layout.Stats,layout.Bottom,layout.Name,layout.Reconnect,layout.Disconnect,layout.Stop })
  {
   Check(rect.X >= 0 && rect.Y >= 0 && rect.X+rect.Z <= size.X && rect.Y+rect.W <= size.Y,"HUD fits "+size); layoutAssertions++;
  }
- Check(!Contains(layout.Bottom,combatPoint) && !Contains(layout.Stats,combatPoint) && !Contains(layout.Top,combatPoint),"combat target stays clickable "+size);layoutAssertions++;
+ Check(!Contains(layout.Bottom,combatPoint) && (layout.Compact || !Contains(layout.Stats,combatPoint)) && !Contains(layout.Top,combatPoint),"central character space stays clickable with compact backpack collapsed "+size);layoutAssertions++;
  Check(layout.Bottom.X+layout.Bottom.Z < layout.Stats.X-8,"HUD leaves lower-right world clear "+size);layoutAssertions++;
  Vector4 session=HudLayout.Calculate(size.X,size.Y).Session;
  Check(Contains(session,new(layout.Disconnect.X,layout.Disconnect.Y)) && Contains(session,new(layout.Reconnect.X+layout.Reconnect.Z,layout.Reconnect.Y+layout.Reconnect.W)),"connection controls stay within their drawer "+size);layoutAssertions++;
