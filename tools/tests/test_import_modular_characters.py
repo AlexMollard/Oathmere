@@ -4,9 +4,75 @@ from pathlib import Path
 import unittest
 import tempfile
 import subprocess
+import os
 import numpy as np
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 import import_modular_characters as m
+
+class HandGripTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.project=Path(os.environ.get('OATHMERE_AVATAR_TEST_PROJECT',m.ROOT/'game'))
+        cls.asset=m.Asset.load(cls.project/'assets/vendor/quaternius/OathmereAdultModular.gltf')
+        cls.clips={c['name']:c for c in cls.asset.doc['animations']}
+        cls.bind,_=m.worlds(cls.asset.doc)
+        cls.nodes={n['name']:i for i,n in enumerate(cls.asset.doc['nodes'])}
+
+    def test_actual_tools_cross_the_curled_palm_in_the_correct_rig_frame(self):
+        a=self.asset;reference=m.sample(a,self.clips['Idle'],0);grip=m.anatomical_grip(reference)
+        self.assertGreater(grip[2,1],.9,'tool head must point toward index, not through palm normal')
+        self.assertLess(abs(grip[0,1]),.1)
+        self.assertTrue(-.06<grip[0,3]<-.015 and .075<grip[1,3]<.12,'grip belongs inside this articulated palm')
+        for index,file,size in [(1,'tools/axe.gltf',.65),(2,'tools/pickaxe.gltf',.5),(3,'adventurers/sword_1handed.gltf',.5),(4,'tools/hammer.gltf',.65)]:
+            with self.subTest(tool=file):
+                source=m.Asset.load(m.ROOT/'third_party/kaykit/source'/file);p=source.doc['meshes'][0]['primitives'][0]
+                positions=np.array(source.read(p['attributes']['POSITION']))
+                target=a.doc['meshes'][0]['primitives'][index]['attributes'];actual=np.array(a.read(target['POSITION']))
+                expected=(m.mat(self.bind[self.nodes['hand_r']])@grip@np.diag([size,size,size,1])@np.c_[positions,np.ones(len(positions))].T).T[:,:3]
+                np.testing.assert_allclose(actual,expected,atol=1e-6)
+                weights=np.array(a.read(target['WEIGHTS_0']));joints=np.array(a.read(target['JOINTS_0']))
+                self.assertTrue(np.all(weights[:,0]==1) and np.all(weights[:,1:]==0))
+                skin=a.doc['skins'][0]['joints'];self.assertTrue(np.all(joints[:,0]==skin.index(self.nodes['hand_r'])))
+
+    def test_missing_kaykit_fingers_reuse_authored_closed_grip(self):
+        a=self.asset;reference=m.sample(a,self.clips['Idle'],0);_,parents=m.worlds(a.doc)
+        for label in ('Mine','Work','Hammer'):
+            for time in (0,.25,.5,.75):
+                pose=m.sample(a,self.clips[label],time)
+                for name,node in self.nodes.items():
+                    if not name.startswith(m.FINGER_PREFIXES):continue
+                    parent=a.doc['nodes'][parents[node]]['name']
+                    np.testing.assert_allclose(np.linalg.inv(pose[parent])@pose[name],np.linalg.inv(reference[parent])@reference[name],atol=1e-6,err_msg=label+'/'+name)
+
+    def test_tool_contact_follows_animated_hand_without_slipping(self):
+        a=self.asset;reference=m.sample(a,self.clips['Idle'],0);grip=m.anatomical_grip(reference)
+        skin=a.doc['skins'][0];inverse=[m.mat(v) for v in a.read(skin['inverseBindMatrices'])]
+        tools=[]
+        for index,file,size in [(1,'tools/axe.gltf',.65),(2,'tools/pickaxe.gltf',.5),(3,'adventurers/sword_1handed.gltf',.5),(4,'tools/hammer.gltf',.65)]:
+            source=m.Asset.load(m.ROOT/'third_party/kaykit/source'/file);p=source.doc['meshes'][0]['primitives'][0]
+            original=np.array(source.read(p['attributes']['POSITION']));expected=(grip@np.diag([size,size,size,1])@np.c_[original,np.ones(len(original))].T).T
+            attrs=a.doc['meshes'][0]['primitives'][index]['attributes'];positions=np.array(a.read(attrs['POSITION']))
+            tools.append((np.c_[positions,np.ones(len(positions))],np.array(a.read(attrs['JOINTS_0']),int),np.array(a.read(attrs['WEIGHTS_0'])),expected))
+        for label in ('Idle','Walk','Run','Chop','Mine','Attack','Work','Hammer'):
+            for time in (0,.25,.5,.75):
+                pose=m.sample(a,self.clips[label],time)
+                palette=np.array([pose[a.doc['nodes'][node]['name']]@ib for node,ib in zip(skin['joints'],inverse)])
+                for positions,joints,weights,expected in tools:
+                    skinned=sum(np.einsum('nij,nj->ni',palette[joints[:,i]],positions)*weights[:,i,None] for i in range(4))
+                    local=(np.linalg.inv(pose['hand_r'])@skinned.T).T
+                    np.testing.assert_allclose(local,expected,atol=1e-6)
+
+    def test_fallback_does_not_replace_authored_finger_animation(self):
+        source=m.ROOT/'third_party/quaternius/source'
+        male=m.Asset.load(m.find(source,'Male_Peasant.gltf'));canonical=m.rig(male)
+        fallback={name:m.qmatrix(m.qaxis([1,0,0],1.1)) for name in canonical[0] if name.startswith(m.FINGER_PREFIXES)}
+        for file,original in [('UAL1_Standard.glb','Sword_Attack'),('UAL2_Standard.glb','TreeChopping_Loop')]:
+            asset=m.Asset.load(m.find(source,file));outputs=[]
+            for grip in (None,fallback):
+                document=m.Document();document.doc['nodes']=m.copy.deepcopy(male.doc['nodes']);document.doc['skins']=m.copy.deepcopy(male.doc['skins']);document.doc['scenes']=m.copy.deepcopy(male.doc['scenes'])
+                m.motion(document,canonical,asset,'Proof',original,grip)
+                outputs.append((document.doc['animations'],bytes(document.binary)))
+            self.assertEqual(outputs[0],outputs[1],original+' must retain its authored finger channels exactly')
 
 class RetargetTests(unittest.TestCase):
     def test_actual_shoe_contact_profiles_preserve_weighted_bind_positions(self):

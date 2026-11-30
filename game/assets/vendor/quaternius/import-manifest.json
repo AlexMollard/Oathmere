@@ -6,7 +6,7 @@
   "heightMetres": 1.75,
   "prefabScale": 0.964695470444296,
   "headCollarOverlapMetres": 0.03370818894247281,
-  "maxBindIdentityError": 3.3306690738754696e-16,
+  "maxBindIdentityError": 2.220446049250313e-16,
   "parts": [
     {
       "name": "Model",
@@ -858,7 +858,7 @@
       "name": "Idle",
       "sourceClip": "Idle_Loop",
       "duration": 2.5,
-      "maxHandTravelMetres": 0.04318020301358631,
+      "maxHandTravelMetres": 0.043180203013586,
       "maxRootPlanarTravel": 0.0
     },
     {
@@ -872,7 +872,7 @@
       "name": "Run",
       "sourceClip": "Jog_Fwd_Loop",
       "duration": 0.9333333373069763,
-      "maxHandTravelMetres": 0.7250011102703975,
+      "maxHandTravelMetres": 0.7250011102703974,
       "maxRootPlanarTravel": 0.0
     },
     {
@@ -893,21 +893,21 @@
       "name": "Attack",
       "sourceClip": "Sword_Attack",
       "duration": 1.5333333015441895,
-      "maxHandTravelMetres": 1.2175584871079628,
+      "maxHandTravelMetres": 1.2175584871079626,
       "maxRootPlanarTravel": 0.0
     },
     {
       "name": "Hit",
       "sourceClip": "Hit_Chest",
       "duration": 0.3333333432674408,
-      "maxHandTravelMetres": 0.11324019670613275,
+      "maxHandTravelMetres": 0.11324019670613261,
       "maxRootPlanarTravel": 0.0
     },
     {
       "name": "Work",
       "sourceClip": "Working_A",
       "duration": 1.5,
-      "maxHandTravelMetres": 0.19394829920686368,
+      "maxHandTravelMetres": 0.1939482992068637,
       "maxRootPlanarTravel": 0.0
     },
     {
@@ -921,7 +921,7 @@
       "name": "Death",
       "sourceClip": "Death01",
       "duration": 2.4000000953674316,
-      "maxHandTravelMetres": 1.6754304745024522,
+      "maxHandTravelMetres": 1.6754304745024524,
       "maxRootPlanarTravel": 0.0
     }
   ],
@@ -1038,13 +1038,13 @@
     },
     {
       "path": "assets/vendor/quaternius/OathmereAdultModular.bin",
-      "sha256": "3e1a20205450383855eb13eef8b2e8fce4a49b2bb82eed700b03cdc3c7604f81",
+      "sha256": "aa0bf9eaf64592c59fa004517ed9e2bb829aec0bba5466966bb17a3ac9b23874",
       "bytes": 7216892
     },
     {
       "path": "assets/vendor/quaternius/OathmereAdultModular.gltf",
-      "sha256": "496f00452560f1645df55ba133fd3e21b06f27e777370b4bf70da63c6f29265e",
-      "bytes": 221332
+      "sha256": "3a0ae9758dcbb713976fac114627da2598ff0ad4198205fd00ed206b3b721165",
+      "bytes": 221129
     },
     {
       "path": "assets/vendor/quaternius/Q_0019ae4ae3f1.png",
@@ -14464,5 +14464,29 @@
         }
       ]
     }
-  ]
+  ],
+  "handGrip": {
+    "joint": "hand_r",
+    "referenceClip": "Idle",
+    "toolShaftAxis": "+Y",
+    "localTransform": [
+      0.9995626312757305,
+      -0.0,
+      0.029572726575985562,
+      0.0,
+      -0.028250101880902507,
+      0.2957172178428598,
+      0.9548577165290111,
+      0.0,
+      -0.008745164427078051,
+      -0.9552755241663416,
+      0.29558788038054734,
+      0.0,
+      -0.03386530447016209,
+      0.09509507737494706,
+      -0.004568924227986135,
+      1.0
+    ],
+    "missingFingerSource": "Idle_Loop"
+  }
 }

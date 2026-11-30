@@ -42,6 +42,22 @@ without rewriting the originals.
 
 ## Rig and mesh adaptation
 
+### Articulated hand grips
+
+The tools use the Quaternius palm's actual curled-finger landmarks rather than
+the KayKit mitten rig's wrist-to-slot transform. The shaft crosses the grip with
+its head toward the index/thumb side. Missing finger channels in the KayKit Mine,
+Work and Hammer clips inherit the authored UAL Idle grasp; existing finger
+animation in the other clips is preserved.
+
+![Offline source-pose comparison of old floating/open-hand tools above and corrected palm grips below](images/oathmere-grip-source-proof.png)
+
+*Textured CPU source-pose preview, not an in-game screenshot. The canonical
+importer and assets were regenerated together. Thirteen importer tests pass,
+including rigid tool contact through four tools, eight clips and four phases,
+authored-finger preservation and exact offline reproduction. Actual Vulkan/WebGPU
+qualification of this revision remains pending with the combined art pass.*
+
 `OathmereAdultModular.gltf` owns one canonical 65-joint Regular male Peasant rig.
 Every part is rebound into that rig using weighted target bind transforms times
 inverse source bind transforms; normals use the corresponding inverse transpose.

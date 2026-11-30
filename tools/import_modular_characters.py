@@ -192,7 +192,26 @@ KAY_MAP={'root':'root','pelvis':'hips','spine_01':'spine','spine_03':'chest','He
 for side,suffix in [('l','l'),('r','r')]:
     for dst,src in [('upperarm','upperarm'),('lowerarm','lowerarm'),('hand','wrist'),('thigh','upperleg'),('calf','lowerleg'),('foot','foot'),('ball','toes')]:KAY_MAP[dst+'_'+side]=src+'.'+suffix
 
-def motion(doc,canonical,asset,label,original):
+FINGER_PREFIXES=('thumb_','index_','middle_','ring_','pinky_')
+
+def anatomical_grip(pose):
+    """Place the source tool's +Y shaft through the authored curled palm.
+
+    Wrist-local frames are not interchangeable between the KayKit mitten rig
+    and Quaternius' articulated hands. Derive the grasp from this rig's actual
+    four curled fingers, with the tool head toward the index/thumb side.
+    """
+    inverse=np.linalg.inv(pose['hand_r'])
+    fingers=[np.mean([(inverse@pose[f'{finger}_{segment}_r'])[:3,3]
+                       for segment in ('01','02','03','04_leaf')],axis=0)
+             for finger in ('index','middle','ring','pinky')]
+    shaft=fingers[0]-fingers[-1];shaft/=np.linalg.norm(shaft)
+    normal=np.cross([0,1,0],shaft);normal/=np.linalg.norm(normal)
+    grip=np.eye(4);grip[:3,:3]=np.column_stack((normal,shaft,np.cross(normal,shaft)))
+    grip[:3,3]=np.mean(fingers,axis=0)
+    return grip
+
+def motion(doc,canonical,asset,label,original,finger_grip=None):
     clip=next(a for a in asset.doc['animations']if a['name']==original);src_names,src_world,src_map,_=rig(asset);target_names,target_world,_,parents=canonical
     target_nodes=doc.doc['skins'][0]['joints'];byname={n:src_world[i]for i,n in enumerate(src_names)}
     mapping=KAY_MAP if 'hips'in src_names else {n:n for n in target_names}
@@ -208,6 +227,10 @@ def motion(doc,canonical,asset,label,original):
                 wanted=retarget_world_rotation(matrixq(byname[source]),matrixq(pose[source]),matrixq(target_world[j]));local[:3,:3]=qmatrix(qmul(qinv(matrixq(pw)),wanted))[:3,:3]
                 if name in ('root','pelvis'):
                     local[:3,3]=retarget_world_translation(byname[source],pose[source],target_world[j],pw,scale,name=='root')
+            elif finger_grip is not None and name.startswith(FINGER_PREFIXES):
+                # KayKit's mitten animation has no finger channels. Preserve
+                # the authored UAL grasp instead of returning to open bind hands.
+                local[:3,:3]=finger_grip[name][:3,:3]
             posed.append(pw@local);rotations[j].append(matrixq(local).tolist());translations[j].append(local[:3,3].tolist())
         hands.append(posed[target_names.index('hand_r')][:3,3])
     new={'name':label,'channels':[],'samplers':[],'extras':{'sourceClip':original,'retarget':'anatomical world rotation and pelvis translation deltas, target rest bone lengths, world root XZ locked'}}
@@ -276,7 +299,12 @@ def import_assets(staging,project):
     kay_manifest=json.loads((kay/'source-manifest.json').read_text())
     for entry in kay_manifest['files']:
         if entry['path'].startswith(('tools/','animations/','adventurers/'))and digest(safe_child(kay,entry['path']).read_bytes())!=entry['sha256']:raise ValueError('KayKit SHA256 mismatch: '+entry['path'])
-    rogue=Asset.load(kay/'adventurers/Rogue.glb');rw,_=worlds(rogue.doc);rn={n.get('name'):i for i,n in enumerate(rogue.doc['nodes'])};grip=np.linalg.inv(mat(rw[rn['wrist.r']]))@mat(rw[rn['handslot.r']]);hand=tw[tm['hand_r']]
+    checks=[];ual1=Asset.load(find(source,'UAL1_Standard.glb'));ual2=Asset.load(find(source,'UAL2_Standard.glb'));skills=Asset.load(kay/'animations/Rig_Medium_Tools.glb')
+    checks.append(motion(d,canonical,ual1,'Idle','Idle_Loop'))
+    reference=sample(Asset(d.doc,[d.binary]),d.doc['animations'][0],0)
+    finger_grip={name:np.linalg.inv(reference[d.doc['nodes'][parents[node]]['name']])@reference[name]
+                 for name,node in zip(names,d.doc['skins'][0]['joints']) if name.startswith(FINGER_PREFIXES)}
+    grip=anatomical_grip(reference);hand=tw[tm['hand_r']]
     for label,file,size in [('Axe','tools/axe.gltf',.65),('Pickaxe','tools/pickaxe.gltf',.5),('Sword','adventurers/sword_1handed.gltf',.5),('Hammer','tools/hammer.gltf',.65)]:
         path=kay/file;a=Asset.load(path);p=a.doc['meshes'][0]['primitives'][0];transform=hand@grip@np.diag([size,size,size,1]);pp=np.asarray(a.read(p['attributes']['POSITION']));nn=np.asarray(a.read(p['attributes']['NORMAL']));pp=(transform@np.c_[pp,np.ones(len(pp))].T).T[:,:3];nn=(transform[:3,:3]@nn.T).T;nn/=np.linalg.norm(nn,axis=1)[:,None]
         g={'POSITION':pp.tolist(),'NORMAL':nn.tolist(),'TEXCOORD_0':a.read(p['attributes']['TEXCOORD_0']),'JOINTS_0':[[tm['hand_r'],0,0,0]]*len(pp),'WEIGHTS_0':[[1,0,0,0]]*len(pp),'indices':[int(x[0])for x in a.read(p['indices'])]};add('Tool'+label,g,material(a,path,p.get('material',0),'tool'),slot='weapon')
@@ -313,8 +341,7 @@ def import_assets(staging,project):
         for value,original in [(1,'Hair_Buzzed'),(2,'Hair_SimpleParted'),(3,'Hair_Buns'),(4,'Hair_Long'),(5,'Hair_BuzzedFemale'),(None,'Hair_Beard')]:
             path=next(p for p in source.rglob(original+'.gltf')if 'Rigged to Head Bone'in str(p));a=Asset.load(path);p=a.doc['meshes'][0]['primitives'][0];g=geometry(a,p,canonical)
             add(sex+('Beard'if value is None else 'Hair'+str(value)),g,material(a,path,p['material'],'hair'),body,hair=value,role='hair')
-    checks=[];ual1=Asset.load(find(source,'UAL1_Standard.glb'));ual2=Asset.load(find(source,'UAL2_Standard.glb'));skills=Asset.load(kay/'animations/Rig_Medium_Tools.glb')
-    for label,a,original in [('Idle',ual1,'Idle_Loop'),('Walk',ual1,'Walk_Loop'),('Run',ual1,'Jog_Fwd_Loop'),('Chop',ual2,'TreeChopping_Loop'),('Mine',skills,'Pickaxing'),('Attack',ual1,'Sword_Attack'),('Hit',ual1,'Hit_Chest'),('Work',skills,'Working_A'),('Hammer',skills,'Hammering'),('Death',ual1,'Death01')]:checks.append(motion(d,canonical,a,label,original))
+    for label,a,original in [('Walk',ual1,'Walk_Loop'),('Run',ual1,'Jog_Fwd_Loop'),('Chop',ual2,'TreeChopping_Loop'),('Mine',skills,'Pickaxing'),('Attack',ual1,'Sword_Attack'),('Hit',ual1,'Hit_Chest'),('Work',skills,'Working_A'),('Hammer',skills,'Hammering'),('Death',ual1,'Death01')]:checks.append(motion(d,canonical,a,label,original,finger_grip if label in ('Mine','Work','Hammer') else None))
     d.doc['meshes']=[{'name':MODEL,'primitives':primitives}];node=len(d.doc['nodes']);d.doc['nodes'].append({'name':MODEL,'mesh':0,'skin':0});d.doc['nodes'][d.doc['scenes'][0]['nodes'][0]].setdefault('children',[]).append(node)
     d.write(out/(MODEL+'.gltf'))
     # Source colorways are separate textures, so the client can switch without
@@ -347,6 +374,7 @@ def import_assets(staging,project):
         path=project/'assets/ui/items'/(item+'.png');render_icon(avatar,parts,[p['index']for p in parts if p['name']in wanted],out,path);icons.append(path)
     report={'schemaVersion':1,'model':MODEL+'.gltf','license':'CC0-1.0','joints':65,'heightMetres':1.75,'prefabScale':scale,'headCollarOverlapMetres':min(collar_overlaps),'maxBindIdentityError':bind_error,'parts':parts,'clips':CLIPS,'motionChecks':checks,'skinColors':SKIN_COLORS,'hairColors':HAIR_COLORS,'colorways':colorways,'femaleSkinSplits':female_skin_splits,'sourceManifestSha256':digest((source/'source-manifest.json').read_bytes()),'kaykitManifestSha256':digest((kay/'source-manifest.json').read_bytes()),'outputs':[]}
     report['footContacts']=foot_contacts(avatar,parts)
+    report['handGrip']={'joint':'hand_r','referenceClip':'Idle','toolShaftAxis':'+Y','localTransform':flat(grip),'missingFingerSource':'Idle_Loop'}
     for path in sorted(out.rglob('*')):
         if path.is_file()and path.name!='import-manifest.json':report['outputs'].append({'path':path.relative_to(project).as_posix(),'sha256':digest(path.read_bytes()),'bytes':path.stat().st_size})
     for path in icons:report['outputs'].append({'path':path.relative_to(project).as_posix(),'sha256':digest(path.read_bytes()),'bytes':path.stat().st_size})
