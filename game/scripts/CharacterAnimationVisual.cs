@@ -53,7 +53,7 @@ public sealed class CharacterAnimationVisual
 		for(int i=0;i<entity.ChildCount;i++) Discover(entity.GetChild(i));
 	}
 
-	public void Step(float deltaTime,CharacterPose pose,float movementSpeed,string heldTool,float simulationDeltaTime=-1)
+	public void Step(float deltaTime,CharacterPose pose,float movementSpeed,string heldTool,float simulationDeltaTime=-1,float authoredTime=float.NaN)
 	{
 		float multiplier=PresentationFrameClock.AnimationMultiplier(deltaTime,simulationDeltaTime);
 		retry-=MathF.Max(0,deltaTime);
@@ -85,11 +85,12 @@ public sealed class CharacterAnimationVisual
 			}
 			// Hidden tools keep ticking, including both sides of an in-flight crossfade.
 			animator.Cadence=pose==CharacterPose.Run ? CharacterAnimationState.RunSpeed(movementSpeed) : pose==CharacterPose.Walk ? CharacterAnimationState.WalkSpeed(movementSpeed) : 1;
-			float speed=animator.Cadence*multiplier;
+			float speed=float.IsFinite(authoredTime) ? 0 : animator.Cadence*multiplier;
 			if(MathF.Abs(animator.Speed-speed)>.025f)
 			{
 				Animation.SetPlaybackSpeed(animator.Entity,speed);animator.Speed=speed;
 			}
+			if(float.IsFinite(authoredTime))Animation.SetTime(animator.Entity,MathF.Max(0,authoredTime));
 		}
 	}
 }

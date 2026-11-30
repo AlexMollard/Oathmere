@@ -17,7 +17,7 @@ public static class AdventureUiLogic
 			return new("Smelt copper bars","At the furnace: 2 ore + 1 log per bar","furnace","copper_bar");
 		}
 		if(stage==2 && !armed)return new("Equip your blade","Click a copper sword or better in Bag","bag","copper_sword");
-		if(stage==2)return new("Defeat the Mire Warden","Bring a blade and food into the mire","warden","copper_sword");
+		if(stage==2)return new("Defeat the Mire Warden","Bring food. Dodge the marked slam.","warden","copper_sword");
 		if(stage==3)return new("Claim your reward","Return to Elowen in Willowmere","guide","coin");
 		if(logs<3)return new("Supply the village",$"Gather logs {Math.Clamp(logs,0,3)}/3","tree","log");
 		if(ore<2)return new("Supply the village",$"Mine copper ore {Math.Clamp(ore,0,2)}/2","ore","ore");
@@ -29,7 +29,7 @@ public static class AdventureUiLogic
 	{
 		0=>$"REPAIR THE VILLAGE\nLogs {Math.Min(logs,5)}/5\nBring them to Elowen by the fountain.\nReward: 5 coins / 50 XP",
 		1=>$"PREPARE A BLADE\nFurnace: 2 ore + 1 log per bar.\nAnvil: 2 bars -> copper sword.\nLogs {logs}/2 / Ore {ore}/4 / Bars {bars}/2\n{(sword ? "Show your sword to Elowen." : "Forge a sword, then visit Elowen.")}\nReward: 20 XP per bar / 30 XP sword",
-		2=>"CLEAR THE MIRE\nEquip your copper sword.\nDefeat Mire Warden southeast of village.\nBaker: bread 2 coins; Eat heals 25.\nIf defeated, keep belongings and retry.\nReward: 15 coins / 100 XP",
+		2=>"CLEAR THE MIRE\nEquip a blade; carry bread.\nWarden: southeast of Willowmere.\nMire Slam: leave the marked circle.\nBread heals 25 (bakery: 2 coins).\nDefeat keeps your belongings.\nReward: 15 coins / 100 XP",
 		3=>"RETURN TO ELOWEN\nThe Mire Warden is defeated.\nVisit Elowen by the fountain.\nReward: 20 coins / 100 XP",
 		_=>$"STORY COMPLETE / Village protector\nSupply board south of the fountain:\nDeliver 3 logs + 2 ore per contract.\nLogs {Math.Min(logs,3)}/3 / Ore {Math.Min(ore,2)}/2\nReward: 10 coins / 40 XP\nContracts completed: {contracts}"
 	};

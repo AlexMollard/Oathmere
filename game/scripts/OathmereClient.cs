@@ -199,6 +199,7 @@ public sealed partial class OathmereClient : EntityScript
 		if (canvasRect.Z > 0 && canvasRect.W > 0 && ((int)canvasRect.Z != HudWidth || (int)canvasRect.W != HudHeight)) LayoutHud((int)canvasRect.Z,(int)canvasRect.W);
 		PollNetwork(deltaTime);
 		presentationTime.Advance(deltaTime);
+		UpdateWardenCombat(deltaTime);
 		bool itemInputConsumed=HandleDialogueInput() || HandleSessionInput() || HandleWardrobeInput() || HandleMapInput() || HandleActivityInput() || HandleItemInput();
 		AnimatedActorCount=ReadyAnimatedActorCount=GroundedActorCount=FootIkOverrideCount=0;
 		FootIkReadyActors=FootIkSolvedActors=0;LocalFootIkSummary=CreatureFootIkSummary="";
@@ -290,6 +291,7 @@ public sealed partial class OathmereClient : EntityScript
 			}
 		}
 		CharacterPose pose=actor.Motion.Step(deltaTime,velocity,actor.NpcWorkKind.Length>0 ? actor.NpcWorkKind : nearest?.Kind ?? "",local ? ActionTarget : actor.NpcWorkKind=="smith" ? 602 : workStation?.Id ?? 0);
+		if(actor==warden && wardenCombat?.AnimationActive==true)pose=CharacterPose.Attack;
 		Vector3 direction=velocity;
 		if(pose is not (CharacterPose.Walk or CharacterPose.Run))
 		{
@@ -303,6 +305,7 @@ public sealed partial class OathmereClient : EntityScript
 			}
 			else direction=actor.Conversation.Direction(actor.Entity.Position,actor.Action);
 		}
+		if(actor==warden && wardenCombat?.AimAtTarget==true)direction=wardenCombat.Target-actorPosition;
 		if(new Vector2(direction.X,direction.Z).LengthSquared()>.0001f)
 		{
 			float desired=MathF.Atan2(direction.X,direction.Z)*180/MathF.PI;
@@ -310,7 +313,7 @@ public sealed partial class OathmereClient : EntityScript
 			actor.Entity.EulerDegrees=new(0,actor.Facing,0);
 		}
 		float speed=new Vector2(velocity.X,velocity.Z).Length();
-		actor.Animation.Step(deltaTime,pose,speed,CharacterAnimationState.Tool(pose,actor.Equipment.TryGetValue("weapon",out string? heldWeapon) ? heldWeapon : "",actor!=guide),simulationDeltaTime);
+		actor.Animation.Step(deltaTime,pose,speed,CharacterAnimationState.Tool(pose,actor.Equipment.TryGetValue("weapon",out string? heldWeapon) ? heldWeapon : "",actor!=guide),simulationDeltaTime,actor==warden ? wardenCombat?.AnimationTime ?? float.NaN : float.NaN);
 		actor.Grounding?.Step(deltaTime,simulationDeltaTime,pose,groundingContact ??= SampleGroundContact,local || actor==warden);
 		if(actor.Grounding?.Ready==true)
 		{
@@ -678,10 +681,13 @@ public sealed partial class OathmereClient : EntityScript
 			Rect(entity,new(panel.X+x,panel.Y+y,panel.Z-2*x,h)); Ui.SetFontSize(entity,size);
 		}
 		Rect(topPanel,layout.Top); Rect(statsPanel,layout.Stats); Rect(bottomPanel,layout.Bottom);
-		Inside(titleText,layout.Top,12,8,23,CompactHud ? 15 : 19);
+		bool shortRegion=layout.Top.W<44;
+		Inside(titleText,layout.Top,12,shortRegion ? 3 : 5,shortRegion ? 15 : 21,shortRegion ? 11 : CompactHud ? 13 : 15);
+		Ui.SetTextWrap(titleText,false);Ui.SetClip(titleText,true);
 		subtitleText.SetActive(false);
 		Inside(subtitleText,layout.Top,12,46,24,15);
-		Inside(statusText,layout.Top,12,32,18,CompactHud ? 11 : 13);
+		Inside(statusText,layout.Top,12,shortRegion ? 19 : 29,shortRegion ? 11 : 14,shortRegion ? 9 : CompactHud ? 10 : 12);
+		Ui.SetClip(statusText,true);
 		Inside(journalText,layout.Stats,12,10,22,CompactHud ? 13 : 16);
 		Inside(healthText,layout.Stats,12,CompactHud ? 36 : 44,42,CompactHud ? 12 : 15);
 		Inside(inventoryText,layout.Stats,12,CompactHud ? 81 : 99,CompactHud ? 38 : 62,CompactHud ? 12 : 15);

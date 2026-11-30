@@ -13,7 +13,8 @@ public sealed partial class OathmereClient
 	private bool activityHudReady;
 	private readonly ActivityReceiptTracker activityReceipts=new();
 	private readonly VillageNotice receiptNotice=new();
-	private bool ActivityExpanded=>!Connected || ActionPhase is not ("idle" or "") || LevelUpFeedback.Length>0 || receiptNotice.TextFor("").Length>0 || Health>0 && HudLayout.HealthFill(Health,MaxHealth)<=.25f;
+	private bool WardenCombatNearby=>Connected && WardenAlive && warden!=null && actors.TryGetValue(PlayerId,out Actor? local) && Vector3.DistanceSquared(local.Entity.Position,warden.Target)<144;
+	private bool ActivityExpanded=>!Connected || WardenCombatNearby && WardenAttackPhase!="idle" || ActionPhase is not ("idle" or "") || LevelUpFeedback.Length>0 || receiptNotice.TextFor("").Length>0 || Health>0 && HudLayout.HealthFill(Health,MaxHealth)<=.25f;
 	private ActivityLayout CurrentActivityLayout()=>ActivityUiLogic.Calculate(HudLayout.Calculate(HudWidth,HudHeight),ActivityExpanded);
 	private void BuildActivityHud()
 	{
@@ -77,9 +78,16 @@ public sealed partial class OathmereClient
 		{
 			heading="LEVEL UP";detail=LevelUpFeedback.Replace("Level up! ","");if(detail.Length>48) {int split=detail.IndexOf(" / ",StringComparison.Ordinal);detail=(split>=0 ? detail[..split] : "New skill level")+" / See Skills";}
 		}
+		bool slam=WardenCombatNearby && WardenAttackPhase=="windup",opening=WardenCombatNearby && WardenAttackPhase=="recovery";
+		if(slam)
+		{
+			heading=WardenLocalThreat ? "MOVE CLEAR" : "MIRE SLAM";
+			detail=(WardenLocalThreat ? "Leave the marked circle / " : "Keep clear / ")+WardenAttackRemaining.ToString("0.0",System.Globalization.CultureInfo.InvariantCulture)+"s";
+		}
+		else if(opening){heading="WARDEN RECOVERING";detail="An opening - attack now";}
 		Ui.SetText(activityTitle,heading);Ui.SetText(activityDetail,detail);ActivityFeedback=heading+" / "+detail;
-		Ui.SetTextColor(activityTitle,danger ? HudTheme.Error : Gold);
-		SetIcon(activityIcon,danger ? "bread" : ActionPhase=="idle" ? "" : ActivityUiLogic.IconFor(ActionName,ActionTarget));
+		Ui.SetTextColor(activityTitle,slam && WardenLocalThreat || danger && !opening ? HudTheme.Error : Gold);
+		SetIcon(activityIcon,slam || opening ? "copper_sword" : danger ? "bread" : ActionPhase=="idle" ? "" : ActivityUiLogic.IconFor(ActionName,ActionTarget));
 		EarnedFeedback=receiptNotice.TextFor("");Ui.SetText(activityReceipt,EarnedFeedback.Replace("Woodcutting","Wood").Replace("Smithing","Smith").Replace("Mining","Mine").Replace("copper bar","bar"));
 		Ui.SetText(runEnergyText,$"Energy {RunEnergy}%");
 		Ui.SetTextColor(runEnergyText,RunEnabled && RunEnergy<5 ? HudTheme.Error : Cream);StyleTab(runToggle,RunEnabled);

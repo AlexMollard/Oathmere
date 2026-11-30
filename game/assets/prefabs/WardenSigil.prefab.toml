@@ -1,0 +1,24 @@
+[scene]
+version = 16
+kind = '3d'
+features = ['meshes_3d','lighting_3d']
+[[entities]]
+name = 'WardenSigil'
+position = [0,0,0]
+[[entities]]
+name = 'Model'
+parent = 0
+position = [0,0,0]
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/WardenSigil.gltf'
+index = 0
+[entities.material]
+base_color = [0.95,0.42,0.055,1]
+emissive = [1,0.35,0.04]
+roughness = 0.9
+[entities.skinned]
+clip = 0
+looping = true
+speed = 0
+time = 0

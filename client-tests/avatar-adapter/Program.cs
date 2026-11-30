@@ -113,6 +113,17 @@ foreach(string prefab in new[]{"TravellerAnimated","GuideAnimated"})
     }
 }
 Check(ModularAvatarManifest.Read(null)==null && ModularAvatarManifest.Read("{}") ==null,"legacy fixtures retain explicit non-modular fallback");
+{
+    Entity root=MakeActor("TravellerAnimated");CharacterAnimationVisual visual=new(root,data.BodyNames);
+    visual.Step(1f/60,CharacterPose.Attack,0,"",1f/60,.4f);
+    foreach(Entity part in root.Children.Where(e=>data.Parts.ContainsKey(e.Name)||e.Name.StartsWith("Tool",StringComparison.Ordinal)))
+    {
+        Check(part.Time==.4f && part.Speed==0,"authored attack timeline reaches all visible/hidden primitives before IK");
+        Animation.Tick(part,1f/60);Check(part.Time==.4f,"engine advance cannot drift held server-phase pose");
+    }
+    visual.Step(1f/60,CharacterPose.Idle,0,"",1f/60);
+    Check(root.Children.First(e=>e.Name=="Model").Speed==1,"ordinary playback resumes after encounter timeline ends");
+}
 Entity groundedRoot=MakeActor("TravellerAnimated");
 CharacterAnimationVisual groundedAnimation=new(groundedRoot,data.BodyNames);
 groundedAnimation.Step(1f/60,CharacterPose.Idle,0,"");
@@ -228,6 +239,7 @@ namespace AetherCore
         public static int ClipCount(Entity entity)=>Names.Length;public static int Find(Entity entity,string name)=>Array.IndexOf(Names,name);
         public static int CurrentClip(Entity entity)=>entity.Clip;public static float GetTime(Entity entity)=>entity.Time;
         public static void SetPlaybackSpeed(Entity entity,float speed)=>entity.Speed=speed;
+        public static void SetTime(Entity entity,float seconds)=>entity.Time=seconds;
         public static void CrossFade(Entity entity,int clip,float duration){entity.Clip=clip;entity.Time=0;}
         public static void Tick(Entity entity,float delta)=>entity.Time+=delta*entity.Speed;
     }

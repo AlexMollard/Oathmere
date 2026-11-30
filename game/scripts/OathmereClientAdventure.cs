@@ -20,6 +20,13 @@ public sealed partial class OathmereClient
 	}
 	private readonly List<Station> stations=new();
 	private Actor? warden;
+	private WardenCombatVisual? wardenCombat;
+	public string WardenAttackPhase=>wardenCombat?.Phase ?? "idle";
+	public float WardenAttackRemaining=>wardenCombat?.SecondsRemaining ?? 0;
+	public float WardenAttackSeconds=>WardenAttackRemaining;
+	public bool WardenLocalThreat=>Connected && actors.TryGetValue(PlayerId,out Actor? local) && wardenCombat?.Contains(local.Entity.Position)==true;
+	private float WardenSurface(float x,float z)=>terrainSurface.Height(x,z)+HouseFloorHeight(new(x,0,z));
+	private void UpdateWardenCombat(float deltaTime)=>wardenCombat?.Step(deltaTime,Connected && WardenAlive);
 	private int wardenId;
 	private Entity adventurePanel,adventureText;
 	private void ReadAdventure(JsonElement root)
@@ -34,6 +41,7 @@ public sealed partial class OathmereClient
 		if(root.TryGetProperty("warden",out JsonElement enemy))
 		{
 			wardenId=Integer(enemy,"id");warden=Spawn("MireWarden",Position(enemy),Text(enemy,"name"));warden.Entity.SetActive(false);
+			wardenCombat=new(canvas,WardenSurface);
 		}
 		adventurePanel=FramedPanel(Vector2.Zero,0,0,1,1);
 		adventureText=TextElement(Vector2.Zero,0,0,1,1,"",12,Cream);
@@ -68,18 +76,21 @@ public sealed partial class OathmereClient
 			{
 				WardenAlive=enemy.GetProperty("alive").GetBoolean();WardenHealth=warden.Hp=Integer(enemy,"hp");warden.MaxHp=Integer(enemy,"maxHp");warden.Target=Position(enemy);warden.Entity.Position=warden.Target;
 				warden.Motion.ObserveSnapshot(Integer(root,"tick"),warden.Hp,warden.Action);
+				wardenCombat?.Observe(Integer(root,"tick"),WardenAlive,enemy);
 			}
 			warden.Entity.SetActive(WardenAlive);
 		}
 	}
 	private void ResetAdventure()
 	{
+		wardenCombat?.Reset();
 		AdventureStage=ContractsCompleted=CopperBars=CopperSwords=Bread=WardenHealth=0;WardenAlive=false;
 		if(warden!=null) {warden.Entity.SetActive(false);warden.Label.Track(Vector3.Zero,"");}
 		foreach(Station station in stations) station.Label.Track(Vector3.Zero,"");
 	}
 	private void DestroyAdventure()
 	{
+		wardenCombat?.Destroy();wardenCombat=null;
 		foreach(Station station in stations) {station.Label.Destroy();DestroyOwned(station.Entity);}stations.Clear();
 		if(warden!=null) {warden.Label.Destroy();DestroyOwned(warden.Entity);warden=null;}
 		adventurePanel=adventureText=default;

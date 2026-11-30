@@ -16,6 +16,9 @@ The on-screen journal shows the current task and destination.
    beyond the slime meadow. You must have shown Elowen your new blade and have it
    equipped to challenge the Warden. Eat during battle when injured. One food
    click waits for your next available action; it does not cancel your attack.
+   Every third Warden attack marks a circle beneath its target. Move outside it
+   before the 1.2-second countdown ends; stopping your attack alone will not save
+   you. The slam hits everyone inside, then leaves a one-second opening to attack.
 4. **Return for your reward.** Defeating the Warden grants 15 coins and 100 XP.
    Return to Elowen for another 20 coins and 100 XP and the village-protector title.
    The story reward is paid once.
