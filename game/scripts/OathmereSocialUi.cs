@@ -10,7 +10,11 @@ public sealed partial class OathmereClient
 	private int chatFilter=3,chatScroll;
 	private bool HandleSocialInput()
 	{
-		socialCaptureFrame=false;if(!socialReady)return false;
+		socialCaptureFrame=false;socialHeaderPassFrame=false;if(!socialReady)return false;
+		if(ChatUiLogic.HeaderPassThrough(Ui.WasActivated(sessionToggle),Ui.WasActivated(stopButton)))
+		{
+			socialHeaderPassFrame=true;ReleaseSocialFocus();ChatEditing=false;return false;
+		}
 		bool editing=Ui.IsEditing(chatInput),submitted=Ui.WasSubmitted(chatInput),cancelled=Ui.WasCancelled(chatInput),opened=false;
 		if(submitted)
 		{

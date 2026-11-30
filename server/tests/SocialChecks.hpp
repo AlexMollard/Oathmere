@@ -9,6 +9,40 @@ namespace
 {
 	void SocialChecks()
 	{
+		{
+			auto names = MakeWorld(); Hello(names);
+			for (const std::string name : {std::string("   "), std::string("bad\xc2\x85"), std::string("bad\xe2\x80\xae")})
+			{
+				Check(!names.Handle(2, Json{{"v",1},{"type","hello"},{"name",name},{"resume",""}}.dump()).accepted, "Hello rejects blank, C1 and bidi names");
+				const auto reply = names.Handle(1, Json{{"v",1},{"type","rename"},{"seq",1},{"name",name}}.dump());
+				Check(!reply.accepted && reply.social, "rename rejects the same unsafe name scalars through social error");
+			}
+			Check(!names.Handle(2, std::string("{\"v\":1,\"type\":\"hello\",\"name\":\"") + "\xc0\xaf" + "\",\"resume\":\"\"}").accepted, "malformed UTF8 cannot enter Hello name");
+			Check(!names.Handle(1, std::string("{\"v\":1,\"type\":\"rename\",\"seq\":1,\"name\":\"") + "\xed\xa0\x80" + "\"}").accepted, "malformed Unicode cannot enter renamed prefix");
+			Check(Command(names, {{"type","rename"},{"seq",1},{"name","\xc3\x89lin"}}), "valid Unicode names remain accepted");
+			Check(names.Handle(2, Json{{"v",1},{"type","hello"},{"name","\xc3\x89lin"},{"resume",""}}.dump()).accepted, "Hello uses the same valid Unicode name contract");
+		}
+		{
+			auto names = WardenFixture();
+			Check(Command(names, {{"type","move"},{"seq",1},{"x",3.5},{"z",.5}}), "rename fixture starts an ordinary route");
+			Check(Command(names, {{"type","rename"},{"seq",2},{"name","Mara of the Mere"}}), "authenticated player can apply a display name");
+			Check(Self(names)["id"] == 1000 && Self(names)["name"] == "Mara of the Mere" && Self(names)["action"] == "walking", "rename preserves identity and current gameplay intent");
+			Check(Self(names,2)["name"] == "Traveller", "rename affects only the authenticated profile");
+			Check(!Command(names, {{"type","rename"},{"seq",3},{"name","Forged"},{"target",1001}}), "rename rejects forged target field");
+			const auto rejectedName = names.Handle(1, Json{{"v",1},{"type","rename"},{"seq",3},{"name",""}}.dump());
+			Check(!rejectedName.accepted && rejectedName.social && Self(names)["action"] == "walking", "rejected name uses scoped social error without cancelling gameplay");
+			Check(!Command(names, {{"type","rename"},{"seq",3},{"name",std::string(33,'a')}}) && !Command(names, {{"type","rename"},{"seq",3},{"name","bad\nname"}}), "rename reuses existing nickname length and control bounds");
+			Check(Command(names, {{"type","chat"},{"seq",3},{"channel","nearby"},{"text","Hello"}}), "renamed player sends ordinary chat");
+			Check(names.TakeSocialEvents(2)[0]["event"]["name"] == "Mara of the Mere", "chat uses accepted authoritative display name");
+			names.Disconnect(1); Hello(names,1,"warden-combat-first-token");
+			Check(Self(names)["name"] == "Mara of the Mere", "default reconnect greeting does not rename profile");
+			auto savedName = AdventureSave(names); names = AdventureLoad(savedName);
+			Check(Self(names)["name"] == "Mara of the Mere" && Self(names)["id"] == 1000, "accepted display name survives full world restart");
+			names = WardenFixture();
+			for (int index = 1; index <= 3; ++index) { Check(Command(names, {{"type","rename"},{"seq",index},{"name","Name " + std::to_string(index)}}), "rename consumes bounded profile social burst"); }
+			Check(!Command(names, {{"type","rename"},{"seq",4},{"name","Too soon"}}) && Self(names)["name"] == "Name 3", "rename rate limit leaves accepted identity unchanged");
+			Advance(names,40); Check(Command(names, {{"type","rename"},{"seq",4},{"name",std::string(32,'x')}}), "nickname exact byte boundary accepted after refill");
+		}
 		auto world = WardenFixture();
 		Check(Command(world, {{"type","chat"},{"seq",1},{"channel","nearby"},{"text","Hello Willowmere"}}), "nearby chat accepted without gameplay intent");
 		Check(world.Snapshot(1)["onlineCount"] == 4, "online count is independent of visible interest");

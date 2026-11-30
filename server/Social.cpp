@@ -107,6 +107,10 @@ namespace willowmere
 		}
 		return invites;
 	}
+	bool World::ValidPlayerName(const std::string& name)
+	{
+		return name.size() <= 32 && ChatText(name);
+	}
 	Reply World::HandleSocial(Session& session, const Json& packet, const std::string& type, std::uint64_t sequence)
 	{
 		auto& profile = m_profiles.at(session.token);
@@ -119,6 +123,16 @@ namespace willowmere
 			state.tokens = std::min(3, state.tokens + static_cast<int>(std::min<std::uint64_t>(tokens, 3)));
 			state.refillAt = state.tokens == 3 ? m_tick : state.refillAt + tokens * 2 * kRate;
 		};
+		if (type == "rename")
+		{
+			if (!Fields(packet, {"v", "type", "seq", "name"}) || !packet.at("name").is_string() || !ValidPlayerName(packet.at("name").get<std::string>())) { return fail("Invalid traveller name"); }
+			const auto name = packet.at("name").get<std::string>();
+			if (name == profile.name) { return done(); }
+			refill();
+			if (!state.tokens) { return fail("Please wait a moment before changing your name again"); }
+			--state.tokens; profile.name = name; session.message = "Name updated.";
+			return done();
+		}
 		if (type == "party_leave")
 		{
 			if (!Fields(packet, {"v", "type", "seq"})) { return fail("Invalid party leave fields"); }

@@ -11,7 +11,7 @@ public sealed partial class OathmereClient
 	private Entity sessionToggle,sessionPanel,sessionTitle,sessionDetail,sessionNameLabel,feedbackHeading;
 	private void BuildSessionHud()
 	{
-		sessionToggle=Button("World",Vector2.Zero,0,0,78,22);
+		sessionToggle=Button("Menu",Vector2.Zero,0,0,78,22);
 		sessionPanel=FramedPanel(Vector2.Zero,0,0,1,1);
 		sessionTitle=TextElement(Vector2.Zero,0,0,1,1,"WORLD CONNECTION",14,Gold);
 		sessionDetail=TextElement(Vector2.Zero,0,0,1,1,"",14,HudTheme.Text);
@@ -46,16 +46,18 @@ public sealed partial class OathmereClient
 			return false;
 		}
 		if(Input.IsKeyPressed(Key.Escape)){SessionOpen=false;Ui.ClearFocus();return true;}
-		if(!Connected && Ui.WasActivated(reconnectButton)){Join();SessionOpen=false;return true;}
+		if(Connected && (Ui.WasActivated(reconnectButton) || Ui.WasSubmitted(nameBox))){ApplyDisplayName();return true;}
+		if(!Connected && (Ui.WasActivated(reconnectButton) || Ui.WasSubmitted(nameBox))){Join();SessionOpen=false;return true;}
 		if((Connected || AutoReconnectPending) && Ui.WasActivated(disconnectButton)){Leave("Disconnected. Your progress is saved. Reconnect when ready.");return true;}
 		return true;
 	}
 	private void UpdateSessionHud()
 	{
 		SetHudActive(sessionPanel,SessionOpen);sessionTitle.SetActive(SessionOpen);sessionDetail.SetActive(SessionOpen);sessionNameLabel.SetActive(SessionOpen);nameBox.SetActive(SessionOpen);
-		SetHudActive(reconnectButton,SessionOpen && !Connected);SetHudActive(disconnectButton,SessionOpen && (Connected || AutoReconnectPending));
+		SetHudActive(reconnectButton,SessionOpen);SetHudActive(disconnectButton,SessionOpen && (Connected || AutoReconnectPending));
+		if(hudSkins.TryGetValue(reconnectButton,out HudSkin? primary))Ui.SetText(primary.Label,Connected ? "Apply name" : "Reconnect");
 		SetHudActive(stopButton,Connected && !SessionOpen && CurrentAction is not ("idle" or ""));
-		if(hudSkins.TryGetValue(sessionToggle,out HudSkin? toggle))Ui.SetText(toggle.Label,SessionOpen ? "Close" : Connected ? "World" : "Connection");
+		if(hudSkins.TryGetValue(sessionToggle,out HudSkin? toggle))Ui.SetText(toggle.Label,SessionOpen ? "Close" : "Menu");
 		Ui.SetText(sessionDetail,Connected ? SocialOnlineCount+" travellers online / "+SocialNearbyCount+" nearby\nYour progress saves with this world." : AutoReconnectPending ? "Reconnecting in "+MathF.Ceiling(ReconnectIn)+"s\nDisconnect to stop retries." : "You are offline.\nReconnect to your saved character.");
 		int colon=Feedback.IndexOf(':');bool speaker=colon>0 && colon<28 && (Feedback.StartsWith("Elowen:",StringComparison.Ordinal) || Feedback.StartsWith("Mara:",StringComparison.Ordinal));
 		if(!speaker && colon>0 && colon<28)foreach(Actor resident in residents.Values)if(Feedback[..colon]==resident.Name){speaker=true;break;}

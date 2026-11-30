@@ -6,6 +6,18 @@ static class SocialChecks
 	static void Check(bool value,string message){if(!value)throw new Exception("Social: "+message);}
 	public static void Run()
 	{
+		DisplayNameState identity=new();Check(DisplayNameState.Preferred(null)=="Traveller" && DisplayNameState.Preferred(" Mara ")=="Mara" && DisplayNameState.Preferred(new string('x',33))=="Traveller","preferred name restores through existing nickname validation");
+		foreach(string unsafeName in new[]{"   ","bad\u0085","bad\u202e","\ud800"})Check(!VillageProtocol.TryNickname(unsafeName,out _,out _),"unsafe display-prefix names are rejected before sending");
+		Check(VillageProtocol.TryNickname("Élin",out _,out _),"valid Unicode display name remains available");
+		Check(identity.Observe(7,"Mara","Traveller",false).ReplaceDraft,"first authoritative identity replaces default field");
+		Check(!identity.Observe(7,"Mara","Draft",false).Changed,"ordinary snapshots do not clobber a draft");
+		var renamed=identity.Observe(7,"Elin","Next",true);Check(renamed.Changed && !renamed.ReplaceDraft && identity.Name=="Elin","accepted names update canonical identity while active editing is preserved");
+		Check(!identity.Observe(7,"Rowan","Next",false,true).ReplaceDraft,"accepted rename cannot overwrite a newer draft on its Enter submission frame");
+		Check(!identity.Observe(7,"Bryn","Next",false,false,true).ReplaceDraft,"accepted rename cannot overwrite mouse Apply draft");
+		Check(!identity.Observe(7,"Mara","Next",false).ReplaceDraft,"accepted rename cannot overwrite a dirty draft after blur");
+		Check(identity.Observe(7,"Next","Next",false).ReplaceDraft,"matching acknowledgement synchronizes accepted draft");
+		identity.ResetConnection();Check(identity.Observe(7,"Elin","Old draft",false).ReplaceDraft,"full reconnect restores canonical name without changing stable ID");
+		Check(identity.Observe(8,"New traveller","Old draft",false).ReplaceDraft,"different authenticated identity restores its canonical name");
 		var expectedChannels=new[]{("Near","nearby"),("World","world"),("Party","party"),("All","nearby")};
 		for(int i=0;i<expectedChannels.Length;i++)
 		{
@@ -20,6 +32,12 @@ static class SocialChecks
 		Check(ChatUiLogic.OpenOnEnter(true,false,false) && !ChatUiLogic.OpenOnEnter(true,true,false) && !ChatUiLogic.OpenOnEnter(true,false,true),"Enter respects other text editors and modal flow");
 		Check(ChatUiLogic.CaptureKeys(true,false,false,false) && ChatUiLogic.CaptureKeys(false,true,false,false) && ChatUiLogic.CaptureKeys(false,false,true,false) && ChatUiLogic.CaptureKeys(false,false,false,true),"edit/open/submit/cancel capture the entire same-frame game-key route");
 		Check(!ChatUiLogic.CaptureKeys(false,false,false,false),"normal world input remains available");
+		foreach(bool editing in new[]{false,true})foreach((bool menu,bool stop) in new[]{(true,false),(false,true)})
+		{
+			bool header=ChatUiLogic.HeaderPassThrough(menu,stop);bool consumed=!header && ChatUiLogic.CaptureKeys(editing,false,false,false);
+			bool rootShortCircuits=consumed || ChatUiLogic.KeyboardCaptured(header,false,editing);
+			Check(header && !rootShortCircuits,"Menu and Stop reach the existing session handler even while textbox editing survives ClearFocus until the next UI tick");
+		}
 		ChatFocusPolicy focusedButton=new(false,false,true);Check(focusedButton.PointerControlsAllowed && !focusedButton.EnterToChatAllowed,"Bag/Run focus must not swallow the next clicked chat tab or party button");
 		ChatFocusPolicy modal=new(true,false,false);Check(!modal.PointerControlsAllowed && !modal.EnterToChatAllowed,"existing modal still owns pointer and Enter");
 		Check(ChatUiLogic.LabelHit(new(110,100),new(100,100),80,25) && !ChatUiLogic.LabelHit(new(145,100),new(100,100),80,25) && !ChatUiLogic.LabelHit(Vector2.Zero,new(-1,-1),200,25),"visible nameplate hit is bounded and rejects behind-camera sentinel");

@@ -8,11 +8,13 @@ using AetherCore;
 public sealed partial class OathmereClient
 {
 	private readonly SocialState social=new();
+	private readonly DisplayNameState displayIdentity=new();
+	public string DisplayName="Traveller";
 	public int SocialOnlineCount,SocialNearbyCount,ChatMessageCount,PartyMemberCount,PartyInviteCount;
 	public bool ChatEditing,ChatExpanded,PartyRosterOpen;
 	public string ChatChannel="nearby",ChatPreview="",PartySummary="";
 	public float ChatInputX,ChatInputY,ChatExpandX,ChatExpandY,PartyToggleX,PartyToggleY,PartyAcceptX,PartyAcceptY,PartyDeclineX,PartyDeclineY,PartyLeaveX,PartyLeaveY;
-	private bool socialCaptureFrame,socialReady;
+	private bool socialCaptureFrame,socialReady,socialHeaderPassFrame;
 	private int socialProfile,partyInviteIndex;
 	private string socialLastFeedback="";
 	private Entity chatLog,chatInput,chatExpand,partyToggle,partyPanel,partyText,partyAccept,partyDecline,partyNext,partyLeave;
@@ -22,12 +24,13 @@ public sealed partial class OathmereClient
 	private readonly Dictionary<ulong,Speech> speech=new();
 	private readonly Dictionary<int,(uint Entity,bool Party)> socialNameColors=new();
 	private sealed class Speech {public required WorldLabel Label;public string Text="";public float Remaining;}
-	public bool SocialKeyboardCaptured=>socialCaptureFrame || chatInput.IsValid && Ui.IsEditing(chatInput);
+	public bool SocialKeyboardCaptured=>ChatUiLogic.KeyboardCaptured(socialHeaderPassFrame,socialCaptureFrame,chatInput.IsValid && Ui.IsEditing(chatInput));
 	public float SocialChatExtraHeight=>ChatExpanded ? HudLayout.Calculate(HudWidth,HudHeight).Compact ? 60 : 96 : 0;
 	public float SocialPanelTop=>chatLayout.Panel.Y;
 	private bool SocialContainsPointer()=>socialReady && (Contains(chatLayout.Panel,Input.MousePosition) || PartyRosterOpen && Contains(partyRect,Input.MousePosition) || Ui.Contains(partyToggle,Input.MousePosition));
 	private void BuildSocialHud()
 	{
+		RestorePreferredName();
 		chatLog=TextElement(Vector2.Zero,0,0,1,1,"",12,Cream);Ui.SetClip(chatLog,true);Ui.SetTextWrap(chatLog,false);
 		chatInput=hudWidgets.Own(Ui.CreateTextBox(canvas));Ui.SetPlaceholder(chatInput,"[Nearby] Enter to chat...");Ui.SetMaxLength(chatInput,240);Ui.SetContentType(chatInput,UiContentType.Any);Ui.SetFontSize(chatInput,12);Ui.SetTextColor(chatInput,Cream);
 		chatExpand=Button("More",Vector2.Zero,0,0,1,1);
@@ -94,6 +97,7 @@ public sealed partial class OathmereClient
 	}
 	private void ReadSocialSnapshot(JsonElement root)
 	{
+		ReadDisplayName();
 		if(socialProfile!=PlayerId)SocialWelcome();
 		ulong previousParty=social.PartyId;int previousInvites=social.Invites.Count;
 		social.ReadSnapshot(root,Math.Max(0,actors.Count-1));SocialOnlineCount=social.OnlineCount;SocialNearbyCount=social.NearbyCount;
@@ -126,10 +130,30 @@ public sealed partial class OathmereClient
 	}
 	private void SocialDisconnected()
 	{
+		displayIdentity.ResetConnection();
 		socialNameColors.Clear();
 		social.NewConnection();SocialOnlineCount=SocialNearbyCount=PartyMemberCount=PartyInviteCount=0;PartyRosterOpen=false;
 		foreach(Speech bubble in speech.Values)bubble.Label.Destroy();speech.Clear();
 		if(chatInput.IsValid){Ui.SetTextBoxText(chatInput,"");Ui.ClearFocus();}ChatEditing=false;socialCaptureFrame=false;
 	}
 	private void DestroySocial(){SocialDisconnected();socialReady=false;}
+	private void RestorePreferredName()
+	{
+		string? saved=null;
+		try{if(SaveData.TryRead("oathmere_name",out string value))saved=value;}catch(System.IO.IOException){saveWarning="This device could not read its preferred name.";}
+		pendingName=DisplayName=DisplayNameState.Preferred(saved);Ui.SetTextBoxText(nameBox,pendingName);
+	}
+	private void ReadDisplayName()
+	{
+		if(!actors.TryGetValue(PlayerId,out Actor? own))return;
+		DisplayNameObservation observed=displayIdentity.Observe(PlayerId,own.Name,Ui.GetTextBoxText(nameBox),Ui.IsEditing(nameBox),Ui.WasSubmitted(nameBox),Ui.WasActivated(reconnectButton));
+		if(!observed.Changed)return;
+		pendingName=DisplayName=own.Name;if(observed.ReplaceDraft)Ui.SetTextBoxText(nameBox,own.Name);
+		try{SaveData.Write("oathmere_name",own.Name);}catch(System.IO.IOException){saveWarning="Your name is saved on the world, but this device could not remember it.";}
+	}
+	private void ApplyDisplayName()
+	{
+		if(!VillageProtocol.TryNickname(Ui.GetTextBoxText(nameBox),out string name,out string error)){commandNotice.Show(error);Ui.BeginEdit(nameBox);return;}
+		SendSocial("rename",",\"name\":"+Quote(name));commandNotice.Show("Applying name...");ReleaseSocialFocus();
+	}
 }

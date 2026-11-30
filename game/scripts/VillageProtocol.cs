@@ -50,11 +50,11 @@ public static class VillageProtocol
 	public static bool TryNickname(string input,out string name,out string error)
 	{
 		name=input.Trim(); error="";
-		if (name.Length == 0) name="Traveller";
+		if (name.Length == 0) error="Please enter a traveller name.";
 		try
 		{
 			if (Utf8.GetByteCount(name) > 32) error="Nickname must fit in 32 UTF-8 bytes. Please use a shorter name.";
-			foreach (char character in name) if (char.IsControl(character)) error="Nickname cannot contain control characters.";
+			foreach (char character in input) if (char.IsControl(character) || character is >= '\u2028' and <= '\u202e' or >= '\u2066' and <= '\u2069') error="Nickname cannot contain control or text-direction characters.";
 		}
 		catch (EncoderFallbackException) { error="Nickname contains an incomplete Unicode character. Please re-enter it."; }
 		return error.Length == 0;

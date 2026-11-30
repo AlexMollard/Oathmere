@@ -26,6 +26,8 @@ public static class ChatUiLogic
 	}
 	public static bool OpenOnEnter(bool pressed,bool anotherEditor,bool blocked)=>pressed && !anotherEditor && !blocked;
 	public static bool CaptureKeys(bool wasEditing,bool opened,bool submitted,bool cancelled)=>wasEditing || opened || submitted || cancelled;
+	public static bool HeaderPassThrough(bool menuActivated,bool stopActivated)=>menuActivated || stopActivated;
+	public static bool KeyboardCaptured(bool headerPassThrough,bool capturedFrame,bool stillEditing)=>!headerPassThrough && (capturedFrame || stillEditing);
 	public static bool LabelHit(Vector2 pointer,Vector2 center,float width,float height)=>float.IsFinite(center.X) && float.IsFinite(center.Y) && center!=new Vector2(-1,-1) && MathF.Abs(pointer.X-center.X)<=width/2 && MathF.Abs(pointer.Y-center.Y)<=height/2;
 	public static ChatLayout Layout(float width,float height,bool expanded)
 	{

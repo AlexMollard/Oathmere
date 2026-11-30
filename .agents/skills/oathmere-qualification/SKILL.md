@@ -36,6 +36,24 @@ description: Qualify matching Oathmere Vulkan/WebGPU builds and update the owned
 4. Use a separate owned QA world. Verify ordinary input on Vulkan and hardware
    WebGPU, including a regression and an edge case. Identify actors by entity or
    profile identity, not shared names. Retain failed routes and valid-route reruns.
+   Scope the checks to changed behavior and retain valid unchanged evidence.
+   During a gameplay/graphics pass, do not restart unrelated pacing investigations.
+   For social changes, use two real clients and observe the wire as well as the UI:
+   verify Nearby range, World delivery, Party privacy, stable-ID mute and party
+   reconnect. Chat must preserve gathering, combat and pending conversations, even
+   when a social command is rejected. Keep social errors separate from generic
+   gameplay rejection handling. Confirm each visible channel selects its actual
+   wire audience and that accepted long messages remain readable through scrolling.
+   Test Menu and Stop with chat both focused and unfocused: a blank-panel input
+   sink must not swallow existing controls. `Ui.ClearFocus` clears selectable focus;
+   textbox editing can survive until the next UI tick, so test the complete input
+   capture chain. Verify typing M/J/I/arrows and submitting/cancelling chat cannot
+   trigger game shortcuts or leave camera navigation trapped.
+   For names, retain authoritative identity and progress through rename/reconnect.
+   A snapshot is processed before input handlers: an accepted older name must not
+   replace a newer draft on its submission, Apply-click or focus-loss frame.
+   Check cooperative Warden credit with real contributors, spectators and an old
+   completed profile; total coins/XP must equal the original pool, with no replay.
    For interface changes capture every screen at normal and compact sizes. Inspect
    real text wrapping, action hierarchy, paging footers and modal restoration.
    Use public context header/row dimensions rather than old hard-coded offsets.
@@ -56,6 +74,9 @@ description: Qualify matching Oathmere Vulkan/WebGPU builds and update the owned
    disappear beneath the atlas. Ordinary atlas clicks can select a place label
    instead of an exact coordinate: retain that evidence and use visible clear
    world waypoints when a test requires an exact approach.
+   For distant destinations, choose Fit world before projecting an Atlas point;
+   verify it lies inside the map viewport and that the transmitted destination
+   matches. Do not grade an intermediate arrival capture as the requested region.
    Enter new rooms at the normal orbit, then rotate the camera to inspect their
    furniture. Mesh/collision assertions alone do not establish visible furnishing.
    Compare boots to terrain plus the authored interior floor offset, not raw

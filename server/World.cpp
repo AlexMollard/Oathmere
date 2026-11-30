@@ -948,7 +948,7 @@ namespace willowmere
 		if (!Keys(packet, {"v", "type", "name", "resume"}) || !packet["name"].is_string() || !packet["resume"].is_string()) { return {false, "Invalid hello", {}}; }
 		const auto name = packet["name"].get<std::string>();
 		auto token = packet["resume"].get<std::string>();
-		if (name.empty() || name.size() > 32 || token.size() > 128 || std::any_of(name.begin(), name.end(), [](unsigned char c) { return c < 32 || c == 127; })) { return {false, "Invalid name or credential", {}}; }
+		if (!ValidPlayerName(name) || token.size() > 128) { return {false, "Invalid name or credential", {}}; }
 		if (!token.empty())
 		{
 			if (!m_profiles.contains(token)) { return {false, "Unknown reconnect credential", {}}; }
@@ -999,7 +999,7 @@ namespace willowmere
 			if (type == "hello") { return Hello(peer, packet); }
 			if (active == m_sessions.end()) { return {false, "Send hello before commands", {}}; }
 			auto& session = active->second;
-			const bool socialCommand = type == "chat" || type == "greet" || type == "party_invite" || type == "party_accept" || type == "party_decline" || type == "party_leave";
+			const bool socialCommand = type == "rename" || type == "chat" || type == "greet" || type == "party_invite" || type == "party_accept" || type == "party_decline" || type == "party_leave";
 			if (!packet.contains("seq") || !Integer(packet["seq"]) || (packet["seq"].is_number_integer() && !packet["seq"].is_number_unsigned() && packet["seq"].get<std::int64_t>() <= 0)) { return {false, "Invalid command sequence", {}, true, socialCommand}; }
 			const auto sequence = packet["seq"].get<std::uint64_t>();
 			if (sequence <= session.sequence) { return {false, "Stale command sequence", {}, true, socialCommand}; }

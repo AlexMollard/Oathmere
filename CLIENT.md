@@ -21,6 +21,9 @@ gateway configuration must match. Routing tokens are public configuration.
 
 ## Playing together
 
+Open Menu to choose your display name, then select Apply name. Your character,
+party and progress stay with you when the name changes.
+
 Press Enter to type and Enter again to send; Escape cancels. Near reaches nearby
 travellers, World reaches the connected world, and Party reaches only your party.
 All shows the combined log and sends to Nearby. More expands chat; the mouse wheel

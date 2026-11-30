@@ -3,6 +3,9 @@
 Willowmere is a shared dedicated world. Other travellers gather the same resources,
 fight the same creatures and can help defend the village with you.
 
+Choose a display name in Menu with Apply name. The world saves it with your
+existing character; changing it keeps your party, equipment and progress.
+
 Press Enter to chat, Enter to send and Escape to cancel. Select the audience before
 sending:
 

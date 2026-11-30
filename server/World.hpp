@@ -278,6 +278,7 @@ namespace willowmere
 		std::map<int, Point> m_stations;
 		bool StationExchange(Profile& profile, int target, std::string& message) const;
 		bool CanFightWarden(const Profile& profile) const;
+		static bool ValidPlayerName(const std::string& name);
 		Reply HandleSocial(Session& session, const Json& packet, const std::string& type, std::uint64_t sequence);
 		void TickSocial();
 		void LeaveParty(std::uint64_t player);
