@@ -58,6 +58,12 @@ The opt-in ten-second full-game trace reconciled 981 callbacks, 601 fixed ticks,
 
 A separate SDK phase fixture retained all three numerical rigs and the fourth actual game adapter. The three rigs again passed 169,879 weighted contacts and 211,514 affine checks. Per-update total / ground callback / solver excluding ground time was 622.3 / 99.6 / 476.1 microseconds for Broad, 489.7 / 72.2 / 380.8 for Lean, and 161.2 / 17.7 / 125.4 for Warden. Those three providers sample terrain only. The fourth adapter deliberately retains the earlier raw ten-house provider for comparison; its timing is not the current cached production provider. Callback timer overhead remains included: the browser's timestamp-pair floor quantized to zero and does not prove zero overhead. Evidence: `foot-ik-independent/web-sdk-phase-profile/browser-report.json`.
 
+## AOT candidate
+
+Engine commit `81a33c650a6826c3060c371eeb7cbfe441960645` keeps interpreter exports as the default and provides internal `AETHER_WEB_MANAGED_AOT=1` qualification builds. The matching .NET workload's LLVM 19 compiles managed AOT bitcode, then engine LLVM 24 compiles/links native WebGPU code. Feeding that bitcode directly to LLVM 24 reproduced the exact DataLayout mismatch; no layout rewriting or renderer downgrade is used.
+
+Thirteen focused tests and 49 publisher tests passed, plus actual cold and warm ABI probes importing the production shared target. Fresh stage receipts and linked Wasm objects validate execution mode; the warm run reused five unchanged objects and passed in 2.485 seconds. These probes cover callbacks, reflection, managed exceptions and 60 updates. They do not establish full-game rendering, contact or pacing qualification. Evidence: engine `logs/oathmere/2026-11-30/foot-ik/aot-isolation/canonical-target{,-warm}/`.
+
 ## Packages and remaining work
 
 The paired floor-region baseline used native publish `ed61a355-17d9-425e-9603-c1db71a2d502` and Web publish `83bb1350-3cf6-4602-9481-24f8912e4d52`. Both passed export checks and matched complete source/artifact inventories in `logs/oathmere/2026-11-30/foot-ik/source-and-artifacts-floor-regions.json`.
