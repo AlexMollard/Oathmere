@@ -134,6 +134,7 @@ public sealed partial class OathmereClient
 		socialNameColors.Clear();
 		social.NewConnection();SocialOnlineCount=SocialNearbyCount=PartyMemberCount=PartyInviteCount=0;PartyRosterOpen=false;
 		foreach(Speech bubble in speech.Values)bubble.Label.Destroy();speech.Clear();
+		socialLabelPlacements.Clear();
 		if(chatInput.IsValid){Ui.SetTextBoxText(chatInput,"");Ui.ClearFocus();}ChatEditing=false;socialCaptureFrame=false;
 	}
 	private void DestroySocial(){SocialDisconnected();socialReady=false;}

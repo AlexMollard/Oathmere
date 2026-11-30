@@ -224,14 +224,9 @@ public sealed partial class OathmereClient : EntityScript
 		UpdateCamera(deltaTime);
 		UpdateCanopies();
 		UpdateMinimap();
+		UpdateSocialLabels(deltaTime);
 		Pick();
 		UpdateResidentLabels();
-		foreach (var pair in actors)
-		{
-			Actor a=pair.Value;
-			bool show=WorldLabelsVisible && (pair.Key != PlayerId && (SocialPlayerHovered(pair.Key) || IsSocialPartyMember(pair.Key)) || pair.Key==PlayerId && a.Hp<a.MaxHp);
-			a.Label.Track(a.Entity.Position+new Vector3(0,2.25f,0),show ? a.Name+(a.Hp<a.MaxHp ? $"  {a.Hp}/{a.MaxHp}" : "") : "");
-		}
 		if (guide != null) guide.Label.Track(guide.Target+new Vector3(0,2.4f,0),WorldLabelsVisible && hoverTarget==guideId ? "Guide Elowen / Talk" : "");
 		if (slime != null && slimeAlive) slime.Label.Track(slime.Target+new Vector3(0,1.7f,0),WorldLabelsVisible && HudLayout.ShowWorldLabel(slimeId,hoverTarget,CurrentAction=="attack" && ShowTarget(slimeId,slime.Target)) ? $"Meadow Slime  {slime.Hp}/{slime.MaxHp}" : "");
 		UpdateAdventure();

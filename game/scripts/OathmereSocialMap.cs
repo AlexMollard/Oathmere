@@ -18,15 +18,14 @@ public sealed partial class OathmereClient
 	private bool SocialLabelHit(int id,Actor actor,out float score)
 	{
 		score=float.PositiveInfinity;Vector2 pointer=Input.MousePosition;
+		if(!socialLabelPlacements.TryGetValue(id,out SocialLabelPlacement group))return false;
 		if(actor.Label.Element.ActiveInHierarchy)
 		{
-			Vector2 center=Camera.WorldToScreen(actor.Entity.Position+new Vector3(0,2.25f,0));float width=Math.Clamp((actor.Name.Length+(actor.Hp<actor.MaxHp ? 10 : 0))*8,36,210);
-			if(ChatUiLogic.LabelHit(pointer,center,width,25))score=Vector2.DistanceSquared(pointer,center);
+			if(SocialLabelLayout.Hit(group.Name,pointer))score=Vector2.DistanceSquared(pointer,Center(group.Name));
 		}
 		if(speech.TryGetValue((ulong)id,out Speech? bubble) && bubble.Remaining>0 && bubble.Label.Element.ActiveInHierarchy)
 		{
-			Vector2 center=Camera.WorldToScreen(actor.Entity.Position+Vector3.UnitY*2.8f);
-			if(ChatUiLogic.LabelHit(pointer,center,Math.Clamp(bubble.Text.Length*7,36,270),28))score=MathF.Min(score,Vector2.DistanceSquared(pointer,center));
+			if(SocialLabelLayout.Hit(group.Speech,pointer))score=MathF.Min(score,Vector2.DistanceSquared(pointer,Center(group.Speech)));
 		}
 		return float.IsFinite(score);
 	}

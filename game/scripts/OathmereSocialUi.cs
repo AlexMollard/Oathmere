@@ -95,14 +95,6 @@ public sealed partial class OathmereClient
 				pair.Value.Label.SetColor(party ? new(.4f,.88f,.98f,1) : Cream);socialNameColors[pair.Key]=(pair.Value.Entity.Id,party);
 			}
 		}
-		List<ulong> expired=new();foreach(var pair in speech)
-		{
-			Speech bubble=pair.Value;bubble.Remaining-=MathF.Max(0,deltaTime);
-			if(bubble.Remaining<=0 || social.IsMuted(pair.Key)){bubble.Label.Destroy();expired.Add(pair.Key);continue;}
-			Actor? actor=null;bool present=pair.Key<=int.MaxValue && actors.TryGetValue((int)pair.Key,out actor);
-			bubble.Label.Track(present ? actor!.Entity.Position+Vector3.UnitY*2.8f : Vector3.Zero,present && WorldLabelsVisible ? bubble.Text : "");
-		}
-		foreach(ulong id in expired)speech.Remove(id);
 	}
 	private void UpdatePartyUi()
 	{

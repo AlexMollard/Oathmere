@@ -19,6 +19,7 @@
   <ItemGroup><Compile Include="../game/scripts/WardenCombatCue.cs" Link="WardenCombatCue.cs" /></ItemGroup>
   <ItemGroup><Compile Include="../game/scripts/ChatUiLogic.cs" Link="ChatUiLogic.cs" /><Compile Include="../game/scripts/SocialState.cs" Link="SocialState.cs" /></ItemGroup>
   <ItemGroup><Compile Include="../game/scripts/DisplayNameState.cs" Link="DisplayNameState.cs" /></ItemGroup>
+  <ItemGroup><Compile Include="../game/scripts/SocialLabelLayout.cs" Link="SocialLabelLayout.cs" /></ItemGroup>
   <ItemGroup><Compile Include="../game/scripts/VillageMapLayout.cs" Link="VillageMapLayout.cs" /></ItemGroup>
   <ItemGroup><Compile Include="../game/scripts/ActivityUiLogic.cs" Link="ActivityUiLogic.cs" /><Compile Include="../game/scripts/SkillPanelLayout.cs" Link="SkillPanelLayout.cs" /></ItemGroup>
   <ItemGroup><Compile Include="../game/scripts/AvatarRules.cs" Link="AvatarRules.cs" /></ItemGroup>
