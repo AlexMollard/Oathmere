@@ -49,6 +49,12 @@ description: Qualify matching Oathmere Vulkan/WebGPU builds and update the owned
    textbox editing can survive until the next UI tick, so test the complete input
    capture chain. Verify typing M/J/I/arrows and submitting/cancelling chat cannot
    trigger game shortcuts or leave camera navigation trapped.
+   For overhead speech, put two speakers at the same projected point and test both
+   viewport sizes. Lay out names/messages after the camera update and before picking;
+   right-click the final displaced rectangles. Move text and every outline together
+   through WorldLabel's screen offset. Reserve wrapped glyph bounds and active HUD
+   controls, including the separate Party toggle. Check stationary hover does not
+   reorder labels beneath the pointer, and crowded speech falls back to names/chat.
    For names, retain authoritative identity and progress through rename/reconnect.
    A snapshot is processed before input handlers: an accepted older name must not
    replace a newer draft on its submission, Apply-click or focus-loss frame.
