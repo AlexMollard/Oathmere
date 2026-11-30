@@ -767,6 +767,7 @@ def village(world,scenery_only=False):
   if min(path_distance(x,z,p) for p in world['paths'])<2:continue
   if rectangle_distance(x,z,water)<2 or any(rectangle_distance(x,z,b)<2 for b in world['buildings']):continue
   m.label('Meadow flowers' if i%3==0 else 'Meadow plants','Low leaves and small wildflowers grow between the village lanes.',x,z,.4,id=90000+i,blocksMovement=False,pickHeight=.3)
+ m.scenery.extend(dict(p) for p in world.get('worldLandmarks',[]))
  if __package__:from .interaction_bounds import apply as apply_pick_bounds
  else:
   try:from interaction_bounds import apply as apply_pick_bounds
@@ -943,6 +944,13 @@ def generate_terrain():
    if error.name!='tree_interactions':raise
    from tools.tree_interactions import generate_village_oak
  generate_village_oak(ASSETS,world)
+ if __package__:from .world_landmarks import generate as generate_landmarks
+ else:
+  try:from world_landmarks import generate as generate_landmarks
+  except ModuleNotFoundError as error:
+   if error.name!='world_landmarks':raise
+   from tools.world_landmarks import generate as generate_landmarks
+ generate_landmarks(ASSETS,world)
  if __package__:from .geometry_lod import generate as generate_lod
  else:
   try:from geometry_lod import generate as generate_lod
@@ -1022,11 +1030,13 @@ def digest(world_only=False):
   files=[ASSETS/'models'/f'{name}.{extension}' for name in ('Village','CountrysideHorizon','WillowTree','CopperRock','VillageOak','GrassGrowth','GrassExclusions') for extension in ('gltf','bin')]
   files.extend(sorted((ASSETS/'models').glob('WillowmereHouse*.*')))
   files.extend(sorted((ASSETS/'models').glob('WoodlandTreeB_Lod1.*')))
+  files.extend(ASSETS/'models'/f'{name}.{extension}' for name in ('GreywatchBeacon','WardenWestWard','WardenEastWard') for extension in ('gltf','bin'))
   files.extend(sorted((ASSETS/'prefabs').glob('WillowmereHouse*.prefab.toml')))
   files.extend(ASSETS/'prefabs'/f'{name}.prefab.toml' for name in ('WillowTree','CopperRock'))
  else:
   files=sorted((ASSETS/'models').glob('*.gltf'))+sorted((ASSETS/'models').glob('*.bin'))+sorted((ASSETS/'prefabs').glob('*.prefab.toml'))
  files+=sorted((ASSETS/'textures').glob('*.png'))+sorted((ASSETS/'ui/items').glob('*.png'))+[SCENES/'Willowmere.scene.toml',ASSETS/'world/world.json']
+ files+=sorted((ASSETS/'vendor/kenney_castle').glob('*'))
  return {str(p.relative_to(ROOT)):hashlib.sha256(p.read_bytes()).hexdigest() for p in files if p.is_file()}
 
 

@@ -30,7 +30,7 @@ class PresentationChecks(unittest.TestCase):
   self.assertEqual(len(lights),5+len(homes),'Five village lights and one small doorway light per countryside home')
   for e in scene['entities']:
    if 'mesh' in e:
-    path=e['mesh']['path'];self.assertTrue(path.startswith(('project://assets/vendor/kaykit/','project://assets/vendor/kenney_nature/')) or path=='project://assets/models/WoodlandTreeB_Lod1.gltf')
+    path=e['mesh']['path'];self.assertTrue(path.startswith(('project://assets/vendor/kaykit/','project://assets/vendor/kenney_nature/')) or path in {'project://assets/models/'+n+'.gltf' for n in ('WoodlandTreeB_Lod1','GreywatchBeacon','WardenWestWard','WardenEastWard')})
     self.assertTrue((ROOT/'game'/path.removeprefix('project://')).is_file())
     material=e['material'];self.assertNotIn('vertex_color',material)
     if '/kenney_nature/' in path or e['name'].startswith('Canopy_'):

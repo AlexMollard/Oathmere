@@ -246,4 +246,6 @@ def compose(world):
  for key in ('xs','zs','heights'):terrain.pop(key,None)
  if __package__:from .world_density import compose as densify
  else:from world_density import compose as densify
- return compose_vignettes(densify(world))
+ if __package__:from .world_landmarks import compose as landmarks
+ else:from world_landmarks import compose as landmarks
+ return landmarks(compose_vignettes(densify(world)))

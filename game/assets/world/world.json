@@ -41153,6 +41153,57 @@
       "pickHeight": 0.3
     },
     {
+      "id": 99200,
+      "kind": "prop",
+      "name": "Greywatch broken beacon",
+      "examine": "The old watch-beacon has no roof or ground entrance left. Its solid stone plinth carries the open remains of the lookout; Greywatch still keeps the names below.",
+      "x": -8,
+      "z": -72,
+      "radius": 1.697056274847714,
+      "blocksMovement": true,
+      "pickHalfX": 1.2,
+      "pickHalfZ": 1.2,
+      "pickBaseY": 6.558697400000001,
+      "pickHeight": 5.251568555831909,
+      "model": "GreywatchBeacon",
+      "worldLandmark": true,
+      "composition": true
+    },
+    {
+      "id": 99201,
+      "kind": "prop",
+      "name": "Western ward pillar",
+      "examine": "A weathered masonry ward marks the western approach. Its partner faces it across the Warden clearing; the open ground between them remains a fighting space.",
+      "x": 16,
+      "z": -30,
+      "radius": 1.1335300040861505,
+      "blocksMovement": true,
+      "pickHalfX": 0.8015267525677319,
+      "pickHalfZ": 0.8015267525677319,
+      "pickBaseY": 0.0,
+      "pickHeight": 2.1,
+      "model": "WardenWestWard",
+      "worldLandmark": true,
+      "composition": true
+    },
+    {
+      "id": 99202,
+      "kind": "prop",
+      "name": "Eastern broken ward",
+      "examine": "The shorter eastern ward has lost its upper courses. The old boundary is still readable even where the protection failed.",
+      "x": 43,
+      "z": -29,
+      "radius": 0.8906307174962609,
+      "blocksMovement": true,
+      "pickHalfX": 0.6297710198746463,
+      "pickHalfZ": 0.6297710198746463,
+      "pickBaseY": 0.0,
+      "pickHeight": 1.6499999999999997,
+      "model": "WardenEastWard",
+      "worldLandmark": true,
+      "composition": true
+    },
+    {
       "id": 601,
       "kind": "prop",
       "name": "Village furnace",
@@ -42607,6 +42658,30 @@
       "z": 104,
       "description": "Fenn carries people, not loaded carts. The ferry cannot replace the lost trade road.",
       "livedWorld": true
+    },
+    {
+      "name": "Greywatch broken beacon",
+      "x": -8,
+      "z": -75.2,
+      "description": "The old watch-beacon has no roof or ground entrance left. Its solid stone plinth carries the open remains of the lookout; Greywatch still keeps the names below.",
+      "target": 99200,
+      "worldLandmark": true
+    },
+    {
+      "name": "Western ward pillar",
+      "x": 18,
+      "z": -30,
+      "description": "A weathered masonry ward marks the western approach. Its partner faces it across the Warden clearing; the open ground between them remains a fighting space.",
+      "target": 99201,
+      "worldLandmark": true
+    },
+    {
+      "name": "Eastern broken ward",
+      "x": 40.5,
+      "z": -29,
+      "description": "The shorter eastern ward has lost its upper courses. The old boundary is still readable even where the protection failed.",
+      "target": 99202,
+      "worldLandmark": true
     }
   ],
   "stations": [
@@ -128869,6 +128944,59 @@
       "description": "Short new reeds grow behind the older clump, away from the landing.",
       "composition": true,
       "blocksMovement": false
+    }
+  ],
+  "worldLandmarks": [
+    {
+      "id": 99200,
+      "kind": "prop",
+      "name": "Greywatch broken beacon",
+      "examine": "The old watch-beacon has no roof or ground entrance left. Its solid stone plinth carries the open remains of the lookout; Greywatch still keeps the names below.",
+      "x": -8,
+      "z": -72,
+      "radius": 1.697056274847714,
+      "blocksMovement": true,
+      "pickHalfX": 1.2,
+      "pickHalfZ": 1.2,
+      "pickBaseY": 6.558697400000001,
+      "pickHeight": 5.251568555831909,
+      "model": "GreywatchBeacon",
+      "worldLandmark": true,
+      "composition": true
+    },
+    {
+      "id": 99201,
+      "kind": "prop",
+      "name": "Western ward pillar",
+      "examine": "A weathered masonry ward marks the western approach. Its partner faces it across the Warden clearing; the open ground between them remains a fighting space.",
+      "x": 16,
+      "z": -30,
+      "radius": 1.1335300040861505,
+      "blocksMovement": true,
+      "pickHalfX": 0.8015267525677319,
+      "pickHalfZ": 0.8015267525677319,
+      "pickBaseY": 0.0,
+      "pickHeight": 2.1,
+      "model": "WardenWestWard",
+      "worldLandmark": true,
+      "composition": true
+    },
+    {
+      "id": 99202,
+      "kind": "prop",
+      "name": "Eastern broken ward",
+      "examine": "The shorter eastern ward has lost its upper courses. The old boundary is still readable even where the protection failed.",
+      "x": 43,
+      "z": -29,
+      "radius": 0.8906307174962609,
+      "blocksMovement": true,
+      "pickHalfX": 0.6297710198746463,
+      "pickHalfZ": 0.6297710198746463,
+      "pickBaseY": 0.0,
+      "pickHeight": 1.6499999999999997,
+      "model": "WardenEastWard",
+      "worldLandmark": true,
+      "composition": true
     }
   ]
 }

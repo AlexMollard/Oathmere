@@ -66,3 +66,19 @@ python tools/build.py test --server-build out/server-win
 
 Qualification evidence and final package identity are recorded in
 `../qualification/2026-11-29-texture-theme.md`.
+
+## November 30 landmark texture closure
+
+Greywatch's unroofed watch-beacon and the two Warden ward pillars reuse the
+existing weathered masonry texture and established stone tints. Their geometry
+comes from four hash-pinned CC0 Kenney Castle Kit 2.0 sources; the original
+notices and derivative explanation are in `third_party/kenney_castle/` and
+the shipped `assets/vendor/kenney_castle/` credits and import manifest.
+
+The castle palette atlas is deliberately not imported. Source UVs are replaced
+by two-metre planar projection, so masonry keeps the village's physical texel
+scale. No new bitmap or normal map is added, and character customization maps,
+terrain texture sources and the warm/cool lighting balance are unchanged.
+The texture inventory is regenerated after landmark generation; this is a
+static reference/provenance closure, with runtime visual review recorded in
+the current gameplay qualification evidence.

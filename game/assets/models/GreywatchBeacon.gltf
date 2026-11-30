@@ -1,0 +1,271 @@
+{
+  "asset": {
+    "version": "2.0",
+    "generator": "Oathmere derivative of Kenney Castle Kit 2.0 (CC0)"
+  },
+  "buffers": [
+    {
+      "uri": "GreywatchBeacon.bin",
+      "byteLength": 33600
+    }
+  ],
+  "bufferViews": [
+    {
+      "buffer": 0,
+      "byteOffset": 0,
+      "byteLength": 2688,
+      "byteStride": 32,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 2688,
+      "byteLength": 16896,
+      "byteStride": 32,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 19584,
+      "byteLength": 14016,
+      "byteStride": 32,
+      "target": 34962
+    }
+  ],
+  "accessors": [
+    {
+      "bufferView": 0,
+      "byteOffset": 0,
+      "componentType": 5126,
+      "count": 84,
+      "type": "VEC3",
+      "min": [
+        -1.2,
+        0.0,
+        -1.2
+      ],
+      "max": [
+        1.2,
+        2.423999977111816,
+        1.2
+      ]
+    },
+    {
+      "bufferView": 0,
+      "byteOffset": 12,
+      "componentType": 5126,
+      "count": 84,
+      "type": "VEC3"
+    },
+    {
+      "bufferView": 0,
+      "byteOffset": 24,
+      "componentType": 5126,
+      "count": 84,
+      "type": "VEC2"
+    },
+    {
+      "bufferView": 1,
+      "byteOffset": 0,
+      "componentType": 5126,
+      "count": 528,
+      "type": "VEC3",
+      "min": [
+        -1.1160000085830688,
+        2.423999977111816,
+        -1.1160000801086425
+      ],
+      "max": [
+        1.11600022315979,
+        4.53156852722168,
+        1.1160000801086425
+      ]
+    },
+    {
+      "bufferView": 1,
+      "byteOffset": 12,
+      "componentType": 5126,
+      "count": 528,
+      "type": "VEC3"
+    },
+    {
+      "bufferView": 1,
+      "byteOffset": 24,
+      "componentType": 5126,
+      "count": 528,
+      "type": "VEC2"
+    },
+    {
+      "bufferView": 2,
+      "byteOffset": 0,
+      "componentType": 5126,
+      "count": 438,
+      "type": "VEC3",
+      "min": [
+        -1.2,
+        4.53156852722168,
+        -1.2
+      ],
+      "max": [
+        1.2,
+        5.251568555831909,
+        1.2
+      ]
+    },
+    {
+      "bufferView": 2,
+      "byteOffset": 12,
+      "componentType": 5126,
+      "count": 438,
+      "type": "VEC3"
+    },
+    {
+      "bufferView": 2,
+      "byteOffset": 24,
+      "componentType": 5126,
+      "count": 438,
+      "type": "VEC2"
+    }
+  ],
+  "materials": [
+    {
+      "name": "GreywatchBeacon_stonedark",
+      "pbrMetallicRoughness": {
+        "baseColorFactor": [
+          0.53,
+          0.59,
+          0.57,
+          1
+        ],
+        "roughnessFactor": 0.93,
+        "metallicFactor": 0,
+        "baseColorTexture": {
+          "index": 0,
+          "texCoord": 0
+        }
+      },
+      "doubleSided": false
+    },
+    {
+      "name": "GreywatchBeacon_stone",
+      "pbrMetallicRoughness": {
+        "baseColorFactor": [
+          0.84,
+          0.88,
+          0.85,
+          1
+        ],
+        "roughnessFactor": 0.93,
+        "metallicFactor": 0,
+        "baseColorTexture": {
+          "index": 0,
+          "texCoord": 0
+        }
+      },
+      "doubleSided": false
+    },
+    {
+      "name": "GreywatchBeacon_stonelight",
+      "pbrMetallicRoughness": {
+        "baseColorFactor": [
+          0.98,
+          1.0,
+          0.94,
+          1
+        ],
+        "roughnessFactor": 0.93,
+        "metallicFactor": 0,
+        "baseColorTexture": {
+          "index": 0,
+          "texCoord": 0
+        }
+      },
+      "doubleSided": false
+    }
+  ],
+  "meshes": [
+    {
+      "name": "stonedark",
+      "primitives": [
+        {
+          "attributes": {
+            "POSITION": 0,
+            "NORMAL": 1,
+            "TEXCOORD_0": 2
+          },
+          "material": 0
+        }
+      ]
+    },
+    {
+      "name": "stone",
+      "primitives": [
+        {
+          "attributes": {
+            "POSITION": 3,
+            "NORMAL": 4,
+            "TEXCOORD_0": 5
+          },
+          "material": 1
+        }
+      ]
+    },
+    {
+      "name": "stonelight",
+      "primitives": [
+        {
+          "attributes": {
+            "POSITION": 6,
+            "NORMAL": 7,
+            "TEXCOORD_0": 8
+          },
+          "material": 2
+        }
+      ]
+    }
+  ],
+  "nodes": [
+    {
+      "mesh": 0
+    },
+    {
+      "mesh": 1
+    },
+    {
+      "mesh": 2
+    }
+  ],
+  "scenes": [
+    {
+      "nodes": [
+        0,
+        1,
+        2
+      ]
+    }
+  ],
+  "scene": 0,
+  "images": [
+    {
+      "uri": "../vendor/polyhaven/medieval_blocks_03.png"
+    }
+  ],
+  "textures": [
+    {
+      "source": 0,
+      "sampler": 0
+    }
+  ],
+  "samplers": [
+    {
+      "magFilter": 9729,
+      "minFilter": 9987,
+      "wrapS": 10497,
+      "wrapT": 10497
+    }
+  ],
+  "extras": {
+    "sourceArchiveSha256": "921f3f73927bb23106cae34bc21d5ab4b033a9fc120475e96f714a406e3169df",
+    "derivative": "Preserve nondegenerate source triangles and winding; omit exact zero-area source faces (two in the original crown and pillar); bake node transforms and metric scale; recalculate flat face normals; replace palette atlas UVs with dominant-face planar projection at 2m repeat using existing weathered Poly Haven stone."
+  }
+}

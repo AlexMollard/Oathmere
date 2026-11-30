@@ -49071,3 +49071,77 @@ surface_mask = true
 seed = 173
 base_color = [0.12,0.20,0.09]
 tip_color = [0.27,0.34,0.15]
+[[entities]]
+name = "Greywatch broken beacon / stonedark"
+position = [-8, 6.558697400000001, -72]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/models/GreywatchBeacon.gltf"
+index = 0
+[entities.material]
+base_color = [0.53, 0.59, 0.57, 1]
+albedo = "project://assets/vendor/polyhaven/medieval_blocks_03.png"
+roughness = 0.93
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Greywatch broken beacon / stone"
+position = [-8, 6.558697400000001, -72]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/models/GreywatchBeacon.gltf"
+index = 1
+[entities.material]
+base_color = [0.84, 0.88, 0.85, 1]
+albedo = "project://assets/vendor/polyhaven/medieval_blocks_03.png"
+roughness = 0.93
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Greywatch broken beacon / stonelight"
+position = [-8, 6.558697400000001, -72]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/models/GreywatchBeacon.gltf"
+index = 2
+[entities.material]
+base_color = [0.98, 1.0, 0.94, 1]
+albedo = "project://assets/vendor/polyhaven/medieval_blocks_03.png"
+roughness = 0.93
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Western ward pillar / stone"
+position = [16, 0.0, -30]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/models/WardenWestWard.gltf"
+index = 0
+[entities.material]
+base_color = [0.84, 0.88, 0.85, 1]
+albedo = "project://assets/vendor/polyhaven/medieval_blocks_03.png"
+roughness = 0.93
+metallic = 0
+receive_shadows = true
+
+[[entities]]
+name = "Eastern broken ward / stonedark"
+position = [43, 0.0, -29]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = "project://assets/models/WardenEastWard.gltf"
+index = 0
+[entities.material]
+base_color = [0.53, 0.59, 0.57, 1]
+albedo = "project://assets/vendor/polyhaven/medieval_blocks_03.png"
+roughness = 0.93
+metallic = 0
+receive_shadows = true

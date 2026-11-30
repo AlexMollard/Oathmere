@@ -1,0 +1,125 @@
+{
+  "asset": {
+    "version": "2.0",
+    "generator": "Oathmere derivative of Kenney Castle Kit 2.0 (CC0)"
+  },
+  "buffers": [
+    {
+      "uri": "WardenWestWard.bin",
+      "byteLength": 17664
+    }
+  ],
+  "bufferViews": [
+    {
+      "buffer": 0,
+      "byteOffset": 0,
+      "byteLength": 17664,
+      "byteStride": 32,
+      "target": 34962
+    }
+  ],
+  "accessors": [
+    {
+      "bufferView": 0,
+      "byteOffset": 0,
+      "componentType": 5126,
+      "count": 552,
+      "type": "VEC3",
+      "min": [
+        -0.8015267525677319,
+        0.0,
+        -0.8015267525677319
+      ],
+      "max": [
+        0.8015267525677319,
+        2.1,
+        0.8015267525677319
+      ]
+    },
+    {
+      "bufferView": 0,
+      "byteOffset": 12,
+      "componentType": 5126,
+      "count": 552,
+      "type": "VEC3"
+    },
+    {
+      "bufferView": 0,
+      "byteOffset": 24,
+      "componentType": 5126,
+      "count": 552,
+      "type": "VEC2"
+    }
+  ],
+  "materials": [
+    {
+      "name": "WardenWestWard_stone",
+      "pbrMetallicRoughness": {
+        "baseColorFactor": [
+          0.84,
+          0.88,
+          0.85,
+          1
+        ],
+        "roughnessFactor": 0.93,
+        "metallicFactor": 0,
+        "baseColorTexture": {
+          "index": 0,
+          "texCoord": 0
+        }
+      },
+      "doubleSided": false
+    }
+  ],
+  "meshes": [
+    {
+      "name": "stone",
+      "primitives": [
+        {
+          "attributes": {
+            "POSITION": 0,
+            "NORMAL": 1,
+            "TEXCOORD_0": 2
+          },
+          "material": 0
+        }
+      ]
+    }
+  ],
+  "nodes": [
+    {
+      "mesh": 0
+    }
+  ],
+  "scenes": [
+    {
+      "nodes": [
+        0
+      ]
+    }
+  ],
+  "scene": 0,
+  "images": [
+    {
+      "uri": "../vendor/polyhaven/medieval_blocks_03.png"
+    }
+  ],
+  "textures": [
+    {
+      "source": 0,
+      "sampler": 0
+    }
+  ],
+  "samplers": [
+    {
+      "magFilter": 9729,
+      "minFilter": 9987,
+      "wrapS": 10497,
+      "wrapT": 10497
+    }
+  ],
+  "extras": {
+    "sourceArchiveSha256": "921f3f73927bb23106cae34bc21d5ab4b033a9fc120475e96f714a406e3169df",
+    "derivative": "Preserve nondegenerate source triangles and winding; omit exact zero-area source faces (two in the original crown and pillar); bake node transforms and metric scale; recalculate flat face normals; replace palette atlas UVs with dominant-face planar projection at 2m repeat using existing weathered Poly Haven stone."
+  }
+}

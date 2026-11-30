@@ -1,0 +1,32 @@
+{
+  "source": "https://kenney.nl/assets/castle-kit",
+  "author": "Kenney",
+  "license": "CC0-1.0",
+  "archiveSha256": "921f3f73927bb23106cae34bc21d5ab4b033a9fc120475e96f714a406e3169df",
+  "sourceModels": {
+    "tower-square-base": "996887e98957eeea2ba7b5d14f0d17877c91e4e99e1c5b8ee57d87b7f7c9d5e8",
+    "tower-square-mid-open-simple": "aa95f69fd90b20c299628830a9abd635a48f440f25dbbe131fe3fdd003742c20",
+    "tower-square-top": "5e98cdf2bf4d885edc3fa514719f80d63872e11c54ee629c11859223dad8489c",
+    "wall-pillar": "22d359abfaa3cf3dc5a2fece09a108024a07a4e263b21a4a0689da0e630699ed"
+  },
+  "models": [
+    {
+      "model": "GreywatchBeacon.gltf",
+      "sha256": "93bc6c66522f497fc3af0633cd3cde26372414a3ccf747bf9c4f65c3d2618fd2",
+      "binarySha256": "68ab35192b40b018db9d861e99f362fffda1d183cc0586548b8a7787f50d3449",
+      "triangles": 350
+    },
+    {
+      "model": "WardenWestWard.gltf",
+      "sha256": "1adff4bfdb526d573cbf73b05c4a43f8e4a0c1bda344a32838be8d95b6996bfb",
+      "binarySha256": "93895aa5ec56e57f9fc3e1859c43c1aebbc2ca41f8ba74cf5a0145ec1504f356",
+      "triangles": 184
+    },
+    {
+      "model": "WardenEastWard.gltf",
+      "sha256": "63033ab23812723a71198335be9919f62e8403114a11350955344e2e7637ee0f",
+      "binarySha256": "3e6c829986d84714bd5909aa5d12bab5e7281b4ea00b94c7e646fcda2ea4ee41",
+      "triangles": 184
+    }
+  ]
+}

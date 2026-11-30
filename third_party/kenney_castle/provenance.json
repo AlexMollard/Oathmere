@@ -1,0 +1,13 @@
+{
+  "source": "https://kenney.nl/assets/castle-kit",
+  "author": "Kenney",
+  "pack": "Castle Kit 2.0",
+  "archiveSha256": "921f3f73927bb23106cae34bc21d5ab4b033a9fc120475e96f714a406e3169df",
+  "license": "\t\r\n\r\n\tCastle Kit (2.0)\r\n\r\n\tCreated/distributed by Kenney (www.kenney.nl)\r\n\tCreation date: 27-03-2024 13:37\r\n\t\r\n\t\t\t------------------------------\r\n\r\n\tLicense: (Creative Commons Zero, CC0)\r\n\thttp://creativecommons.org/publicdomain/zero/1.0/\r\n\r\n\tYou can use this content for personal, educational, and commercial purposes.\r\n\r\n\tSupport by crediting 'Kenney' or 'www.kenney.nl' (this is not a requirement)\r\n\r\n\t\t\t------------------------------\r\n\r\n\t\u2022 Website : www.kenney.nl\r\n\t\u2022 Donate  : www.kenney.nl/donate\r\n\r\n\t\u2022 Patreon : patreon.com/kenney\r\n\t\r\n\tFollow on social media for updates:\r\n\r\n\t\u2022 Twitter:   twitter.com/KenneyNL\r\n\t\u2022 Instagram: instagram.com/kenney_nl\r\n\t\u2022 Mastodon:  mastodon.gamedev.place/@kenney",
+  "models": {
+    "tower-square-base": "996887e98957eeea2ba7b5d14f0d17877c91e4e99e1c5b8ee57d87b7f7c9d5e8",
+    "tower-square-mid-open-simple": "aa95f69fd90b20c299628830a9abd635a48f440f25dbbe131fe3fdd003742c20",
+    "tower-square-top": "5e98cdf2bf4d885edc3fa514719f80d63872e11c54ee629c11859223dad8489c",
+    "wall-pillar": "22d359abfaa3cf3dc5a2fece09a108024a07a4e263b21a4a0689da0e630699ed"
+  }
+}

@@ -204,6 +204,9 @@ class TerrainTests(unittest.TestCase):
       for extension in ('gltf','bin'):expected.add(f'assets/models/WillowmereHouse{identifier}{part}.{extension}')
     expected.update('assets/models/'+name+'.'+extension for name in ('GrassGrowth','GrassExclusions','VillageOak') for extension in ('gltf','bin'))
     expected.add('assets/prefabs/VillageOak.prefab.toml')
+    expected.update('assets/models/'+name+'.'+extension for name in ('GreywatchBeacon','WardenWestWard','WardenEastWard') for extension in ('gltf','bin'))
+    expected.update('assets/vendor/kenney_castle/'+name for name in ('License.txt','CREDITS.txt','import-manifest.json'))
+    expected.add('assets/vendor/polyhaven/medieval_blocks_03.png')
     self.assertEqual(set(first),expected)
     doc=json.loads(first['assets/models/Village.gltf'])
     blob=first['assets/models/Village.bin']

@@ -99,4 +99,6 @@ def scene_additions(assets,world):
   lines+=['','[[entities]]','name = '+json.dumps('Warm '+name),'position = '+json.dumps(position),'[entities.point_light]','color = [1.0,0.55,0.23]','intensity = '+str(intensity),'radius = '+str(radius),'shadow = false']
  if __package__:from .ground_grass import scene_descriptor
  else:from ground_grass import scene_descriptor
- return '\n'.join(lines)+'\n'+scene_descriptor(world)
+ if __package__:from .world_landmarks import scene_additions as landmarks
+ else:from world_landmarks import scene_additions as landmarks
+ return '\n'.join(lines)+'\n'+scene_descriptor(world)+landmarks(world)
