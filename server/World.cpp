@@ -15,6 +15,8 @@ namespace willowmere
 		constexpr double kReach = 1.6;
 		constexpr double kStep = 2.6 / World::kRate;
 		constexpr double kPlayerClearance = .22;
+		constexpr double kSlamRadius = 1.8;
+		constexpr std::uint64_t kSlamWindupTicks = World::kRate * 6 / 5;
 		double Distance(Point a, Point b) { return std::hypot(a.x - b.x, a.z - b.z); }
 		Point Position(const Json& value) { return {value.at("x").get<double>(), value.at("z").get<double>()}; }
 		bool Keys(const Json& packet, std::initializer_list<std::string_view> allowed)
@@ -1349,6 +1351,8 @@ namespace willowmere
 			profile.nextAction = m_tick + kRate;
 			if (enemy.hp == 0)
 			{
+				enemy.slamPhase = Enemy::SlamPhase::Idle;
+				enemy.regularStrikes = 0;
 				GrantExperience(profile, warden ? 100 : 30);
 				GrantSkillExperience(profile, "combat", warden ? 100 : 30);
 				if (warden && profile.adventureStage == 2) { profile.adventureStage = 3; }
@@ -1370,7 +1374,11 @@ namespace willowmere
 		for (auto* enemy : {&m_enemy, &m_warden})
 		{
 			if (enemy == &m_warden && !m_has_warden) { continue; }
-			if (enemy->hp == 0 && m_tick >= enemy->readyAt) { enemy->hp = enemy->maxHp; enemy->readyAt = 0; enemy->nextAttack = m_tick; }
+			if (enemy->hp == 0 && m_tick >= enemy->readyAt)
+			{
+				enemy->hp = enemy->maxHp; enemy->readyAt = 0; enemy->nextAttack = m_tick;
+				enemy->slamPhase = Enemy::SlamPhase::Idle; enemy->regularStrikes = 0;
+			}
 		}
 		for (auto& [peer, session] : m_sessions)
 		{
@@ -1425,10 +1433,41 @@ namespace willowmere
 			}
 			ReconcileBag(profile);
 		}
+		auto damagePlayer = [&](Profile& profile, Session& session, int baseDamage)
+		{
+			int defense = 0;
+			for (const auto& [slot, item] : profile.equipment) { defense += m_items.at(item).defense; }
+			profile.hp -= std::max(1, baseDamage - defense);
+			if (profile.hp <= 0) { profile.hp = 100; profile.position = m_spawn; session.message = "You wake in the village. Your belongings and progress are safe. Eat bread and retry the fight."; Stop(session); }
+		};
 		for (auto* entry : {&m_enemy, &m_warden})
 		{
 			if (entry == &m_warden && !m_has_warden) { continue; }
 			auto& enemy = *entry;
+			if (enemy.hp <= 0) { continue; }
+			if (enemy.slamPhase == Enemy::SlamPhase::Windup)
+			{
+				if (m_tick < enemy.slamImpact) { continue; }
+				// Resolve the fixed ground area once, including players who stopped attacking.
+				enemy.slamPhase = Enemy::SlamPhase::Recovery;
+				enemy.nextAttack = enemy.slamRecoveryEnd;
+				for (auto& [peer, session] : m_sessions)
+				{
+					auto& profile = m_profiles.at(session.token);
+					const double dx = profile.position.x - enemy.slamPosition.x, dz = profile.position.z - enemy.slamPosition.z;
+					if (dx * dx + dz * dz <= kSlamRadius * kSlamRadius)
+					{
+						session.message = "The Mire Warden's slam hits you. Move out of the marked ground before impact.";
+						damagePlayer(profile, session, 18);
+					}
+				}
+				continue;
+			}
+			if (enemy.slamPhase == Enemy::SlamPhase::Recovery)
+			{
+				if (m_tick < enemy.slamRecoveryEnd) { continue; }
+				enemy.slamPhase = Enemy::SlamPhase::Idle;
+			}
 			if (enemy.hp > 0 && m_tick >= enemy.nextAttack)
 		{
 			for (auto& [peer, session] : m_sessions)
@@ -1436,11 +1475,18 @@ namespace willowmere
 				auto& profile = m_profiles.at(session.token);
 				if (session.action == "attack" && session.target == enemy.id && Distance(profile.position, enemy.position) <= kReach)
 				{
-					int defense = 0;
-					for (const auto& [slot, item] : profile.equipment) { defense += m_items.at(item).defense; }
-					profile.hp -= std::max(1, (enemy.id == 202 ? 12 : 8) - defense);
+					if (enemy.id == 202 && ++enemy.regularStrikes == 3)
+					{
+						enemy.regularStrikes = 0; ++enemy.slamSequence;
+						enemy.slamPhase = Enemy::SlamPhase::Windup; enemy.slamPosition = profile.position;
+						enemy.slamStart = m_tick; enemy.slamImpact = m_tick + kSlamWindupTicks;
+						enemy.slamRecoveryEnd = enemy.slamImpact + kRate; enemy.nextAttack = m_tick + kRate;
+						session.message = "The Mire Warden raises its arms. Move out of the marked ground!";
+						break;
+					}
+					damagePlayer(profile, session, enemy.id == 202 ? 12 : 8);
+					enemy.lastStrikeTick = m_tick;
 					enemy.nextAttack = m_tick + kRate;
-					if (profile.hp <= 0) { profile.hp = 100; profile.position = m_spawn; session.message = "You wake in the village. Your belongings and progress are safe. Eat bread and retry the fight."; Stop(session); }
 					break;
 				}
 			}
@@ -1547,7 +1593,13 @@ namespace willowmere
 		for (const auto* enemy : {&m_enemy, &m_warden})
 		{
 			if (enemy == &m_warden && !m_has_warden) { continue; }
-			if (Distance(self.position, enemy->position) <= radius) { enemies.push_back({{"id", enemy->id}, {"x", enemy->position.x}, {"z", enemy->position.z}, {"hp", enemy->hp}, {"maxHp", enemy->maxHp}, {"alive", enemy->hp > 0}}); }
+			if (Distance(self.position, enemy->position) <= radius)
+			{
+				const char* phase = enemy->slamPhase == Enemy::SlamPhase::Windup ? "windup" : enemy->slamPhase == Enemy::SlamPhase::Recovery ? "recovery" : "idle";
+				enemies.push_back({{"id", enemy->id}, {"x", enemy->position.x}, {"z", enemy->position.z}, {"hp", enemy->hp}, {"maxHp", enemy->maxHp}, {"alive", enemy->hp > 0},
+				    {"attack", {{"kind", "slam"}, {"phase", phase}, {"sequence", enemy->slamSequence}, {"startTick", enemy->slamStart}, {"impactTick", enemy->slamImpact},
+				        {"recoveryEndTick", enemy->slamRecoveryEnd}, {"x", enemy->slamPosition.x}, {"z", enemy->slamPosition.z}, {"radius", kSlamRadius}, {"lastStrikeTick", enemy->lastStrikeTick}}}});
+			}
 		}
 		for (const auto& [id, ground] : m_ground_items)
 		{

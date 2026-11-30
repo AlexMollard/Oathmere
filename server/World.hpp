@@ -147,6 +147,7 @@ namespace willowmere
 		};
 		struct Enemy
 		{
+			enum class SlamPhase { Idle, Windup, Recovery };
 			int id = 201;
 			Point position;
 			int hp = 30;
@@ -154,6 +155,12 @@ namespace willowmere
 			std::uint64_t respawnTicks = 300;
 			std::uint64_t readyAt = 0;
 			std::uint64_t nextAttack = 0;
+			std::uint64_t lastStrikeTick = 0;
+			SlamPhase slamPhase = SlamPhase::Idle;
+			int regularStrikes = 0;
+			std::uint64_t slamSequence = 0;
+			std::uint64_t slamStart = 0, slamImpact = 0, slamRecoveryEnd = 0;
+			Point slamPosition{};
 		};
 		struct Item
 		{
