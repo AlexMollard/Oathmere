@@ -8,7 +8,7 @@ AetherCore owns the public C# `FootPlacementRig`, bounded eight-leg `FootPlaceme
 
 Oathmere supplies rig bindings, actual weighted footwear/creature geometry and exact terrain/floor queries. Players, residents, guide and Mire Warden use the engine controller; slime uses the engine body-support helper. Warden now has an 18-joint rig and six clips. Weighted soles replace duplicate rigid samples when available; no weighted vertices or correction passes were removed.
 
-Engine implementation is committed as `dbad014035754892b3243f0a3e346532e32f2ee2`; Oathmere pins that published commit.
+Engine IK implementation is committed as `dbad014035754892b3243f0a3e346532e32f2ee2`; Oathmere pins the published engine history containing that implementation.
 
 ## Source and contact checks
 
@@ -17,6 +17,8 @@ Engine implementation is committed as `dbad014035754892b3243f0a3e346532e32f2ee2`
 - Avatar integration: 449,470 actual-manifest assertions passed, including independent diagnostic skinning across transform/profile changes. Removing diagnostic-cache clearing reproduced a stale-result failure before the passing run.
 - Complete ClientTests passed. House-floor caching matched the original query in 125,080 independent comparisons, including actual houses, representable edge neighbors, overlaps, eviction and reload. A separate 50,000-query interval allocated zero bytes. Game compilation reported zero warnings/errors. Locality counts are synthetic CPU traces, not production measurements.
 - The earlier complete game run passed 127 Python tests, seven managed suites and five server CTest suites. Rebuilt Editor/runtime smokes reached readiness and exited cleanly with zero GPU validation findings. Native terrain and independent SDK fixtures passed; final matching-package repetitions remain pending.
+- Refreshed independent native fixture: three real rigs, all four motion phases, eight captures and 341,722 weighted contact checks passed. Maximum stance penetration was 0.160 mm; bone-length error was 0.0114 mm. SDK/source/artifact binding and clean owned-Editor shutdown are recorded in `foot-ik-independent/native-floor-regions/{result,binding}.json`. An initial capture-save observer race is preserved separately from the passing bounded-wait rerun.
+- The refreshed independent native fixture passed against the latest published SDK, current terrain provider and actual ten house bounds: 2,365 ticks, 341,722 weighted contact checks, 0.160 mm worst stance penetration and 0.0115 mm bone-length error across three rigs and four motion phases. Eight captures were retained and the owned Editor shut down cleanly. The initial asynchronous capture-save wait failure is preserved separately; the bounded-wait helper reran the same candidate. Evidence: `foot-ik-independent/native-floor-regions/result.json`.
 
 Source logs are under engine `logs/qualification/2026-11-30-*`; floor logs are `logs/oathmere/2026-11-30/foot-ik-house-floor-{client-tests,game-build}.log`.
 
@@ -44,10 +46,18 @@ Latest unchanged 1280 x 720 hardware pacing still fails:
 
 All intervals had zero frames above 100 ms. Evidence: `logs/oathmere/2026-11-30/foot-ik/browser-floor-regions-performance/harvest-final-browser.json`. The median improved substantially, but these results do not qualify at the existing tail limits.
 
+A subsequent full-game repetition reproduced 27.79 ms village and 27.87 ms forest p95, then captured a separate ten-second CPU profile after timing. Numeric Wasm function IDs do not identify individual managed solver methods. Source inspection confirms three completion-guarded in-flight GPU frames already overlap CPU work; the loop does not await GPU completion every frame. Existing observer counters cannot distinguish CPU deadline misses from a full submission queue. Evidence: `foot-ik/browser-committed-cpu-profile/harvest-final-browser.json` and `cpu-profile.json` (the package remains the pre-commit publication described below).
+
+Opt-in bounded engine timing then measured the actual game's ten-second interval: 981 callbacks, 707 accepted submissions and 274 full-slot rejections, with no other submission outcomes. CPU callback spans occupied 93.4% of the interval. Simulation consumed 6,474 ms across 601 ticks (about 10.8 ms/tick); extraction averaged 0.61 ms and draw encoding/submission 2.12 ms per callback, including rejected callbacks. Accepted timestamp p95 was 25.69 ms. This is instrumented CPU/submission evidence, not a displayed-frame qualification result. Ring counts, accepted frame indices and fixed ticks reconciled with the public counters. Evidence: `foot-ik/browser-frame-ring/frame-timings{,-summary}.json`.
+
+The diagnostic Web publication `0dcc0510-220d-4078-a09b-98a862d764e3` passed ordinary export checks. The full engine suite with timing-history tests passed 1,773 cases / 252,792 assertions, with eight opt-in GPU guards skipped. The new history tests passed two cases / 22 assertions. Timing is opt-in and does not change scheduling or resource retirement.
+
+The diagnostic implementation is published in engine commit `79282287990e7c9daa89483f3dd32caef082e887`. A separate ordinary-play browser run confirmed `enabled: false`, zero history and continued frame progress without the URL opt-in (`browser-frame-ring-disabled-fixed/`). The preceding helper failure retained a contradictory opt-in assertion; it was corrected without changing the game or engine.
+
 ## Packages and remaining work
 
 Latest pre-commit native publish: `ed61a355-17d9-425e-9603-c1db71a2d502`; Web publish: `83bb1350-3cf6-4602-9481-24f8912e4d52`. Both passed export checks and matched complete source/artifact inventories in `logs/oathmere/2026-11-30/foot-ik/source-and-artifacts-floor-regions.json`. They were built from the tested working tree before the engine commit; later commit-labelled publications must retain their own evidence.
 
-Remaining: resolve the p95 gate, republish matching committed sources, rerun replacement/hill checks, refresh the independent native fixture, and repeat shipped native cadence plus three graceful lifecycle cycles. Hidden native producer cadence must not be described as displayed FPS.
+Remaining: resolve the p95 gate, republish matching committed sources, rerun replacement/hill checks and repeat shipped native cadence plus three graceful lifecycle cycles. Hidden native producer cadence must not be described as displayed FPS.
 
 The damaged main-host save remains stopped and untouched; no recovery or deployment was performed. QA worlds stay separate. Git checkpoint commits/pushes are explicitly authorized. The broader RuneScape 3 graphics, flow and cleanliness goal remains active beyond this subsystem.
