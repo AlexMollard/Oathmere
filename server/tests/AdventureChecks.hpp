@@ -153,7 +153,7 @@ namespace
 		Check(send({{"type","attack"},{"target",202}}), "first final-hit contender");
 		Check(Command(world,{{"type","attack"},{"seq",1},{"target",202}},2), "second final-hit contender");
 		Advance(world, 2);
-		Check(world.Snapshot(1)["adventureStage"] == 3 && world.Snapshot(2)["adventureStage"] == 2, "only final hitter receives Warden credit");
+		Check(world.Snapshot(1)["adventureStage"] == 3 && world.Snapshot(2)["adventureStage"] == 2, "contender who lands no damage receives no Warden credit");
 		Advance(world, 600); Check(world.Snapshot(1)["enemies"][1]["hp"] == 80, "Warden respawns after thirty seconds");
 		std::filesystem::remove_all(kAdventurePath);
 	}

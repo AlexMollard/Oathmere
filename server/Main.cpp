@@ -206,7 +206,7 @@ int main(int argc, char** argv)
 					if (!reply.accepted)
 					{
 						++rejected;
-						if ((reply.violation && ++found->second.rejected > 8) || !Send(event.peer, willowmere::Json{{"v", 1}, {"type", "error"}, {"message", reply.error}}.dump(), true)) { drop(event.peer); }
+						if ((reply.violation && ++found->second.rejected > 8) || !Send(event.peer, willowmere::Json{{"v", 1}, {"type", reply.social ? "social_error" : "error"}, {"message", reply.error}}.dump(), true)) { drop(event.peer); }
 					}
 					else if (!reply.packet.empty())
 					{
@@ -237,6 +237,15 @@ int main(int argc, char** argv)
 				{
 					state.received = 0;
 					if ((!state.joined && Clock::now() - state.connected > std::chrono::seconds(5)) || Backlogged(*peer)) { stale.push_back(peer); continue; }
+					bool socialReady = true;
+					if (state.joined)
+					{
+						for (const auto& social : world.TakeSocialEvents(state.id))
+						{
+							if (!Send(peer, social.dump(), true)) { stale.push_back(peer); socialReady = false; break; }
+						}
+					}
+					if (!socialReady) { continue; }
 					if (state.joined && !Send(peer, world.Snapshot(state.id, options.radius).dump(), false)) { stale.push_back(peer); }
 					else if (state.joined) { ++snapshots; }
 				}

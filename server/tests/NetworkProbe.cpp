@@ -7,6 +7,7 @@
 #include <memory>
 #include <limits>
 #include <thread>
+#include <set>
 #include <enet/enet.h>
 
 using willowmere::Json;
@@ -21,6 +22,9 @@ namespace
 		Json state;
 		willowmere::Point movementOrigin;
 		bool hasMovementOrigin = false;
+		std::set<std::uint64_t> socialIds;
+		std::vector<std::string> socialTexts;
+		int socialErrors = 0;
 	};
 	void Send(Client& client, Json packet)
 	{
@@ -50,12 +54,13 @@ int main(int argc, char** argv)
 	{
 		std::string hostName = "127.0.0.1", resumePath;
 		int port = 27056, count = 2, seconds = 5;
-		bool exercise = false, flood = false;
+		bool exercise = false, flood = false, social = false;
 		for (int i = 1; i < argc; ++i)
 		{
 			const std::string argument = argv[i];
 			if (argument == "--exercise") { exercise = true; continue; }
 			if (argument == "--flood") { flood = true; continue; }
+			if (argument == "--social") { social = true; continue; }
 			if (++i >= argc) { throw std::runtime_error("Missing probe option value"); }
 			if (argument == "--host") { hostName = argv[i]; }
 			else if (argument == "--port") { port = std::stoi(argv[i]); }
@@ -65,6 +70,7 @@ int main(int argc, char** argv)
 			else { throw std::runtime_error("Unknown probe option"); }
 		}
 		if (count < 1 || count > 128 || port < 1 || port > 65535 || seconds < 1 || seconds > 3600) { throw std::runtime_error("Probe option out of range"); }
+		if (social && (count != 2 || exercise || flood)) { throw std::runtime_error("Social probe requires exactly two clients without exercise/flood"); }
 		Json credentials = Json::array();
 		if (!resumePath.empty() && std::filesystem::exists(resumePath)) { std::ifstream file(resumePath); file >> credentials; }
 		if (enet_initialize() != 0) { throw std::runtime_error("ENet initialize failed"); }
@@ -132,7 +138,7 @@ int main(int argc, char** argv)
 								client.movementOrigin = {player.at("x"), player.at("z")};
 								client.hasMovementOrigin = true;
 							}
-							if (player.at("id") != value.at("you") && (player.contains("inventory") || player.contains("xp") || player.contains("equipment") || player.contains("pendingCoins") || player.contains("slotsUsed"))) { throw std::runtime_error("Server leaked private progression"); }
+							if (player.at("id") != value.at("you") && (player.contains("inventory") || player.contains("xp") || player.contains("pendingCoins") || player.contains("slotsUsed") || player.contains("bagSlots") || player.contains("skills") || player.contains("skillXp") || player.contains("adventureStage") || player.contains("localStories"))) { throw std::runtime_error("Server leaked private progression"); }
 						}
 						if (indexes.at(event.peer) != 0)
 						{
@@ -140,8 +146,26 @@ int main(int argc, char** argv)
 							for (const auto& enemy : value.at("enemies")) { if (enemy.at("alive") == false) { sharedEnemy = true; } }
 						}
 					}
+					else if (value.at("type") == "social" && social)
+					{
+						if (event.channelID != 0 || !(packet->flags & ENET_PACKET_FLAG_RELIABLE)) { throw std::runtime_error("Social event did not use reliable transport channel"); }
+						const auto& message = value.at("event");
+						if (!client.socialIds.insert(message.at("id").get<std::uint64_t>()).second) { throw std::runtime_error("Duplicate social event"); }
+						client.socialTexts.push_back(message.at("text"));
+					}
+					else if (value.at("type") == "social_error" && social) { ++client.socialErrors; }
 					else if (value.at("type") == "error" && !flood) { throw std::runtime_error("Server rejected healthy probe: " + value.at("message").get<std::string>()); }
 				}
+			}
+			if (social && clients[0].welcomed && clients[1].welcomed && !clients[0].state.empty() && !clients[1].state.empty())
+			{
+				auto& first = clients[0]; auto& second = clients[1];
+				if (stage == 0) { Send(first, {{"type","chat"},{"channel","nearby"},{"text","local"}}); Send(first, {{"type","chat"},{"channel","world"},{"text","global"}}); stage = 1; }
+				else if (stage == 1 && first.socialTexts.size() == 2 && second.socialTexts.size() == 2) { Send(first, {{"type","party_invite"},{"target",second.id}}); stage = 2; }
+				else if (stage == 2 && !second.state.at("partyInvites").empty()) { Send(second, {{"type","party_accept"},{"invite",second.state["partyInvites"][0]["id"]}}); stage = 3; }
+				else if (stage == 3 && !first.state.at("party").is_null() && !second.state.at("party").is_null() && second.state["party"]["members"].size() == 2) { Send(second, {{"type","chat"},{"channel","party"},{"text","private"}}); stage = 4; }
+				else if (stage == 4 && first.socialTexts.size() == 3 && second.socialTexts.size() == 3) { Send(first, {{"type","party_leave"}}); Send(first, {{"type","chat"},{"channel","world"},{"text","rate-blocked"}}); stage = 5; }
+				else if (stage == 5 && first.state.at("party").is_null() && first.socialErrors > 0) { Send(second, {{"type","chat"},{"channel","party"},{"text","alone"}}); stage = 6; }
 			}
 			if (exercise && clients[0].welcomed)
 			{
@@ -151,7 +175,7 @@ int main(int argc, char** argv)
 				else if (stage == 2 && actor.state.value("questComplete", false)) { Send(actor, {{"type", "attack"}, {"target", 201}}); stage = 3; }
 				else if (stage == 3 && Count(actor.state, "coin") >= 7) { stage = 4; }
 			}
-			if (!exercise && Clock::now() >= nextMove)
+			if (!exercise && !social && Clock::now() >= nextMove)
 			{
 				for (int i = 0; i < count; ++i)
 				{
@@ -190,6 +214,7 @@ int main(int argc, char** argv)
 		if (!resumePath.empty()) { std::ofstream file(resumePath); file.exceptions(std::ios::badbit | std::ios::failbit); file << credentials.dump(2); }
 		if (exercise && (stage != 4 || (count > 1 && (!sharedResource || !sharedEnemy)))) { throw std::runtime_error("Gameplay/shared-state exercise incomplete; use a fresh server data directory and --seconds 25"); }
 		if (flood && !floodDisconnected) { throw std::runtime_error("Flooding client was not disconnected"); }
+		if (social && (stage != 6 || clients[0].socialTexts.size() != 3 || clients[1].socialTexts.size() != 4 || clients[1].socialTexts.back() != "alone" || clients[0].socialErrors == 0)) { throw std::runtime_error("Reliable social delivery, party privacy or isolated rejection exercise incomplete"); }
 		std::cout << Json{{"type", "probeReport"}, {"clients", count}, {"seconds", seconds}, {"snapshots", totalSnapshots}, {"bytesReceived", bytesReceived}, {"minimumTickSpan", minTickSpan}, {"peakVisible", peakVisible}, {"gameplayStage", stage}, {"sharedResource", sharedResource}, {"sharedEnemy", sharedEnemy}, {"floodDisconnected", floodDisconnected}, {"firstPlayer", clients[0].id}, {"firstPlayerCoins", Count(clients[0].state, "coin")}, {"firstPlayerQuest", clients[0].state.value("questComplete", false)}, {"passed", true}}.dump() << '\n';
 		return 0;
 	}

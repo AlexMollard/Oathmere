@@ -348,6 +348,7 @@ namespace
 
 #include "AdventureChecks.hpp"
 #include "WardenCombatChecks.hpp"
+#include "SocialChecks.hpp"
 #include "SkillChecks.hpp"
 #include "BackpackChecks.hpp"
 #include "FeedbackChecks.hpp"
@@ -365,6 +366,8 @@ int main()
 		SkillChecks();
 		AdventureChecks();
 		WardenCombatChecks();
+		SocialChecks();
+		CooperativeWardenChecks();
 		NavigationChecks();
 		InteriorChecks();
 		AdditiveResourcePersistenceChecks();

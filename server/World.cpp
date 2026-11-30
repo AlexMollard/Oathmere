@@ -976,6 +976,8 @@ namespace willowmere
 		session.runExhausted = m_profiles.at(token).runEnergyUnits < 100;
 		session.window = m_tick / kRate;
 		m_sessions.emplace(peer, std::move(session));
+		auto& social = m_social_profiles[m_profiles.at(token).id];
+		social.token = token; social.offlineUntil = 0;
 		return {true, {}, {{"v", 1}, {"type", "welcome"}, {"player", m_profiles.at(token).id}, {"resume", token}, {"tick", m_tick}, {"rate", kRate}}};
 	}
 
@@ -997,9 +999,14 @@ namespace willowmere
 			if (type == "hello") { return Hello(peer, packet); }
 			if (active == m_sessions.end()) { return {false, "Send hello before commands", {}}; }
 			auto& session = active->second;
-			if (!packet.contains("seq") || !Integer(packet["seq"]) || (packet["seq"].is_number_integer() && !packet["seq"].is_number_unsigned() && packet["seq"].get<std::int64_t>() <= 0)) { return {false, "Invalid command sequence", {}}; }
+			const bool socialCommand = type == "chat" || type == "greet" || type == "party_invite" || type == "party_accept" || type == "party_decline" || type == "party_leave";
+			if (!packet.contains("seq") || !Integer(packet["seq"]) || (packet["seq"].is_number_integer() && !packet["seq"].is_number_unsigned() && packet["seq"].get<std::int64_t>() <= 0)) { return {false, "Invalid command sequence", {}, true, socialCommand}; }
 			const auto sequence = packet["seq"].get<std::uint64_t>();
-			if (sequence <= session.sequence) { return {false, "Stale command sequence", {}}; }
+			if (sequence <= session.sequence) { return {false, "Stale command sequence", {}, true, socialCommand}; }
+			if (socialCommand)
+			{
+				auto reply = HandleSocial(session, packet, type, sequence); reply.social = true; return reply;
+			}
 			// Only a committed ordinary intent cancels a queued exchange. Rejected
 			// packets leave its pursuit intact; a replacement story sets its own queue.
 			struct AcceptedIntent
@@ -1346,18 +1353,22 @@ namespace willowmere
 			const auto weapon = profile.equipment.find("weapon");
 			if (weapon != profile.equipment.end() && SkillLevel(profile.skillXp.at("combat")) < m_items.at(weapon->second).requiredCombatLevel) { session.message = "Your Combat level is too low to wield that weapon."; Stop(session); return; }
 			const int damage = (weapon == profile.equipment.end() ? 2 : m_items.at(weapon->second).attackDamage) + std::min(9, SkillLevel(profile.skillXp.at("combat")) / 2);
-			if (enemy.hp <= damage && !RewardCoins(profile, warden ? 15 : 2)) { session.message = "Claim your pending rewards before fighting again."; Stop(session); return; }
+			const int actualDamage = std::min(enemy.hp, damage);
+			if (enemy.hp <= damage && !(warden ? RewardWarden(enemy, profile, actualDamage) : RewardCoins(profile, 2))) { session.message = "Claim pending rewards before finishing this encounter."; Stop(session); return; }
+			if (warden && enemy.hp > damage)
+			{
+				auto& contribution = enemy.contributions[profile.id]; contribution.damage += actualDamage; contribution.tick = m_tick;
+			}
 			enemy.hp = std::max(0, enemy.hp - damage);
 			profile.nextAction = m_tick + kRate;
 			if (enemy.hp == 0)
 			{
 				enemy.slamPhase = Enemy::SlamPhase::Idle;
 				enemy.regularStrikes = 0;
-				GrantExperience(profile, warden ? 100 : 30);
-				GrantSkillExperience(profile, "combat", warden ? 100 : 30);
-				if (warden && profile.adventureStage == 2) { profile.adventureStage = 3; }
+				if (!warden) { GrantExperience(profile, 30); GrantSkillExperience(profile, "combat", 30); }
+				enemy.contributions.clear();
 				enemy.readyAt = m_tick + enemy.respawnTicks;
-				session.message = warden ? "Mire Warden defeated! Return to Elowen for your reward." : "The meadow slime dissolves. You earned two coins and 30 XP.";
+				if (!warden) { session.message = "The meadow slime dissolves. You earned two coins and 30 XP."; }
 				Stop(session);
 			}
 		}
@@ -1366,6 +1377,7 @@ namespace willowmere
 	void World::Tick()
 	{
 		++m_tick;
+		TickSocial();
 		UpdateResidents();
 		for (auto& resource : m_resources)
 		{
@@ -1378,6 +1390,7 @@ namespace willowmere
 			{
 				enemy->hp = enemy->maxHp; enemy->readyAt = 0; enemy->nextAttack = m_tick;
 				enemy->slamPhase = Enemy::SlamPhase::Idle; enemy->regularStrikes = 0;
+				enemy->contributions.clear();
 			}
 		}
 		for (auto& [peer, session] : m_sessions)
@@ -1494,7 +1507,15 @@ namespace willowmere
 		}
 	}
 
-	void World::Disconnect(PeerId peer) { m_sessions.erase(peer); }
+	void World::Disconnect(PeerId peer)
+	{
+		const auto found = m_sessions.find(peer);
+		if (found != m_sessions.end())
+		{
+			m_social_profiles[m_profiles.at(found->second.token).id].offlineUntil = m_tick + 30 * kRate;
+			m_sessions.erase(found);
+		}
+	}
 
 	Json World::ActionFeedback(const Profile& profile, const Session& session) const
 	{
@@ -1607,6 +1628,7 @@ namespace willowmere
 		}
 		return {{"v", 1}, {"type", "state"}, {"tick", m_tick}, {"you", self.id}, {"players", players}, {"resources", resources}, {"enemies", enemies}, {"groundItems", groundItems}, {"message", active->second.message}, {"questComplete", self.questComplete}, {"adventureStage", self.adventureStage}, {"contractsCompleted", self.contractsCompleted}, {"skills", self.skillXp}, {"legacyXp", self.legacyXp}, {"bagSlots", ReconciledBag(self)},
 			{"movement", {{"runEnabled", self.runEnabled}, {"energy", self.runEnergyUnits / 20}, {"running", active->second.running}}}, {"action", ActionFeedback(self, active->second)},
+			{"onlineCount", m_sessions.size()}, {"party", PartySnapshot(self)}, {"partyInvites", InviteSnapshot(self)},
 			{"residents", residents}, {"localStories", stories}, {"conversation", active->second.conversation}};
 	}
 }

@@ -24,6 +24,7 @@ namespace willowmere
 		std::string error;
 		Json packet;
 		bool violation = true;
+		bool social = false;
 	};
 
 	// Single-threaded deterministic world; no renderer, window, ECS or scripting dependency.
@@ -36,6 +37,7 @@ namespace willowmere
 		void Disconnect(PeerId peer);
 		void Tick();
 		Json Snapshot(PeerId peer, double radius = 32) const;
+		std::vector<Json> TakeSocialEvents(PeerId peer);
 		void Save(const std::filesystem::path& dataDirectory) const;
 		void Load(const std::filesystem::path& dataDirectory);
 		bool IsWalkable(Point point) const;
@@ -45,6 +47,7 @@ namespace willowmere
 		static constexpr std::uint64_t kRate = 20;
 
 	private:
+		friend struct SocialTestAccess;
 		struct NavigationObstacle
 		{
 			int id = 0;
@@ -130,6 +133,7 @@ namespace willowmere
 			std::string pendingStory;
 			std::string pendingStoryStep;
 			Json conversation = nullptr;
+			std::vector<Json> socialEvents;
 		};
 		struct Resource
 		{
@@ -161,6 +165,8 @@ namespace willowmere
 			std::uint64_t slamSequence = 0;
 			std::uint64_t slamStart = 0, slamImpact = 0, slamRecoveryEnd = 0;
 			Point slamPosition{};
+			struct Contribution { int damage = 0; std::uint64_t tick = 0; };
+			std::map<std::uint64_t, Contribution> contributions;
 		};
 		struct Item
 		{
@@ -272,6 +278,27 @@ namespace willowmere
 		std::map<int, Point> m_stations;
 		bool StationExchange(Profile& profile, int target, std::string& message) const;
 		bool CanFightWarden(const Profile& profile) const;
+		Reply HandleSocial(Session& session, const Json& packet, const std::string& type, std::uint64_t sequence);
+		void TickSocial();
+		void LeaveParty(std::uint64_t player);
+		Json PartySnapshot(const Profile& profile) const;
+		Json InviteSnapshot(const Profile& profile) const;
+		bool RewardWarden(Enemy& enemy, Profile& hitter, int damage);
+		struct SocialProfile
+		{
+			std::string token;
+			std::uint64_t party = 0, offlineUntil = 0, refillAt = 0;
+			int tokens = 3;
+		};
+		struct Party { std::vector<std::uint64_t> members; };
+		struct PartyInvite { std::uint64_t from = 0, target = 0, party = 0, expires = 0; };
+		std::map<std::uint64_t, SocialProfile> m_social_profiles;
+		std::map<std::uint64_t, Party> m_parties;
+		std::map<std::uint64_t, PartyInvite> m_party_invites;
+		std::uint64_t m_next_party = 1, m_next_invite = 1, m_next_social_event = 1, m_world_chat_tick = 0;
+		int m_world_chat_tokens = 4;
+		const Profile* SocialPlayer(std::uint64_t player) const;
+		PeerId SocialPeer(std::uint64_t player) const;
 		Point m_spawn;
 		Point m_guide;
 		int m_guide_id = 101;
