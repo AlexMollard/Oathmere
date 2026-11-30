@@ -7,13 +7,14 @@ damage, gathering timers and quest rewards remain server authoritative.
 
 Click ground to walk, a willow to gather logs, copper to gather ore, Guide Elowen
 to talk/deliver five logs, or a Meadow Slime to approach and attack. Stop action
-cancels the server action. The nickname applies on the next join and must fit
-32 UTF-8 bytes. Open **World** (or **Connection** when offline) in the feedback
-panel for nickname, Disconnect and Reconnect controls. They stay tucked away during
-play. Escape ends nickname editing first; a subsequent Escape closes the drawer.
+cancels the server action. Display names must fit 32 UTF-8 bytes. Open **Menu**
+for Apply name, Disconnect and Reconnect controls. Apply name updates your existing
+character while connected; when offline, enter a name and reconnect. Escape ends
+name editing first; a subsequent Escape closes the drawer.
 Disconnect/Reconnect preserve the server-issued profile credential.
-Only that opaque credential is saved on the device, under the existing
-`willowmere_resume` key. The publish storage ID is also retained for compatibility.
+The device saves that opaque credential under the existing `willowmere_resume`
+key, along with its preferred name and per-character mute list. Character progress
+stays on the server. The publish storage ID is retained for compatibility.
 
 Native defaults are `127.0.0.1:27056`; the script's public `Host` and `Port` fields
 can override them. Browser routing uses `[publish.web.network]`, alias `oathmere`;

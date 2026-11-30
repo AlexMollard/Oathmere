@@ -74,6 +74,11 @@ description: Qualify matching Oathmere Vulkan/WebGPU builds and update the owned
    disappear beneath the atlas. Ordinary atlas clicks can select a place label
    instead of an exact coordinate: retain that evidence and use visible clear
    world waypoints when a test requires an exact approach.
+   Before treating a qualification planner's unreachable result as a game defect,
+   bind its world, collision clearance and interaction reach to the server source.
+   Older scatter helpers can inflate clearance and incorrectly reject real doorways.
+   Preserve that failed attempt, then verify an ordinary input route with the exact
+   authoritative bounds; never enlarge the interaction range to make a test pass.
    For distant destinations, choose Fit world before projecting an Atlas point;
    verify it lies inside the map viewport and that the transmitted destination
    matches. Do not grade an intermediate arrival capture as the requested region.

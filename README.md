@@ -49,6 +49,11 @@ scale, Internet capacity or complete platform parity.
 
 ## In the village
 
+![Mara moving out of the Mire Warden's marked slam area, with the warning and countdown visible](docs/images/oathmere-warden-slam.png)
+
+*A Mire Slam in browser WebGPU gameplay. Leave the amber circle before impact,
+then use the Warden's recovery to strike. Nearby fighters share the reward pool.*
+
 ![A traveller among Rookwood's trees and ground cover, with foreground canopies cleared from the view](docs/images/oathmere-rookwood-woodland.png)
 
 *Rookwood's planted woodland in native Vulkan gameplay. Foreground leaves yield
@@ -93,6 +98,9 @@ records resident routines, connected local stories and continuous countryside ho
 licensed sources and the frontier palette. The
 [interactive woodland qualification](docs/qualification/2026-11-29-interactive-woodland.md)
 records harvestable trees, scenery actions and dense-world rendering checks. The
+[social-world and Warden qualification](docs/qualification/2026-11-30-social-world-and-warden.md)
+records the shared chat, parties, cooperative rewards and new frontier landmarks,
+including the remaining live acceptance checks. The
 [host recovery report](docs/qualification/2026-11-29-final-facing-and-host-update.md)
 records the separate live-world recovery status.
 
