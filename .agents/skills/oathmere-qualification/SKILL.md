@@ -111,6 +111,13 @@ description: Qualify matching Oathmere Vulkan/WebGPU builds and update the owned
    Keep both full reports; collect CPU profiles after the timing interval so
    profiling does not contaminate pacing. Unsymbolicated stacks do not identify
    individual managed methods.
+   When observer cadence is ambiguous, use a separate `?frameTimings=1` run and
+   read `aetherRuntime.readFrameTimings()` outside its measurement interval.
+   Reconcile cumulative outcomes, accepted frame indices and fixed ticks before
+   attributing delays. Compare simulation/extraction/draw CPU spans and exact
+   gate backpressure; three pending submissions do not imply a per-frame GPU
+   completion wait. Accepted timestamps are submissions, not presentation or GPU
+   duration. Keep the ordinary, diagnostics-disabled pacing gate unchanged.
 7. Exercise three owned native startups and graceful shutdowns. Check readiness,
    exit codes, runtime errors and unchanged package hashes. Capture genuine game
    screenshots and preserve imported art provenance.
