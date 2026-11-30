@@ -15,6 +15,8 @@
 /game/animations/
 /game/assets/models/characters/*.skel
 /game/assets/models/characters/*.animset
+/game/assets/models/WardenSigil.skel
+/game/assets/models/WardenSigil.animset
 **/__pycache__/
 **/.aether/
 *.pyc
