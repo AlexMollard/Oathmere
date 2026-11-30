@@ -13,6 +13,7 @@ public sealed class ModularAvatarManifest
 	public readonly HashSet<string> BodyNames=new(StringComparer.Ordinal);
 	public readonly Dictionary<string,string[]> Colorways=new(StringComparer.Ordinal);
 	public readonly Vector3[] Skin=new Vector3[4],Hair=new Vector3[4];
+	public readonly AvatarFootContactProfile?[] FootContacts=new AvatarFootContactProfile?[4];
 	public static ModularAvatarManifest? Read(string? text)
 	{
 		if(string.IsNullOrWhiteSpace(text))return null;
@@ -20,6 +21,18 @@ public sealed class ModularAvatarManifest
 		if(!root.TryGetProperty("parts",out JsonElement parts))return null; // Legacy project fixtures.
 		if(parts.ValueKind!=JsonValueKind.Array || parts.GetArrayLength()>100)throw new JsonException("Invalid modular parts manifest.");
 		ModularAvatarManifest result=new();
+		if(root.TryGetProperty("footContacts",out JsonElement contacts))
+		{
+			if(contacts.ValueKind!=JsonValueKind.Array || contacts.GetArrayLength()!=4)throw new JsonException("Invalid footwear contacts.");
+			foreach(JsonElement contact in contacts.EnumerateArray())
+			{
+				int body=contact.GetProperty("bodyType").GetInt32();string outfit=contact.GetProperty("outfit").GetString() ?? "";
+				if(body is <0 or >1 || outfit is not ("Peasant" or "Ranger"))throw new JsonException("Invalid footwear contact identity.");
+				int index=body*2+(outfit=="Ranger" ? 1 : 0);
+				if(result.FootContacts[index]!=null)throw new JsonException("Duplicate footwear contacts.");
+				result.FootContacts[index]=AvatarFootContactProfile.Read(contact);
+			}
+		}
 		foreach(JsonElement value in parts.EnumerateArray())
 		{
 			string name=value.GetProperty("name").GetString() ?? "";

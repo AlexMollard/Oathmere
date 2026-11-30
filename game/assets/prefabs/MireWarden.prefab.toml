@@ -20,6 +20,11 @@ base_color = [0.53,0.59,0.57,1]
 roughness = 0.93
 metallic = 0
 albedo = 'project://assets/vendor/polyhaven/medieval_blocks_03.png'
+[entities.skinned]
+clip = 0
+looping = true
+speed = 1.0
+time = 0.0
 
 [[entities]]
 name = 'MireWarden wood'
@@ -35,6 +40,11 @@ base_color = [0.58,0.52,0.43,1]
 roughness = 0.93
 metallic = 0
 albedo = 'project://assets/vendor/polyhaven/weathered_brown_planks.png'
+[entities.skinned]
+clip = 0
+looping = true
+speed = 1.0
+time = 0.0
 
 [[entities]]
 name = 'MireWarden stone'
@@ -50,6 +60,11 @@ base_color = [0.84,0.88,0.85,1]
 roughness = 0.93
 metallic = 0
 albedo = 'project://assets/vendor/polyhaven/medieval_blocks_03.png'
+[entities.skinned]
+clip = 0
+looping = true
+speed = 1.0
+time = 0.0
 
 [[entities]]
 name = 'MireWarden leafdark'
@@ -64,6 +79,11 @@ index = 3
 base_color = [0.14,0.23,0.1,1]
 roughness = 0.93
 metallic = 0
+[entities.skinned]
+clip = 0
+looping = true
+speed = 1.0
+time = 0.0
 
 [[entities]]
 name = 'MireWarden reed'
@@ -78,6 +98,11 @@ index = 4
 base_color = [0.35,0.4,0.21,1]
 roughness = 0.93
 metallic = 0
+[entities.skinned]
+clip = 0
+looping = true
+speed = 1.0
+time = 0.0
 
 [[entities]]
 name = 'MireWarden eye'
@@ -92,6 +117,11 @@ index = 5
 base_color = [0.09,0.11,0.1,1]
 roughness = 0.93
 metallic = 0
+[entities.skinned]
+clip = 0
+looping = true
+speed = 1.0
+time = 0.0
 
 [[entities]]
 name = 'MireWarden gold'
@@ -106,3 +136,8 @@ index = 6
 base_color = [0.73,0.54,0.24,1]
 roughness = 0.93
 metallic = 0
+[entities.skinned]
+clip = 0
+looping = true
+speed = 1.0
+time = 0.0

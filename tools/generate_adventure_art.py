@@ -11,8 +11,10 @@ import zlib
 
 if __package__:
  from . import generate_art as base
+ from . import creature_rig
 else:
  import generate_art as base
+ import creature_rig
 
 
 def furnace():
@@ -119,31 +121,46 @@ def board():
 
 
 def warden():
- m=base.Mesh()
+ m=creature_rig.WardenMesh()
  for sign in (-1,1):
+  side='l' if sign==1 else 'r'
   x=sign*.22
+  m.joint='foot_'+side
   m.rock((x,.15,.06),(.20,.16,.28),'stonedark',6)
-  m.beam((x,.19,0),(sign*.17,.63,0),.105,'wood',6)
-  m.rock((x,.40,.10),(.14,.22,.11),'stone',5,phase=sign)
+  m.joint='calf_'+side
+  m.beam((x,.19,.06),(sign*.21,.40,.04),.105,'wood',6)
+  m.rock((x,.32,.10),(.14,.13,.11),'stone',5,phase=sign)
+  m.joint='thigh_'+side
+  m.beam((sign*.21,.40,.04),(sign*.17,.63,0),.105,'wood',6)
+  m.rock((sign*.20,.51,.07),(.14,.13,.11),'stone',5,phase=sign)
+ m.joint='spine'
  m.rock((0,.86,0),(.40,.43,.24),'leafdark',7)
  # Three separate overlapping stone chest scales and broad shoulder plates.
  for y,width in ((.69,.27),(.90,.34),(1.10,.29)):
   m.rock((0,y,.18),(width,.14,.105),'stone' if y!=.9 else 'stonedark',6)
  for sign in (-1,1):
+  side='l' if sign==1 else 'r'
+  m.joint='upperarm_'+side
   m.beam((sign*.34,1.13,0),(sign*.57,.79,.015),.105,'wood',6)
-  m.beam((sign*.57,.79,.015),(sign*.55,.53,.08),.10,'leafdark',6)
   m.rock((sign*.43,1.18,0),(.23,.19,.23),'stonedark',5)
+  m.joint='lowerarm_'+side
+  m.beam((sign*.57,.79,.015),(sign*.55,.53,.08),.10,'leafdark',6)
+  m.joint='hand_'+side
   m.rock((sign*.55,.57,.07),(.14,.17,.15),'stone',6)
+  m.joint='upperarm_'+side
   for i in range(3):
    x=sign*(.30+i*.045)
    m.beam((x,1.15,-.08),(x+sign*.10,1.43+i*.055,-.13),.025,'reed',4,end_radius=.008)
+ m.joint='Head'
  m.rock((0,1.39,.015),(.23,.24,.20),'stonedark',6)
  m.box((0,1.40,.188),(.33,.075,.045),'eye')
  for x in (-.105,.105):m.box((x,1.415,.216),(.075,.035,.024),'gold')
  m.rock((0,1.29,.20),(.10,.10,.06),'stone',5)
  for sign in (-1,1):
   m.beam((sign*.13,1.52,-.03),(sign*.24,1.76,-.06),.07,'stone',5,end_radius=.018)
+  m.joint='spine'
   m.beam((sign*.21,1.02,-.17),(sign*.33,1.55,-.21),.026,'reed',4,end_radius=.009)
+  m.joint='Head'
  return m
 
 
@@ -216,7 +233,9 @@ def generate(assets=None):
  original=base.ASSETS
  try:
   base.ASSETS=Path(assets) if assets is not None else original
-  for name,mesh in models().items():base.prefab(name,mesh)
+  for name,mesh in models().items():
+   if name=='MireWarden':creature_rig.prefab(mesh)
+   else:base.prefab(name,mesh)
   folder=base.ASSETS/'ui/items'; folder.mkdir(parents=True,exist_ok=True)
   for name in ('copper_bar','copper_sword','bread'):(folder/f'{name}.png').write_bytes(icon(name))
  finally:base.ASSETS=original

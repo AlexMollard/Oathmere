@@ -16,6 +16,7 @@ public sealed partial class OathmereClient
 		public readonly List<Entity> Roofs=new();
 	}
 	private readonly List<VillageHouse> houses=new();
+	private HouseFloorOffsetQuery houseFloors=new(ReadOnlySpan<Vector4>.Empty);
 	private readonly Dictionary<int,Actor> residents=new();
 	private readonly HashSet<int> observedResidents=new();
 	public int ResidentMovingCount,ResidentWorkingCount;
@@ -24,11 +25,7 @@ public sealed partial class OathmereClient
 	public int InsideHouseId,HiddenRoofCount,ResidentCount;
 	private float HouseFloorHeight(Vector3 position)
 	{
-		foreach(VillageHouse house in houses)
-		{
-			if(position.X>=house.Bounds.X && position.X<house.Bounds.Z && position.Z>=house.Bounds.Y && position.Z<house.Bounds.W)return .04f;
-		}
-		return 0;
+		return houseFloors.Sample(position.X,position.Z);
 	}
 
 	private void ReadHouses(JsonElement root)
@@ -42,6 +39,9 @@ public sealed partial class OathmereClient
 			houses.Add(house);
 			DiscoverHouseRoof(house);
 		}
+		Vector4[] floorBounds=new Vector4[houses.Count];
+		for(int index=0;index<houses.Count;index++)floorBounds[index]=houses[index].Bounds;
+		houseFloors=new(floorBounds);
 		if(root.TryGetProperty("residents",out JsonElement configured))
 		{
 			if(configured.ValueKind!=JsonValueKind.Array || configured.GetArrayLength()>64)throw new JsonException("Invalid village residents.");
@@ -148,6 +148,7 @@ public sealed partial class OathmereClient
 	}
 	private void DestroyHouses()
 	{
+		houseFloors=new(ReadOnlySpan<Vector4>.Empty);
 		ResetHouses();
 		foreach(Actor resident in residents.Values){resident.Label.Destroy();DestroyOwned(resident.Entity);}
 		residents.Clear();houses.Clear();ResidentCount=0;houseDiscoveryRetry=0;

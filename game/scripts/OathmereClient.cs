@@ -27,6 +27,9 @@ public sealed partial class OathmereClient : EntityScript
 	public float AnimationTime=-1, AnimationSpeed, AnimationFacing;
 	public int AnimatedActorCount, ReadyAnimatedActorCount, RemoteAnimationClip=-1, RemoteAnimationPlayerId, GuideAnimationClip=-1;
 	public float RemoteAnimationTime=-1, GuideAnimationTime=-1;
+	public int GroundedActorCount,FootIkOverrideCount;
+	public int FootIkReadyActors,FootIkSolvedActors;
+	public string LocalFootIkSummary="",CreatureFootIkSummary="";
 
 	private sealed class Actor
 	{
@@ -42,6 +45,7 @@ public sealed partial class OathmereClient : EntityScript
 		public readonly CharacterAnimationState Motion=new();
 		public readonly AuthoritativeMotion Positions=new();
 		public CharacterAnimationVisual? Animation;
+		public CharacterGroundingVisual? Grounding;
 		public AvatarVisual? Avatar;
 		public AvatarStyle Appearance;
 		public readonly Dictionary<string,string> Equipment=new();
@@ -89,6 +93,7 @@ public sealed partial class OathmereClient : EntityScript
 	private bool receivedSnapshotThisPoll;
 	private Vector2 minBounds, maxBounds;
 	private TerrainSurface terrainSurface=TerrainSurface.Empty;
+	private Func<Vector3,GroundContact?>? groundingContact;
 	private Vector3 cameraFocus=new(.5f,.8f,.5f);
 	private Vector2 cameraDragPointer;
 	private string hoverCommand = "", hoverName = "";
@@ -195,7 +200,8 @@ public sealed partial class OathmereClient : EntityScript
 		PollNetwork(deltaTime);
 		presentationTime.Advance(deltaTime);
 		bool itemInputConsumed=HandleDialogueInput() || HandleSessionInput() || HandleWardrobeInput() || HandleMapInput() || HandleActivityInput() || HandleItemInput();
-		AnimatedActorCount=ReadyAnimatedActorCount=0;
+		AnimatedActorCount=ReadyAnimatedActorCount=GroundedActorCount=FootIkOverrideCount=0;
+		FootIkReadyActors=FootIkSolvedActors=0;LocalFootIkSummary=CreatureFootIkSummary="";
 		RemoteAnimationPlayerId=0;RemoteAnimationClip=-1;RemoteAnimationTime=-1;RemoteAnimationPose="Idle";
 		foreach (var actorPair in actors)
 		{
@@ -209,6 +215,8 @@ public sealed partial class OathmereClient : EntityScript
 			UpdateAnimation(guide,deltaTime,Vector3.Zero,false,simulationDeltaTime);
 			GuideAnimationPose=guide.Motion.Pose.ToString();GuideAnimationClip=guide.Animation?.Clip ?? -1;GuideAnimationTime=guide.Animation?.Time ?? -1;
 		}
+		if(warden!=null && WardenAlive)UpdateAnimation(warden,deltaTime,Vector3.Zero,false,simulationDeltaTime);
+		UpdateSlimeGrounding(deltaTime);
 		UpdateHouses(deltaTime,simulationDeltaTime);
 		UpdateCamera(deltaTime);
 		UpdateCanopies();
@@ -303,6 +311,14 @@ public sealed partial class OathmereClient : EntityScript
 		}
 		float speed=new Vector2(velocity.X,velocity.Z).Length();
 		actor.Animation.Step(deltaTime,pose,speed,CharacterAnimationState.Tool(pose,actor.Equipment.TryGetValue("weapon",out string? heldWeapon) ? heldWeapon : "",actor!=guide),simulationDeltaTime);
+		actor.Grounding?.Step(deltaTime,simulationDeltaTime,pose,groundingContact ??= SampleGroundContact,local || actor==warden);
+		if(actor.Grounding?.Ready==true)
+		{
+			GroundedActorCount++;FootIkReadyActors++;FootIkOverrideCount+=actor.Grounding.OverrideCount;
+			if(actor.Grounding.OverrideCount>0)FootIkSolvedActors++;
+		}
+		if(local)LocalFootIkSummary=actor.Grounding?.ContactSummary ?? "";
+		if(actor==warden)CreatureFootIkSummary=actor.Grounding?.ContactSummary ?? "";
 		if(actor.Animation.ClipCount>0) ReadyAnimatedActorCount++;
 		if(local)
 		{
@@ -590,6 +606,13 @@ public sealed partial class OathmereClient : EntityScript
 			if(avatarManifest!=null){actor.Avatar=new AvatarVisual(entity,avatarManifest);actor.Avatar.Apply(actor.Appearance,actor.Equipment);actor.Animation=new CharacterAnimationVisual(entity,avatarManifest.BodyNames,actor.Avatar.IsVisible);}
 			else actor.Animation=new CharacterAnimationVisual(entity);
 		}
+		else if(prefab=="MireWarden")
+		{
+			HashSet<string> parts=new(StringComparer.Ordinal);
+			for(int i=0;i<entity.ChildCount;i++)parts.Add(entity.GetChild(i).Name);
+			actor.Animation=new CharacterAnimationVisual(entity,parts);
+		}
+		if(actor.Animation!=null)actor.Grounding=new CharacterGroundingVisual(entity,actor.Animation,prefab=="MireWarden");
 		return actor;
 	}
 	private WorldLabel Label(float size)

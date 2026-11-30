@@ -83,6 +83,20 @@ description: Qualify matching Oathmere Vulkan/WebGPU builds and update the owned
    Separate per-tree geometry evidence from changing whole-scene/grass totals.
    Triangle diagnostics must include skinned and custom meshes that bypass
    conservative bounds culling; test an isolated character preview explicitly.
+   For procedural grounding, keep reusable solving, pose sampling and override
+   lifecycle in the engine; game code supplies rig bindings and contact surfaces.
+   Verify exact animation endpoints and outgoing fade clocks on both renderers.
+   Build the contact oracle from all low weighted sole vertices, including interior
+   points; a boundary hull or four extrema can hide penetration after skinning.
+   Record independent source FK, source hashes, bone lengths, stance turns and
+   moving slope contacts. Test multiple rigs through the public engine API in an
+   isolated scene as well as through ordinary game movement and equipment changes.
+   Run affine-matrix regressions with scalar .NET math as well as hardware SIMD.
+   Validate joint inputs and computed outputs before canonicalizing affine rows;
+   keep strict GPU
+   rejection of projective and non-finite matrices. A successful export smoke is
+   insufficient: watch sustained joined gameplay and inspect runtime terminal state
+   and engine diagnostics, which may fail without a JavaScript console error.
 5. Check automatic recovery across three owned host restarts. Compare complete
    profiles, appearance, gear, inventory and position; assert no command replay.
    Test browser freeze/resume and manual-disconnect quiet behavior. Filter only
@@ -91,6 +105,12 @@ description: Qualify matching Oathmere Vulkan/WebGPU builds and update the owned
    resolution, adapter, warmup, samples and real timing. Hidden native producer
    cadence is not displayed FPS. Confirm the benchmark joined its isolated server.
    Keep failures and diagnose differences; never silently relax thresholds.
+   Isolate a suspected subsystem with a source-bound copied project whose only
+   behavior difference is the bypass. Match ordinary commands, camera/arrivals,
+   default profile fields excluding identity, assets, resolution and hardware.
+   Keep both full reports; collect CPU profiles after the timing interval so
+   profiling does not contaminate pacing. Unsymbolicated stacks do not identify
+   individual managed methods.
 7. Exercise three owned native startups and graceful shutdowns. Check readiness,
    exit codes, runtime errors and unchanged package hashes. Capture genuine game
    screenshots and preserve imported art provenance.

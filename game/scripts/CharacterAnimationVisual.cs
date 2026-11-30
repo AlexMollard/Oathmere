@@ -29,6 +29,7 @@ public sealed class CharacterAnimationVisual
 	public float Time => model==null || model.Count<=0 ? -1 : Animation.GetTime(model.Entity);
 	public float Speed => model?.Cadence ?? 0;
 	public uint ModelId => model?.Entity.Id ?? 0;
+	public Entity Model => model?.Entity ?? default!;
 
 	public CharacterAnimationVisual(Entity entity,IReadOnlySet<string>? bodyParts=null,Func<string,bool>? partVisible=null)
 	{
@@ -46,6 +47,7 @@ public sealed class CharacterAnimationVisual
 			Animator item=new() {Entity=entity,Name=name};
 			animators.Add(item);
 			if(name=="Model") model=item;
+			else if(model==null && bodyParts?.Contains(name)==true)model=item;
 			else if(name.StartsWith("Tool",StringComparison.Ordinal)) { MeshRenderer.SetVisible(entity,false); item.Active=false; }
 		}
 		for(int i=0;i<entity.ChildCount;i++) Discover(entity.GetChild(i));

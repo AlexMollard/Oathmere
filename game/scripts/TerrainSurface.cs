@@ -9,6 +9,12 @@ public sealed class TerrainSurface
 	public static readonly TerrainSurface Empty=new();
 	private readonly float[] xs=Array.Empty<float>(),zs=Array.Empty<float>(),heights=Array.Empty<float>();
 	private readonly float minimumHeight,maximumHeight;
+	// Presentation queries run on the game thread. The immutable grid lets
+	// nearby sole probes reuse one cell's exact planes without repeated searches.
+	private int cachedX=-1,cachedZ=-1;
+	private float cachedMinX,cachedMaxX,cachedMinZ,cachedMaxZ;
+	private double cachedWidth,cachedDepth,cachedA,cachedB,cachedC,cachedD;
+	private Vector3 cachedUpperNormal,cachedLowerNormal;
 	private TerrainSurface() {}
 	private TerrainSurface(float[] x,float[] z,float[] h)
 	{
@@ -54,13 +60,38 @@ public sealed class TerrainSurface
 		return Math.Min(low,axis.Length-2);
 	}
 	private double Sample(int x,int z)=>heights[z*xs.Length+x];
+	private void CacheCell(float x,float z)
+	{
+		cachedX=Cell(xs,x);cachedZ=Cell(zs,z);
+		cachedMinX=xs[cachedX];cachedMaxX=xs[cachedX+1];cachedMinZ=zs[cachedZ];cachedMaxZ=zs[cachedZ+1];
+		cachedWidth=cachedMaxX-cachedMinX;cachedDepth=cachedMaxZ-cachedMinZ;
+		cachedA=Sample(cachedX,cachedZ);cachedB=Sample(cachedX,cachedZ+1);cachedC=Sample(cachedX+1,cachedZ+1);cachedD=Sample(cachedX+1,cachedZ);
+		cachedUpperNormal=Vector3.Normalize(new((float)(-(cachedC-cachedB)/cachedWidth),1,(float)(-(cachedB-cachedA)/cachedDepth)));
+		cachedLowerNormal=Vector3.Normalize(new((float)(-(cachedD-cachedA)/cachedWidth),1,(float)(-(cachedC-cachedD)/cachedDepth)));
+	}
 	public float Height(float x,float z)
 	{
-		if(xs.Length==0 || !float.IsFinite(x) || !float.IsFinite(z) || x<xs[0] || x>xs[^1] || z<zs[0] || z>zs[^1])return 0;
-		int ix=Cell(xs,x),iz=Cell(zs,z);
-		double u=(x-xs[ix])/(double)(xs[ix+1]-xs[ix]),v=(z-zs[iz])/(double)(zs[iz+1]-zs[iz]);
-		double a=Sample(ix,iz),b=Sample(ix,iz+1),c=Sample(ix+1,iz+1),d=Sample(ix+1,iz);
-		return (float)(u<=v ? a+(c-b)*u+(b-a)*v : a+(d-a)*u+(c-d)*v);
+		TrySample(x,z,out float height,out _);return height;
+	}
+	// The exact rendered triangle provides both elevation and the contact normal;
+	// finite differences would round ridges and put IK soles through triangle faces.
+	public bool TrySample(float x,float z,out float height,out Vector3 normal)
+	{
+		height=0;normal=Vector3.UnitY;
+		if(!float.IsFinite(x) || !float.IsFinite(z))return false;
+		if(xs.Length==0)return true;
+		if(x<xs[0] || x>xs[^1] || z<zs[0] || z>zs[^1])return false;
+		// Internal upper edges belong to the next cell, exactly as Cell chooses;
+		// only the world's final cell includes its upper X/Z endpoints.
+		bool inCell=cachedX>=0 && x>=cachedMinX && z>=cachedMinZ
+			&& (x<cachedMaxX || cachedX==xs.Length-2 && x==cachedMaxX)
+			&& (z<cachedMaxZ || cachedZ==zs.Length-2 && z==cachedMaxZ);
+		if(!inCell)CacheCell(x,z);
+		double u=(x-cachedMinX)/cachedWidth,v=(z-cachedMinZ)/cachedDepth;
+		bool upper=u<=v;
+		height=(float)(upper ? cachedA+(cachedC-cachedB)*u+(cachedB-cachedA)*v : cachedA+(cachedD-cachedA)*u+(cachedC-cachedD)*v);
+		normal=upper ? cachedUpperNormal : cachedLowerNormal;
+		return true;
 	}
 	public bool TryRay(Vector3 origin,Vector3 direction,out Vector2 ground)
 	{

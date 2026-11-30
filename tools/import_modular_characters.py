@@ -58,6 +58,48 @@ def rig(asset):
     d=asset.doc;s=d['skins'][0];w,parents=worlds(d);names=[d['nodes'][j]['name']for j in s['joints']]
     return names,[mat(w[j])for j in s['joints']],{names[i]:i for i in range(len(names))},parents
 
+def foot_contacts(asset,parts):
+    """Every unique low shoe vertex, including interior weighted support points."""
+    world,parents=worlds(asset.doc);nodes={n.get('name'):i for i,n in enumerate(asset.doc['nodes'])};profiles=[]
+    skin=asset.doc['skins'][0]['joints']
+    for body in (0,1):
+        for outfit in ('Peasant','Ranger'):
+            selected=[p for p in parts if p['bodyType']==body and p['outfit']==outfit and p['slot']=='feet']
+            attributes=[asset.doc['meshes'][0]['primitives'][p['index']]['attributes'] for p in selected]
+            positions=np.concatenate([np.asarray(asset.read(a['POSITION'])) for a in attributes])
+            joints=np.concatenate([np.asarray(asset.read(a['JOINTS_0']),int) for a in attributes])
+            weights=np.concatenate([np.asarray(asset.read(a['WEIGHTS_0'])) for a in attributes])
+            profile={'bodyType':body,'outfit':outfit}
+            for side,sign in [('left',1),('right',-1)]:
+                shoe=np.where(positions[:,0]*sign>0)[0];minimum=positions[shoe,1].min();sole=shoe[positions[shoe,1]<=minimum+.025]
+                # UV seams duplicate vertices; retain distinct skin influences
+                # even when bind positions coincide. A projected boundary hull
+                # misses interior vertices that deform lower during a stride.
+                unique={}
+                for index in sole:
+                    key=tuple(positions[index])+tuple(joints[index])+tuple(weights[index])
+                    unique.setdefault(key,index)
+                supports=[unique[key] for key in sorted(unique)]
+                if len(supports)>96:raise ValueError('Foot support profile exceeds the bounded solver capacity')
+                suffix='l' if sign==1 else 'r';ankle=mat(world[nodes['foot_'+suffix]])
+                inverse=np.linalg.inv(ankle)
+                profile[side]=[np.round((inverse@np.r_[positions[index],1])[:3],8).tolist() for index in supports]
+                profile[side+'SoleHeight']=round(float(ankle[1,3]-minimum),8)
+                vertices=[];anchors={nodes[prefix+suffix] for prefix in ('thigh_','calf_','foot_')}
+                for index in supports:
+                    influences=[]
+                    for joint,weight in zip(joints[index],weights[index]):
+                        if weight<=0:continue
+                        node=skin[joint];anchor=node
+                        while anchor not in anchors and anchor in parents:anchor=parents[anchor]
+                        if anchor not in anchors:raise ValueError('Sole skin influence is outside its leg chain')
+                        point=(np.linalg.inv(mat(world[node]))@np.r_[positions[index],1])[:3]
+                        influences.append({'joint':asset.doc['nodes'][node]['name'],'anchor':asset.doc['nodes'][anchor]['name'],'position':np.round(point,8).tolist(),'weight':round(float(weight),8)})
+                    vertices.append({'influences':influences})
+                profile[side+'Vertices']=vertices
+            profiles.append(profile)
+    return profiles
+
 def source_image(parent,uri):
     path=safe_child(parent,uri)
     # Reviewed Standard glTFs contain three stale *_Normal_png.png URIs.
@@ -304,6 +346,7 @@ def import_assets(staging,project):
     for item,wanted in [('ranger_hood',['MaleRangerHeadHood']),('ranger_body',['MaleRangerBody','MaleRangerBodyBelt1','MaleRangerBodyBelt2','MaleRangerAccPauldron']),('ranger_legs',['MaleRangerLegs']),('ranger_boots',['MaleRangerFeetBoots'])]:
         path=project/'assets/ui/items'/(item+'.png');render_icon(avatar,parts,[p['index']for p in parts if p['name']in wanted],out,path);icons.append(path)
     report={'schemaVersion':1,'model':MODEL+'.gltf','license':'CC0-1.0','joints':65,'heightMetres':1.75,'prefabScale':scale,'headCollarOverlapMetres':min(collar_overlaps),'maxBindIdentityError':bind_error,'parts':parts,'clips':CLIPS,'motionChecks':checks,'skinColors':SKIN_COLORS,'hairColors':HAIR_COLORS,'colorways':colorways,'femaleSkinSplits':female_skin_splits,'sourceManifestSha256':digest((source/'source-manifest.json').read_bytes()),'kaykitManifestSha256':digest((kay/'source-manifest.json').read_bytes()),'outputs':[]}
+    report['footContacts']=foot_contacts(avatar,parts)
     for path in sorted(out.rglob('*')):
         if path.is_file()and path.name!='import-manifest.json':report['outputs'].append({'path':path.relative_to(project).as_posix(),'sha256':digest(path.read_bytes()),'bytes':path.stat().st_size})
     for path in icons:report['outputs'].append({'path':path.relative_to(project).as_posix(),'sha256':digest(path.read_bytes()),'bytes':path.stat().st_size})

@@ -67,6 +67,7 @@ public sealed partial class OathmereClient
 			foreach(JsonElement enemy in root.GetProperty("enemies").EnumerateArray()) if(Integer(enemy,"id")==wardenId)
 			{
 				WardenAlive=enemy.GetProperty("alive").GetBoolean();WardenHealth=warden.Hp=Integer(enemy,"hp");warden.MaxHp=Integer(enemy,"maxHp");warden.Target=Position(enemy);warden.Entity.Position=warden.Target;
+				warden.Motion.ObserveSnapshot(Integer(root,"tick"),warden.Hp,warden.Action);
 			}
 			warden.Entity.SetActive(WardenAlive);
 		}

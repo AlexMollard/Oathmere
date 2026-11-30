@@ -9,6 +9,46 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 import import_modular_characters as m
 
 class RetargetTests(unittest.TestCase):
+    def test_actual_shoe_contact_profiles_preserve_weighted_bind_positions(self):
+        root=Path(__file__).resolve().parents[2];folder=root/'game/assets/vendor/quaternius'
+        asset=m.Asset.load(folder/'OathmereAdultModular.gltf');world,parents=m.worlds(asset.doc)
+        manifest=m.json.loads((folder/'import-manifest.json').read_text());profiles=manifest['footContacts']
+        self.assertEqual({(p['bodyType'],p['outfit']) for p in profiles},{(b,o) for b in (0,1) for o in ('Peasant','Ranger')})
+        node={n.get('name'):i for i,n in enumerate(asset.doc['nodes'])}
+        for profile in profiles:
+            parts=[part for part in manifest['parts'] if part['bodyType']==profile['bodyType'] and part['outfit']==profile['outfit'] and part['slot']=='feet']
+            attributes=[asset.doc['meshes'][0]['primitives'][p['index']]['attributes'] for p in parts]
+            positions=np.concatenate([np.asarray(asset.read(a['POSITION'])) for a in attributes])
+            source_joints=np.concatenate([np.asarray(asset.read(a['JOINTS_0']),int) for a in attributes])
+            source_weights=np.concatenate([np.asarray(asset.read(a['WEIGHTS_0'])) for a in attributes])
+            for side,sign in [('left',1),('right',-1)]:
+                ankle=m.mat(world[node['foot_'+('l' if sign==1 else 'r')]])
+                supports=np.array([(ankle@np.r_[point,1])[:3] for point in profile[side]])
+                shoe=positions[positions[:,0]*sign>0];minimum=shoe[:,1].min();sole=shoe[shoe[:,1]<=minimum+.025]
+                self.assertGreaterEqual(len(supports),3);self.assertLessEqual(len(supports),96)
+                np.testing.assert_allclose(supports[:,[0,2]].min(axis=0),sole[:,[0,2]].min(axis=0),atol=2e-7)
+                np.testing.assert_allclose(supports[:,[0,2]].max(axis=0),sole[:,[0,2]].max(axis=0),atol=2e-7)
+                # Check every low source vertex, including those inside the XZ
+                # boundary that the old hull discarded despite distinct weights.
+                for point in sole:self.assertLess(np.min(np.linalg.norm(supports-point,axis=1)),2e-7)
+                self.assertAlmostEqual(profile[side+'SoleHeight'],ankle[1,3]-minimum,places=7)
+                self.assertEqual(len(supports),len(profile[side+'Vertices']))
+                for expected,vertex in zip(supports,profile[side+'Vertices']):
+                    self.assertGreaterEqual(len(vertex['influences']),1);self.assertLessEqual(len(vertex['influences']),4)
+                    total=sum(i['weight'] for i in vertex['influences']);self.assertAlmostEqual(total,1,places=6)
+                    actual=sum((m.mat(world[node[i['joint']]])@np.r_[i['position'],1])[:3]*i['weight'] for i in vertex['influences'])
+                    np.testing.assert_allclose(actual,expected,atol=2e-7)
+                    self.assertLess(np.min(np.linalg.norm(positions-expected,axis=1)),2e-7)
+                    source=int(np.argmin(np.linalg.norm(positions-expected,axis=1)))
+                    weighted={asset.doc['nodes'][asset.doc['skins'][0]['joints'][joint]]['name']:weight for joint,weight in zip(source_joints[source],source_weights[source]) if weight>0}
+                    self.assertEqual(set(weighted),{influence['joint'] for influence in vertex['influences']})
+                    suffix='l' if sign==1 else 'r';anchors={node[prefix+suffix] for prefix in ('thigh_','calf_','foot_')}
+                    for influence in vertex['influences']:
+                        self.assertAlmostEqual(influence['weight'],weighted[influence['joint']],places=7)
+                        ancestor=node[influence['joint']]
+                        while ancestor not in anchors:ancestor=parents[ancestor]
+                        self.assertEqual(influence['anchor'],asset.doc['nodes'][ancestor]['name'])
+
     def test_bind_warp_respects_inverse_bind_and_target_pose(self):
         source=np.eye(4);source[:3,3]=[1,2,0]
         target=np.eye(4);target[:3,3]=[3,5,0]

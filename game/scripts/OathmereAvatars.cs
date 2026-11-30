@@ -6,6 +6,7 @@ using AetherCore;
 public sealed partial class OathmereClient
 {
 	private ModularAvatarManifest? avatarManifest;
+	private AvatarFootContactProfile? wardenFootContacts;
 	private AvatarStyle localAppearance;
 	private readonly Dictionary<string,string> localEquipment=new();
 	public string VisibleAvatarParts="";
@@ -15,6 +16,8 @@ public sealed partial class OathmereClient
 	private void ReadAvatarManifest()
 	{
 		avatarManifest=ModularAvatarManifest.Read(Assets.ReadText(ModularAvatarManifest.Root+"import-manifest.json"));
+		string? contacts=Assets.ReadText("project://assets/models/MireWarden.contacts.json");
+		if(!string.IsNullOrWhiteSpace(contacts)){using JsonDocument document=JsonDocument.Parse(contacts);wardenFootContacts=AvatarFootContactProfile.Read(document.RootElement);}
 	}
 	private void ReadActorAppearance(Actor actor,JsonElement player,bool local)
 	{
@@ -32,6 +35,9 @@ public sealed partial class OathmereClient
 	{
 		bool preview=local && AppearanceOpen && appearancePreviewActive;
 		actor.Avatar?.Apply(preview ? appearancePreview : actor.Appearance,AvatarPortraitVisibility.Equipment(preview,actor.Equipment));
+		AvatarStyle style=preview ? appearancePreview : actor.Appearance;
+		bool armored=!preview && actor.Equipment.TryGetValue("feet",out string? feet) && feet=="ranger_boots";
+		actor.Grounding?.Configure(actor==warden ? wardenFootContacts : avatarManifest?.FootContacts[style.BodyType*2+(armored ? 1 : 0)]);
 		if(local){VisibleAvatarParts=actor.Avatar?.VisibleParts ?? "Model";AvatarPartCount=actor.Avatar?.PartCount ?? 1;}
 	}
 }

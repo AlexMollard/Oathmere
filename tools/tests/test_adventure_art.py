@@ -52,7 +52,8 @@ class AdventureArtTests(unittest.TestCase):
    folder=Path(tmp)
    art.generate(folder)
    first={p.relative_to(folder):p.read_bytes() for p in folder.rglob('*') if p.is_file()}
-   self.assertEqual(len(first),21)
+   self.assertEqual(len(first),22)
+   self.assertIn(Path('models/MireWarden.contacts.json'),first)
    art.generate(folder)
    self.assertEqual(first,{p.relative_to(folder):p.read_bytes() for p in folder.rglob('*') if p.is_file()})
    for name in NAMES:

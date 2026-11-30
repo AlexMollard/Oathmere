@@ -113,6 +113,71 @@ foreach(string prefab in new[]{"TravellerAnimated","GuideAnimated"})
     }
 }
 Check(ModularAvatarManifest.Read(null)==null && ModularAvatarManifest.Read("{}") ==null,"legacy fixtures retain explicit non-modular fallback");
+Entity groundedRoot=MakeActor("TravellerAnimated");
+CharacterAnimationVisual groundedAnimation=new(groundedRoot,data.BodyNames);
+groundedAnimation.Step(1f/60,CharacterPose.Idle,0,"");
+CharacterGroundingVisual grounding=new(groundedRoot,groundedAnimation);
+grounding.Configure(data.FootContacts[0]);
+int samples=Animation.PoseSamples;
+for(int frame=0;frame<60;frame++)grounding.Step(1f/60,.02f,CharacterPose.Idle,point=>new GroundContact(new(point.X,.15f*point.X,point.Z),Vector3.Normalize(new(-.15f,1,0))));
+Check(grounding.Ready && grounding.OverrideCount==7,"real FootPlacement solver supplies pelvis and both three-joint legs through game adapter");
+Check(Animation.PoseSamples-samples==60 && Animation.LastAdvance==.02f,"game samples once per actor with the simulation delta for displayed-frame prediction");
+Check(Animation.OverrideRoot==groundedRoot && Animation.LastOverrides.Length==7,"same skeleton corrections are submitted at actor root for all modular primitives");
+GroundContact? DiagnosticGround(Vector3 point)=>new(new(point.X,.15f*point.X+.03f*point.Z,point.Z),Vector3.Normalize(new(-.15f,1,-.03f)));
+void CheckContactDiagnostics(AvatarFootContactProfile profile,Matrix4x4 modelWorld)
+{
+    Animation.ModelWorld=modelWorld;grounding.Configure(profile);
+    for(int frame=0;frame<60;frame++)grounding.Step(1f/60,.02f,CharacterPose.Idle,DiagnosticGround);
+    grounding.Step(.25f,.02f,CharacterPose.Idle,DiagnosticGround,true);
+    Check(grounding.Ready,"diagnostic source pose remains available after model or profile changes");
+    Matrix4x4[] baseline=new Matrix4x4[11];Animation.SamplePose(groundedAnimation.Model,baseline,.02f);
+    float[] reported=Regex.Matches(grounding.ContactSummary,"soleMin=([^,;]+)").Select(match=>float.Parse(match.Groups[1].Value,System.Globalization.CultureInfo.InvariantCulture)).ToArray();
+    Check(reported.Length==2,"diagnostics retain both complete weighted soles");
+    AvatarFootInfluence[][][] soles={profile.LeftVertices!,profile.RightVertices!};
+    for(int side=0;side<soles.Length;side++)
+    {
+        float minimum=float.PositiveInfinity;
+        foreach(AvatarFootInfluence[] vertex in soles[side])
+        {
+            Vector3 world=Vector3.Zero;
+            foreach(AvatarFootInfluence influence in vertex)
+            {
+                int joint=Animation.FindJoint(groundedAnimation.Model,influence.Joint),anchor=Animation.FindJoint(groundedAnimation.Model,influence.Anchor);
+                Check(Matrix4x4.Invert(baseline[anchor],out Matrix4x4 inverse),"reference contact anchor is invertible");
+                Matrix4x4 submitted=baseline[anchor];
+                foreach(JointPoseOverride item in Animation.LastOverrides)if(item.Joint==anchor){submitted=item.Transform;break;}
+                world+=Vector3.Transform(influence.Position,baseline[joint]*inverse*submitted*modelWorld)*influence.Weight;
+            }
+            minimum=MathF.Min(minimum,world.Y-DiagnosticGround(world)!.Value.Position.Y);
+        }
+        Check(float.IsFinite(reported[side]) && MathF.Abs(reported[side]-minimum)<.00006f,"cached diagnostic matrices match independent current-pose skinning after transform/profile changes");
+    }
+}
+AvatarFootContactProfile diagnosticBase=data.FootContacts[0] ?? throw new Exception("Actual base-foot profile is missing.");
+AvatarFootContactProfile diagnosticOutfit=data.FootContacts[^1] ?? throw new Exception("Actual outfit-foot profile is missing.");
+CheckContactDiagnostics(diagnosticBase,Matrix4x4.Identity);
+CheckContactDiagnostics(diagnosticBase,Matrix4x4.CreateRotationY(.4f)*Matrix4x4.CreateTranslation(2,.8f,-1));
+CheckContactDiagnostics(diagnosticOutfit,Matrix4x4.Identity);
+Animation.ModelWorld=Matrix4x4.Identity;
+for(int frame=0;frame<60;frame++)grounding.Step(1f/60,.02f,CharacterPose.Idle,_=>null);
+Check(grounding.OverrideCount==0 && Animation.LastOverrides.Length==0,"missing support fades and clears procedural offsets rather than freezing stale feet");
+Animation.PoseReady=false;grounding.Step(1f/60,.02f,CharacterPose.Idle,_=>new GroundContact(Vector3.Zero,Vector3.UnitY));
+Check(!grounding.Ready && Animation.LastOverrides.Length==0,"unloaded pose leaves no stale character correction");Animation.PoseReady=true;
+Entity creatureRoot=new("MireWarden");creatureRoot.Children.Add(new("MireWarden stone"));creatureRoot.Children.Add(new("MireWarden wood"));
+CharacterAnimationVisual creatureAnimation=new(creatureRoot,new HashSet<string>{"MireWarden stone","MireWarden wood"});
+creatureAnimation.Step(1f/60,CharacterPose.Idle,0,"");
+Check(creatureAnimation.Model==creatureRoot.Children[0] && creatureAnimation.ClipCount==10,"creature material primitives share one discovered pose driver without modular clothing rules");
+SurfaceBodyPlacement slimeBody=new(new(0,.005f,0),new(-.48f,.0165f,.08f),new(.46f,.0165f,.06f));
+GroundContact? Plane(Vector3 point)=>new GroundContact(new(point.X,.3f*point.X+.12f*point.Z,point.Z),Vector3.Normalize(new(-.3f,1,-.12f)));
+Check(slimeBody.Step(Vector3.Zero,1f/60,Plane),"legless slime accepts a sloping support plane");
+Quaternion tilt=Quaternion.CreateFromYawPitchRoll(0,slimeBody.EulerDegrees.X*MathF.PI/180,slimeBody.EulerDegrees.Z*MathF.PI/180);
+Check(Vector3.Distance(Vector3.Transform(Vector3.UnitY,tilt),Plane(Vector3.Zero)!.Value.Normal)<.00001f,"legless body tilts onto the actual surface normal");
+foreach(Vector3 contact in new[]{new Vector3(0,.005f,0),new Vector3(-.48f,.0165f,.08f),new Vector3(.46f,.0165f,.06f)})
+{
+    Vector3 world=Vector3.Transform(contact,tilt)+slimeBody.Position;
+    Check(world.Y>=Plane(world)!.Value.Position.Y-.00001f,"legless creature contact remains above support after body tilt");
+}
+Check(!slimeBody.Step(Vector3.Zero,.016f,_=>null),"missing slime support does not fabricate a contact");
 Console.WriteLine($"Avatar adapter actual-manifest suite: {checks} assertions passed.");
 
 // The production rules only need the preexisting weapon classifier here.
@@ -122,6 +187,7 @@ public static class InventoryUiLogic
 }
 namespace AetherCore
 {
+    public struct JointPoseOverride {public int Joint;public Matrix4x4 Transform;public JointPoseOverride(int joint,Matrix4x4 transform){Joint=joint;Transform=transform;}}
     public sealed class Entity(string name)
     {
         private static uint next;
@@ -143,6 +209,21 @@ namespace AetherCore
     }
     public static class Animation
     {
+        public static Matrix4x4 ModelWorld=Matrix4x4.Identity;
+        public static bool PoseReady=true;
+        public static int PoseSamples;public static float LastAdvance;
+        public static Entity? OverrideRoot;public static JointPoseOverride[] LastOverrides=[];
+        private static readonly string[] Joints={"pelvis","thigh_l","calf_l","foot_l","ball_l","thigh_r","calf_r","foot_r","ball_r","ball_leaf_l","ball_leaf_r"};
+        public static int FindJoint(Entity entity,string name)=>Array.IndexOf(Joints,name);
+        public static int SamplePose(Entity entity,Span<Matrix4x4> pose,float advanceSeconds=0)
+        {
+            PoseSamples++;LastAdvance=advanceSeconds;if(!PoseReady)return 0;
+            if(pose.Length<11)return 11;
+            Vector3[] positions={new(0,.95f,0),new(.1f,.9f,0),new(.1f,.5f,.12f),new(.1f,.0923f,0),new(.1f,.025f,.18f),new(-.1f,.9f,0),new(-.1f,.5f,.12f),new(-.1f,.0923f,0),new(-.1f,.025f,.18f),new(.1f,.025f,.25f),new(-.1f,.025f,.25f)};
+            for(int i=0;i<11;i++)pose[i]=Matrix4x4.CreateTranslation(positions[i]);return 11;
+        }
+        public static bool TryGetModelToWorld(Entity entity,out Matrix4x4 world){world=ModelWorld;return true;}
+        public static bool SetPoseOverrides(Entity entity,ReadOnlySpan<JointPoseOverride> corrections){OverrideRoot=entity;LastOverrides=corrections.ToArray();return true;}
         public static string[] Names=[];
         public static int ClipCount(Entity entity)=>Names.Length;public static int Find(Entity entity,string name)=>Array.IndexOf(Names,name);
         public static int CurrentClip(Entity entity)=>entity.Clip;public static float GetTime(Entity entity)=>entity.Time;
