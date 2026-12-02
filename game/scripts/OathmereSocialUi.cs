@@ -21,10 +21,7 @@ public sealed partial class OathmereClient
 	private bool partyLayoutEmpty;
 	private void ResumeSocialChat()
 	{
-		CloseStationRecipes();
-		if(DialogueOpen){if(storyPending>0)SendCommand("stop");CloseDialogue();}
-		SessionOpen=false;BackpackOpen=false;PartyRosterOpen=false;
-		ResetWardrobe();SetMapExpanded(false);SetSkillsOpen(false);CloseContext();CancelInventoryGesture();
+		CloseAllPanels();
 		LayoutSocialHud();Ui.BeginEdit(chatInput);socialCaptureFrame=true;ChatEditing=true;
 	}
 	private bool HandleSocialInput()
@@ -124,14 +121,17 @@ public sealed partial class OathmereClient
 		// Reuse the inactive input row for the world's existing hover/action hint.
 		// Clicking it still starts the real textbox; editing always shows the draft.
 		bool hint=history && !ChatEditing && Ui.GetTextBoxText(chatInput).Length==0 && (hoverName.Length>0 || InventoryActionHint.Length>0 || DragItem.Length>0 || SelectedItem.Length>0);
-		hoverText.SetActive(hint);Place(hoverText,Vector2.Zero,chatLayout.Input.X+5,chatLayout.Input.Y,chatLayout.Input.Z-10,chatLayout.Input.W);Ui.SetFontSize(hoverText,chatLayout.Font);Ui.SetTextWrap(hoverText,false);Ui.SetClip(hoverText,true);
-		Ui.SetPlaceholder(chatInput,hint ? "" : "["+ChatChannel+"] Enter to chat...");
-		for(int i=0;i<chatChannels.Length;i++){SetHudActive(chatChannels[i],history);if(hudSkins.TryGetValue(chatChannels[i],out HudSkin? skin))Ui.SetTextColor(skin.Label,chatFilter==i ? Gold : HudTheme.Muted);}
-		if(hudSkins.TryGetValue(sessionToggle,out HudSkin? menu))Ui.SetText(menu.Label,SessionOpen ? "Close" : "Menu");
+		hoverText.SetActive(hint);Place(hoverText,Vector2.Zero,chatTextRect.X+5,chatTextRect.Y,MathF.Max(0,chatTextRect.Z-10),chatTextRect.W);Ui.SetFontSize(hoverText,chatLayout.Font);Ui.SetTextWrap(hoverText,false);Ui.SetClip(hoverText,true);
+		Ui.SetPlaceholder(chatInput,hint ? "" : ribbonShown ? "Press Enter to chat" : "["+ChatChannel+"] Enter to chat...");
+		for(int i=0;i<chatChannels.Length;i++){SetHudActive(chatChannels[i],history);StyleTab(chatChannels[i],chatFilter==i);}
+		chatTabRule.SetActive(history);chatUnderline.SetActive(history);chatWell.SetActive(visible);chatChip.SetActive(visible);chatChipText.SetActive(visible);chatSpeaker.SetActive(visible);
+		if(history){Vector4 tab=chatLayout.Channel(chatFilter);Place(chatUnderline,Vector2.Zero,tab.X,tab.Y+tab.W+2,tab.Z,2);}
+		LayoutChatInputRow();
+		if(hudSkins.TryGetValue(sessionToggle,out HudSkin? menu))Ui.SetText(menu.Label,ribbonShown ? "" : SessionOpen ? "Close" : "Menu");
 		if(!socialMetricsReady)socialMetricsReady=Ui.MeasureTextWidth(chatLog,"M")>=0;
 		if(!socialMetricsReady)
 		{
-			socialLogRevision=-1;Ui.SetText(chatLog,"Loading chat font...");UpdateChatReaderControls(history);UpdatePartyUi();return;
+			socialLogRevision=-1;Ui.SetText(chatLog,"Loading chat font...");Ui.SetTextRunColors(chatLog,ReadOnlySpan<TextColorRun>.Empty);UpdateChatReaderControls(history);UpdatePartyUi();return;
 		}
 		bool rebuilt=socialLogRevision!=social.Revision || socialLogFilter!=chatFilter || socialLogWidth!=chatLayout.Log.Z || socialLogLines!=chatLayout.Lines || socialLogFont!=chatLayout.Font;
 		if(rebuilt)
@@ -152,6 +152,7 @@ public sealed partial class OathmereClient
 		if(rebuilt || socialLogScroll!=chatScroll || socialLogReadRows!=displayed)
 		{
 			ChatPage page=ChatUiLogic.Page(socialVisualLines,displayed,chatScroll);chatScroll=page.Offset;ChatPreview=page.Text;Ui.SetText(chatLog,ChatPreview);socialLogScroll=chatScroll;socialLogReadRows=displayed;
+			ApplyChatRuns(ChatUiLogic.Runs(socialVisualRows,displayed,chatScroll));
 			if(!ChatReaderActive){chatUnread=chatPinnedRows=0;chatReadingAnchor=null;}
 			else if(!chatReadingAnchor.HasValue && socialVisualRows.Count>0)chatReadingAnchor=socialVisualRows[Math.Max(0,socialVisualRows.Count-displayed-chatScroll)];
 		}
@@ -166,6 +167,14 @@ public sealed partial class OathmereClient
 				pair.Value.Label.SetColor(party ? new(.4f,.88f,.98f,1) : Cream);socialNameColors[pair.Key]=(pair.Value.Entity.Id,party);
 			}
 		}
+	}
+	// Chat resumption, Shift+Esc and the ribbon's Close all share one set: every panel the game can open.
+	private void CloseAllPanels()
+	{
+		CloseStationRecipes();
+		if(DialogueOpen){if(storyPending>0)SendCommand("stop");CloseDialogue();}
+		SessionOpen=false;BackpackOpen=false;PartyRosterOpen=false;
+		ResetWardrobe();SetMapExpanded(false);SetSkillsOpen(false);CloseContext();CancelInventoryGesture();
 	}
 	private void UpdatePartyUi()
 	{

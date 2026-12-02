@@ -21,6 +21,7 @@ ConversationChecks.Run();
 HudChecks.Run();
 TinyHudChecks.Run();
 ApprovedHudChecks.Run();
+EmberHudChecks.Run();
 ApprovedStoryUiChecks.Run();
 ApprovedPartyUiChecks.Run();
 MapLabelChecks.Run();

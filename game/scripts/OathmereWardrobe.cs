@@ -165,12 +165,14 @@ public sealed partial class OathmereClient
 	private bool NearShop()=>actors.TryGetValue(PlayerId,out Actor? actor) && guide!=null && Vector3.Distance(actor.Target,guide.Target)<=2;
 	private bool ShopHasSpace(int price)=>InventorySlotsUsed-(Coins==price ? 1 : 0)<28;
 	private void OpenSupplies(){RestoreAppearancePortrait();CancelInventoryGesture();CloseContext();SuppliesOpen=true;AppearanceOpen=appearancePreviewActive=false;AppearanceSaving=false;GearOpen=false;ShopFeedback="";}
+	// The Gear button and the G key.
+	private void ToggleGear(){RestoreAppearancePortrait();CancelInventoryGesture();CloseContext();SelectedItem="";selectedItemSlot=-1;GearOpen=!GearOpen;AppearanceOpen=SuppliesOpen=appearancePreviewActive=AppearanceSaving=false;SkillsOpen=JournalOpen=false;}
 	private bool HandleWardrobeInput()
 	{
 		if(!wardrobeReady || MapExpanded)return false;
 		if(AppearanceOpen && !CanPreviewAppearance){AppearanceOpen=appearancePreviewActive=AppearanceSaving=false;RestoreAppearancePortrait();return true;}
 		if(ContextOpen || inventoryGesture.Active && Input.IsKeyPressed(Key.Escape))return HandleItemInput();
-		if(!CompactFullModal && Ui.WasActivated(gearToggle)){RestoreAppearancePortrait();CancelInventoryGesture();CloseContext();SelectedItem="";selectedItemSlot=-1;GearOpen=!GearOpen;AppearanceOpen=SuppliesOpen=appearancePreviewActive=AppearanceSaving=false;SkillsOpen=JournalOpen=false;return true;}
+		if(!CompactFullModal && Ui.WasActivated(gearToggle)){ToggleGear();return true;}
 		if((AppearanceOpen || SuppliesOpen || GearOpen) && Input.IsKeyPressed(Key.Escape))
 		{
 			if(AppearanceOpen){AppearanceOpen=appearancePreviewActive=AppearanceSaving=false;RestoreAppearancePortrait();GearOpen=true;}

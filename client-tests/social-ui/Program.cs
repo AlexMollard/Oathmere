@@ -12,10 +12,22 @@ new OathmereClient().CheckChatReaderDispatch();
 new OathmereClient().CheckChatReaderReflow();
 new OathmereClient().CheckShortReaderNavigation();
 new OathmereClient().CheckLastLineReaderReflow();
+new OathmereClient().CheckChatRunsFollowPage();
 
 public sealed partial class OathmereClient
 {
 	public OathmereClient(){hudSkins[chatExpand]=new(){Label=expandLabel};}
+	public void CheckChatRunsFollowPage()
+	{
+		static void Check(bool value,string message){if(!value)throw new Exception(message);}
+		HudWidth=1280;HudHeight=720;ChatExpanded=false;LayoutSocialHud();Ui.ClearFocus();
+		social.AddSystem("Welcome");social.Add(new(1,1,"chat","world",7,"Wren","hello",0));UpdateSocial(0);
+		Check(appliedRuns.Count>0 && appliedRuns[^1].Count==2 && appliedRuns[^1][0].Tone==ChatTone.System && appliedRuns[^1][1].Tone==ChatTone.World,"each chat page rewrite applies its system and channel runs");
+		int applied=appliedRuns.Count;UpdateSocial(0);Check(appliedRuns.Count==applied,"an unchanged page does not resend runs");
+		for(ulong id=2;id<=12;id++)social.Add(new(id,id,"chat","nearby",7,"Mara","Row "+id,0));UpdateSocial(0);applied=appliedRuns.Count;
+		ScrollChat(3);UpdateSocial(0);Check(appliedRuns.Count==applied+1 && appliedRuns[^1].Count==7,"scrolling the page reapplies runs for the new rows");
+		Console.WriteLine("Chat colour runs follow every page rewrite.");
+	}
 	public void CheckShortReaderNavigation()
 	{
 		static void Check(bool value,string message){if(!value)throw new Exception(message);}
@@ -41,7 +53,9 @@ public sealed partial class OathmereClient
 			HudWidth=416;HudHeight=234;ChatExpanded=true;LayoutSocialHud();Ui.ClearFocus();
 			social.AddSystem("Welcome");social.Add(new(1,1,"chat","nearby",7,"Traveller","MMMMM MMMMM MMMMM MMMMM MMMMM MMMMM",0));UpdateSocial(0);
 			Check(socialVisualRows.Count==7,"shipped font reproduces welcome plus six narrow message rows");ScrollChat(3);UpdateSocial(0);var anchor=chatReadingAnchor!.Value;
-			HudWidth=1280;HudHeight=720;LayoutSocialHud();UpdateSocial(0);
+			// A wide compact chat (512 units, 12 unit type) still fits the message on one row; the Ember
+			// desktop chat (500 units, 15 unit type) wraps it, which is not the zero-tail case under test.
+			HudWidth=1280;HudHeight=600;LayoutSocialHud();UpdateSocial(0);
 			Check(ChatReading&&ChatHistoryOffset==0&&ChatDisplayedRows==1&&ChatPreview.StartsWith("[N] Traveller:",StringComparison.Ordinal),"offset0 pinned final line keeps original message instead of showing older welcome");
 			Check(chatReadingAnchor?.Message==anchor.Message&&ChatCanOlder&&ChatCanNewer&&Ui.ActiveValues[chatLatest.Id]&&chatLayout.Reading&&chatLayout.Latest.Z>0,"zero-tail reader still exposes actual local navigation and Latest geometry");
 			social.Add(new(2,2,"chat","nearby",7,"Traveller","New unread",0));UpdateSocial(0);Check(ChatReading&&chatUnread==1&&!ChatPreview.Contains("New unread"),"arrival while zero-tail pinned remains unread and hidden");
@@ -232,6 +246,13 @@ public sealed partial class OathmereClient
 	private static void LayoutActivityHud(){}
 	private static void CloseStationRecipes(){}
 	private void ReleaseSocialFocus(){Ui.ClearFocus();keyboardUiMode=false;}
+	// Ember chat chrome lives in the HUD shell partial; these doubles record only what the social partial asks of it.
+	private bool ribbonShown;private Vector4 chatTextRect;
+	private readonly Entity chatTabRule=new(40),chatUnderline=new(41),chatWell=new(42),chatChip=new(43),chatChipText=new(44),chatSpeaker=new(45);
+	private readonly List<List<ChatRun>> appliedRuns=new();
+	private void ApplyChatRuns(List<ChatRun> runs)=>appliedRuns.Add(runs);
+	private void LayoutChatInputRow()=>chatTextRect=socialDock.Input;
+	private void StyleTab(Entity entity,bool selected)=>Ui.Selected[entity.Id]=selected;
 	private static void Place(Entity entity,Vector2 anchor,float x,float y,float width,float height)=>Ui.RectValues[entity.Id]=new(x,y,width,height);
 	private static void SetHudActive(Entity entity,bool active)=>entity.SetActive(active);
 	private static void SetHudInteractable(Entity entity,bool enabled)=>Ui.SetInteractable(entity,enabled);
@@ -245,6 +266,7 @@ namespace AetherCore
 {
 	public readonly record struct Entity(uint Id){public bool IsValid=>Id>0;public void SetActive(bool active)=>Ui.ActiveValues[Id]=active;}
 	public sealed class WorldLabel {public void SetColor(Vector4 color){}}
+	public readonly record struct TextColorRun(int Start,int Length,Vector4 Color);
 	public enum Key {Enter,Escape}
 	public enum MouseButton {Left,Right}
 	public static class Input
@@ -264,6 +286,8 @@ namespace AetherCore
 		public static readonly Dictionary<uint,Vector4> RectValues=new();
 		public static readonly Dictionary<uint,string> Drafts=new();public static readonly Dictionary<uint,bool> Interactable=new();
 		public static readonly Dictionary<uint,float> FontSizes=new();public static Func<Entity,string,float>? Metric;
+		public static readonly Dictionary<uint,bool> Selected=new();
+		public static void SetTextRunColors(Entity entity,ReadOnlySpan<TextColorRun> runs){}
 		public static bool WasActivated(Entity entity)=>Activated==entity.Id;
 		public static bool IsEditing(Entity entity)=>Editing==entity.Id;
 		public static bool WasSubmitted(Entity entity)=>false;

@@ -8,7 +8,7 @@ public sealed partial class OathmereClient
 	private sealed class HudSkin
 	{
 		public Entity Body,Label,Trim,Shadow,Highlight,Grain;public Entity[] Studs=Array.Empty<Entity>();
-		public bool Button,Primary,Danger,Selected,Enabled=true,ShowStuds;
+		public bool Button,Primary,Danger,Selected,Enabled=true,ShowStuds,Flat;
 		public IEnumerable<Entity> Layers()
 		{
 			yield return Shadow;yield return Trim;yield return Body;yield return Highlight;
@@ -34,6 +34,8 @@ public sealed partial class OathmereClient
 			// The colour carries the state; this gradient only shades it from top to bottom.
 			Ui.SetImageGradient(body,UiGradient.Linear,Vector4.One,new(.72f,.72f,.72f,1),180);
 			Ui.SetButtonLabel(entity,"");Entity text=hudWidgets.Own(Ui.CreateText(canvas,label));skin.Label=text;
+			// An empty CreateText shows the engine's placeholder; glyph-only buttons clear it explicitly.
+			if(label.Length==0)Ui.SetText(text,"");
 			Ui.SetTextColor(text,HudTheme.Text);Ui.SetTextAlign(text,UiHAlign.Center,UiVAlign.Middle);Ui.SetTextWrap(text,false);Ui.SetClip(text,true);Ui.SetFont(text,"Roboto");Ui.SetFontSize(text,HudTheme.ButtonFont);
 			Ui.SetTextShadow(text,new(0,0,0,.6f),new(0,1));
 		}
@@ -111,10 +113,24 @@ public sealed partial class OathmereClient
 			skin.Selected=selected;PaintButton(entity,skin);
 		}
 	}
+	// Text tabs without chrome (RsChat channels): a faint ember wash marks hover and selection.
+	private void StyleFlat(Entity entity)
+	{
+		if(!hudSkins.TryGetValue(entity,out HudSkin? skin))return;
+		skin.Flat=true;Ui.SetImageColor(skin.Shadow,Vector4.Zero);Ui.SetImageShadow(skin.Shadow,Vector4.Zero,Vector2.Zero,0);Ui.SetImageGradient(skin.Body,UiGradient.None,Vector4.Zero,Vector4.Zero);
+		Ui.SetImageCornerRadius(skin.Trim,0);Ui.SetImageCornerRadius(skin.Body,0);
+	}
 	private void PaintButton(Entity entity,HudSkin skin)
 	{
 		bool enabled=skin.Enabled && (entity!=disconnectButton && entity!=stopButton || Connected);
 		bool hover=enabled && Ui.IsHovered(entity),focus=enabled && Ui.IsFocused(entity),pressed=hover && Input.IsMouseDown(MouseButton.Left),selected=enabled && skin.Selected;
+		if(skin.Flat)
+		{
+			Ui.SetImageColor(skin.Trim,Vector4.Zero);Ui.SetImageColor(skin.Highlight,Vector4.Zero);
+			Ui.SetImageColor(skin.Body,new(HudTheme.Accent.X,HudTheme.Accent.Y,HudTheme.Accent.Z,selected ? .14f : hover || focus ? .06f : 0));
+			Ui.SetTextColor(skin.Label,!enabled ? HudTheme.Muted : selected || hover ? HudTheme.Text : HudTheme.Muted);
+			return;
+		}
 		Vector4 rest=skin.Danger ? HudTheme.Danger : selected ? HudTheme.Selected : skin.Primary ? HudTheme.Primary : HudTheme.Body;
 		Vector4 edge=skin.Danger ? HudTheme.DangerEdge : skin.Primary ? HudTheme.Ember : HudTheme.TileEdge;
 		Ui.SetImageColor(skin.Body,!enabled ? HudTheme.Inset : pressed ? HudTheme.Pressed : hover || focus ? HudTheme.Hover : rest);

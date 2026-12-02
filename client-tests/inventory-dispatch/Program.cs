@@ -282,6 +282,12 @@ public sealed partial class OathmereClient
 	private static void BuildPlayerHeader(){}
 	private static void LayoutPlayerHeader(){}
 	private static void StyleTab(Entity entity,bool selected){}
+	// Ember HUD shell partial doubles: the tracker rail and hidden-UI canvas belong to OathmereHudShell.cs.
+	private static void StyleProgressBar(Entity track,Entity fill){}
+	private Vector4 TrackerRect()=>HudLayout.Calculate(HudWidth,HudHeight).Objective;
+	// The tracker's text rows stand in as adventureText, the binding they replace.
+	private void SetTrackerActive(bool active)=>adventureText.SetActive(active);
+	private Entity hiddenCanvas;
 	private static void StylePrimary(Entity entity){}
 	private static void UpdateHudSkins(){}
 	private static void SetHudActive(Entity entity,bool active)=>entity.SetActive(active);

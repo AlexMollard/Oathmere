@@ -12,7 +12,8 @@ static class ApprovedHudChecks
 		Check(InventoryUiLogic.EquipmentFeedback("Unequipped bronze_pickaxe.",Name)=="Unequipped Bronze pickaxe.","known item unequip receipt uses same authored display name");
 		foreach(string copy in new[]{"Unequipped weapon.","Equipped unknown_item.","Traveller: Equipped bronze_pickaxe.","Equipped bronze_pickaxe. Hello","Equipped bronze_pickaxe","I named my axe bronze_pickaxe."})Check(InventoryUiLogic.EquipmentFeedback(copy,Name)==copy,"unrecognized feedback and prose remain verbatim");
 		Check(hud.Map.X>960 && hud.Map.Y<24,"minimap belongs in upper right");
-		Check(hud.Sidebar.Y>240 && hud.Sidebar.X>1000,"backpack belongs in lower right");
+		// Ember forge (RsPlay): the backpack docks in the lower right, immediately left of the ribbon (was Sidebar.X>1000).
+		Check(hud.Sidebar.Y>240 && hud.HasRibbon && hud.Sidebar.X+hud.Sidebar.Z+HudLayout.RibbonDockGap==hud.Ribbon.X && hud.Ribbon.X+hud.Ribbon.Z==1280-12,"backpack belongs in lower right beside the ribbon");
 		Check(hud.Objective.X<24 && hud.Objective.Y<120,"objectives belong in upper left");
 		ChatLayout chat=ChatUiLogic.Layout(1280,720,false),expanded=ChatUiLogic.Layout(1280,720,true);
 		Check(chat.Lines>=7 && expanded.Lines>=12 && chat.Font>=12,"chat shows useful readable history");
@@ -33,8 +34,10 @@ static class ApprovedHudChecks
 		Check(ChatUiLogic.ResumeFromModal(true,true,false,false,false) && ChatUiLogic.ResumeFromModal(true,false,true,false,false),"Enter or collapsed input click returns from modal to chat");
 		Check(!ChatUiLogic.ResumeFromModal(true,true,false,true,false) && !ChatUiLogic.ResumeFromModal(true,true,false,false,true),"name editor and submitted text keep Enter precedence");
 		Check(!ChatUiLogic.Dock(hud,chat,true,true).Visible,"full-screen Atlas never receives a chat overlay over route controls");
-		float area=hud.Sidebar.Z*hud.Sidebar.W+chat.Panel.Z*chat.Panel.W+hud.Map.Z*hud.Map.W+hud.Vitals.Z*hud.Vitals.W+hud.Region.Z*hud.Region.W+hud.Objective.Z*hud.Objective.W;
-		Check(area/(1280*720)<=.30f,"persistent UI occupies no more than30percent of reference viewport");
+		// Ember forge budget (was 30% over bag, chat, map, vitals, region and a 60-unit tracker box): the opaque docks,
+		// now including the ribbon and XP pill, stay within 32%; the story tracker is a fading rail without a backing panel.
+		float area=hud.Sidebar.Z*hud.Sidebar.W+chat.Panel.Z*chat.Panel.W+hud.Map.Z*hud.Map.W+hud.Vitals.Z*hud.Vitals.W+hud.Ribbon.Z*hud.Ribbon.W+hud.XpPill.Z*hud.XpPill.W;
+		Check(area/(1280*720)<=.32f,"opaque persistent UI occupies no more than 32 percent of reference viewport");
 		static float Measure(string text)=>text.Sum(c=>c=='W' ? 15f : c=='i' ? 3f : 7f);
 		foreach(string message in new[]{new string('W',80),new string('i',160),"A very long traveller name: WWW iii WWW, all words must stay reachable."})
 		{

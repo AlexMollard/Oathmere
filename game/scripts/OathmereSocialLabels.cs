@@ -39,7 +39,7 @@ public sealed partial class OathmereClient
 			socialLabelRequests.Add(new(id,anchor,nameSize,speechSize,id==PlayerId ? 0 : party ? 1 : 2));
 		}
 		HudLayout hud=HudLayout.Calculate(HudWidth,HudHeight);socialLabelObstacles.Clear();
-		socialLabelObstacles.Add(hud.Map);socialLabelObstacles.Add(hud.Vitals);socialLabelObstacles.Add(hud.Region);socialLabelObstacles.Add(hud.Objective);if(BackpackVisible)socialLabelObstacles.Add(hud.Sidebar);
+		socialLabelObstacles.Add(hud.Map);socialLabelObstacles.Add(hud.Vitals);socialLabelObstacles.Add(hud.Region);socialLabelObstacles.Add(TrackerRect());if(hud.HasRibbon)socialLabelObstacles.Add(hud.Ribbon);if(shellReady && xpPanel.ActiveInHierarchy)socialLabelObstacles.Add(hud.XpPill);if(BackpackVisible)socialLabelObstacles.Add(hud.Sidebar);
 		socialLabelObstacles.Add(chatLayout.Panel);if(activityHudReady)socialLabelObstacles.Add(CurrentActivityLayout().Panel);
 		if(partyToggle.IsValid && partyToggle.ActiveInHierarchy)socialLabelObstacles.Add(hudViewport.ScreenToCanvas(Ui.GetRect(partyToggle)));
 		if(PartyRosterOpen)socialLabelObstacles.Add(partyRect);

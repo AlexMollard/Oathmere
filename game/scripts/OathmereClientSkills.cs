@@ -135,16 +135,21 @@ public sealed partial class OathmereClient
 	{
 		SetSkillsOpen(false);JournalOpen=open;UpdateItemHud();
 	}
+	// The Bag tab, ribbon button and B key: compact toggles the backpack, desktop returns to its permanent dock.
+	private void ActivateBagTab()
+	{
+		bool toggle=CompactHud && !SkillsOpen && !JournalOpen;SetSkillsOpen(false);if(CompactHud)BackpackOpen=toggle ? !BackpackOpen : true;
+	}
 	private bool HandleSkillsInput()
 	{
 		if(SkillUiLogic.ToggleAllowed(Input.IsKeyPressed(Key.K),Ui.IsEditing(nameBox))) {SetSkillsOpen(!SkillsOpen);return true;}
 		if(SkillUiLogic.ToggleAllowed(Input.IsKeyPressed(Key.J),Ui.IsEditing(nameBox))) {SetJournalOpen(!JournalOpen);return true;}
 		HudLayout layout=HudLayout.Calculate(HudWidth,HudHeight);bool pressed=Input.IsMousePressed(MouseButton.Left);
 		if((SkillsOpen || JournalOpen) && Ui.WasActivated(detailClose)){SetSkillsOpen(false);BackpackOpen=false;return true;}
-		if(!CompactFullModal && (Ui.WasActivated(bagToggle) || pressed && Contains(layout.Tab(0),HudPointer))) {bool toggle=CompactHud && !SkillsOpen && !JournalOpen;SetSkillsOpen(false);if(CompactHud)BackpackOpen=toggle ? !BackpackOpen : true;return true;}
+		if(!CompactFullModal && (Ui.WasActivated(bagToggle) || pressed && Contains(layout.Tab(0),HudPointer))) {ActivateBagTab();return true;}
 		if(!CompactFullModal && (Ui.WasActivated(skillsToggle) || pressed && Contains(layout.Tab(1),HudPointer))) {SetSkillsOpen(true);return true;}
 		if(!CompactFullModal && (Ui.WasActivated(journalToggle) || pressed && Contains(layout.Tab(2),HudPointer))) {SetJournalOpen(true);return true;}
-		if(!CompactOverlay && !ContextOpen && pressed && Contains(layout.Objective,HudPointer)) {SetJournalOpen(true);return true;}
+		if(!CompactOverlay && !ContextOpen && pressed && Contains(TrackerRect(),HudPointer)) {SetJournalOpen(true);return true;}
 		if(!ContextOpen && SkillsOpen)
 		{
 			if(Input.ScrollDelta.Y!=0 && Contains(layout.Content,HudPointer)){SkillGuidePage=Math.Clamp(SkillGuidePage-(Input.ScrollDelta.Y>0 ? 1 : -1),0,SkillGuidePages-1);return true;}

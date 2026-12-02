@@ -39,11 +39,12 @@ public sealed partial class OathmereClient
 	private void BuildSocialHud()
 	{
 		RestorePreferredName();
+		BuildChatChrome();
 		chatLog=TextElement(Vector2.Zero,0,0,1,1,"",12,Cream);Ui.SetClip(chatLog,true);Ui.SetTextWrap(chatLog,false);
 		chatInput=hudWidgets.Own(Ui.CreateTextBox(canvas));Ui.SetPlaceholder(chatInput,"[Nearby] Enter to chat...");Ui.SetMaxLength(chatInput,240);Ui.SetContentType(chatInput,UiContentType.Any);Ui.SetFontSize(chatInput,12);Ui.SetTextColor(chatInput,Cream);
 		chatExpand=Button("More",Vector2.Zero,0,0,1,1);
 		chatOlder=Button("Older",Vector2.Zero,0,0,1,1);chatNewer=Button("Newer",Vector2.Zero,0,0,1,1);chatLatest=Button("Latest",Vector2.Zero,0,0,1,1);
-		for(int i=0;i<4;i++)chatChannels[i]=Button(ChatUiLogic.Channel(i).Label,Vector2.Zero,0,0,1,1);
+		for(int i=0;i<4;i++){chatChannels[i]=Button(ChatUiLogic.Channel(i).Label,Vector2.Zero,0,0,1,1);StyleFlat(chatChannels[i]);}
 		partyToggle=Button("Party",Vector2.Zero,0,0,1,1);partyPanel=FramedPanel(Vector2.Zero,0,0,1,1);partyText=TextElement(Vector2.Zero,0,0,1,1,"",12,Cream);
 		partyAccept=Button("Accept",Vector2.Zero,0,0,1,1);partyDecline=Button("Decline",Vector2.Zero,0,0,1,1);partyNext=Button("Next",Vector2.Zero,0,0,1,1);partyLeave=Button("Leave",Vector2.Zero,0,0,1,1);
 		socialReady=true;LayoutSocialHud();
@@ -61,10 +62,12 @@ public sealed partial class OathmereClient
 		Vector2 older=Center(chatLayout.Older),newer=Center(chatLayout.Newer),latest=Center(chatLayout.Latest);
 		ChatOlderX=older.X;ChatOlderY=older.Y;ChatNewerX=newer.X;ChatNewerY=newer.Y;ChatLatestX=latest.X;ChatLatestY=latest.Y;
 		Ui.SetFontSize(chatLog,chatLayout.Font);Ui.SetFontSize(chatInput,chatLayout.Font);Ui.SetTextWrap(chatLog,false);Ui.SetTextLineHeight(chatLog,chatLayout.LineHeight);
-		for(int i=0;i<4;i++){Put(chatChannels[i],chatLayout.Channel(i));if(hudSkins.TryGetValue(chatChannels[i],out HudSkin? skin)){Ui.SetFontSize(skin.Label,12);Ui.SetText(skin.Label,CompactHud ? new[]{"N","W","P","All"}[i] : new[]{"Nearby","World","Party","All"}[i]);}}
+		for(int i=0;i<4;i++){Put(chatChannels[i],chatLayout.Channel(i));if(hudSkins.TryGetValue(chatChannels[i],out HudSkin? skin)){Ui.SetFontSize(skin.Label,CompactHud ? 12 : 14);Ui.SetText(skin.Label,CompactHud ? new[]{"N","W","P","All"}[i] : new[]{"Near","World","Party","All"}[i]);}}
 		ChatInputX=(socialDock.Input.X+socialDock.Input.Z/2)*HudScale;ChatInputY=(socialDock.Input.Y+socialDock.Input.W/2)*HudScale;ChatExpandX=(chatLayout.Expand.X+chatLayout.Expand.Z/2)*HudScale;ChatExpandY=(chatLayout.Expand.Y+chatLayout.Expand.W/2)*HudScale;
 		// Keep the existing Stop and connection controls in the chat's header.
-		HudLayout hud=HudLayout.Calculate(HudWidth,HudHeight);Vector4 toggle=hud.SessionToggle;if(!hud.Tiny){toggle.X=socialDock.Panel.X+socialDock.Panel.Z-108;toggle.Y=socialDock.Panel.Y+4;}Put(sessionToggle,toggle);SessionToggleX=(toggle.X+toggle.Z/2)*HudScale;SessionToggleY=(toggle.Y+toggle.W/2)*HudScale;
+		// On the desktop the menu moves to the ribbon (RsRibbon); Stop keeps its place in the chat header.
+		HudLayout hud=HudLayout.Calculate(HudWidth,HudHeight);Vector4 toggle=hud.SessionToggle;if(!hud.Tiny)toggle=new(socialDock.Panel.X+socialDock.Panel.Z-108,socialDock.Panel.Y+4,52,24);
+		Vector4 menu=hud.HasRibbon ? hud.SessionToggle : toggle;Put(sessionToggle,menu);SessionToggleX=(menu.X+menu.Z/2)*HudScale;SessionToggleY=(menu.Y+menu.W/2)*HudScale;
 		Place(stopButton,Vector2.Zero,toggle.X+56,toggle.Y,44,toggle.W);StopActionX=(toggle.X+78)*HudScale;StopActionY=(toggle.Y+toggle.W/2)*HudScale;
 		bool compact=CompactHud;
 		partyLayoutEmpty=social.Members.Count==0 && social.Invites.Count==0;

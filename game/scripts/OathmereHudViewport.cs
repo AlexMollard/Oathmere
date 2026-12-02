@@ -14,7 +14,7 @@ public sealed partial class OathmereClient
 		SetHudActive(vitalsPanel,visible);playerNameText.SetActive(visible);healthText.SetActive(visible);weaponIcon.SetActive(visible && EquippedWeapon.Length>0);
 		SetHudActive(healthTrack,visible);SetHudActive(healthFill,visible);SetHudActive(weaponSocket,visible);
 		bool objective=visible && !HudLayout.Calculate(HudWidth,HudHeight).Tiny && !(CompactHud && ActivityExpanded);
-		SetHudActive(topPanel,objective);titleText.SetActive(objective);SetHudActive(adventurePanel,objective);adventureText.SetActive(objective);statusText.SetActive(visible && !(HudLayout.Calculate(HudWidth,HudHeight).Tiny && ActivityExpanded));
+		SetHudActive(topPanel,objective);titleText.SetActive(objective);SetHudActive(adventurePanel,objective);SetTrackerActive(objective);statusText.SetActive(visible && !(HudLayout.Calculate(HudWidth,HudHeight).Tiny && ActivityExpanded));
 		foreach(Entity tab in new[]{bagToggle,skillsToggle,journalToggle,gearToggle})SetHudActive(tab,!CompactFullModal && !MapExpanded);
 		if(CompactFullModal){hoverText.SetActive(false);SetHudActive(tooltipPanel,false);tooltipTitle.SetActive(false);tooltipText.SetActive(false);tooltipCanvas.SetActive(false);}
 	}
@@ -43,7 +43,7 @@ public sealed partial class OathmereClient
 		CancelInventoryGesture();
 		if(ContextOpen){CloseContext();contextClosedForResize=true;}
 		hudViewport=next;ScreenWidth=size.X;ScreenHeight=size.Y;HudScale=next.Scale;
-		ConfigureHudCanvas(canvas);ConfigureHudCanvas(dialogueCanvas);ConfigureHudCanvas(tooltipCanvas);ConfigureHudCanvas(appearanceCanvas);
+		ConfigureHudCanvas(canvas);ConfigureHudCanvas(dialogueCanvas);ConfigureHudCanvas(tooltipCanvas);ConfigureHudCanvas(appearanceCanvas);ConfigureHudCanvas(hiddenCanvas);
 		minimapLayoutWidth=0;dialogueLayoutWidth=-1;skillHudState=null;
 		LayoutHud(next.Size.X,next.Size.Y);
 	}

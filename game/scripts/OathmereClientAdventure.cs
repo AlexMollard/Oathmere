@@ -28,7 +28,7 @@ public sealed partial class OathmereClient
 	private float WardenSurface(float x,float z)=>terrainSurface.Height(x,z)+HouseFloorHeight(new(x,0,z));
 	private void UpdateWardenCombat(float deltaTime)=>wardenCombat?.Step(deltaTime,Connected && WardenAlive);
 	private int wardenId;
-	private Entity adventurePanel,adventureText;
+	private Entity adventurePanel;
 	private void ReadAdventure(JsonElement root)
 	{
 		if(root.TryGetProperty("stations",out JsonElement fixtures)) foreach(JsonElement fixture in fixtures.EnumerateArray())
@@ -43,31 +43,24 @@ public sealed partial class OathmereClient
 			wardenId=Integer(enemy,"id");warden=Spawn("MireWarden",Position(enemy),Text(enemy,"name"));warden.Entity.SetActive(false);
 			wardenCombat=new(canvas,WardenSurface);
 		}
-		adventurePanel=FramedPanel(Vector2.Zero,0,0,1,1);
-		adventureText=TextElement(Vector2.Zero,0,0,1,1,"",12,Cream);
+		// RsQuest rail: a dark wash fading to the right; the shell draws its rows on top.
+		adventurePanel=Panel(Vector2.Zero,0,0,1,1);Ui.SetImageColor(adventurePanel,Vector4.One);
+		Ui.SetImageGradient(adventurePanel,UiGradient.Linear,new(18/255f,11/255f,9/255f,.86f),new(18/255f,11/255f,9/255f,.62f),new(18/255f,11/255f,9/255f,0),.7f,90);
 		LayoutAdventure();
 	}
 	private void LayoutAdventure()
 	{
 		if(!adventurePanel.IsValid) return;
-		Vector4 rect=AdventureUiLogic.JournalRect(HudWidth,HudHeight);
-		Place(adventurePanel,Vector2.Zero,rect.X,rect.Y,rect.Z,rect.W);
-		Place(adventureText,Vector2.Zero,rect.X+8,rect.Y+7,MathF.Max(0,rect.Z-16),MathF.Max(0,rect.W-14));
-		Ui.SetFontSize(adventureText,CompactHud ? 12 : 14);Ui.SetTextLineHeight(adventureText,CompactHud ? 17 : 20);Ui.SetClip(adventureText,true);ObjectiveX=(rect.X+rect.Z/2)*HudScale;ObjectiveY=(rect.Y+rect.W/2)*HudScale;
+		Vector4 rect=TrackerRect();
+		Place(adventurePanel,Vector2.Zero,rect.X,rect.Y,rect.Z,rect.W);ObjectiveX=(rect.X+rect.Z/2)*HudScale;ObjectiveY=(rect.Y+rect.W/2)*HudScale;
 	}
 	private void UpdateAdventure()
 	{
 		JournalObjective=Connected ? AdventureUiLogic.Journal(AdventureStage,Logs,Ore,CopperBars,CopperSwords>0 || EquippedWeapon=="copper_sword",ContractsCompleted) : "A LIGHT IN THE MIRE\nReconnect to continue your adventure.";
-		if(adventureText.IsValid)
+		if(adventurePanel.IsValid)
 		{
-			JourneyGoal goal=CurrentJourney();Vector4 rect=AdventureUiLogic.JournalRect(HudWidth,HudHeight);float font=CompactHud ? 12 : 14,line=CompactHud ? 17 : 20;
-			if(TryStoryLines(adventureText,Connected ? goal.Instruction : "Reconnect to continue your adventure.",MathF.Max(1,rect.Z-16),font,line,out var rows))
-			{
-				int count=Math.Max(1,(int)MathF.Floor((rect.W-14)/line)-1);
-				string heading=StoryPanelLayout.Heading("[J] "+goal.Title,rect.Z-16,text=>Ui.MeasureTextWidth(adventureText,text));
-				string instruction=StoryPanelLayout.Preview(rows,count,rect.Z-16,text=>Ui.MeasureTextWidth(adventureText,text));
-				Ui.SetText(adventureText,heading+"\n"+instruction);
-			}
+			JourneyGoal? local=TrackedLocalJourney();JourneyGoal goal=local ?? MainJourney();
+			UpdateTracker(goal,local==null,local?.Title ?? "");
 		}
 		foreach(Station station in stations) station.Label.Track(station.Position+Vector3.UnitY*2,Connected && WorldLabelsVisible && HudLayout.ShowWorldLabel(station.Id,hoverTarget) ? station.Name+" / "+AdventureUiLogic.StationAction(station.Id) : "");
 		if(warden!=null) warden.Label.Track(warden.Target+Vector3.UnitY*2.5f,Connected && WorldLabelsVisible && !CombatPlateVisible(wardenId) && HudLayout.ShowWorldLabel(wardenId,hoverTarget,CurrentAction=="attack" && ShowTarget(wardenId,warden.Target)) ? EnemyHealthLabel(warden,WardenAlive,"Mire Warden") : "");
@@ -105,6 +98,6 @@ public sealed partial class OathmereClient
 		wardenCombat?.Destroy();wardenCombat=null;
 		foreach(Station station in stations) {station.Label.Destroy();DestroyOwned(station.Entity);}stations.Clear();
 		if(warden!=null) {warden.Label.Destroy();DestroyOwned(warden.Entity);warden=null;}
-		adventurePanel=adventureText=default;
+		adventurePanel=default;
 	}
 }

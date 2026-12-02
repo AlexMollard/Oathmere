@@ -50,7 +50,7 @@ static class HudChecks
 			if(!fit.Compact)Check(fit.Sidebar.Y-status.Y-status.W>=12,"desktop stack reserves its full status row and twelve-unit gap");
 			for(int tab=0;tab<4;tab++){Check(!Overlap(fit.Map,fit.Tab(tab)),"map cannot steal a visible tab click "+width+"x"+height);Check(!Overlap(status,fit.Tab(tab)),"status label cannot cover tab text "+width+"x"+height);}
 			Check(VillagePresentation.Layout(width,height).Compact==fit.Compact,"all HUD presentations share the same dock fit policy");
-			Check(ChatUiLogic.Layout(width,height,false).Font==(fit.Compact ? 12 : 14),"chat typography follows shared responsive fit");
+			Check(ChatUiLogic.Layout(width,height,false).Font==(fit.Compact ? 12 : fit.HasRibbon ? 15 : 14),"chat typography follows shared responsive fit");
 		}
 		HudLayout actual=HudLayout.Calculate(1016.875f,571.93f);Check(actual.Compact && !Overlap(actual.Map,actual.Tab(1)),"actual DPR2 social viewport gives Skills an exclusive visible hit rectangle");
 		Check(!HudLayout.Calculate(1280,660).Compact && HudLayout.Calculate(1280,659).Compact,"desktop switches exactly at its measured map-status-gap-backpack fit boundary");

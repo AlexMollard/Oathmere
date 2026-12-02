@@ -5,8 +5,10 @@ using System.Collections.Generic;
 
 public readonly record struct ChatLayout(Vector4 Panel,Vector4 Log,Vector4 Input,Vector4 Expand,int Lines,float Font,bool Expanded=false,bool Reading=false,Vector4 Older=default,Vector4 Newer=default,Vector4 Latest=default)
 {
-	public float LineHeight=>Font>=14 ? 18 : 17;
-	public Vector4 Channel(int index){float width=Panel.Z<400 ? 32 : 56;return new(Panel.X+8+index*width,Panel.Y+4,width-3,24);}
+	public float LineHeight=>Font>=15 ? 20 : Font>=14 ? 18 : 17;
+	// RsChat shows All first; the index keeps its wire audience (Channel(3) is All), only the slot moves.
+	public static int ChannelSlot(int index)=>index==3 ? 0 : index+1;
+	public Vector4 Channel(int index){float width=Panel.Z<400 ? 32 : 56;return new(Panel.X+8+ChannelSlot(index)*width,Panel.Y+4,width-3,24);}
 }
 public static class ChatUiLogic
 {
@@ -21,6 +23,8 @@ public static class ChatUiLogic
 	private static readonly ChatChannelOption[] Channels={new("Near","nearby","nearby"),new("World","world","world"),new("Party","party","party"),new("All","nearby","all")};
 	public static ChatChannelOption Channel(int index)=>Channels[index];
 	private static readonly UTF8Encoding Utf8=new(false,true);
+	// Received text may hold a lone surrogate; count it as the 3-byte replacement the text upload writes instead of throwing.
+	private static readonly UTF8Encoding RenderedUtf8=new(false,false);
 	public static bool TryMessage(string input,out string text,out string error)
 	{
 		text=input.Trim();error="";
@@ -42,7 +46,7 @@ public static class ChatUiLogic
 	{
 		HudLayout hud=HudLayout.Calculate(width,height);Vector4 bottom=hud.Bottom;
 		if(hud.Compact && !hud.Tiny && !expanded)bottom.Z=MathF.Min(bottom.Z,MathF.Max(340,width*.42f));
-		float font=hud.Compact ? 12 : 14,line=hud.Compact ? 17 : 18,inputHeight=30;
+		float font=hud.Compact ? 12 : hud.HasRibbon ? 15 : 14,line=hud.Compact ? 17 : hud.HasRibbon ? 20 : 18,inputHeight=30;
 		int requested=hud.Small ? expanded ? 6 : 3 : expanded ? 12 : 7;
 		// Compact work/danger feedback occupies y8..140; leave it an eight-unit gap.
 		int available=hud.Compact ? Math.Max(3,(int)((height-8-148-82)/line)) : requested;
@@ -79,9 +83,11 @@ public static class ChatUiLogic
 		{
 			SocialMessage message=messages[index];
 			if(muted(message.Player) || message.Kind!="system" && filter!="all" && message.Channel!=filter)continue;
-			string text=message.Kind=="system" ? "[System] "+message.Text : message.Kind=="greet" ? message.Name+" greets "+(message.Target==self ? "you." : "a traveller.") : "["+(message.Channel=="nearby" ? "N" : message.Channel=="world" ? "W" : "P")+"] "+message.Name+": "+message.Text;
+			string tag=message.Kind=="system" ? "[System]" : message.Kind=="greet" ? "" : "["+(message.Channel=="nearby" ? "N" : message.Channel=="world" ? "W" : "P")+"] "+message.Name+":";
+			ChatTone tone=message.Kind=="system" ? ChatTone.System : message.Kind=="greet" ? ChatTone.Greet : message.Channel=="world" ? ChatTone.World : message.Channel=="party" ? ChatTone.Party : ChatTone.Nearby;
+			string text=message.Kind=="system" ? tag+" "+message.Text : message.Kind=="greet" ? message.Name+" greets "+(message.Target==self ? "you." : "a traveller.") : tag+" "+message.Text;
 			var wrapped=WrapMeasured(text,width,measure);int next=0;
-			for(int part=0;part<wrapped.Count;part++){int start=text.IndexOf(wrapped[part],next,StringComparison.Ordinal);if(start<0)start=next;lines.Add(new(firstKey+(ulong)index,part,wrapped[part],start));next=start+wrapped[part].Length;}
+			for(int part=0;part<wrapped.Count;part++){int start=text.IndexOf(wrapped[part],next,StringComparison.Ordinal);if(start<0)start=next;lines.Add(new(firstKey+(ulong)index,part,wrapped[part],start,tone,tone==ChatTone.Greet ? wrapped[part].Length : Math.Clamp(tag.Length-start,0,wrapped[part].Length)));next=start+wrapped[part].Length;}
 		}
 		return lines;
 	}
@@ -132,11 +138,27 @@ public static class ChatUiLogic
 		List<string> visible=new();for(int i=start;i<lines.Count && visible.Count<rows;i++)visible.Add(lines[i]);
 		return new(string.Join("\n",visible),offset,lines.Count);
 	}
+	// Coloured spans for the text Page() shows: UTF-8 byte ranges into the joined page, '\n' separators included.
+	public static List<ChatRun> Runs(IReadOnlyList<ChatVisualRow> lines,int rows,int offset)
+	{
+		rows=Math.Max(1,rows);offset=Math.Clamp(offset,0,Math.Max(0,lines.Count-rows));int start=Math.Max(0,lines.Count-rows-offset);
+		List<ChatRun> runs=new();int bytes=0;
+		for(int i=start,shown=0;i<lines.Count && shown<rows;i++,shown++)
+		{
+			ChatVisualRow row=lines[i];if(shown>0)bytes++;
+			int tag=Math.Clamp(row.TagLength,0,row.Text.Length);
+			if(tag>0 && row.Tone!=ChatTone.Plain)runs.Add(new(bytes,RenderedUtf8.GetByteCount(row.Text.AsSpan(0,tag)),row.Tone));
+			bytes+=RenderedUtf8.GetByteCount(row.Text);
+		}
+		return runs;
+	}
 }
+public enum ChatTone {Plain,System,Nearby,World,Party,Greet}
+public readonly record struct ChatRun(int Start,int Length,ChatTone Tone);
 public readonly record struct ChatChannelOption(string Label,string Wire,string Filter);
 public readonly record struct ChatDockLayout(Vector4 Panel,Vector4 Input,bool Visible,bool HistoryVisible,bool HeaderVisible);
 public readonly record struct ChatPage(string Text,int Offset,int TotalLines);
-public readonly record struct ChatVisualRow(ulong Message,int Part,string Text,int Start=-1);
+public readonly record struct ChatVisualRow(ulong Message,int Part,string Text,int Start=-1,ChatTone Tone=ChatTone.Plain,int TagLength=0);
 public readonly record struct ChatReaderAnchor(int Offset,int Rows);
 public readonly record struct ChatFocusPolicy(bool ModalBlocked,bool AnotherEditor,bool KeyboardUiFocused)
 {

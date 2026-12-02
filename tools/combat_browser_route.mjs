@@ -5,7 +5,8 @@ import {chooseHudTab,showWorldHud} from './qualification_ui.mjs';
 const fields=['phase','target','sequence','startTick','impactTick','recoveryEndTick','outcome','damage','style'];
 const privateFields=['inventory','xp','inventorySlots','slotsUsed','pendingCoins','bagSlots','skills','skillXp','legacyXp','adventureStage','contractsCompleted'];
 export function worldClickHudRects(geometry,visibility){
- const rectangles=[geometry.map,geometry.region,geometry.objectiveRect,geometry.bottom,geometry.activity];
+ // The Ember ribbon and XP pill (absent below desktop / when too narrow) also take pointer input.
+ const rectangles=[geometry.map,geometry.region,geometry.objectiveRect,geometry.bottom,geometry.activity,geometry.ribbon,geometry.xpPill];
  if(visibility){
   assert.equal(typeof geometry.compact,'boolean','Selected compiled HUD layout must expose compact mode');
   assert.ok(!['skillsOpen','journalOpen','gearOpen','appearanceOpen','suppliesOpen','sessionOpen','mapExpanded','contextOpen'].some(key=>visibility[key]),'Ordinary world click cannot bypass an open modal');

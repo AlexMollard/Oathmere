@@ -6,23 +6,36 @@ string[] labels={"Bag","Skills","Journal","Gear"};
 foreach(Vector2 size in new[]{new Vector2(1280,720),new Vector2(1374,773),new Vector2(834,469),new Vector2(574,323),new Vector2(416,234)})foreach(float density in new[]{1f,2f})
 {
  var viewport=HudViewport.FromScreen(size*density,density);var hud=HudLayout.Calculate(viewport.Size.X,viewport.Size.Y);float type=hud.Compact ? 12 : 13;
- for(int i=0;i<labels.Length;i++){var tab=hud.Tab(i);Check(font.Width(labels[i],type)<=tab.Z-6,$"all shipped glyphs fit label inset: {labels[i]} {size} DPR{density}");if(i>0)Check(tab.X>=hud.Tab(i-1).X+hud.Tab(i-1).Z+4,"tab targets retain independent gaps");}
+ for(int i=0;i<labels.Length;i++)
+ {
+  var tab=hud.Tab(i);
+  // The desktop ribbon shows the mockup's glyphs in 40 unit cells; worded tabs remain on compact and tiny.
+  if(hud.HasRibbon){Check(tab.Z==40&&tab.W==40,"ribbon tab is a 40 unit glyph cell");for(int j=0;j<i;j++){var other=hud.Tab(j);Check(MathF.Abs(tab.Y-other.Y)>=44,"ribbon targets retain independent gaps");}continue;}
+  Check(font.Width(labels[i],type)<=tab.Z-6,$"all shipped glyphs fit label inset: {labels[i]} {size} DPR{density}");if(i>0)Check(tab.X>=hud.Tab(i-1).X+hud.Tab(i-1).Z+4,"tab targets retain independent gaps");
+ }
 }
 var normal=HudLayout.Calculate(1280,720);var chat=ChatUiLogic.Layout(1280,720,false);
-Check(normal.Region.Z==260&&normal.Objective.Z==260&&normal.Objective.W==60,"normal tracker density follows approved pass");
-Check(chat.Panel.Z==568&&chat.Panel.W==200&&chat.Log.Y-chat.Panel.Y==32&&chat.Input.W==30,"wider normal chat reclaims eight framing units before text");
-float area=normal.Sidebar.Z*normal.Sidebar.W+chat.Panel.Z*chat.Panel.W+normal.Map.Z*normal.Map.W+normal.Vitals.Z*normal.Vitals.W+normal.Region.Z*normal.Region.W+normal.Objective.Z*normal.Objective.W;
-Check(area/(1280*720)<=.30f,"persistent framed area remains within approved30percent");
+// Ember forge (was Region 260, Objective 260x60): the region name keeps 260 units and RsQuest's 330 unit story rail sits below it.
+Check(normal.Region.Z==260&&normal.Objective.Z==330&&normal.Objective.W==HudLayout.TrackerMaximum,"normal tracker follows the RsQuest rail");
+// Ember forge (was 568x200 at 14/18): RsChat's 500 unit panel with 15/20 type and the same framing.
+Check(chat.Panel.Z==500&&chat.Panel.W==214&&chat.Log.Y-chat.Panel.Y==32&&chat.Input.W==30,"normal chat follows RsChat's width and type");
+float area=normal.Sidebar.Z*normal.Sidebar.W+chat.Panel.Z*chat.Panel.W+normal.Map.Z*normal.Map.W+normal.Vitals.Z*normal.Vitals.W+normal.Ribbon.Z*normal.Ribbon.W+normal.XpPill.Z*normal.XpPill.W;
+Check(area/(1280*720)<=.32f,"opaque persistent area remains within the Ember 32 percent budget");
+var metrics=QuestTracker.For(false);float rowWidth=normal.Objective.Z-30-22;
 foreach(int stage in Enumerable.Range(0,5))foreach(bool hasBlade in new[]{false,true})foreach(int supply in new[]{0,2})
 {
- var goal=AdventureUiLogic.NextStep(stage,0,0,0,hasBlade,hasBlade,supply,0);float textWidth=normal.Objective.Z-16;
- var heading=StoryPanelLayout.Heading("[J] "+goal.Title,textWidth,text=>font.Width(text,14));var instruction=ChatUiLogic.WrapMeasured(goal.Instruction,textWidth,text=>font.Width(text,14));
- string shown=heading+"\n"+StoryPanelLayout.Preview(instruction,1,textWidth,text=>font.Width(text,14));Check(shown.Split('\n').Length==2&&shown.Split('\n').All(line=>font.Width(line,14)<=textWidth)&&40<=normal.Objective.W-14,"actual main journey tracker fits two measured rows");
+ var goal=AdventureUiLogic.NextStep(stage,0,0,0,hasBlade,hasBlade,supply,0);var rows=QuestTracker.Rows(true,true,stage,goal.Title,goal.Instruction,false);
+ Check(QuestTracker.Height(rows,false)<=normal.Objective.W,"actual main journey tracker fits its rail");
+ foreach(var row in rows)
+ {
+  string text=StoryPanelLayout.Heading(row.Text,rowWidth,t=>font.Width(t,metrics.Font)),hint=StoryPanelLayout.Heading(row.Hint,rowWidth,t=>font.Width(t,metrics.HintFont));
+  Check(font.Width(text,metrics.Font)<=rowWidth&&font.Width(hint,metrics.HintFont)<=rowWidth&&(text==row.Text||text.EndsWith("...")),"tracker rows are measured single lines with explicit ellipsis");
+ }
 }
 using(var authored=System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.GetFullPath(Path.Combine(AppContext.BaseDirectory,"../../../../../game/assets/world/world.json")))))
 foreach(var story in authored.RootElement.GetProperty("localStories").EnumerateArray())
 {
- string heading=StoryPanelLayout.Heading("[J] "+story.GetProperty("title").GetString(),normal.Objective.Z-16,text=>font.Width(text,14));Check(font.Width(heading,14)<=normal.Objective.Z-16,"actual authored local story title fits tracker with explicit ellipsis");
+ string heading=StoryPanelLayout.Heading(story.GetProperty("title").GetString()!,normal.Objective.Z-30,text=>font.Width(text,metrics.TitleFont));Check(font.Width(heading,metrics.TitleFont)<=normal.Objective.Z-30,"actual authored local story title fits tracker with explicit ellipsis");
 }
 Console.WriteLine("Actual shipped tab glyphs, two-line tracker, chat framing and persistent-area checks passed.");
 static bool Inside(Vector4 a,Vector4 b)=>a.X>=b.X&&a.Y>=b.Y&&a.X+a.Z<=b.X+b.Z+.01f&&a.Y+a.W<=b.Y+b.W+.01f;
@@ -30,7 +43,7 @@ static bool Overlap(Vector4 a,Vector4 b)=>a.Z>0&&a.W>0&&b.Z>0&&b.W>0&&a.X<b.X+b.
 foreach(Vector2 size in new[]{new Vector2(1280,720),new Vector2(834,469),new Vector2(574,323),new Vector2(416,234)})foreach(bool expanded in new[]{false,true})foreach(bool reading in new[]{false,true})
 {
  var layout=ChatUiLogic.Layout(size.X,size.Y,expanded,reading);Check(layout.Expanded==expanded&&layout.Reading==reading,"layout declares actual local reading mode");
- Check(layout.Lines>=3&&layout.Font==(HudLayout.Calculate(size.X,size.Y).Compact ? 12 : 14),"reader keeps readable body and row capacity");
+ Check(layout.Lines>=3&&layout.Font==(HudLayout.Calculate(size.X,size.Y).Compact ? 12 : HudLayout.Calculate(size.X,size.Y).HasRibbon ? 15 : 14),"reader keeps readable body and row capacity");
  foreach(var rect in new[]{layout.Input,layout.Expand,layout.Latest,layout.Older,layout.Newer})if(rect.Z>0)Check(Inside(rect,layout.Panel),"visible reader target stays inside dock");
  Check(layout.Input.Z>=24&&!Overlap(layout.Input,layout.Latest)&&!Overlap(layout.Latest,layout.Expand)&&!Overlap(layout.Input,layout.Expand),"reading footer never collides or hides draft target");
  Check((layout.Latest.Z>0)==reading&&(layout.Older.Z>0)==expanded&&(layout.Newer.Z>0)==expanded,"history targets are absent in unsupported modes");

@@ -13,6 +13,7 @@ public sealed partial class OathmereClient
 	private bool activityHudReady;
 	private readonly ActivityReceiptTracker activityReceipts=new();
 	private readonly VillageNotice receiptNotice=new();
+	private readonly XpPillTracker xpPill=new();
 	private bool WardenCombatNearby=>Connected && WardenAlive && warden!=null && actors.TryGetValue(PlayerId,out Actor? local) && Vector3.DistanceSquared(local.Entity.Position,warden.Target)<144;
 	private bool ActivityWorking
 	{
@@ -33,7 +34,7 @@ public sealed partial class OathmereClient
 		ActivityLayout layout=ActivityUiLogic.Calculate(HudLayout.Calculate(HudWidth,HudHeight),ActivityExpanded,ActivityBrief);
 		float offset=MathF.Min(SocialChatCanvasExtraHeight,MathF.Max(0,layout.Panel.Y-8));
 		Vector4 AboveChat(Vector4 rect)=>rect.Z>0 && rect.W>0 ? new(rect.X,rect.Y-offset,rect.Z,rect.W) : rect;
-		if(CompactHud)return layout;
+		if(CompactHud || ActivityUiLogic.BottomCentre(HudLayout.Calculate(HudWidth,HudHeight)).Z>0)return layout;
 		return new(AboveChat(layout.Panel),layout.Run,layout.Energy,AboveChat(layout.Icon),AboveChat(layout.Title),AboveChat(layout.Detail),AboveChat(layout.Progress),AboveChat(layout.Receipt),AboveChat(layout.Stop),AboveChat(layout.ProgressLabel));
 	}
 	private void BuildActivityHud()
@@ -41,7 +42,7 @@ public sealed partial class OathmereClient
 		activityPanel=FramedPanel(Vector2.Zero,0,0,1,1);activityIcon=ItemImage(canvas);
 		activityTitle=TextElement(Vector2.Zero,0,0,1,1,"",15,Gold);activityDetail=TextElement(Vector2.Zero,0,0,1,1,"",14,Cream);
 		activityTrack=Panel(Vector2.Zero,0,0,1,1);Ui.SetImageColor(activityTrack,HudTheme.Inset);
-		activityFill=Panel(Vector2.Zero,0,0,1,1);Ui.SetImageColor(activityFill,HudTheme.Health);
+		activityFill=Panel(Vector2.Zero,0,0,1,1);StyleProgressBar(activityTrack,activityFill);Ui.SetImageColor(activityFill,HudTheme.Accent);
 		activityReceipt=TextElement(Vector2.Zero,0,0,1,1,"",12,Gold);
 		activityStop=Button("Stop",Vector2.Zero,0,0,1,1);activityProgressText=TextElement(Vector2.Zero,0,0,1,1,"",12,Cream);
 		runToggle=Button("Run",Vector2.Zero,0,0,1,1);runEnergyText=TextElement(Vector2.Zero,0,0,1,1,"",12,Cream);
@@ -71,7 +72,7 @@ public sealed partial class OathmereClient
 		if(!Connected || connection==null) return;CommandSequence=++sequence;
 		if(!connection.Send(ActivityUiLogic.RunPacket(sequence,enabled))) LoseConnection("Send failed: "+connection.LastError);
 	}
-	private void TickActivityHud(float deltaTime)=>receiptNotice.Tick(deltaTime);
+	private void TickActivityHud(float deltaTime){receiptNotice.Tick(deltaTime);xpPill.Tick(deltaTime);}
 	private void ReadActivitySnapshot(JsonElement root)
 	{
 		if(root.TryGetProperty("movement",out JsonElement movement)) {RunEnabled=movement.GetProperty("runEnabled").GetBoolean();RunEnergy=Integer(movement,"energy");Running=movement.GetProperty("running").GetBoolean();}
@@ -79,10 +80,11 @@ public sealed partial class OathmereClient
 		if(root.TryGetProperty("action",out JsonElement action)) {ActionTarget=Integer(action,"target");ActionName=Text(action,"name");ActionPhase=Text(action,"phase");ActionProgressTicks=Integer(action,"progressTicks");ActionTotalTicks=Integer(action,"totalTicks");}
 		else {ActionTarget=ActionProgressTicks=ActionTotalTicks=0;ActionName="";ActionPhase="idle";}
 		string receipt=activityReceipts.Observe(inventory,skillXp);if(receipt.Length>0) receiptNotice.Show(receipt);
+		xpPill.Observe(skillXp);
 	}
 	private void ResetActivityHud()
 	{
-		RunEnabled=Running=false;RunEnergy=100;ActionTarget=ActionProgressTicks=ActionTotalTicks=0;ActionPhase="idle";ActionName=ActivityFeedback=EarnedFeedback="";ActivityProgress=0;activityReceipts.Reset();receiptNotice.Clear();
+		RunEnabled=Running=false;RunEnergy=100;ActionTarget=ActionProgressTicks=ActionTotalTicks=0;ActionPhase="idle";ActionName=ActivityFeedback=EarnedFeedback="";ActivityProgress=0;activityReceipts.Reset();receiptNotice.Clear();xpPill.Reset();
 	}
 	private void UpdateActivityHud()
 	{

@@ -128,6 +128,7 @@ public sealed partial class OathmereClient : EntityScript
 			ReadWorld();
 			BuildWardrobeHud();
 			BuildStoriesHud();
+			BuildHudShell();
 			worldReady = true;
 			UpdateCamera(0);
 		}
@@ -207,8 +208,9 @@ public sealed partial class OathmereClient : EntityScript
 		presentationTime.Advance(deltaTime);
 		UpdateWardenCombat(deltaTime);
 		PrioritizeCompactDanger();
-		bool socialInputConsumed=hudViewportChanged || HandleSocialInput();
-		bool itemInputConsumed=socialInputConsumed || SocialKeyboardCaptured || HandleStationRecipeInput() || HandleDialogueInput() || HandleSessionInput() || HandleWardrobeInput() || HandleMapInput() || HandleActivityInput() || HandleItemInput();
+		// While the UI is hidden no HUD handler runs, so its hit rectangles cannot swallow world clicks.
+		bool socialInputConsumed=hudViewportChanged || HandleHudShellInput() || !UiHidden && HandleSocialInput();
+		bool itemInputConsumed=socialInputConsumed || !UiHidden && (SocialKeyboardCaptured || HandleStationRecipeInput() || HandleDialogueInput() || HandleSessionInput() || HandleWardrobeInput() || HandleMapInput() || HandleActivityInput() || HandleItemInput());
 		AnimatedActorCount=ReadyAnimatedActorCount=GroundedActorCount=FootIkOverrideCount=0;
 		FootIkReadyActors=FootIkSolvedActors=0;LocalFootIkSummary=CreatureFootIkSummary="";
 		RemoteAnimationPlayerId=0;RemoteAnimationClip=-1;RemoteAnimationTime=-1;RemoteAnimationPose="Idle";
@@ -277,6 +279,7 @@ public sealed partial class OathmereClient : EntityScript
 		UpdateSocial(deltaTime);
 		UpdateStationRecipeHud();
 		UpdateDockVisibility();
+		UpdateHudShell(deltaTime);
 	}
 
 	private void UpdateAnimation(Actor actor,float deltaTime,Vector3 velocity,bool local,float simulationDeltaTime)
@@ -688,9 +691,10 @@ public sealed partial class OathmereClient : EntityScript
 	private void BuildHud()
 	{
 		canvas=Ui.CreateCanvas();ConfigureHudCanvas(canvas);if(!Ui.SetCanvasSortBias(canvas,0))throw new InvalidOperationException("HUD canvas layer is unavailable");
-		topPanel=FramedPanel(new(0,0),16,16,350,130);
+		// RsQuest has no box behind the region name: the panel stays only as its hit area.
+		topPanel=Panel(new(0,0),16,16,350,130);Ui.SetImageColor(topPanel,Vector4.Zero);
 		titleText=TextElement(new(0,0),32,27,320,32,"WILLOWMERE",16,Gold);
-		Ui.SetFont(titleText,HudTheme.HeadingFont);
+		Ui.SetFont(titleText,HudTheme.HeadingFont);Ui.SetTextShadow(titleText,new(0,0,0,1),new(0,1));
 		subtitleText=TextElement(new(0,0),32,62,310,24,"Willowmere / The village by the mere",16,Cream);
 		statusText=TextElement(new(0,0),32,94,310,42,Status,15,Cream);
 		statsPanel=FramedPanel(new(1,0),-276,16,260,292);
@@ -706,6 +710,7 @@ public sealed partial class OathmereClient : EntityScript
 		reconnectButton=Button("Reconnect",new(0,1),224,-52,138,29);
 		disconnectButton=Button("Disconnect",new(0,1),374,-52,138,29);
 		stopButton=Button("Stop",new(0,1),524,-52,184,29);
+		BuildRibbonFrame();
 		LayoutHud(HudWidth,HudHeight);
 	}
 	private void LayoutHud(float width,float height)
@@ -746,6 +751,7 @@ public sealed partial class OathmereClient : EntityScript
 		LayoutSessionHud();
 		LayoutStoriesHud();
 		LayoutSocialHud();
+		LayoutHudShell();
 	}
 	private Entity Button(string label,Vector2 anchor,float x,float y,float w,float h)
 	{
@@ -764,7 +770,8 @@ public sealed partial class OathmereClient : EntityScript
 		Ui.SetAnchors(e,anchor,anchor);Ui.SetPivot(e,Vector2.Zero);Ui.SetRect(e,x,y,w,h);
 		PlaceSkin(e,anchor,x,y,w,h);
 	}
-	private bool PointerOnHud() => RecipeOpen || SkillsOpen || JournalOpen || DialogueOpen || SessionOpen || PointerOnWardrobe() || MapExpanded || SocialContainsPointer() || ActivityContainsPointer() || ContextOpen || sessionToggle.IsValid && sessionToggle.ActiveInHierarchy && Ui.Contains(sessionToggle,Input.MousePosition) || stopButton.IsValid && stopButton.ActiveInHierarchy && Ui.Contains(stopButton,Input.MousePosition) || Ui.Contains(topPanel,Input.MousePosition) || BackpackVisible && Ui.Contains(statsPanel,Input.MousePosition) || vitalsPanel.ActiveInHierarchy && Ui.Contains(vitalsPanel,Input.MousePosition) || Ui.Contains(bottomPanel,Input.MousePosition) || (adventurePanel.IsValid && Ui.Contains(adventurePanel,Input.MousePosition)) || (minimapPanel.IsValid && minimapPanel.ActiveInHierarchy && Ui.Contains(minimapPanel,Input.MousePosition));
+	private bool PointerOnHud() => HudShortcuts.PointerOnHud(UiHidden,PointerOnRestore(),VisibleHudPointer());
+	private bool VisibleHudPointer() => PointerOnHudShell() || RecipeOpen || SkillsOpen || JournalOpen || DialogueOpen || SessionOpen || PointerOnWardrobe() || MapExpanded || SocialContainsPointer() || ActivityContainsPointer() || ContextOpen || sessionToggle.IsValid && sessionToggle.ActiveInHierarchy && Ui.Contains(sessionToggle,Input.MousePosition) || stopButton.IsValid && stopButton.ActiveInHierarchy && Ui.Contains(stopButton,Input.MousePosition) || Ui.Contains(topPanel,Input.MousePosition) || BackpackVisible && Ui.Contains(statsPanel,Input.MousePosition) || vitalsPanel.ActiveInHierarchy && Ui.Contains(vitalsPanel,Input.MousePosition) || Ui.Contains(bottomPanel,Input.MousePosition) || (adventurePanel.IsValid && Ui.Contains(adventurePanel,Input.MousePosition)) || (minimapPanel.IsValid && minimapPanel.ActiveInHierarchy && Ui.Contains(minimapPanel,Input.MousePosition));
 	private static (int Hp,int MaxHp) PresentedHealth(Actor actor)
 	{
 		return actor.CombatObserved ? (actor.CombatFrame.Hp,actor.CombatFrame.MaxHp) : (actor.Hp,actor.MaxHp);
