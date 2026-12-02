@@ -1,0 +1,468 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Runestone Skills</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&amp;family=Source+Sans+3:wght@400;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#7fe3d4}a:hover{color:#b5f2e8}
+.rs3-world{background:url(/_blob/b8644891b23e35ae11d8b0690dbd23eb) center/132% auto no-repeat #2b2a22}
+.rs3-hover:hover{filter:brightness(1.25)}
+</style>
+</helmet>
+<div class="rs3-world" style="width: {{ vw }}px; height: {{ vh }}px; position: relative; overflow: hidden; font-family: 'Source Sans 3', sans-serif; color: #e8e3d8">
+
+  <div style="position: absolute; left: 14px; top: 16px">
+    <dc-import name="RsQuest" hint-size="330px,196px"></dc-import>
+  </div>
+  <div style="position: absolute; right: 14px; top: 14px">
+    <dc-import name="RsMinimap" hint-size="236px,204px"></dc-import>
+  </div>
+  <div style="position: absolute; left: 18px; bottom: 18px">
+    <dc-import name="RsChat" hint-size="500px,236px"></dc-import>
+  </div>
+  <div style="position: absolute; right: 14px; bottom: 18px">
+    <dc-import name="RsRibbon" active="skills" hint-size="52px,420px"></dc-import>
+  </div>
+
+  <!-- ===== Skill window ===== -->
+  <section aria-label="{{ d.name }}" style="position: absolute; right: 330px; bottom: 18px; width: 432px; height: 612px; box-sizing: border-box; padding: 14px 16px 14px; border-radius: 4px; display: flex; flex-direction: column; gap: 10px; background: radial-gradient(circle at 18% 8%, rgba(255,255,255,0.07), transparent 38%), radial-gradient(circle at 88% 96%, rgba(0,0,0,0.32), transparent 50%), repeating-linear-gradient(115deg, rgba(255,255,255,0.012) 0 2px, rgba(0,0,0,0.02) 2px 5px), linear-gradient(170deg, #464b50 0%, #2f3337 55%, #24282b 100%); box-shadow: inset 0 1px 0 rgba(255,255,255,0.16), inset 0 -2px 0 rgba(0,0,0,0.45), 0 0 0 1px #0d0f10, 0 0 0 3px #4a5055, 0 0 0 4px #0d0f10, 0 12px 26px rgba(0,0,0,0.65)">
+    <span aria-hidden="true" style="position: absolute; left: -5px; top: -5px; width: 8px; height: 8px; transform: rotate(45deg); background: #7fe3d4; box-shadow: 0 0 6px #7fe3d4"></span>
+    <span aria-hidden="true" style="position: absolute; left: -5px; bottom: -5px; width: 8px; height: 8px; transform: rotate(45deg); background: #7fe3d4; box-shadow: 0 0 6px #7fe3d4"></span>
+    <span aria-hidden="true" style="position: absolute; right: -5px; bottom: -5px; width: 8px; height: 8px; transform: rotate(45deg); background: #7fe3d4; box-shadow: 0 0 6px #7fe3d4"></span>
+
+    <!-- Hero: level ring + name + icon stats -->
+    <div style="display: flex; align-items: center; gap: 14px">
+      <div role="img" aria-label="Level {{ d.level }} of 100, {{ d.pct }}% to next level" style="{{ d.ringStyle }}">
+        <div style="width: 70px; height: 70px; border-radius: 50%; background: radial-gradient(circle at 40% 30%, #1f4a45, #0b1716 78%); box-shadow: inset 0 2px 6px rgba(0,0,0,0.8); display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#7fe3d4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ d.icon }}"></path></svg>
+          <span style="font-family: Cinzel, serif; font-size: 24px; font-weight: 700; color: #f2ecdf; margin-top: 2px; text-shadow: 0 0 8px rgba(127,227,212,0.5)">{{ d.level }}</span>
+        </div>
+      </div>
+      <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px">
+        <div style="display: flex; align-items: baseline; gap: 8px">
+          <h2 style="margin: 0; font-family: Cinzel, serif; font-size: 24px; font-weight: 700; color: #f2ecdf; text-shadow: 0 -1px 0 #000">{{ d.name }}</h2>
+          <span style="font-family: Cinzel, serif; font-size: 10px; font-weight: 700; letter-spacing: 0.16em; color: #7fe3d4">{{ d.group }}</span>
+        </div>
+        <div style="display: flex; gap: 6px">
+          <span title="Total XP" style="display: flex; align-items: center; gap: 5px; height: 26px; padding: 0 8px; border-radius: 13px; background: #15181a; box-shadow: inset 0 1px 3px rgba(0,0,0,0.7); font-size: 13px; font-weight: 700"><svg width="14" height="14" viewBox="0 0 24 24" fill="#f2e27a" aria-hidden="true"><path d="M12 2l2.9 6.5 7.1.7-5.4 4.7 1.6 7L12 17.3 5.8 20.9l1.6-7L2 9.2l7.1-.7z"></path></svg><span>{{ d.xp }}</span></span>
+          <span title="XP to next level" style="display: flex; align-items: center; gap: 5px; height: 26px; padding: 0 8px; border-radius: 13px; background: #15181a; box-shadow: inset 0 1px 3px rgba(0,0,0,0.7); font-size: 13px; font-weight: 700; color: #7fe3d4"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#7fe3d4" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5 M5 12l7-7 7 7"></path></svg><span>{{ d.toNext }}</span></span>
+          <sc-if value="{{ d.hasEst }}" hint-placeholder-val="{{ true }}">
+            <span title="Actions to next level" style="display: flex; align-items: center; gap: 4px; height: 26px; padding: 0 8px 0 3px; border-radius: 13px; background: #15181a; box-shadow: inset 0 1px 3px rgba(0,0,0,0.7); font-size: 13px; font-weight: 700"><img src="{{ d.estImg }}" alt="" style="width: 22px; height: 22px; object-fit: contain"><span>×{{ d.estCount }}</span></span>
+          </sc-if>
+        </div>
+      </div>
+      <button aria-label="Close" style="align-self: flex-start; width: 30px; height: 30px; padding: 0; border-radius: 3px; border: 1px solid #2c3034; background: linear-gradient(180deg, #33383c, #232629); cursor: pointer; display: flex; align-items: center; justify-content: center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#b9b4aa" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+    </div>
+
+    <!-- Level bands 1–100 -->
+    <div role="tablist" aria-label="Level bands" style="display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 3px; padding: 6px; background: #121416; border-radius: 3px; box-shadow: inset 0 2px 5px rgba(0,0,0,0.75), 0 1px 0 rgba(255,255,255,0.06)">
+      <sc-for list="{{ bands }}" as="b" hint-placeholder-count="10">
+        <button role="tab" aria-selected="{{ b.selected }}" aria-label="{{ b.aria }}" onClick="{{ b.pick }}" class="rs3-hover" style="{{ b.style }}">
+          <span style="{{ b.countStyle }}">{{ b.count }}</span>
+          <span style="display: block; height: 6px; margin: 3px 2px 0; border-radius: 3px; background: #0d0f10; overflow: hidden"><span style="{{ b.fillStyle }}"></span></span>
+          <span style="display: block; margin-top: 2px; font-size: 10px; font-weight: 700; color: {{ b.labelColor }}">{{ b.label }}</span>
+        </button>
+      </sc-for>
+    </div>
+
+    <!-- Next unlock spotlight -->
+    <sc-if value="{{ d.hasNext }}" hint-placeholder-val="{{ true }}">
+      <button onClick="{{ d.next.pick }}" aria-label="Next unlock: {{ d.next.name }}, level {{ d.next.level }}" style="display: flex; align-items: center; gap: 12px; padding: 8px 12px 8px 8px; border-radius: 3px; border: 1px solid rgba(242,226,122,0.55); background: linear-gradient(90deg, rgba(242,226,122,0.16), rgba(242,226,122,0.02) 70%); box-shadow: 0 0 14px rgba(242,226,122,0.18); cursor: pointer; color: inherit; font: inherit; text-align: left">
+        <span style="position: relative; width: 52px; height: 52px; flex: none; border-radius: 4px; background: radial-gradient(circle at 50% 45%, rgba(242,226,122,0.28), #17191b 72%); box-shadow: 0 0 0 1px #f2e27a, 0 0 12px rgba(242,226,122,0.45); display: flex; align-items: center; justify-content: center">
+          <sc-if value="{{ d.next.hasImg }}" hint-placeholder-val="{{ true }}"><img src="{{ d.next.img }}" alt="" style="width: 40px; height: 40px; object-fit: contain; filter: drop-shadow(0 2px 2px rgba(0,0,0,0.7))"></sc-if>
+          <sc-if value="{{ d.next.hasGlyph }}" hint-placeholder-val="{{ false }}"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="{{ d.next.color }}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ d.next.glyph }}"></path></svg></sc-if>
+        </span>
+        <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px">
+          <span style="display: flex; align-items: center; gap: 8px">
+            <span style="width: 26px; height: 26px; flex: none; display: flex; align-items: center; justify-content: center; font-family: Cinzel, serif; font-weight: 700; font-size: 11px; color: #2a2408; background: #f2e27a; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%)">{{ d.next.level }}</span>
+            <span style="font-weight: 700; font-size: 16px; color: #f2ecdf; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ d.next.name }}</span>
+          </span>
+          <span style="display: block; height: 6px; border-radius: 3px; background: #0d0f10"><span style="{{ d.next.barStyle }}"></span></span>
+        </span>
+        <span style="font-size: 13px; font-weight: 700; color: #f2e27a; white-space: nowrap">{{ d.next.toGo }}</span>
+      </button>
+    </sc-if>
+
+    <!-- View switch + type filters (icon first) -->
+    <div style="display: flex; align-items: center; gap: 6px">
+      <div role="tablist" aria-label="View" style="display: flex; gap: 2px; padding: 2px; background: #121416; border-radius: 3px; box-shadow: inset 0 1px 3px rgba(0,0,0,0.7)">
+        <button role="tab" aria-label="Unlocks" aria-selected="{{ viewUnlocksSel }}" onClick="{{ showUnlocks }}" style="{{ viewUnlocksStyle }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h6v6H4z M14 4h6v6h-6z M4 14h6v6H4z M14 14h6v6h-6z"></path></svg></button>
+        <button role="tab" aria-label="How to train" aria-selected="{{ viewTrainSel }}" onClick="{{ showTraining }}" style="{{ viewTrainStyle }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10h13l3-3v6H8l-2 4h8 M6 17h12"></path></svg></button>
+      </div>
+      <span aria-hidden="true" style="width: 1px; height: 24px; background: #0d0f10; box-shadow: 1px 0 0 rgba(255,255,255,0.06)"></span>
+      <sc-if value="{{ isUnlockView }}" hint-placeholder-val="{{ true }}">
+        <div role="group" aria-label="Filter unlocks" style="display: flex; gap: 3px">
+          <sc-for list="{{ filters }}" as="f" hint-placeholder-count="6">
+            <button aria-label="{{ f.aria }}" aria-pressed="{{ f.pressed }}" onClick="{{ f.pick }}" class="rs3-hover" style="{{ f.style }}">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="{{ f.color }}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ f.glyph }}"></path></svg>
+              <span style="font-size: 11px; font-weight: 700; color: #b9b4aa">{{ f.count }}</span>
+            </button>
+          </sc-for>
+        </div>
+      </sc-if>
+    </div>
+
+    <!-- Unlock icon grid -->
+    <sc-if value="{{ isUnlockView }}" hint-placeholder-val="{{ true }}">
+      <div style="flex: 1; min-height: 0; overflow: auto; padding: 6px; background: #121416; border-radius: 3px; box-shadow: inset 0 2px 5px rgba(0,0,0,0.75)">
+        <div style="display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 5px">
+          <sc-for list="{{ tiles }}" as="u" hint-placeholder-count="14">
+            <button aria-label="{{ u.aria }}" aria-pressed="{{ u.pressed }}" onClick="{{ u.pick }}" class="rs3-hover" style="{{ u.style }}">
+              <sc-if value="{{ u.hasImg }}" hint-placeholder-val="{{ true }}"><img src="{{ u.img }}" alt="" style="{{ u.imgStyle }}"></sc-if>
+              <sc-if value="{{ u.hasGlyph }}" hint-placeholder-val="{{ false }}"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="{{ u.color }}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="{{ u.glyphStyle }}"><path d="{{ u.glyph }}"></path></svg></sc-if>
+              <span style="{{ u.lvStyle }}">{{ u.level }}</span>
+              <sc-if value="{{ u.locked }}" hint-placeholder-val="{{ false }}"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#b9b4aa" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="position: absolute; right: 3px; top: 3px"><path d="M6 11h12v10H6z M9 11V8a3 3 0 0 1 6 0v3"></path></svg></sc-if>
+              <sc-if value="{{ u.real }}" hint-placeholder-val="{{ false }}"><span aria-hidden="true" style="position: absolute; left: 3px; top: 3px; width: 5px; height: 5px; transform: rotate(45deg); background: #7fe3d4"></span></sc-if>
+            </button>
+          </sc-for>
+        </div>
+      </div>
+
+      <!-- Selected unlock -->
+      <div style="display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 6px 10px 6px 6px; border-radius: 3px; background: #1b1e20; box-shadow: 0 0 0 1px #0d0f10, 0 0 0 2px #3a3f43">
+        <span style="width: 40px; height: 40px; flex: none; border-radius: 3px; background: radial-gradient(circle at 50% 45%, #2a2f32, #121416 80%); display: flex; align-items: center; justify-content: center">
+          <sc-if value="{{ pick.hasImg }}" hint-placeholder-val="{{ true }}"><img src="{{ pick.img }}" alt="" style="width: 32px; height: 32px; object-fit: contain"></sc-if>
+          <sc-if value="{{ pick.hasGlyph }}" hint-placeholder-val="{{ false }}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="{{ pick.color }}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ pick.glyph }}"></path></svg></sc-if>
+        </span>
+        <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 18px">
+          <span style="font-weight: 700; font-size: 15px; color: #f2ecdf; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ pick.name }}</span>
+          <span style="display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="{{ pick.color }}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ pick.glyph }}"></path></svg>
+            <span style="color: {{ pick.color }}">{{ pick.type }}</span>
+          </span>
+        </span>
+        <span style="{{ pick.statusStyle }}">{{ pick.status }}</span>
+      </div>
+    </sc-if>
+
+    <!-- Training cards -->
+    <sc-if value="{{ isTrainView }}" hint-placeholder-val="{{ false }}">
+      <div style="flex: 1; min-height: 0; overflow: auto; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; align-content: start">
+        <sc-for list="{{ d.training }}" as="t" hint-placeholder-count="4">
+          <div style="{{ t.style }}">
+            <span style="position: relative; width: 52px; height: 52px; flex: none; border-radius: 3px; background: radial-gradient(circle at 50% 45%, #2a2f32, #121416 80%); box-shadow: inset 0 2px 4px rgba(0,0,0,0.7); display: flex; align-items: center; justify-content: center">
+              <img src="{{ t.img }}" alt="" style="{{ t.imgStyle }}">
+              <span style="{{ t.reqStyle }}">{{ t.req }}</span>
+            </span>
+            <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px">
+              <span style="font-weight: 700; font-size: 14px; line-height: 17px; color: {{ t.titleColor }}">{{ t.action }}</span>
+              <span style="display: flex; align-items: center; gap: 4px">
+                <sc-for list="{{ t.inputs }}" as="m" hint-placeholder-count="2">
+                  <span style="display: flex; align-items: center; gap: 1px; height: 22px; padding: 0 4px 0 1px; border-radius: 11px; background: #121416; font-size: 11px; font-weight: 700"><img src="{{ m.img }}" alt="{{ m.alt }}" style="width: 18px; height: 18px; object-fit: contain">{{ m.n }}</span>
+                </sc-for>
+                <span style="margin-left: auto; height: 22px; display: flex; align-items: center; gap: 3px; padding: 0 6px; border-radius: 11px; background: rgba(127,227,212,0.14); color: #7fe3d4; font-size: 12px; font-weight: 700"><svg width="11" height="11" viewBox="0 0 24 24" fill="#7fe3d4" aria-hidden="true"><path d="M12 2l2.9 6.5 7.1.7-5.4 4.7 1.6 7L12 17.3 5.8 20.9l1.6-7L2 9.2l7.1-.7z"></path></svg>{{ t.xp }}</span>
+              </span>
+            </span>
+          </div>
+        </sc-for>
+      </div>
+    </sc-if>
+  </section>
+
+  <!-- ===== Skills side panel ===== -->
+  <section aria-label="Skills" style="position: absolute; right: 74px; bottom: 18px; width: 240px; height: 464px; box-sizing: border-box; padding: 12px; border-radius: 4px; background: radial-gradient(circle at 20% 10%, rgba(255,255,255,0.06), transparent 40%), radial-gradient(circle at 85% 95%, rgba(0,0,0,0.3), transparent 50%), linear-gradient(170deg, #464b50 0%, #2f3337 55%, #24282b 100%); box-shadow: inset 0 1px 0 rgba(255,255,255,0.16), inset 0 -2px 0 rgba(0,0,0,0.45), 0 0 0 1px #0d0f10, 0 0 0 3px #4a5055, 0 0 0 4px #0d0f10, 0 10px 22px rgba(0,0,0,0.6); display: flex; flex-direction: column; gap: 8px">
+    <span aria-hidden="true" style="position: absolute; left: -5px; top: -5px; width: 8px; height: 8px; transform: rotate(45deg); background: #7fe3d4; box-shadow: 0 0 6px #7fe3d4"></span>
+    <span aria-hidden="true" style="position: absolute; left: -5px; bottom: -5px; width: 8px; height: 8px; transform: rotate(45deg); background: #7fe3d4; box-shadow: 0 0 6px #7fe3d4"></span>
+    <span aria-hidden="true" style="position: absolute; right: -5px; bottom: -5px; width: 8px; height: 8px; transform: rotate(45deg); background: #7fe3d4; box-shadow: 0 0 6px #7fe3d4"></span>
+
+    <div style="display: flex; align-items: center; gap: 8px">
+      <span aria-hidden="true" style="flex: 1; height: 1px; background: linear-gradient(90deg, transparent, rgba(127,227,212,0.6))"></span>
+      <h2 style="margin: 0; font-family: Cinzel, serif; font-size: 14px; font-weight: 700; letter-spacing: 0.2em; color: #f2ecdf; text-shadow: 0 -1px 0 #000, 0 1px 0 rgba(255,255,255,0.12)">SKILLS</h2>
+      <span aria-hidden="true" style="flex: 1; height: 1px; background: linear-gradient(90deg, rgba(127,227,212,0.6), transparent)"></span>
+      <button aria-label="Close skills (K)" style="width: 24px; height: 24px; padding: 0; border-radius: 3px; border: 1px solid #2c3034; background: linear-gradient(180deg, #33383c, #232629); cursor: pointer; display: flex; align-items: center; justify-content: center"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#b9b4aa" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+    </div>
+
+    <div style="flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 6px">
+      <sc-for list="{{ groups }}" as="g" hint-placeholder-count="3">
+        <div>
+          <div style="display: flex; align-items: center; gap: 6px; margin: 0 0 4px 2px">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#8f8a80" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ g.glyph }}"></path></svg>
+            <span style="font-family: Cinzel, serif; font-size: 10px; font-weight: 700; letter-spacing: 0.18em; color: #8f8a80">{{ g.title }}</span>
+          </div>
+          <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px">
+            <sc-for list="{{ g.skills }}" as="s" hint-placeholder-count="3">
+              <button aria-label="{{ s.aria }}" aria-pressed="{{ s.pressed }}" onClick="{{ s.pick }}" class="rs3-hover" style="{{ s.style }}">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="{{ s.stroke }}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="position: absolute; left: 5px; top: 6px"><path d="{{ s.icon }}"></path></svg>
+                <span style="position: absolute; right: 5px; top: 5px; font-family: Cinzel, serif; font-weight: 700; font-size: 16px; color: #f2ecdf; text-shadow: 0 -1px 0 #000">{{ s.level }}</span>
+                <sc-if value="{{ s.ready }}" hint-placeholder-val="{{ false }}"><span aria-hidden="true" style="position: absolute; left: 4px; bottom: 9px; width: 6px; height: 6px; transform: rotate(45deg); background: #f2e27a; box-shadow: 0 0 6px #f2e27a"></span></sc-if>
+                <span aria-hidden="true" style="position: absolute; left: 5px; right: 5px; bottom: 4px; height: 3px; border-radius: 2px; background: #0d0f10"><span style="{{ s.barStyle }}"></span></span>
+              </button>
+            </sc-for>
+          </div>
+        </div>
+      </sc-for>
+    </div>
+
+    <div style="display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: #b9b4aa; border-top: 1px solid #0d0f10; padding-top: 8px">
+      <span style="display: flex; align-items: center; gap: 5px" title="Total level"><svg width="14" height="14" viewBox="0 0 24 24" fill="#f2e27a" aria-hidden="true"><path d="M12 2l2.9 6.5 7.1.7-5.4 4.7 1.6 7L12 17.3 5.8 20.9l1.6-7L2 9.2l7.1-.7z"></path></svg><b style="color: #e8e3d8">{{ totalLevel }}</b><span style="color: #8f8a80">/ {{ maxTotal }}</span></span>
+      <span style="display: flex; align-items: center; gap: 5px" title="Combat level"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#e0675a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19L19 5 M15 5h4v4 M7 13l4 4 M5 17l2 2"></path></svg><b style="color: #e8e3d8">{{ combatLevel }}</b></span>
+    </div>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"vw":{"editor":"int","default":1280},"vh":{"editor":"int","default":720},"$preview":{"width":1280,"height":720}}'>
+class Component extends DCLogic {
+  renderVals() { var v = this.screenVals(); v.vw = this.props.vw || 1280; v.vh = this.props.vh || 720; return v; }
+  constructor(props) {
+    super(props);
+    this.state = { sel: 'Woodcutting', band: null, view: 'unlocks', filter: 'all', tile: null };
+  }
+  screenVals() {
+    var self = this, st = this.state;
+    var MAXL = 100;
+    // shortcut: assumes the current XP curve 25*(L-1)*L simply extends to 100; swap in the real table once one exists
+    var levelAt = function (l) { return 25 * (l - 1) * l; };
+    var levelFor = function (xp) { var l = 1; while (l < MAXL && levelAt(l + 1) <= xp) l++; return l; };
+    var fmt = function (n) { return n >= 10000 ? (Math.round(n / 100) / 10) + 'k' : String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ','); };
+
+    var IMG = {
+      logs: '/_blob/fdae62ace4cc8423d6addd22eeb3ed48', ore: '/_blob/2d6c3d5489bf6b307dd5615299a3b8bf',
+      bar: '/_blob/6b87de216257594ee7e59fe1b7556fdc', bread: '/_blob/3955b404008d471a774f980683bcf91a',
+      coins: '/_blob/437f760b2c7602c8616964df7a7f25a5', axe: '/_blob/ce6dd7bf0056ca0e370813eca4566b21',
+      pick: '/_blob/8add2a58eeed501610b96a64ee6f41f7', bronze: '/_blob/a6358264c556fdcfd287e72f164fbccc',
+      copperSword: '/_blob/fd1f231a9c29603bae3e8b20ddaf29bf', tempered: '/_blob/e123f81a62c4cbb61e476f3e3b250040',
+      warden: '/_blob/a7ccd0239fc15d1b2b746956c11b4903', hood: '/_blob/b929dfcaa3de669431c19215fe51672e',
+      body: '/_blob/ea460d42ff256c2b155ebb9d1280a7dc', legs: '/_blob/084348b25f83fa267c541dac9070763f',
+      boots: '/_blob/430fdb732c1314e96290ff5ca1dfb92a'
+    };
+    var TYPES = {
+      item:    { label: 'Item',    color: '#f2b36b', glyph: 'M6 8h12l1 12H5z M9 8V6a3 3 0 0 1 6 0v2' },
+      ability: { label: 'Ability', color: '#7fe3d4', glyph: 'M13 3l-2 7h5l-6 11 2-8H7z' },
+      recipe:  { label: 'Recipe',  color: '#e8c46a', glyph: 'M6 4h9l3 3v13H6z M9 10h6 M9 14h6' },
+      gear:    { label: 'Gear',    color: '#9ccaf0', glyph: 'M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z' },
+      area:    { label: 'Area',    color: '#a8dc8c', glyph: 'M12 21s-6-6-6-11a6 6 0 0 1 12 0c0 5-6 11-6 11z M12 8.5a1.5 1.5 0 1 0 .1 0' }
+    };
+    var TYPE_ORDER = ['item', 'ability', 'recipe', 'gear', 'area'];
+    var ITEM_POOL = [IMG.logs, IMG.ore, IMG.bar, IMG.bread, IMG.coins];
+    var GEAR_POOL = [IMG.copperSword, IMG.tempered, IMG.warden, IMG.hood, IMG.body, IMG.legs, IMG.boots, IMG.axe, IMG.pick, IMG.bronze];
+
+    var GROUP_GLYPH = {
+      'Gathering': 'M12 21V11 M12 11c0-4-3-6-7-6 0 4 3 6 7 6z M12 13c0-3 3-5 7-5 0 3-3 5-7 5z',
+      'Artisan': 'M3 10h13l3-3v6H8l-2 4h8 M6 17h12',
+      'Combat & support': 'M5 19L19 5 M15 5h4v4 M7 13l4 4 M5 17l2 2'
+    };
+    var skills = [
+      { name: 'Woodcutting', group: 'Gathering', xp: 14000, icon: 'M14 4l6 6-3 3-6-6z M11 7L4 20',
+        real: { 1: ['Cut willow logs', 'item', IMG.logs], 2: ['Faster chopping', 'ability'], 5: ['Two logs per charge', 'ability'], 10: ['Faster chopping again', 'ability'] },
+        training: [{ action: 'Cut willow logs', img: IMG.logs, xp: 10, req: 1, inputs: [] }] },
+      { name: 'Mining', group: 'Gathering', xp: 6000, icon: 'M4 9c4-5 12-5 16 0 M12 6v15',
+        real: { 1: ['Mine copper ore', 'item', IMG.ore], 2: ['Faster mining', 'ability'], 5: ['Two ore per charge', 'ability'], 10: ['Faster mining again', 'ability'] },
+        training: [{ action: 'Mine copper ore', img: IMG.ore, xp: 15, req: 1, inputs: [] }] },
+      { name: 'Fishing', group: 'Gathering', xp: 3300, icon: 'M12 3v11a4 4 0 0 1-8 0 M12 3h3' },
+      { name: 'Hunting', group: 'Gathering', xp: 1200, icon: 'M6 3c7 3 7 15 0 18 M6 3v18 M6 12h13 M16 9l3 3-3 3' },
+      { name: 'Farming', group: 'Gathering', xp: 400, icon: 'M12 21V11 M12 11c0-4-3-6-7-6 0 4 3 6 7 6z M12 13c0-3 3-5 7-5 0 3-3 5-7 5z' },
+      { name: 'Smithing', group: 'Artisan', xp: 3100, icon: 'M3 10h13l3-3v6H8l-2 4h8 M6 17h12',
+        real: { 1: ['Smelt copper bars', 'recipe', IMG.bar], 2: ['Forge tempered swords', 'recipe', IMG.tempered], 3: ['Artisan orders', 'recipe', IMG.coins], 5: ['Forge warden blades', 'recipe', IMG.warden] },
+        training: [
+          { action: 'Smelt copper bar', img: IMG.bar, xp: 20, req: 1, inputs: [{ img: IMG.ore, n: 2, alt: 'Copper ore' }, { img: IMG.logs, n: 1, alt: 'Willow logs' }] },
+          { action: 'Forge copper sword', img: IMG.copperSword, xp: 30, req: 1, inputs: [{ img: IMG.bar, n: 2, alt: 'Copper bar' }] },
+          { action: 'Forge tempered sword', img: IMG.tempered, xp: 45, req: 2, inputs: [{ img: IMG.bar, n: 2, alt: 'Copper bar' }, { img: IMG.coins, n: 5, alt: 'Coins' }] },
+          { action: 'Artisan order', img: IMG.coins, xp: 80, req: 3, inputs: [{ img: IMG.bar, n: 2, alt: 'Copper bar' }, { img: IMG.logs, n: 2, alt: 'Willow logs' }] },
+          { action: 'Forge warden blade', img: IMG.warden, xp: 75, req: 5, inputs: [{ img: IMG.bar, n: 3, alt: 'Copper bar' }, { img: IMG.coins, n: 20, alt: 'Coins' }] }
+        ] },
+      { name: 'Cooking', group: 'Artisan', xp: 2100, icon: 'M4 10h16v4a6 6 0 0 1-6 6h-4a6 6 0 0 1-6-6z M8 6c0-1 1-2 1-3 M12 6c0-1 1-2 1-3 M16 6c0-1 1-2 1-3' },
+      { name: 'Crafting', group: 'Artisan', xp: 900, icon: 'M5 19L17 7 M15 5a2 2 0 1 1 4 4 M5 19c3 1 6-2 9-1' },
+      { name: 'Alchemy', group: 'Artisan', xp: 150, icon: 'M9 3h6 M10 3v6L5 19a1 1 0 0 0 1 2h12a1 1 0 0 0 1-2l-5-10V3 M7 15h10' },
+      { name: 'Combat', group: 'Combat & support', xp: 9000, icon: 'M5 19L19 5 M15 5h4v4 M7 13l4 4 M5 17l2 2',
+        real: { 1: ['Wield copper swords', 'gear', IMG.copperSword], 2: ['Wield tempered swords', 'gear', IMG.tempered], 5: ['Wield warden blades', 'gear', IMG.warden] },
+        training: [
+          { action: 'Defeat a slime', img: IMG.bronze, xp: 30, req: 1, inputs: [] },
+          { action: 'Defeat the Mire Warden', img: IMG.warden, xp: 100, req: 1, inputs: [{ img: IMG.bread, n: 1, alt: 'Bread' }] }
+        ] },
+      { name: 'Agility', group: 'Combat & support', xp: 700, icon: 'M13 3.5a1.5 1.5 0 1 0 0.1 0 M7 21l3-6 3 2v4 M10 15l1-5 4 3 3-1 M11 10l-3 1-2 3' }
+    ];
+
+    // Build ~130 unlocks per skill: real ones where known, deterministic examples elsewhere.
+    var buildUnlocks = function (s, si) {
+      var out = [];
+      for (var L = 1; L <= MAXL; L++) {
+        var n = 1 + (((L * 7 + si * 3) % 3) === 0 ? 1 : 0) + (L % 10 === 0 ? 1 : 0);
+        for (var k = 0; k < n; k++) {
+          var real = s.real && k === 0 && s.real[L];
+          var type = real ? real[1] : TYPE_ORDER[(L * 3 + k * 2 + si) % 5];
+          var img = real ? (real[2] || '') : (type === 'item' ? ITEM_POOL[(L + k + si) % ITEM_POOL.length] : (type === 'gear' ? GEAR_POOL[(L * 2 + k + si) % GEAR_POOL.length] : ''));
+          out.push({ id: s.name + '-' + L + '-' + k, level: L, type: type, img: img, real: !!real,
+            name: real ? real[0] : 'Example ' + TYPES[type].label.toLowerCase() + ' unlock' });
+        }
+      }
+      return out;
+    };
+
+    var total = 0, combatLvl = 1, chosen = null;
+    var groupsMap = {}, groupOrder = [];
+    var tileBase = 'position: relative; height: 46px; padding: 0; border-radius: 3px; cursor: pointer; ';
+    skills.forEach(function (s, si) {
+      var lvl = levelFor(s.xp);
+      var lo = levelAt(lvl), hi = levelAt(Math.min(lvl + 1, MAXL));
+      var pct = lvl >= MAXL ? 100 : Math.round((s.xp - lo) * 100 / (hi - lo));
+      total += lvl;
+      if (s.name === 'Combat') combatLvl = lvl;
+      var on = s.name === st.sel;
+      if (on) chosen = { s: s, si: si, lvl: lvl, pct: pct, hi: hi };
+      if (!groupsMap[s.group]) { groupsMap[s.group] = []; groupOrder.push(s.group); }
+      groupsMap[s.group].push({
+        level: lvl, icon: s.icon, ready: pct >= 85,
+        aria: s.name + ', level ' + lvl + ' of 100',
+        pressed: on ? 'true' : 'false',
+        stroke: on ? '#7fe3d4' : '#c9c4b9',
+        pick: function () { self.setState({ sel: s.name, band: null, tile: null, filter: 'all' }); },
+        style: tileBase + (on
+          ? 'border: 1px solid #7fe3d4; background: radial-gradient(circle at 30% 30%, rgba(127,227,212,0.22), #1b1e20 75%); box-shadow: 0 0 10px rgba(127,227,212,0.4)'
+          : 'border: 1px solid #0d0f10; background: radial-gradient(circle at 50% 30%, #2a2e31, #17191b 85%); box-shadow: inset 0 2px 4px rgba(0,0,0,0.6), 0 1px 0 rgba(255,255,255,0.06)'),
+        barStyle: 'display: block; width: ' + pct + '%; height: 100%; border-radius: 2px; background: linear-gradient(90deg, #3fae9f, #7fe3d4)'
+      });
+    });
+    var groups = groupOrder.map(function (g) { return { title: g.toUpperCase(), glyph: GROUP_GLYPH[g], skills: groupsMap[g] }; });
+
+    var c = chosen, s = c.s, lvl = c.lvl;
+    var unlocks = buildUnlocks(s, c.si);
+    var curBand = Math.floor((lvl - 1) / 10);
+    var band = st.band === null ? curBand : st.band;
+    var nextU = null;
+    for (var i = 0; i < unlocks.length; i++) { if (unlocks[i].level > lvl) { nextU = unlocks[i]; break; } }
+
+    var visual = function (u) {
+      var T = TYPES[u.type];
+      return { hasImg: !!u.img, img: u.img, hasGlyph: !u.img, glyph: T.glyph, color: T.color, type: T.label };
+    };
+
+    // Bands
+    var bands = [];
+    for (var b = 0; b < 10; b++) {
+      var inBand = unlocks.filter(function (u) { return Math.floor((u.level - 1) / 10) === b; });
+      var fill = Math.max(0, Math.min(10, lvl - b * 10));
+      var selB = b === band, isCur = b === curBand;
+      (function (bb) {
+        bands.push({
+          label: (bb * 10 + 1) + '', count: inBand.length,
+          aria: 'Levels ' + (bb * 10 + 1) + ' to ' + (bb * 10 + 10) + ', ' + inBand.length + ' unlocks',
+          selected: selB ? 'true' : 'false',
+          pick: function () { self.setState({ band: bb, tile: null }); },
+          labelColor: selB ? '#f2ecdf' : '#8f8a80',
+          style: 'padding: 4px 0 3px; border-radius: 3px; cursor: pointer; font: inherit; color: inherit; text-align: center; ' + (selB
+            ? 'border: 1px solid #7fe3d4; background: radial-gradient(circle at 50% 30%, rgba(127,227,212,0.25), #1b1e20 80%); box-shadow: 0 0 8px rgba(127,227,212,0.35)'
+            : 'border: 1px solid #23272a; background: linear-gradient(180deg, #2a2e31, #1b1e20)'),
+          countStyle: 'display: inline-block; min-width: 18px; font-size: 11px; font-weight: 700; color: ' + (isCur ? '#f2e27a' : (fill >= 10 ? '#7fe3d4' : '#b9b4aa')),
+          fillStyle: 'display: block; width: ' + (fill * 10) + '%; height: 100%; background: ' + (fill >= 10 ? '#3fae9f' : 'linear-gradient(90deg, #3fae9f, #7fe3d4)')
+        });
+      })(b);
+    }
+
+    // Tiles for selected band + filter
+    var bandUnlocks = unlocks.filter(function (u) { return Math.floor((u.level - 1) / 10) === band; });
+    var counts = { all: bandUnlocks.length };
+    TYPE_ORDER.forEach(function (t) { counts[t] = bandUnlocks.filter(function (u) { return u.type === t; }).length; });
+    var shown = st.filter === 'all' ? bandUnlocks : bandUnlocks.filter(function (u) { return u.type === st.filter; });
+    var earnedInBand = bandUnlocks.filter(function (u) { return u.level <= lvl; }).length;
+
+    var pickedU = null;
+    if (st.tile) { pickedU = unlocks.filter(function (u) { return u.id === st.tile; })[0] || null; }
+    if (!pickedU) pickedU = (nextU && Math.floor((nextU.level - 1) / 10) === band) ? nextU : (shown[0] || nextU || unlocks[0]);
+
+    var tiles = shown.map(function (u) {
+      var V = visual(u), got = u.level <= lvl, isNext = nextU && u.id === nextU.id, isPick = pickedU && u.id === pickedU.id;
+      var border = isPick ? 'border: 1px solid #f2ecdf; box-shadow: 0 0 0 1px #f2ecdf, 0 0 10px rgba(242,236,223,0.35); '
+        : (isNext ? 'border: 1px solid #f2e27a; box-shadow: 0 0 10px rgba(242,226,122,0.5); '
+        : (got ? 'border: 1px solid #2f6f67; ' : 'border: 1px solid #23272a; '));
+      var bg = got ? 'background: radial-gradient(circle at 50% 40%, rgba(127,227,212,0.14), #17191b 75%); '
+        : (isNext ? 'background: radial-gradient(circle at 50% 40%, rgba(242,226,122,0.2), #17191b 75%); ' : 'background: #15181a; ');
+      return {
+        level: u.level, real: u.real, locked: !got && !isNext,
+        hasImg: V.hasImg, img: V.img, hasGlyph: V.hasGlyph, glyph: V.glyph, color: V.color,
+        aria: u.name + ', level ' + u.level + (got ? ', unlocked' : ', locked'),
+        pressed: isPick ? 'true' : 'false',
+        pick: function () { self.setState({ tile: u.id }); },
+        style: 'position: relative; aspect-ratio: 1 / 1; padding: 0; border-radius: 3px; cursor: pointer; display: flex; align-items: center; justify-content: center; ' + border + bg,
+        imgStyle: 'width: 72%; height: 72%; object-fit: contain; ' + (got || isNext ? 'filter: drop-shadow(0 2px 2px rgba(0,0,0,0.7))' : 'filter: grayscale(1) brightness(0.55)'),
+        glyphStyle: got || isNext ? '' : 'opacity: 0.4',
+        lvStyle: 'position: absolute; right: 2px; bottom: 1px; font-size: 10px; font-weight: 700; line-height: 12px; padding: 0 2px; border-radius: 2px; background: rgba(13,15,16,0.85); color: ' + (got ? '#7fe3d4' : (isNext ? '#f2e27a' : '#8f8a80'))
+      };
+    });
+
+    var PV = visual(pickedU), pGot = pickedU.level <= lvl, pNext = nextU && pickedU.id === nextU.id;
+    var pick = {
+      name: pickedU.name, hasImg: PV.hasImg, img: PV.img, hasGlyph: PV.hasGlyph, glyph: PV.glyph, color: PV.color, type: PV.type + ' · Level ' + pickedU.level,
+      status: pGot ? 'Unlocked' : fmt(levelAt(pickedU.level) - s.xp) + ' XP',
+      statusStyle: 'flex: none; height: 26px; display: flex; align-items: center; padding: 0 10px; border-radius: 13px; font-size: 13px; font-weight: 700; ' + (pGot ? 'background: rgba(127,227,212,0.16); color: #7fe3d4' : (pNext ? 'background: rgba(242,226,122,0.16); color: #f2e27a' : 'background: #121416; color: #b9b4aa'))
+    };
+
+    var filters = [{ key: 'all', glyph: 'M4 4h6v6H4z M14 4h6v6h-6z M4 14h6v6H4z M14 14h6v6h-6z', color: '#e8e3d8', label: 'All' }]
+      .concat(TYPE_ORDER.map(function (t) { return { key: t, glyph: TYPES[t].glyph, color: TYPES[t].color, label: TYPES[t].label }; }))
+      .map(function (f) {
+        var on = st.filter === f.key;
+        return { glyph: f.glyph, color: f.color, count: counts[f.key], aria: f.label + ', ' + counts[f.key], pressed: on ? 'true' : 'false',
+          pick: function () { self.setState({ filter: f.key, tile: null }); },
+          style: 'display: flex; align-items: center; gap: 3px; height: 30px; padding: 0 6px; border-radius: 3px; cursor: pointer; ' + (on ? 'border: 1px solid #7fe3d4; background: rgba(127,227,212,0.14)' : 'border: 1px solid #23272a; background: linear-gradient(180deg, #2a2e31, #1b1e20)') };
+      });
+
+    var remaining = c.hi - s.xp;
+    var trainable = (s.training || []).filter(function (t) { return t.req <= lvl; });
+    var best = trainable.length ? trainable[trainable.length - 1] : null;
+    var next = nextU ? (function () {
+      var V = visual(nextU);
+      var start = levelAt(lvl), goal = levelAt(nextU.level);
+      var p = Math.round((s.xp - start) * 100 / Math.max(1, goal - start));
+      return { name: nextU.name, level: nextU.level, hasImg: V.hasImg, img: V.img, hasGlyph: V.hasGlyph, glyph: V.glyph, color: V.color,
+        toGo: fmt(goal - s.xp) + ' XP',
+        pick: function () { self.setState({ band: Math.floor((nextU.level - 1) / 10), tile: nextU.id, view: 'unlocks', filter: 'all' }); },
+        barStyle: 'display: block; width: ' + p + '%; height: 100%; border-radius: 3px; background: linear-gradient(90deg, #c9a83a, #f2e27a); box-shadow: 0 0 6px rgba(242,226,122,0.5)' };
+    })() : null;
+
+    var training = (s.training || [{ action: 'Example method', img: IMG.coins, xp: 25, req: 1, inputs: [] }, { action: 'Example method', img: IMG.bread, xp: 60, req: 30, inputs: [] }]).map(function (t) {
+      var ok = t.req <= lvl;
+      return {
+        action: t.action, img: t.img, xp: t.xp, req: t.req, inputs: t.inputs,
+        titleColor: ok ? '#f2ecdf' : '#b9b4aa',
+        imgStyle: 'width: 40px; height: 40px; object-fit: contain; ' + (ok ? 'filter: drop-shadow(0 2px 2px rgba(0,0,0,0.7))' : 'filter: grayscale(1) brightness(0.6)'),
+        reqStyle: 'position: absolute; right: -6px; bottom: -6px; width: 22px; height: 22px; display: flex; align-items: center; justify-content: center; font-family: Cinzel, serif; font-weight: 700; font-size: 10px; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); ' + (ok ? 'background: #7fe3d4; color: #0f1f1d' : 'background: #e0675a; color: #1a0d0b'),
+        style: 'display: flex; align-items: center; gap: 12px; padding: 8px 10px 8px 8px; border-radius: 3px; background: rgba(13,15,16,0.45); box-shadow: 0 0 0 1px #0d0f10; ' + (ok ? '' : 'opacity: 0.8')
+      };
+    });
+
+    var d = {
+      name: s.name, group: s.group.toUpperCase(), icon: s.icon, level: lvl, pct: c.pct,
+      xp: fmt(s.xp), toNext: lvl >= MAXL ? 'Max' : fmt(remaining),
+      hasEst: !!best && lvl < MAXL, estImg: best ? best.img : '', estCount: best ? Math.ceil(remaining / best.xp) : 0,
+      ringStyle: 'width: 86px; height: 86px; flex: none; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: conic-gradient(#7fe3d4 0 ' + c.pct + '%, #1c2a29 ' + c.pct + '% 100%); box-shadow: 0 0 0 1px #0d0f10, 0 0 0 3px #4a5055, 0 0 0 4px #0d0f10, 0 0 16px rgba(127,227,212,0.35)',
+      hasNext: !!next, next: next || { pick: function () {} },
+      training: training
+    };
+
+    var tabsTop = 'position: relative; height: 34px; padding: 0; border-radius: 2px; display: flex; align-items: center; justify-content: center; cursor: pointer; ';
+    var tabOn = tabsTop + 'border: 1px solid #7fe3d4; background: radial-gradient(circle at 50% 80%, rgba(127,227,212,0.35), rgba(127,227,212,0.06) 70%); box-shadow: 0 0 8px rgba(127,227,212,0.4)';
+    var tabOff = tabsTop + 'border: 1px solid #2c3034; background: linear-gradient(180deg, #33383c, #232629)';
+    var tabs = [
+      { label: 'Backpack', key: 'B', on: false, d: 'M6 8h12l1 12H5z M9 8V6a3 3 0 0 1 6 0v2 M9 13h6' },
+      { label: 'Skills', key: 'K', on: true, d: 'M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.5 6.7 19.4l1.2-6L3.4 9.3l6-.7z' },
+      { label: 'Gear', key: 'G', on: false, d: 'M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z' },
+      { label: 'Journal', key: 'J', on: false, d: 'M5 4h10a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z M5 17a3 3 0 0 1 3-3h10' },
+      { label: 'Party', key: 'P', on: false, d: 'M6 8a3 3 0 1 0 6 0a3 3 0 1 0 -6 0 M3 19c0-3 2.7-5 6-5s6 2 6 5 M15 6.5a2.5 2.5 0 1 1 0 5 M17 14c2.5.5 4 2.2 4 5' },
+      { label: 'Menu', key: 'Esc', on: false, d: 'M4 7h16 M4 12h16 M4 17h16' }
+    ].map(function (t) { return { label: t.label, key: t.key, d: t.d, pressed: t.on ? 'true' : 'false', stroke: t.on ? '#7fe3d4' : '#b9b4aa', style: t.on ? tabOn : tabOff }; });
+
+    var viewBtn = 'width: 34px; height: 30px; padding: 0; border-radius: 2px; cursor: pointer; display: flex; align-items: center; justify-content: center; ';
+    var vOn = viewBtn + 'border: 1px solid #7fe3d4; background: rgba(127,227,212,0.16); color: #7fe3d4';
+    var vOff = viewBtn + 'border: 1px solid transparent; background: transparent; color: #b9b4aa';
+
+    return {
+      tabs: tabs, groups: groups, d: d, bands: bands, tiles: tiles, filters: filters, pick: pick,
+      totalLevel: total, maxTotal: skills.length * MAXL, combatLevel: combatLvl,
+      bandSummary: 'Lv ' + (band * 10 + 1) + '–' + (band * 10 + 10) + ' · ' + earnedInBand + '/' + bandUnlocks.length,
+      isUnlockView: st.view === 'unlocks', isTrainView: st.view === 'training',
+      showUnlocks: function () { self.setState({ view: 'unlocks' }); },
+      showTraining: function () { self.setState({ view: 'training' }); },
+      viewUnlocksSel: st.view === 'unlocks' ? 'true' : 'false', viewTrainSel: st.view === 'training' ? 'true' : 'false',
+      viewUnlocksStyle: st.view === 'unlocks' ? vOn : vOff, viewTrainStyle: st.view === 'training' ? vOn : vOff
+    };
+  }
+}
+</script>
+</body>
+</html>

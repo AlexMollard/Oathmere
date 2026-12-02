@@ -5,23 +5,56 @@ using AetherCore;
 
 public sealed partial class OathmereClient
 {
-	private sealed class HudSkin {public Entity Body,Label,Trim,Shadow,Highlight;public bool Button,Primary,Selected,Enabled=true;}
+	private sealed class HudSkin
+	{
+		public Entity Body,Label,Trim,Shadow,Highlight,Grain;public Entity[] Studs=Array.Empty<Entity>();
+		public bool Button,Primary,Danger,Selected,Enabled=true,ShowStuds;
+		public IEnumerable<Entity> Layers()
+		{
+			yield return Shadow;yield return Trim;yield return Body;yield return Highlight;
+			if(Grain.IsValid) yield return Grain;
+			if(Button) yield return Label;
+		}
+	}
 	private readonly Dictionary<Entity,HudSkin> hudSkins=new();
 	private Entity healthTrack,healthFill,weaponSocket,coinsText,levelUpPanel,vitalsPanel,playerNameText;
 	private void Skin(Entity entity,bool button=false,string label="")
 	{
-		Entity shadow=hudWidgets.Own(Ui.CreateImage(canvas)),trim=hudWidgets.Own(Ui.CreateImage(canvas)),body=hudWidgets.Own(Ui.CreateImage(canvas)),highlight=hudWidgets.Own(Ui.CreateImage(canvas));
-		Ui.SetImageColor(shadow,new(0,0,0,.32f));Ui.SetImageCornerRadius(shadow,5);
-		Ui.SetImageColor(trim,HudTheme.Trim);Ui.SetImageColor(body,HudTheme.Body);
-		Ui.SetImageColor(highlight,HudTheme.Highlight);
-		Ui.SetImageTexture(body,"");
-		// Solid untextured layers share their contour; no square texture leaks into corners.
-		// Four matches the underlying native UIButton's contour without changing its hit box.
-		Ui.SetImageCornerRadius(trim,4);Ui.SetImageCornerRadius(body,3);
-		Entity text=default;
-		if(button) {Ui.SetButtonLabel(entity,"");text=hudWidgets.Own(Ui.CreateText(canvas,label));Ui.SetTextColor(text,HudTheme.Text);Ui.SetTextAlign(text,UiHAlign.Center,UiVAlign.Middle);Ui.SetTextWrap(text,false);Ui.SetClip(text,true);Ui.SetFont(text,"Roboto");Ui.SetFontSize(text,HudTheme.ButtonFont);}
-		else Ui.SetImageColor(entity,Vector4.Zero);
-		hudSkins[entity]=new(){Body=body,Label=text,Trim=trim,Shadow=shadow,Highlight=highlight,Button=button};
+		Entity shadow=hudWidgets.Own(Ui.CreateImage(canvas)),trim=hudWidgets.Own(Ui.CreateImage(canvas)),body=hudWidgets.Own(Ui.CreateImage(canvas));
+		Entity grain=button ? default : hudWidgets.Own(Ui.CreateImage(canvas));
+		Entity highlight=hudWidgets.Own(Ui.CreateImage(canvas));
+		HudSkin skin=new(){Body=body,Trim=trim,Shadow=shadow,Highlight=highlight,Grain=grain,Button=button};
+		Ui.SetImageTexture(body,"");Ui.SetImageColor(highlight,HudTheme.Highlight);
+		if(button)
+		{
+			// One contour of radius 4 covers the native UIButton background beneath it.
+			Ui.SetImageCornerRadius(shadow,4);Ui.SetImageCornerRadius(trim,4);Ui.SetImageCornerRadius(body,3);
+			Ui.SetImageColor(shadow,HudTheme.Outer);Ui.SetImageShadow(shadow,new(0,0,0,.5f),new(0,2),4);
+			Ui.SetImageColor(trim,HudTheme.TileEdge);Ui.SetImageColor(body,HudTheme.Body);
+			// The colour carries the state; this gradient only shades it from top to bottom.
+			Ui.SetImageGradient(body,UiGradient.Linear,Vector4.One,new(.72f,.72f,.72f,1),180);
+			Ui.SetButtonLabel(entity,"");Entity text=hudWidgets.Own(Ui.CreateText(canvas,label));skin.Label=text;
+			Ui.SetTextColor(text,HudTheme.Text);Ui.SetTextAlign(text,UiHAlign.Center,UiVAlign.Middle);Ui.SetTextWrap(text,false);Ui.SetClip(text,true);Ui.SetFont(text,"Roboto");Ui.SetFontSize(text,HudTheme.ButtonFont);
+			Ui.SetTextShadow(text,new(0,0,0,.6f),new(0,1));
+		}
+		else
+		{
+			Ui.SetImageCornerRadius(shadow,4);Ui.SetImageCornerRadius(trim,3);Ui.SetImageCornerRadius(body,2);Ui.SetImageCornerRadius(grain,1);
+			Ui.SetImageColor(shadow,HudTheme.Outer);Ui.SetImageShadow(shadow,HudTheme.PanelShadow,new(0,10),22);
+			Ui.SetImageColor(trim,HudTheme.Trim);
+			Ui.SetImageColor(body,Vector4.One);Ui.SetImageGradient(body,UiGradient.Linear,HudTheme.PanelTop,HudTheme.Body,HudTheme.PanelBottom,.55f,170);
+			Ui.SetImageStroke(body,1,HudTheme.Outer);Ui.SetImageShadow(body,HudTheme.InsetShade,new(0,-2),0,0,true);
+			// shortcut: UI images have no UV tiling, so the grain tile stretches per panel; tile it once the engine can.
+			Ui.SetImageTexture(grain,HudTheme.IronTexture);Ui.SetImageColor(grain,HudTheme.Grain);
+			Ui.SetImageColor(entity,Vector4.Zero);
+			skin.Studs=new Entity[4];
+			for(int i=0;i<4;i++)
+			{
+				Entity stud=skin.Studs[i]=hudWidgets.Own(Ui.CreateImage(canvas));
+				Ui.SetImageColor(stud,HudTheme.Accent);Ui.SetRotation(stud,45);Ui.SetImageShadow(stud,new(HudTheme.Accent.X,HudTheme.Accent.Y,HudTheme.Accent.Z,.9f),Vector2.Zero,6);
+			}
+		}
+		hudSkins[entity]=skin;
 	}
 	private Entity FramedPanel(Vector2 anchor,float x,float y,float w,float h)
 	{
@@ -30,21 +63,41 @@ public sealed partial class OathmereClient
 	private void PlaceSkin(Entity entity,Vector2 anchor,float x,float y,float width,float height)
 	{
 		if(!hudSkins.TryGetValue(entity,out HudSkin? skin)) return;
-		void Child(Entity child,float inset) {Ui.SetAnchors(child,anchor,anchor);Ui.SetPivot(child,Vector2.Zero);Ui.SetRect(child,x+inset,y+inset,MathF.Max(0,width-inset*2),MathF.Max(0,height-inset*2));}
-		Child(skin.Trim,skin.Button ? 0 : 1);Child(skin.Body,skin.Button ? 1 : 2);
-		Ui.SetAnchors(skin.Highlight,anchor,anchor);Ui.SetPivot(skin.Highlight,Vector2.Zero);Ui.SetRect(skin.Highlight,x+5,y+2,MathF.Max(0,width-10),1);
-		Ui.SetAnchors(skin.Shadow,anchor,anchor);Ui.SetPivot(skin.Shadow,Vector2.Zero);Ui.SetRect(skin.Shadow,x+2,y+3,width,height);
-		if(skin.Button) {Child(skin.Label,3);Ui.SetFontSize(skin.Label,HudHeight<570 ? HudTheme.CompactButtonFont : HudTheme.ButtonFont);}
+		void Put(Entity child,Vector4 rect) {Ui.SetAnchors(child,anchor,anchor);Ui.SetPivot(child,Vector2.Zero);Ui.SetRect(child,rect.X,rect.Y,rect.Z,rect.W);}
+		Vector4 rect=new(x,y,width,height);
+		Put(skin.Shadow,rect);
+		if(skin.Button)
+		{
+			Put(skin.Trim,rect);Put(skin.Body,HudTheme.ButtonBody(rect));Put(skin.Highlight,HudTheme.ButtonHighlight(rect));
+			Put(skin.Label,HudTheme.ButtonLabel(rect));Ui.SetFontSize(skin.Label,HudHeight<570 ? HudTheme.CompactButtonFont : HudTheme.ButtonFont);
+			return;
+		}
+		Put(skin.Trim,HudTheme.PanelTrim(rect));Put(skin.Body,HudTheme.PanelBody(rect));Put(skin.Grain,HudTheme.PanelGrain(rect));Put(skin.Highlight,HudTheme.PanelHighlight(rect));
+		skin.ShowStuds=HudTheme.HasStuds(rect);
+		for(int i=0;i<skin.Studs.Length;i++)
+		{
+			Vector2 center=HudTheme.StudCenter(rect,i);Entity stud=skin.Studs[i];
+			Ui.SetAnchors(stud,anchor,anchor);Ui.SetPivot(stud,new(.5f,.5f));Ui.SetRect(stud,center.X,center.Y,HudTheme.StudSize,HudTheme.StudSize);
+			stud.SetActive(skin.ShowStuds && entity.ActiveInHierarchy);
+		}
+	}
+	private static void SetSkinActive(HudSkin skin,bool active)
+	{
+		foreach(Entity layer in skin.Layers()) layer.SetActive(active);
+		foreach(Entity stud in skin.Studs) stud.SetActive(active && skin.ShowStuds);
 	}
 	private void SetHudActive(Entity entity,bool active)
 	{
 		entity.SetActive(active);
-		if(!hudSkins.TryGetValue(entity,out HudSkin? skin)) return;
-		skin.Shadow.SetActive(active);skin.Trim.SetActive(active);skin.Body.SetActive(active);skin.Highlight.SetActive(active);if(skin.Button) skin.Label.SetActive(active);
+		if(hudSkins.TryGetValue(entity,out HudSkin? skin)) SetSkinActive(skin,active);
 	}
 	private void StylePrimary(Entity entity)
 	{
 		if(hudSkins.TryGetValue(entity,out HudSkin? skin))skin.Primary=true;
+	}
+	private void StyleDanger(Entity entity)
+	{
+		if(hudSkins.TryGetValue(entity,out HudSkin? skin))skin.Danger=true;
 	}
 	private void SetHudInteractable(Entity entity,bool enabled)
 	{
@@ -62,19 +115,62 @@ public sealed partial class OathmereClient
 	{
 		bool enabled=skin.Enabled && (entity!=disconnectButton && entity!=stopButton || Connected);
 		bool hover=enabled && Ui.IsHovered(entity),focus=enabled && Ui.IsFocused(entity),pressed=hover && Input.IsMouseDown(MouseButton.Left),selected=enabled && skin.Selected;
-		Ui.SetImageColor(skin.Body,!enabled ? HudTheme.Inset : pressed ? HudTheme.Pressed : hover || focus ? HudTheme.Hover : selected || skin.Primary ? HudTheme.Primary : HudTheme.Body);
-		Ui.SetImageColor(skin.Trim,enabled && (focus || hover || selected || skin.Primary) ? HudTheme.Accent : HudTheme.Trim);
-		Ui.SetImageColor(skin.Highlight,pressed || !enabled ? HudTheme.Inset : HudTheme.Highlight);
-		Ui.SetTextColor(skin.Label,!enabled ? HudTheme.Muted : selected ? HudTheme.Accent : HudTheme.Text);
+		Vector4 rest=skin.Danger ? HudTheme.Danger : selected ? HudTheme.Selected : skin.Primary ? HudTheme.Primary : HudTheme.Body;
+		Vector4 edge=skin.Danger ? HudTheme.DangerEdge : skin.Primary ? HudTheme.Ember : HudTheme.TileEdge;
+		Ui.SetImageColor(skin.Body,!enabled ? HudTheme.Inset : pressed ? HudTheme.Pressed : hover || focus ? HudTheme.Hover : rest);
+		Ui.SetImageColor(skin.Trim,enabled && (focus || hover || selected) ? HudTheme.Accent : enabled ? edge : HudTheme.Trim);
+		Ui.SetImageColor(skin.Highlight,pressed || !enabled ? Vector4.Zero : HudTheme.Highlight);
+		Ui.SetTextColor(skin.Label,!enabled ? HudTheme.Muted : selected ? HudTheme.Accent : skin.Danger ? HudTheme.DangerText : HudTheme.Text);
 	}
 	private void UpdateHudSkins()
 	{
 		foreach(var pair in hudSkins)
 		{
-			HudSkin skin=pair.Value;bool active=pair.Key.ActiveInHierarchy;skin.Shadow.SetActive(active);skin.Trim.SetActive(active);skin.Body.SetActive(active);skin.Highlight.SetActive(active);if(skin.Button) skin.Label.SetActive(active);
+			HudSkin skin=pair.Value;SetSkinActive(skin,pair.Key.ActiveInHierarchy);
 			if(!skin.Button) continue;
 			PaintButton(pair.Key,skin);
 		}
+	}
+	// Shared Ember forge parts for single images; screens adopt them as they are ported.
+	private static void StyleOctagonSlot(Entity image,bool selected)
+	{
+		Ui.SetImageShape(image,UiImageShape.Polygon,HudTheme.Octagon);Ui.SetImageColor(image,Vector4.One);
+		Ui.SetImageGradient(image,UiGradient.Linear,HudTheme.SlotEdge,HudTheme.Tile,160);
+		Ui.SetImageStroke(image,1,selected ? HudTheme.Accent : HudTheme.Outer);
+		Ui.SetImageShadow(image,selected ? new(HudTheme.Accent.X,HudTheme.Accent.Y,HudTheme.Accent.Z,.5f) : Vector4.Zero,Vector2.Zero,8);
+	}
+	private static void StyleSegmentTrack(Entity image)
+	{
+		Ui.SetImageColor(image,HudTheme.Inset);Ui.SetImageCornerRadius(image,3);Ui.SetImageShadow(image,new(0,0,0,.7f),new(0,1),3,0,true);
+	}
+	private static void StyleSegment(Entity image,bool selected)
+	{
+		Ui.SetImageCornerRadius(image,2);Ui.SetImageColor(image,selected ? new(HudTheme.Accent.X,HudTheme.Accent.Y,HudTheme.Accent.Z,.16f) : Vector4.Zero);
+		Ui.SetImageStroke(image,selected ? 1 : 0,HudTheme.Accent);
+	}
+	private static void StyleProgressBar(Entity track,Entity fill)
+	{
+		Ui.SetImageColor(track,HudTheme.Inset);Ui.SetImageCornerRadius(track,3);Ui.SetImageShadow(track,new(0,0,0,1),new(0,1),2,0,true);
+		// White-to-dimmed stops keep the fill's own colour as the state while it reads as lit metal.
+		Ui.SetImageCornerRadius(fill,3);Ui.SetImageGradient(fill,UiGradient.Linear,new(.8f,.8f,.8f,1),Vector4.One,90);
+	}
+	private static void StyleStatTile(Entity image)
+	{
+		Ui.SetImageColor(image,HudTheme.Tile);Ui.SetImageCornerRadius(image,3);Ui.SetImageStroke(image,1,HudTheme.TileEdge);
+	}
+	private static void StyleToast(Entity image)
+	{
+		Ui.SetImageColor(image,new(18/255f,11/255f,9/255f,.92f));Ui.SetImageCornerRadius(image,4);
+		Ui.SetImageStroke(image,1,new(HudTheme.Accent.X,HudTheme.Accent.Y,HudTheme.Accent.Z,.35f));Ui.SetImageShadow(image,HudTheme.PanelShadow,new(0,6),14);
+	}
+	private static void StyleChip(Entity image,Vector4 rect)
+	{
+		Ui.SetImageColor(image,new(HudTheme.Accent.X,HudTheme.Accent.Y,HudTheme.Accent.Z,.14f));Ui.SetImageCornerRadius(image,HudTheme.PillRadius(rect));
+		Ui.SetImageStroke(image,1,new(HudTheme.Accent.X,HudTheme.Accent.Y,HudTheme.Accent.Z,.4f));
+	}
+	private static void StyleBadge(Entity image,Vector4 rect)
+	{
+		Ui.SetImageColor(image,HudTheme.Accent);Ui.SetImageCornerRadius(image,HudTheme.PillRadius(rect));Ui.SetImageShadow(image,new(HudTheme.Accent.X,HudTheme.Accent.Y,HudTheme.Accent.Z,.6f),Vector2.Zero,6);
 	}
 	private void BuildPlayerHeader()
 	{
@@ -84,9 +180,7 @@ public sealed partial class OathmereClient
 		// keep the existing field/API pointing to a correctly layered, owned label.
 		if(healthText.IsValid)healthText.SetActive(false);
 		healthText=TextElement(Vector2.Zero,0,0,1,1,"",13,HudTheme.Text);Ui.SetTextWrap(healthText,false);Ui.SetClip(healthText,true);
-		healthTrack=Panel(Vector2.Zero,0,0,1,1);Ui.SetImageColor(healthTrack,HudTheme.Inset);
-		healthFill=Panel(Vector2.Zero,0,0,1,1);Ui.SetImageColor(healthFill,HudTheme.Health);
-		Ui.SetImageCornerRadius(healthTrack,3);Ui.SetImageCornerRadius(healthFill,3);
+		healthTrack=Panel(Vector2.Zero,0,0,1,1);healthFill=Panel(Vector2.Zero,0,0,1,1);StyleProgressBar(healthTrack,healthFill);Ui.SetImageColor(healthFill,HudTheme.Health);
 		weaponSocket=FramedPanel(Vector2.Zero,0,0,1,1);coinsText=TextElement(Vector2.Zero,0,0,1,1,"",13,Gold);Ui.SetTextWrap(coinsText,false);Ui.SetClip(coinsText,true);
 	}
 	private void LayoutPlayerHeader()

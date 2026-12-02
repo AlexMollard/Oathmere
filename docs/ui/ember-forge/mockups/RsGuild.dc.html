@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Runestone guild</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&amp;family=Source+Sans+3:wght@400;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.rg-world{background:url(/_blob/b8644891b23e35ae11d8b0690dbd23eb) center/132% auto no-repeat #2b2a22}
+.rg-hover:hover{filter:brightness(1.2)}
+.rg-row:hover{background:rgba(127,227,212,0.06) !important}
+</style>
+</helmet>
+<div class="rg-world" style="width: {{ vw }}px; height: {{ vh }}px; position: relative; overflow: hidden; font-family: 'Source Sans 3', sans-serif; color: #e8e3d8">
+  <div aria-hidden="true" style="position: absolute; inset: 0; background: rgba(5,7,8,0.55)"></div>
+  <div style="position: absolute; right: 14px; bottom: 18px">
+    <dc-import name="RsRibbon" active="party" hint-size="52px,420px"></dc-import>
+  </div>
+
+  <sc-if value="{{ toast }}" hint-placeholder-val="{{ false }}">
+    <div role="status" style="position: absolute; left: 50%; top: 8px; transform: translateX(-50%); z-index: 2; height: 30px; padding: 0 14px; display: flex; align-items: center; border-radius: 15px; background: rgba(20,23,25,0.95); box-shadow: 0 0 0 1px #0d0f10, 0 0 0 2px #3fae9f; font-size: 13px; color: #f2ecdf; white-space: nowrap">{{ toast }}</div>
+  </sc-if>
+
+  <section aria-label="Guild" style="position: absolute; left: calc(50% - 510px); top: calc(50% - 315px); width: 980px; height: 630px; box-sizing: border-box; display: flex; border-radius: 4px; background: linear-gradient(170deg, rgba(70,75,80,0.97) 0%, rgba(36,40,43,0.98) 100%); box-shadow: inset 0 1px 0 rgba(255,255,255,0.14), 0 0 0 1px #0d0f10, 0 0 0 3px #4a5055, 0 0 0 4px #0d0f10, 0 18px 40px rgba(0,0,0,0.75)">
+
+    <!-- ===== Left: banner, message, project ===== -->
+    <div style="width: 320px; flex: none; box-sizing: border-box; padding: 16px; display: flex; flex-direction: column; gap: 14px; border-right: 1px solid #2c3034; background: rgba(13,15,16,0.3)">
+      <div style="display: flex; gap: 14px; align-items: center">
+        <svg width="78" height="92" viewBox="0 0 78 92" role="img" aria-label="Guild crest: anvil on a teal and grey field">
+          <path d="M6 6h66v38c0 24-16 38-33 44C22 82 6 68 6 44z" fill="#2c4a46" stroke="#0d0f10" stroke-width="3"></path>
+          <path d="M6 6h33v82C22 82 6 68 6 44z" fill="#4a5055"></path>
+          <path d="M6 6h66v38c0 24-16 38-33 44C22 82 6 68 6 44z" fill="none" stroke="#b9b4aa" stroke-width="2" opacity="0.6"></path>
+          <path d="M20 38h38l-6 7H44v8l8 7H26l8-7v-8h-8z" fill="#f2ecdf" stroke="#0d0f10" stroke-width="1.5"></path>
+          <path d="M39 14l3 7 7 .5-5.5 4.5 2 7L39 29l-6.5 4 2-7L29 21.5l7-.5z" fill="#7fe3d4" style="filter: drop-shadow(0 0 4px #7fe3d4)"></path>
+        </svg>
+        <div style="min-width: 0">
+          <h2 style="margin: 0; font-family: Cinzel, serif; font-size: 22px; font-weight: 700; color: #f2ecdf">Ember Oath</h2>
+          <div style="font-size: 13px; font-style: italic; color: #b9b4aa">“Forged together.”</div>
+          <div style="display: flex; gap: 10px; margin-top: 6px; font-size: 13px; color: #c9c4b9">
+            <span title="Guild level" style="display: flex; align-items: center; gap: 4px"><svg width="14" height="14" viewBox="0 0 24 24" fill="#f2e27a" aria-hidden="true"><path d="M12 2l3 7 7 .5-5.5 4.5 2 7L12 17l-6.5 4 2-7L2 9.5 9 9z"></path></svg>Level 4</span>
+            <span title="Members" style="display: flex; align-items: center; gap: 4px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#c9c4b9" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"></circle><path d="M2.5 20c.8-4 3.4-6 6.5-6s5.7 2 6.5 6 M16 4.5a3.5 3.5 0 0 1 0 7"></path></svg>{{ memberCount }} / 50</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Message of the day -->
+      <div style="display: flex; flex-direction: column; gap: 6px">
+        <div style="display: flex; justify-content: space-between; align-items: center; font-size: 11px; font-weight: 700; letter-spacing: 0.16em; color: #8f8a80">MESSAGE OF THE DAY
+          <button class="rg-hover" aria-label="{{ motdButton }}" onClick="{{ toggleMotd }}" style="height: 22px; padding: 0 8px; border-radius: 3px; border: 1px solid #3a3f43; background: #23272a; color: #b9b4aa; font: 600 11px 'Source Sans 3', sans-serif; cursor: pointer">{{ motdButton }}</button>
+        </div>
+        <sc-if value="{{ motdReading }}" hint-placeholder-val="{{ true }}">
+          <p style="margin: 0; padding: 10px; border-radius: 3px; background: #121416; box-shadow: inset 0 0 0 1px #23272a; font-size: 14px; line-height: 20px; color: #e8e3d8">{{ motd }}</p>
+        </sc-if>
+        <sc-if value="{{ motdEditing }}" hint-placeholder-val="{{ false }}">
+          <textarea aria-label="Message of the day" maxlength="160" onInput="{{ typeMotd }}" style="height: 76px; resize: none; padding: 8px 10px; border: 0; border-radius: 3px; background: #121416; box-shadow: inset 0 0 0 1px #7fe3d4; font: 14px/20px 'Source Sans 3', sans-serif; color: #e8e3d8; outline: none">{{ motd }}</textarea>
+          <div style="text-align: right; font-size: 11px; color: #5a6066">{{ motdLen }} / 160</div>
+        </sc-if>
+      </div>
+
+      <!-- Weekly project -->
+      <div style="display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 3px; background: rgba(127,227,212,0.06); box-shadow: inset 0 0 0 1px rgba(127,227,212,0.25)">
+        <div style="font-size: 11px; font-weight: 700; letter-spacing: 0.16em; color: #7fe3d4">WEEKLY PROJECT · 3 DAYS LEFT</div>
+        <div style="font-family: Cinzel, serif; font-size: 16px; font-weight: 700; color: #f2ecdf">Raise the Willowmere palisade</div>
+        <sc-for list="{{ project }}" as="p" hint-placeholder-count="2">
+          <div style="display: flex; align-items: center; gap: 8px">
+            <img src="{{ p.img }}" alt="" style="width: 28px; height: 28px; object-fit: contain">
+            <div style="flex: 1; display: flex; flex-direction: column; gap: 3px">
+              <div style="display: flex; justify-content: space-between; font-size: 12px"><span>{{ p.name }}</span><b style="color: {{ p.countColor }}">{{ p.have }} / {{ p.need }}</b></div>
+              <div aria-hidden="true" style="height: 6px; border-radius: 3px; background: #121416; overflow: hidden"><div style="width: {{ p.pct }}%; height: 100%; background: linear-gradient(90deg, #3fae9f, #7fe3d4)"></div></div>
+            </div>
+          </div>
+        </sc-for>
+        <button class="rg-hover" onClick="{{ give }}" aria-disabled="{{ giveDisabled }}" style="{{ giveStyle }}"><img src="/_blob/fdae62ace4cc8423d6addd22eeb3ed48" alt="" style="width: 20px; height: 20px; object-fit: contain">{{ giveLabel }}</button>
+        <div style="font-size: 12px; color: #8f8a80">Reward when done: guild level 5 and a palisade on the village edge.</div>
+      </div>
+    </div>
+
+    <!-- ===== Right: roster ===== -->
+    <div style="flex: 1; min-width: 0; box-sizing: border-box; padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 10px">
+      <div style="display: flex; align-items: center; gap: 10px">
+        <h3 style="margin: 0; font-family: Cinzel, serif; font-size: 16px; font-weight: 700; letter-spacing: 0.14em; color: #f2ecdf">MEMBERS</h3>
+        <span style="font-size: 12px; color: #7fe3d4">{{ onlineCount }} online</span>
+        <span style="flex: 1"></span>
+        <div role="tablist" aria-label="Sort members" style="display: flex; gap: 2px; padding: 2px; border-radius: 3px; background: #121416">
+          <sc-for list="{{ sorts }}" as="s" hint-placeholder-count="3">
+            <button role="tab" aria-selected="{{ s.on }}" onClick="{{ s.pick }}" style="{{ s.style }}">{{ s.label }}</button>
+          </sc-for>
+        </div>
+        <button aria-label="Close guild" style="width: 28px; height: 28px; padding: 0; border-radius: 3px; border: 1px solid #2c3034; background: linear-gradient(180deg, #33383c, #232629); cursor: pointer; display: flex; align-items: center; justify-content: center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#c9c4b9" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12 M18 6L6 18"></path></svg></button>
+      </div>
+
+      <div style="display: grid; grid-template-columns: 34px 1fr 110px 64px 1.2fr; gap: 10px; padding: 0 10px; font-size: 11px; font-weight: 700; letter-spacing: 0.12em; color: #5a6066">
+        <span></span><span>NAME</span><span>RANK</span><span>LEVEL</span><span>LAST SEEN</span>
+      </div>
+
+      <div role="list" style="flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 2px">
+        <sc-for list="{{ members }}" as="m" hint-placeholder-count="9">
+          <div role="listitem" style="{{ m.wrap }}">
+            <button class="rg-row" aria-expanded="{{ m.open }}" onClick="{{ m.pick }}" style="width: 100%; height: 42px; padding: 0 10px; display: grid; grid-template-columns: 34px 1fr 110px 64px 1.2fr; gap: 10px; align-items: center; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer">
+              <span aria-hidden="true" style="position: relative; width: 28px; height: 28px; clip-path: polygon(30% 0, 70% 0, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0 70%, 0 30%); background: {{ m.tile }}; display: flex; align-items: center; justify-content: center; font: 700 13px Cinzel, serif; color: #f2ecdf">{{ m.initial }}</span>
+              <span style="display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 700; color: {{ m.nameColor }}"><span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; background: {{ m.dot }}"></span>{{ m.name }}<sc-if value="{{ m.you }}" hint-placeholder-val="{{ false }}"><span style="font-size: 11px; font-weight: 600; color: #7fe3d4">you</span></sc-if></span>
+              <span style="display: flex; align-items: center; gap: 6px; font-size: 13px; color: {{ m.rankColor }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="{{ m.rankFill }}" stroke="{{ m.rankColor }}" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="{{ m.rankIcon }}"></path></svg>{{ m.rank }}</span>
+              <span style="font-size: 13px; color: #b9b4aa">{{ m.total }}</span>
+              <span style="font-size: 12px; color: #8f8a80; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ m.seen }}</span>
+            </button>
+            <sc-if value="{{ m.open }}" hint-placeholder-val="{{ false }}">
+              <sc-if value="{{ m.confirming }}" hint-placeholder-val="{{ false }}">
+                <div style="display: flex; align-items: center; gap: 8px; padding: 0 10px 10px 54px; font-size: 13px; color: #e0a39a">
+                  <span style="flex: 1">Remove {{ m.name }} from Ember Oath?</span>
+                  <button class="rg-hover" onClick="{{ m.keep }}" style="height: 28px; padding: 0 10px; border-radius: 3px; border: 1px solid #3a3f43; background: #23272a; color: #e8e3d8; font: 600 12px 'Source Sans 3', sans-serif; cursor: pointer">Keep</button>
+                  <button class="rg-hover" onClick="{{ m.kick }}" style="height: 28px; padding: 0 10px; border-radius: 3px; border: 1px solid #e0675a; background: #5e2620; color: #f2ecdf; font: 700 12px 'Source Sans 3', sans-serif; cursor: pointer">Remove</button>
+                </div>
+              </sc-if>
+              <sc-if value="{{ m.acting }}" hint-placeholder-val="{{ true }}">
+                <div style="display: flex; align-items: center; gap: 6px; padding: 0 10px 10px 54px">
+                  <sc-for list="{{ m.actions }}" as="a" hint-placeholder-count="4">
+                    <button class="rg-hover" title="{{ a.title }}" aria-disabled="{{ a.disabled }}" onClick="{{ a.run }}" style="{{ a.style }}">{{ a.label }}</button>
+                  </sc-for>
+                  <span style="flex: 1; font-size: 12px; color: #5a6066; text-align: right">{{ m.note }}</span>
+                </div>
+              </sc-if>
+            </sc-if>
+          </div>
+        </sc-for>
+      </div>
+
+      <div style="display: flex; align-items: center; gap: 8px; padding-top: 10px; border-top: 1px solid #2c3034">
+        <button class="rg-hover" onClick="{{ invite }}" style="height: 34px; padding: 0 14px; display: flex; align-items: center; gap: 8px; border-radius: 3px; border: 1px solid #7fe3d4; background: radial-gradient(circle at 50% 30%, rgba(127,227,212,0.3), rgba(127,227,212,0.08) 80%); color: #f2ecdf; font: 700 13px 'Source Sans 3', sans-serif; cursor: pointer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#7fe3d4" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"></circle><path d="M3 20c.8-4 3.2-6 6-6s5.2 2 6 6 M18 8v6 M15 11h6"></path></svg>Invite</button>
+        <span style="font-size: 12px; color: #8f8a80">You're an <b style="color: #c9c4b9">Officer</b>: you can promote, demote and remove Members and Recruits.</span>
+        <span style="flex: 1"></span>
+        <button class="rg-hover" style="height: 34px; padding: 0 12px; border-radius: 3px; border: 1px solid #5a3a36; background: #2a2220; color: #e0a39a; font: 600 13px 'Source Sans 3', sans-serif; cursor: pointer">Leave guild</button>
+      </div>
+    </div>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"vw":{"editor":"int","default":1280},"vh":{"editor":"int","default":720},"$preview":{"width":1280,"height":720}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    // Guilds are a proposal; members, ranks and the weekly project are sample data.
+    this.state = {
+      sort: 'rank', open: 'Brisa', confirm: '', toast: '', editing: false, logs: 12, given: 0,
+      motd: 'Palisade week! Drop your logs in the project before Sunday. Warden run tonight at the fountain.',
+      members: [
+        { name: 'Maelis', rank: 0, total: 52, status: 'online', seen: 'Woodcutting · Willowmere' },
+        { name: 'Torvin', rank: 1, total: 61, status: 'busy', seen: 'In combat · The Mire' },
+        { name: 'Ashlin', rank: 1, total: 46, status: 'online', seen: 'Here now' },
+        { name: 'Juniper', rank: 2, total: 33, status: 'online', seen: 'Smithing · Willowmere' },
+        { name: 'Osric', rank: 2, total: 40, status: 'offline', seen: '2 days ago' },
+        { name: 'Quill', rank: 2, total: 18, status: 'away', seen: 'Away · Willowmere' },
+        { name: 'Hollis', rank: 2, total: 12, status: 'offline', seen: '3 weeks ago' },
+        { name: 'Brisa', rank: 3, total: 9, status: 'online', seen: 'Joined yesterday' },
+        { name: 'Pip', rank: 3, total: 4, status: 'offline', seen: '5 days ago' }
+      ]
+    };
+  }
+  renderVals() { var v = this.screenVals(); v.vw = this.props.vw || 1280; v.vh = this.props.vh || 720; return v; }
+  screenVals() {
+    var self = this, st = this.state, ME = 'Ashlin', MY_RANK = 1;
+    var RANKS = [
+      { name: 'Leader', color: '#f2c86a', fill: '#f2c86a', icon: 'M3 8l4 4 5-7 5 7 4-4-2 11H5z' },
+      { name: 'Officer', color: '#7fe3d4', fill: 'none', icon: 'M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6z' },
+      { name: 'Member', color: '#c9c4b9', fill: 'none', icon: 'M12 4a8 8 0 1 0 .1 0z' },
+      { name: 'Recruit', color: '#8f8a80', fill: 'none', icon: 'M12 5v14 M5 12h14' }
+    ];
+    var DOT = { online: '#7fe3d4', busy: '#e0675a', away: '#f2c86a', offline: '#4a5055' };
+    var set = function (s) { self.setState(s); };
+    var withRank = function (name, r) { return self.state.members.map(function (m) { return m.name === name ? Object.assign({}, m, { rank: r }) : m; }); };
+    var order = st.members.slice();
+    var by = {
+      rank: function (a, b) { return a.rank - b.rank || b.total - a.total; },
+      level: function (a, b) { return b.total - a.total; },
+      online: function (a, b) { return (a.status === 'offline') - (b.status === 'offline') || a.rank - b.rank; }
+    };
+    order.sort(by[st.sort]);
+    var btn = function (kind, disabled) {
+      return 'height: 28px; padding: 0 10px; border-radius: 3px; font: 600 12px \'Source Sans 3\', sans-serif; cursor: ' + (disabled ? 'not-allowed' : 'pointer') + '; ' +
+        (disabled ? 'border: 1px solid #2c3034; background: #1b1e20; color: #4a5055' : kind === 'danger' ? 'border: 1px solid #5a3a36; background: #2a2220; color: #e0a39a' : 'border: 1px solid #3a3f43; background: linear-gradient(180deg, #33383c, #232629); color: #e8e3d8');
+    };
+    var members = order.map(function (m) {
+      var open = st.open === m.name, you = m.name === ME, online = m.status !== 'offline';
+      var manage = !you && m.rank > MY_RANK; // Officers manage Members and Recruits only
+      var act = function (label, title, run, disabled, kind) { return { label: label, title: title, run: disabled ? function () {} : run, disabled: disabled ? 'true' : 'false', style: btn(kind, disabled) }; };
+      var actions = you ? [] : [
+        act('Whisper', 'Whisper ' + m.name, function () { set({ toast: 'Chat opened: /w ' + m.name }); }, !online),
+        act('Promote', manage && m.rank === 3 ? 'Make ' + m.name + ' a Member' : 'Officers can promote Recruits only', function () { set({ members: withRank(m.name, 2), toast: m.name + ' is now a Member' }); }, !(manage && m.rank === 3)),
+        act('Demote', manage && m.rank === 2 ? 'Make ' + m.name + ' a Recruit' : 'Officers can demote Members only', function () { set({ members: withRank(m.name, 3), toast: m.name + ' is now a Recruit' }); }, !(manage && m.rank === 2)),
+        act('Remove', manage ? 'Remove ' + m.name + ' from the guild' : 'Only the Leader can remove Officers', function () { set({ confirm: m.name }); }, !manage, 'danger')
+      ];
+      var r = RANKS[m.rank];
+      return {
+        name: m.name, initial: m.name[0], you: you, total: m.total, seen: m.seen,
+        rank: r.name, rankColor: r.color, rankFill: r.fill, rankIcon: r.icon,
+        dot: DOT[m.status], nameColor: online ? '#f2ecdf' : '#8f8a80', tile: online ? '#3a3f43' : '#23272a',
+        open: open && !you, confirming: open && st.confirm === m.name, acting: open && st.confirm !== m.name, actions: actions,
+        note: manage ? '' : 'Outranks you',
+        wrap: 'border-radius: 3px; ' + (open && !you ? 'background: rgba(127,227,212,0.08); box-shadow: inset 2px 0 0 #7fe3d4' : you ? 'background: rgba(127,227,212,0.04)' : ''),
+        pick: function () { set({ open: self.state.open === m.name ? '' : m.name, confirm: '' }); },
+        keep: function () { set({ confirm: '' }); },
+        kick: function () { set({ members: self.state.members.filter(function (x) { return x.name !== m.name; }), open: '', confirm: '', toast: m.name + ' was removed from the guild' }); }
+      };
+    });
+    var LOGS_NEED = 500, logsHave = 340 + st.given;
+    var sortTab = function (id, label) { var on = st.sort === id; return { label: label, on: on ? 'true' : 'false', pick: function () { set({ sort: id }); }, style: 'height: 24px; padding: 0 10px; border: 0; border-radius: 2px; cursor: pointer; font: 700 12px \'Source Sans 3\', sans-serif; ' + (on ? 'background: #3a3f43; color: #f2ecdf' : 'background: transparent; color: #8f8a80') }; };
+    return {
+      toast: st.toast, memberCount: st.members.length,
+      onlineCount: st.members.filter(function (m) { return m.status !== 'offline'; }).length,
+      sorts: [sortTab('rank', 'Rank'), sortTab('level', 'Level'), sortTab('online', 'Online')],
+      members: members,
+      motd: st.motd, motdLen: st.motd.length, motdReading: !st.editing, motdEditing: st.editing,
+      motdButton: st.editing ? 'Save' : 'Edit',
+      toggleMotd: function () { set({ editing: !self.state.editing, toast: self.state.editing ? 'Message of the day updated' : '' }); },
+      typeMotd: function (e) { set({ motd: e.target.value.slice(0, 160) }); },
+      project: [
+        { name: 'Logs', img: '/_blob/fdae62ace4cc8423d6addd22eeb3ed48', have: logsHave, need: LOGS_NEED, pct: Math.min(100, Math.round(logsHave / LOGS_NEED * 100)), countColor: logsHave >= LOGS_NEED ? '#7fe3d4' : '#f2ecdf' },
+        { name: 'Copper bars', img: '/_blob/6b87de216257594ee7e59fe1b7556fdc', have: 46, need: 80, pct: Math.round(46 / 80 * 100), countColor: '#f2ecdf' }
+      ],
+      giveLabel: st.logs ? 'Give ' + st.logs + ' logs from your backpack' : 'No logs in your backpack',
+      giveDisabled: st.logs ? 'false' : 'true',
+      giveStyle: 'height: 34px; display: flex; align-items: center; justify-content: center; gap: 8px; border-radius: 3px; font: 700 13px \'Source Sans 3\', sans-serif; ' + (st.logs ? 'border: 1px solid #7fe3d4; background: radial-gradient(circle at 50% 30%, rgba(127,227,212,0.3), rgba(127,227,212,0.08) 80%); color: #f2ecdf; cursor: pointer' : 'border: 1px solid #2c3034; background: #1b1e20; color: #5a6066; cursor: not-allowed'),
+      give: function () { var s = self.state; if (!s.logs) return; set({ given: s.given + s.logs, logs: 0, toast: 'You gave ' + s.logs + ' logs to the palisade' }); },
+      invite: function () { set({ toast: 'Type a name in chat: /ginvite Name' }); }
+    };
+  }
+}
+</script>
+</body>
+</html>

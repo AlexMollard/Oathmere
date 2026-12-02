@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Runestone settings</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&amp;family=Source+Sans+3:wght@400;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}
+.rss-world{background:url(/_blob/b8644891b23e35ae11d8b0690dbd23eb) center/132% auto no-repeat #2b2a22}
+.rss-hover:hover{filter:brightness(1.25)}
+</style>
+</helmet>
+<div class="rss-world" style="width: {{ vw }}px; height: {{ vh }}px; position: relative; overflow: hidden; font-family: 'Source Sans 3', sans-serif; color: #e8e3d8">
+  <div aria-hidden="true" style="position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 50%, rgba(8,10,11,0.45), rgba(8,10,11,0.8))"></div>
+
+  <div style="position: absolute; right: 14px; bottom: 18px">
+    <dc-import name="RsRibbon" active="menu" hint-size="52px,420px"></dc-import>
+  </div>
+
+  <section aria-label="Settings" style="position: absolute; left: calc(50% - 450px); top: calc(50% - 300px); width: 860px; height: 600px; box-sizing: border-box; padding: 16px; border-radius: 4px; display: flex; flex-direction: column; gap: 12px; background: radial-gradient(circle at 18% 8%, rgba(255,255,255,0.07), transparent 38%), repeating-linear-gradient(115deg, rgba(255,255,255,0.012) 0 2px, rgba(0,0,0,0.02) 2px 5px), linear-gradient(170deg, #464b50 0%, #2f3337 55%, #24282b 100%); box-shadow: inset 0 1px 0 rgba(255,255,255,0.16), inset 0 -2px 0 rgba(0,0,0,0.45), 0 0 0 1px #0d0f10, 0 0 0 3px #4a5055, 0 0 0 4px #0d0f10, 0 18px 40px rgba(0,0,0,0.75)">
+    <span aria-hidden="true" style="position: absolute; left: -5px; top: -5px; width: 8px; height: 8px; transform: rotate(45deg); background: #7fe3d4; box-shadow: 0 0 6px #7fe3d4"></span>
+    <span aria-hidden="true" style="position: absolute; left: -5px; bottom: -5px; width: 8px; height: 8px; transform: rotate(45deg); background: #7fe3d4; box-shadow: 0 0 6px #7fe3d4"></span>
+    <span aria-hidden="true" style="position: absolute; right: -5px; bottom: -5px; width: 8px; height: 8px; transform: rotate(45deg); background: #7fe3d4; box-shadow: 0 0 6px #7fe3d4"></span>
+
+    <div style="display: flex; align-items: center; gap: 10px">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#7fe3d4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8.5a3.5 3.5 0 1 0 .1 0 M12 2v3 M12 19v3 M2 12h3 M19 12h3 M4.9 4.9l2.1 2.1 M17 17l2.1 2.1 M4.9 19.1L7 17 M17 7l2.1-2.1"></path></svg>
+      <h2 style="margin: 0; font-family: Cinzel, serif; font-size: 18px; font-weight: 700; letter-spacing: 0.2em; color: #f2ecdf; text-shadow: 0 -1px 0 #000">SETTINGS</h2>
+      <span aria-hidden="true" style="flex: 1; height: 1px; background: linear-gradient(90deg, rgba(127,227,212,0.6), transparent)"></span>
+      <button aria-label="Close settings (Esc)" style="width: 28px; height: 28px; padding: 0; border-radius: 3px; border: 1px solid #2c3034; background: linear-gradient(180deg, #33383c, #232629); cursor: pointer; display: flex; align-items: center; justify-content: center"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#b9b4aa" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+    </div>
+
+    <div style="flex: 1; min-height: 0; display: flex; gap: 14px">
+      <!-- Rail -->
+      <nav aria-label="Settings sections" style="width: 180px; flex: none; display: flex; flex-direction: column; gap: 4px">
+        <a href="RsMenu.dc.html" class="rss-hover" style="height: 44px; display: flex; align-items: center; gap: 10px; padding: 0 12px; border-radius: 3px; border: 1px solid #3fae9f; background: linear-gradient(90deg, rgba(127,227,212,0.22), rgba(127,227,212,0.06)); color: #f2ecdf; font: 700 15px 'Source Sans 3', sans-serif; text-decoration: none"><svg width="18" height="18" viewBox="0 0 24 24" fill="#7fe3d4" aria-hidden="true"><path d="M7 4l13 8-13 8z"></path></svg>Resume<span style="margin-left: auto; font-size: 11px; color: #8f8a80">Esc</span></a>
+        <span aria-hidden="true" style="height: 1px; margin: 4px 0; background: #0d0f10; box-shadow: 0 1px 0 rgba(255,255,255,0.06)"></span>
+        <a href="RsMenu.dc.html" class="rss-hover" style="height: 40px; display: flex; align-items: center; gap: 10px; padding: 0 12px; border-radius: 3px; border: 1px solid #23272a; background: linear-gradient(180deg, #2a2e31, #1b1e20); color: #c9c4b9; font: 700 14px 'Source Sans 3', sans-serif; text-decoration: none"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#c9c4b9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18v14H3z M3 9h18 M8 9v10"></path></svg>Interface</a>
+        <sc-for list="{{ tabs }}" as="t" hint-placeholder-count="3">
+          <button class="rss-hover" aria-pressed="{{ t.pressed }}" onClick="{{ t.pick }}" style="{{ t.style }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="{{ t.stroke }}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ t.d }}"></path></svg>{{ t.label }}</button>
+        </sc-for>
+        <a href="RsAppearance.dc.html" class="rss-hover" style="height: 40px; display: flex; align-items: center; gap: 10px; padding: 0 12px; border-radius: 3px; border: 1px solid #23272a; background: linear-gradient(180deg, #2a2e31, #1b1e20); color: #c9c4b9; font: 700 14px 'Source Sans 3', sans-serif; text-decoration: none"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#c9c4b9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8a4 4 0 1 0 .1 0 M4 21c0-4 3.6-7 8-7s8 3 8 7"></path></svg>Appearance</a>
+        <div style="flex: 1"></div>
+        <button class="rss-hover" style="height: 40px; display: flex; align-items: center; gap: 10px; padding: 0 12px; border-radius: 3px; border: 1px solid #7a3a33; background: linear-gradient(180deg, #4a2a26, #2a1816); color: #f0a99f; font: 700 14px 'Source Sans 3', sans-serif; cursor: pointer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#f0a99f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h5v16h-5 M10 8l-4 4 4 4 M6 12h10"></path></svg>Disconnect</button>
+      </nav>
+
+      <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 12px; padding: 14px; border-radius: 3px; background: #1b1e20; box-shadow: 0 0 0 1px #0d0f10, 0 0 0 2px #3a3f43; overflow: auto">
+
+        <!-- GRAPHICS -->
+        <sc-if value="{{ isGraphics }}" hint-placeholder-val="{{ true }}">
+          <div style="display: flex; align-items: center; gap: 10px">
+            <div style="font-family: Cinzel, serif; font-size: 12px; font-weight: 700; letter-spacing: 0.18em; color: #7fe3d4">GRAPHICS</div>
+            <span title="Renderer in use" style="margin-left: auto; display: flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px; border-radius: 12px; background: #121416; font-size: 12px; font-weight: 700"><span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; background: #7fe3d4"></span>Vulkan</span>
+          </div>
+          <div>
+            <div style="font-size: 12px; font-weight: 700; color: #8f8a80; margin-bottom: 6px">Quality</div>
+            <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px">
+              <sc-for list="{{ presets }}" as="p" hint-placeholder-count="4">
+                <button class="rss-hover" aria-pressed="{{ p.pressed }}" onClick="{{ p.pick }}" style="{{ p.style }}">
+                  <span aria-hidden="true" style="display: flex; align-items: flex-end; gap: 3px; height: 22px">
+                    <sc-for list="{{ p.bars }}" as="b" hint-placeholder-count="4"><span style="{{ b.style }}"></span></sc-for>
+                  </span>
+                  <span style="font-size: 12px; font-weight: 700">{{ p.label }}</span>
+                </button>
+              </sc-for>
+            </div>
+          </div>
+          <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px">
+            <sc-for list="{{ gfxToggles }}" as="t" hint-placeholder-count="3">
+              <button class="rss-hover" aria-pressed="{{ t.pressed }}" onClick="{{ t.pick }}" style="{{ t.style }}">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="{{ t.stroke }}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ t.d }}"></path></svg>
+                <span style="font-size: 12px; font-weight: 700; color: {{ t.textColor }}">{{ t.label }}</span>
+                <span aria-hidden="true" style="{{ t.dotStyle }}"></span>
+              </button>
+            </sc-for>
+          </div>
+          <label style="display: flex; flex-direction: column; gap: 6px; padding: 10px; border-radius: 3px; background: #121416">
+            <span style="display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#c9c4b9" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5 M20 9V4h-5 M4 15v5h5 M20 15v5h-5"></path></svg>Render scale<span style="margin-left: auto; color: #7fe3d4">100%</span></span>
+            <input type="range" min="50" max="200" value="100" aria-label="Render scale" style="width: 100%; accent-color: #7fe3d4">
+          </label>
+          <div>
+            <div style="font-size: 12px; font-weight: 700; color: #8f8a80; margin-bottom: 6px">Frame limit</div>
+            <div role="radiogroup" aria-label="Frame limit" style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; padding: 3px; border-radius: 3px; background: #121416">
+              <sc-for list="{{ fps }}" as="f" hint-placeholder-count="4">
+                <button role="radio" aria-checked="{{ f.checked }}" onClick="{{ f.pick }}" style="{{ f.style }}">{{ f.label }}</button>
+              </sc-for>
+            </div>
+          </div>
+        </sc-if>
+
+        <!-- AUDIO -->
+        <sc-if value="{{ isAudio }}" hint-placeholder-val="{{ false }}">
+          <div style="display: flex; align-items: center; gap: 10px">
+            <div style="font-family: Cinzel, serif; font-size: 12px; font-weight: 700; letter-spacing: 0.18em; color: #7fe3d4">AUDIO</div>
+            <button class="rss-hover" aria-pressed="{{ mutePressed }}" onClick="{{ toggleMute }}" style="{{ muteStyle }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ muteIcon }}"></path></svg>{{ muteLabel }}</button>
+          </div>
+          <sc-for list="{{ volumes }}" as="v" hint-placeholder-count="5">
+            <label style="{{ v.rowStyle }}">
+              <span style="width: 36px; height: 36px; flex: none; border-radius: 3px; background: radial-gradient(circle at 50% 40%, rgba(127,227,212,0.14), #17191b 75%); display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#7fe3d4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ v.d }}"></path></svg></span>
+              <span style="width: 90px; font-size: 14px; font-weight: 700">{{ v.label }}</span>
+              <input type="range" min="0" max="100" value="{{ v.value }}" aria-label="{{ v.label }} volume" style="flex: 1; accent-color: #7fe3d4">
+              <span style="width: 40px; text-align: right; font-size: 13px; font-weight: 700; color: #7fe3d4">{{ v.value }}</span>
+            </label>
+          </sc-for>
+        </sc-if>
+
+        <!-- CONTROLS -->
+        <sc-if value="{{ isControls }}" hint-placeholder-val="{{ false }}">
+          <div style="display: flex; align-items: center; gap: 10px">
+            <div style="font-family: Cinzel, serif; font-size: 12px; font-weight: 700; letter-spacing: 0.18em; color: #7fe3d4">CONTROLS</div>
+            <span style="margin-left: auto; display: flex; align-items: center; gap: 6px; font-size: 12px; color: #8f8a80"><span aria-hidden="true" style="width: 8px; height: 8px; transform: rotate(45deg); background: #f2e27a"></span>Proposed with this redesign</span>
+          </div>
+          <sc-for list="{{ bindGroups }}" as="g" hint-placeholder-count="3">
+            <div>
+              <div style="font-size: 12px; font-weight: 700; color: #8f8a80; margin-bottom: 6px">{{ g.title }}</div>
+              <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px">
+                <sc-for list="{{ g.binds }}" as="b" hint-placeholder-count="4">
+                  <button class="rss-hover" aria-label="{{ b.aria }}" style="display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 8px; border-radius: 3px; border: 1px solid #23272a; background: #121416; color: #e8e3d8; font: 600 13px 'Source Sans 3', sans-serif; cursor: pointer; text-align: left">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#c9c4b9" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ b.d }}"></path></svg>
+                    <span style="flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ b.label }}</span>
+                    <sc-if value="{{ b.proposed }}" hint-placeholder-val="{{ false }}"><span aria-hidden="true" style="width: 7px; height: 7px; transform: rotate(45deg); background: #f2e27a"></span></sc-if>
+                    <kbd style="min-width: 22px; text-align: center; font: 700 11px 'Source Sans 3', sans-serif; padding: 3px 6px; border-radius: 3px; border: 1px solid #5a6066; border-bottom-width: 2px; background: #23272a; color: #f2ecdf">{{ b.key }}</kbd>
+                  </button>
+                </sc-for>
+              </div>
+            </div>
+          </sc-for>
+        </sc-if>
+      </div>
+    </div>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"vw":{"editor":"int","default":1280},"vh":{"editor":"int","default":720},"$preview":{"width":1280,"height":720}}'>
+class Component extends DCLogic {
+  renderVals() { var v = this.screenVals(); v.vw = this.props.vw || 1280; v.vh = this.props.vh || 720; return v; }
+  constructor(props) {
+    super(props);
+    this.state = { tab: 'graphics', preset: 2, fps: 1, shadows: true, volumetrics: true, vsync: true, muted: false };
+  }
+  screenVals() {
+    var self = this, st = this.state;
+    var railBase = 'height: 40px; display: flex; align-items: center; gap: 10px; padding: 0 12px; border-radius: 3px; cursor: pointer; font: 700 14px \'Source Sans 3\', sans-serif; ';
+    var tabs = [
+      { id: 'graphics', label: 'Graphics', d: 'M3 5h18v12H3z M8 21h8 M12 17v4' },
+      { id: 'audio', label: 'Audio', d: 'M4 9h4l5-4v14l-5-4H4z M17 9a4 4 0 0 1 0 6 M19.5 6.5a8 8 0 0 1 0 11' },
+      { id: 'controls', label: 'Controls', d: 'M6 9h12a4 4 0 0 1 0 8H6a4 4 0 0 1 0-8z M8 11v4 M6 13h4 M16 12h.01 M18 14h.01' }
+    ].map(function (t) {
+      var on = st.tab === t.id;
+      return { label: t.label, d: t.d, pressed: on ? 'true' : 'false', stroke: on ? '#7fe3d4' : '#c9c4b9',
+        pick: function () { self.setState({ tab: t.id }); },
+        style: railBase + (on ? 'border: 1px solid #7fe3d4; background: rgba(127,227,212,0.12); color: #f2ecdf; box-shadow: inset 3px 0 0 #7fe3d4' : 'border: 1px solid #23272a; background: linear-gradient(180deg, #2a2e31, #1b1e20); color: #c9c4b9') };
+    });
+    var onTile = 'border: 1px solid #3fae9f; background: radial-gradient(circle at 50% 35%, rgba(127,227,212,0.16), #121416 75%); ';
+    var offTile = 'border: 1px solid #23272a; background: #121416; ';
+    var presets = ['Low', 'Medium', 'High', 'Ultra'].map(function (l, i) {
+      var on = st.preset === i, bars = [];
+      for (var k = 0; k < 4; k++) bars.push({ style: 'width: 5px; border-radius: 1px; height: ' + (6 + k * 5) + 'px; background: ' + (k <= i ? (on ? '#7fe3d4' : '#b9b4aa') : '#2c3034') });
+      return { label: l, bars: bars, pressed: on ? 'true' : 'false', pick: function () { self.setState({ preset: i }); },
+        style: 'height: 64px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; border-radius: 3px; cursor: pointer; color: ' + (on ? '#f2ecdf' : '#c9c4b9') + '; ' + (on ? onTile + 'box-shadow: 0 0 10px rgba(127,227,212,0.3)' : offTile) };
+    });
+    var toggle = function (key, label, d) {
+      var on = !!st[key];
+      return { label: label, d: d, pressed: on ? 'true' : 'false', stroke: on ? '#7fe3d4' : '#5a6066', textColor: on ? '#e8e3d8' : '#8f8a80',
+        pick: function () { var o = {}; o[key] = !self.state[key]; self.setState(o); },
+        dotStyle: 'position: absolute; right: 6px; top: 6px; width: 7px; height: 7px; border-radius: 50%; background: ' + (on ? '#7fe3d4; box-shadow: 0 0 6px #7fe3d4' : '#3a3f43'),
+        style: 'position: relative; height: 66px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; border-radius: 3px; cursor: pointer; ' + (on ? onTile : offTile) };
+    };
+    var gfxToggles = [
+      toggle('shadows', 'Contact shadows', 'M12 3a6 6 0 1 0 .1 0 M4 20h16 M7 17h10'),
+      toggle('volumetrics', 'Volumetric light', 'M12 3v4 M5 6l2.5 2.5 M19 6l-2.5 2.5 M8 21l2-9 M16 21l-2-9 M12 21v-9'),
+      toggle('vsync', 'V-sync', 'M3 12h4l3-7 4 14 3-7h4')
+    ];
+    var fps = ['30', '60', '120', 'Off'].map(function (l, i) {
+      var on = st.fps === i;
+      return { label: l, checked: on ? 'true' : 'false', pick: function () { self.setState({ fps: i }); },
+        style: 'height: 30px; border-radius: 2px; cursor: pointer; font: 700 13px \'Source Sans 3\', sans-serif; ' + (on ? 'border: 1px solid #7fe3d4; background: rgba(127,227,212,0.16); color: #f2ecdf' : 'border: 1px solid transparent; background: transparent; color: #b9b4aa') };
+    });
+    var muted = !!st.muted;
+    var volumes = [
+      { label: 'Master', value: 80, d: 'M4 9h4l5-4v14l-5-4H4z M17 9a4 4 0 0 1 0 6 M19.5 6.5a8 8 0 0 1 0 11' },
+      { label: 'Music', value: 55, d: 'M9 18V5l11-2v13 M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0z M20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z' },
+      { label: 'Effects', value: 75, d: 'M14 4l6 6-3 3-6-6z M11 7L4 20' },
+      { label: 'Ambience', value: 60, d: 'M12 21V12 M12 3l6 9H6z M12 8l5 7H7z' },
+      { label: 'Interface', value: 50, d: 'M3 5h18v14H3z M3 9h18' }
+    ].map(function (v) { return { label: v.label, value: v.value, d: v.d, rowStyle: 'display: flex; align-items: center; gap: 10px; padding: 6px 10px 6px 6px; border-radius: 3px; background: #121416; ' + (muted ? 'opacity: 0.45' : '') }; });
+    var B = function (label, key, d, proposed) { return { label: label, key: key, d: d, proposed: !!proposed, aria: label + ', ' + key + (proposed ? ', proposed' : '') }; };
+    var bindGroups = [
+      { title: 'Panels', binds: [
+        B('Backpack', 'B', 'M6 8h12l1 12H5z M9 8V6a3 3 0 0 1 6 0v2', true),
+        B('Skills', 'K', 'M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.5 6.7 19.4l1.2-6L3.4 9.3l6-.7z'),
+        B('Gear', 'G', 'M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z', true),
+        B('Journal', 'J', 'M5 4h10a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z'),
+        B('Party', 'P', 'M6 8a3 3 0 1 0 6 0a3 3 0 1 0 -6 0 M3 19c0-3 2.7-5 6-5s6 2 6 5', true),
+        B('Atlas', 'M', 'M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z')
+      ] },
+      { title: 'Interface', binds: [
+        B('Chat', 'Enter', 'M4 5h16v11H9l-5 4z'),
+        B('Close / menu', 'Esc', 'M6 6l12 12M18 6L6 18'),
+        B('Close all panels', '⇧ Esc', 'M8 3h13v13 M3 8h13v13H3z', true),
+        B('Hide UI', 'F10', 'M3 12s3.5-6 9-6c2 0 3.7.8 5 1.8 M21 12s-3.5 6-9 6 M4 20L20 4', true)
+      ] },
+      { title: 'Camera', binds: [
+        B('Orbit', 'Middle drag', 'M12 3a9 9 0 1 0 9 9 M21 3v6h-6'),
+        B('Orbit (keys)', '← →', 'M8 7l-5 5 5 5 M16 7l5 5-5 5'),
+        B('Zoom', 'Wheel', 'M10.5 4a6.5 6.5 0 1 0 .1 0 M15.5 15.5L20 20'),
+        B('Reset camera', 'Home', 'M3 11l9-7 9 7 M5 10v10h14V10')
+      ] }
+    ];
+    return {
+      tabs: tabs, presets: presets, gfxToggles: gfxToggles, fps: fps, volumes: volumes, bindGroups: bindGroups,
+      isGraphics: st.tab === 'graphics', isAudio: st.tab === 'audio', isControls: st.tab === 'controls',
+      mutePressed: muted ? 'true' : 'false', muteLabel: muted ? 'Muted' : 'Mute all',
+      muteIcon: muted ? 'M4 9h4l5-4v14l-5-4H4z M17 9l4 6 M21 9l-4 6' : 'M4 9h4l5-4v14l-5-4H4z M17 9a4 4 0 0 1 0 6',
+      toggleMute: function () { self.setState({ muted: !self.state.muted }); },
+      muteStyle: 'margin-left: auto; height: 28px; display: flex; align-items: center; gap: 6px; padding: 0 10px; border-radius: 14px; cursor: pointer; font: 700 12px \'Source Sans 3\', sans-serif; ' + (muted ? 'border: 1px solid #e0675a; background: rgba(224,103,90,0.16); color: #f0a99f' : 'border: 1px solid #3a3f43; background: #121416; color: #c9c4b9')
+    };
+  }
+}
+</script>
+</body>
+</html>

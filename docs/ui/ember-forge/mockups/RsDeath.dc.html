@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Runestone death</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&amp;family=Source+Sans+3:wght@400;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.rd-world{background:url(/_blob/b8644891b23e35ae11d8b0690dbd23eb) center/132% auto no-repeat #2b2a22}
+.rd-hover:hover{filter:brightness(1.2)}
+</style>
+</helmet>
+<div class="rd-world" style="width: {{ vw }}px; height: {{ vh }}px; position: relative; overflow: hidden; font-family: 'Source Sans 3', sans-serif; color: #e8e3d8">
+
+  <!-- ===== Fallen: world drains of colour, HUD steps back ===== -->
+  <sc-if value="{{ dead }}" hint-placeholder-val="{{ true }}">
+    <div aria-hidden="true" style="position: absolute; inset: 0; backdrop-filter: grayscale(0.9) brightness(0.5); -webkit-backdrop-filter: grayscale(0.9) brightness(0.5)"></div>
+    <div aria-hidden="true" style="position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 50%, rgba(0,0,0,0) 30%, rgba(60,8,6,0.55) 80%, rgba(20,2,2,0.85) 100%)"></div>
+
+    <section role="alertdialog" aria-label="You fell" style="position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 600px; display: flex; flex-direction: column; align-items: center; gap: 16px; text-align: center">
+      <div style="font-size: 13px; font-weight: 700; letter-spacing: 0.3em; color: #e0a39a">DEFEATED BY THE MIRE WARDEN</div>
+      <h2 style="margin: 0; font-family: Cinzel, serif; font-size: 60px; font-weight: 700; letter-spacing: 0.06em; line-height: 64px; color: #efe6d6; text-shadow: 0 0 24px rgba(224,103,90,0.55), 0 3px 0 #000">You fell</h2>
+      <div aria-hidden="true" style="width: 260px; height: 1px; background: linear-gradient(90deg, transparent, rgba(224,103,90,0.8), transparent)"></div>
+
+      <!-- Recap card -->
+      <div style="width: 100%; box-sizing: border-box; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; padding: 14px; border-radius: 4px; text-align: left; background: linear-gradient(170deg, rgba(70,75,80,0.92) 0%, rgba(36,40,43,0.94) 100%); box-shadow: inset 0 1px 0 rgba(255,255,255,0.14), 0 0 0 1px #0d0f10, 0 0 0 3px #4a5055, 0 0 0 4px #0d0f10, 0 14px 30px rgba(0,0,0,0.7)">
+        <div style="display: flex; flex-direction: column; gap: 8px">
+          <div style="font-size: 11px; font-weight: 700; letter-spacing: 0.16em; color: #8f8a80">LAST HITS</div>
+          <div style="display: flex; gap: 6px">
+            <sc-for list="{{ hits }}" as="h" hint-placeholder-count="3">
+              <span title="{{ h.title }}" style="flex: 1; height: 44px; border-radius: 3px; background: #121416; box-shadow: inset 0 0 0 1px rgba(224,103,90,0.35); display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 16px">
+                <b style="font-size: 17px; color: #f0a99f">−{{ h.dmg }}</b><span style="font-size: 11px; color: #8f8a80">{{ h.name }}</span>
+              </span>
+            </sc-for>
+          </div>
+          <div style="font-size: 12px; color: #b9b4aa">The Warden had <b style="color: #f2ecdf">{{ wardenHp }} / 80</b> health left</div>
+          <div aria-hidden="true" style="height: 8px; border-radius: 4px; background: #0d0f10; overflow: hidden"><div style="width: {{ wardenPct }}%; height: 100%; background: linear-gradient(90deg, #b8453a, #e0675a)"></div></div>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 8px">
+          <div style="font-size: 11px; font-weight: 700; letter-spacing: 0.16em; color: #8f8a80">BELONGINGS KEPT</div>
+          <div style="display: flex; gap: 4px">
+            <sc-for list="{{ kept }}" as="k" hint-placeholder-count="5">
+              <span title="{{ k.name }}" style="position: relative; width: 44px; height: 44px; border-radius: 3px; background: radial-gradient(circle at 50% 40%, #24282b, #15181a 80%); box-shadow: inset 0 0 0 1px #3fae9f; display: flex; align-items: center; justify-content: center"><img src="{{ k.img }}" alt="{{ k.name }}" style="width: 34px; height: 34px; object-fit: contain"><span style="position: absolute; left: 3px; top: 0; font-size: 10px; font-weight: 700; color: #f2e27a; text-shadow: 0 1px 1px #000">{{ k.count }}</span></span>
+            </sc-for>
+          </div>
+          <div style="display: flex; align-items: center; gap: 6px; font-size: 13px; color: #7fe3d4"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#7fe3d4" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg>Nothing dropped. Gear and backpack stay with you.</div>
+        </div>
+      </div>
+
+      <div style="display: flex; align-items: center; gap: 8px; font-size: 14px; color: #c9c4b9"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#7fe3d4" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6-5.5-6-11a6 6 0 0 1 12 0c0 5.5-6 11-6 11z M12 8v.01"></path></svg>You'll wake in Willowmere, fully healed.</div>
+
+      <button class="rd-hover" onClick="{{ recover }}" style="height: 48px; min-width: 280px; padding: 0 22px; display: flex; align-items: center; justify-content: center; gap: 12px; border-radius: 3px; border: 1px solid #7fe3d4; background: radial-gradient(circle at 50% 30%, rgba(127,227,212,0.32), rgba(127,227,212,0.08) 80%); box-shadow: 0 0 16px rgba(127,227,212,0.35); color: #f2ecdf; font: 700 17px 'Source Sans 3', sans-serif; cursor: pointer">
+        Return to Willowmere<kbd style="height: 22px; padding: 0 6px; border-radius: 3px; background: rgba(13,15,16,0.6); font: 700 12px 'Source Sans 3', sans-serif; line-height: 22px; color: #b9b4aa">Enter</kbd>
+      </button>
+
+      <div style="display: flex; align-items: center; gap: 6px; font-size: 13px; color: #8f8a80"><img src="/_blob/3955b404008d471a774f980683bcf91a" alt="" style="width: 22px; height: 22px; object-fit: contain">Tip: eat bread mid-fight to heal. You carry 4.</div>
+    </section>
+  </sc-if>
+
+  <!-- ===== Recovered: HUD returns with the game's existing recovery card ===== -->
+  <sc-if value="{{ recovered }}" hint-placeholder-val="{{ false }}">
+    <div style="position: absolute; left: 14px; top: 16px">
+      <dc-import name="RsQuest" hint-size="330px,196px"></dc-import>
+    </div>
+    <div style="position: absolute; right: 14px; top: 14px">
+      <dc-import name="RsMinimap" hint-size="236px,204px"></dc-import>
+    </div>
+    <div style="position: absolute; left: 18px; bottom: 18px">
+      <dc-import name="RsChat" hint-size="500px,236px"></dc-import>
+    </div>
+    <div style="position: absolute; right: 14px; bottom: 18px">
+      <dc-import name="RsRibbon" active="none" hint-size="52px,420px"></dc-import>
+    </div>
+    <div role="status" style="position: absolute; left: 50%; top: 24px; transform: translateX(-50%); display: flex; align-items: center; gap: 12px; padding: 10px 18px 10px 12px; border-radius: 4px; background: linear-gradient(170deg, rgba(70,75,80,0.94), rgba(36,40,43,0.96)); box-shadow: inset 0 1px 0 rgba(255,255,255,0.14), 0 0 0 1px #0d0f10, 0 0 0 2px #3fae9f, 0 10px 22px rgba(0,0,0,0.6)">
+      <span aria-hidden="true" style="width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); background: #7fe3d4"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0f1f1d" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"></path></svg></span>
+      <div>
+        <div style="font-family: Cinzel, serif; font-size: 17px; font-weight: 700; letter-spacing: 0.14em; color: #f2ecdf">RECOVERED</div>
+        <div style="font-size: 13px; color: #b9b4aa">Back in Willowmere · belongings kept</div>
+      </div>
+    </div>
+    <button onClick="{{ replay }}" style="position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); height: 28px; padding: 0 12px; border-radius: 14px; border: 1px dashed #5a6066; background: rgba(20,23,25,0.6); color: #8f8a80; font: 600 12px 'Source Sans 3', sans-serif; cursor: pointer">Mockup: show the death screen again</button>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"vw":{"editor":"int","default":1280},"vh":{"editor":"int","default":720},"$preview":{"width":1280,"height":720}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { recovered: false };
+  }
+  renderVals() { var v = this.screenVals(); v.vw = this.props.vw || 1280; v.vh = this.props.vh || 720; return v; }
+  screenVals() {
+    var self = this;
+    // Death keeps belongings and respawns at the village (server README). Hit numbers and Warden health are sample values.
+    var WARDEN_HP = 34;
+    return {
+      dead: !this.state.recovered, recovered: this.state.recovered,
+      hits: [{ dmg: 12, name: 'Swipe', title: 'Swipe, 12 damage' }, { dmg: 9, name: 'Swipe', title: 'Swipe, 9 damage' }, { dmg: 18, name: 'Slam', title: 'Slam, 18 damage' }],
+      wardenHp: WARDEN_HP, wardenPct: Math.round(WARDEN_HP / 80 * 100),
+      kept: [
+        { name: 'Copper sword', img: '/_blob/fd1f231a9c29603bae3e8b20ddaf29bf', count: '' },
+        { name: 'Ranger body', img: '/_blob/ea460d42ff256c2b155ebb9d1280a7dc', count: '' },
+        { name: 'Logs ×12', img: '/_blob/fdae62ace4cc8423d6addd22eeb3ed48', count: '12' },
+        { name: 'Fresh bread ×4', img: '/_blob/3955b404008d471a774f980683bcf91a', count: '4' },
+        { name: 'Coins ×248', img: '/_blob/437f760b2c7602c8616964df7a7f25a5', count: '248' }
+      ],
+      recover: function () { self.setState({ recovered: true }); },
+      replay: function () { self.setState({ recovered: false }); }
+    };
+  }
+}
+</script>
+</body>
+</html>

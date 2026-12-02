@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Runestone story tracker</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&amp;family=Source+Sans+3:wght@400;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<section aria-label="Story tracker" style="position: relative; width: 330px; box-sizing: border-box; padding: 10px 14px 12px 16px; font-family: 'Source Sans 3', sans-serif; color: #e8e3d8; background: linear-gradient(90deg, rgba(20,23,25,0.86) 0%, rgba(20,23,25,0.62) 70%, rgba(20,23,25,0) 100%); border-left: 2px solid #7fe3d4">
+  <span aria-hidden="true" style="position: absolute; left: -5px; top: 14px; width: 8px; height: 8px; transform: rotate(45deg); background: #7fe3d4; box-shadow: 0 0 6px #7fe3d4"></span>
+  <div style="display: flex; align-items: baseline; justify-content: space-between; gap: 8px">
+    <div style="font-family: Cinzel, serif; font-size: 11px; font-weight: 700; letter-spacing: 0.18em; color: #7fe3d4">STORY</div>
+    <button style="padding: 0; border: 0; background: transparent; color: #b9b4aa; font: 600 12px 'Source Sans 3', sans-serif; cursor: pointer">Journal <kbd style="font-family: inherit; border: 1px solid #5a6066; border-radius: 3px; padding: 0 4px; color: #e8e3d8">J</kbd></button>
+  </div>
+  <h2 style="margin: 2px 0 8px; font-family: Cinzel, serif; font-size: 19px; font-weight: 700; color: #f2ecdf; text-shadow: 0 1px 2px #000">A Light in the Mire</h2>
+  <ol style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 5px; font-size: 15px; line-height: 19px; text-shadow: 0 1px 2px #000">
+    <li style="display: flex; gap: 8px; color: #8f8a80"><span aria-hidden="true" style="width: 14px; color: #7fe3d4">✓</span><span style="text-decoration: line-through">Repair Willowmere</span></li>
+    <li style="display: flex; gap: 8px; color: #f2ecdf; font-weight: 600"><span aria-hidden="true" style="width: 14px; color: #7fe3d4">◆</span><span>Smelt a copper bar at the furnace<br><span style="font-weight: 400; font-size: 13px; color: #b9b4aa">2 copper ore + 1 willow log</span></span></li>
+    <li style="display: flex; gap: 8px; color: #b9b4aa"><span aria-hidden="true" style="width: 14px">◇</span><span>Forge a sword</span></li>
+    <li style="display: flex; gap: 8px; color: #b9b4aa"><span aria-hidden="true" style="width: 14px">◇</span><span>Defeat the Mire Warden</span></li>
+  </ol>
+</section>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":330,"height":196}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

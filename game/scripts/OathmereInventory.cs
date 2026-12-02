@@ -373,7 +373,7 @@ public sealed partial class OathmereClient
 	}
 	private void OpenContext(string title,List<MenuAction> actions,int scroll=0,Vector2? anchor=null,int selected=-1,bool keyboard=false)
 	{
-		Ui.SetFontSize(tooltipTitle,16);Ui.SetFont(tooltipTitle,"Cinzel");Ui.SetFontSize(tooltipText,14);
+		Ui.SetFontSize(tooltipTitle,16);Ui.SetFont(tooltipTitle,HudTheme.HeadingFont);Ui.SetFontSize(tooltipText,14);
 		float titleWidth=Ui.MeasureTextWidth(tooltipTitle,title);
 		if(titleWidth<0 || Ui.MeasureTextWidth(tooltipText,"M")<0)return;
 		float width=MathF.Max(284,titleWidth+32);
@@ -393,7 +393,7 @@ public sealed partial class OathmereClient
 		contextPanel=contextWidgets.Own(Ui.CreateImage(canvas));Place(contextPanel,Vector2.Zero,rect.X,rect.Y,rect.Z,rect.W);Ui.SetImageColor(contextPanel,HudTheme.Trim);
 		Entity body=contextWidgets.Own(Ui.CreateImage(canvas));Place(body,Vector2.Zero,rect.X+1,rect.Y+1,rect.Z-2,rect.W-2);Ui.SetImageColor(body,HudTheme.Body);
 		contextHover=contextWidgets.Own(Ui.CreateImage(canvas));Ui.SetImageColor(contextHover,HudTheme.Hover);contextHover.SetActive(false);
-		Entity heading=contextWidgets.Own(Ui.CreateText(canvas,string.Join("\n",titleRows)));heading.Name="Oathmere context heading";Place(heading,Vector2.Zero,rect.X+12,rect.Y+6,rect.Z-24,22*titleRows.Count);Ui.SetTextColor(heading,Gold);Ui.SetFontSize(heading,16);Ui.SetFont(heading,"Cinzel");Ui.SetTextLineHeight(heading,22);Ui.SetTextWrap(heading,false);
+		Entity heading=contextWidgets.Own(Ui.CreateText(canvas,string.Join("\n",titleRows)));heading.Name="Oathmere context heading";Place(heading,Vector2.Zero,rect.X+12,rect.Y+6,rect.Z-24,22*titleRows.Count);Ui.SetTextColor(heading,Gold);Ui.SetFontSize(heading,16);Ui.SetFont(heading,HudTheme.HeadingFont);Ui.SetTextLineHeight(heading,22);Ui.SetTextWrap(heading,false);
 		contextHint=contextWidgets.Own(Ui.CreateText(canvas,""));contextHint.Name="Oathmere context hint";Place(contextHint,Vector2.Zero,rect.X+12,rect.Y+12+22*titleRows.Count,rect.Z-24,hintRows*16);Ui.SetFontSize(contextHint,12);Ui.SetTextLineHeight(contextHint,16);Ui.SetTextColor(contextHint,HudTheme.Muted);Ui.SetTextWrap(contextHint,false);Ui.SetClip(contextHint,true);
 		for(int row=0;row<menu.VisibleRows;row++)
 		{

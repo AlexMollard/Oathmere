@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Minimap option: heraldic shield</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&amp;family=Source+Sans+3:wght@400;600;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div style="position: relative; width: 236px; height: 204px; font-family: 'Source Sans 3', sans-serif; color: #e8e3d8">
+  <svg width="236" height="204" viewBox="0 0 236 204" role="img" aria-label="Minimap of Willowmere, you are near the square. Health 100, run energy 72%." style="position: absolute; left: 0; top: 0">
+    <defs>
+      <clipPath id="msClip"><path d="M60 26 H220 V108 C220 150 186 177 140 194 C94 177 60 150 60 108 Z"></path></clipPath>
+      <linearGradient id="msIron" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#5a6066"></stop><stop offset="50%" stop-color="#33383c"></stop><stop offset="100%" stop-color="#17191b"></stop></linearGradient>
+      <clipPath id="msRunFill"><rect x="0" y="{{ runTop }}" width="46" height="60"></rect></clipPath>
+    </defs>
+    <!-- Shield -->
+    <path d="M52 18 H228 V108 C228 156 190 186 140 204 C90 186 52 156 52 108 Z" fill="url(#msIron)" stroke="#0d0f10" stroke-width="2"></path>
+    <path d="M60 26 H220 V108 C220 150 186 177 140 194 C94 177 60 150 60 108 Z" fill="#0d0f10"></path>
+    <g clip-path="url(#msClip)">
+      <g transform="translate(41.6 -3.4) scale(1.2)">
+        <rect width="164" height="164" fill="#3f5a33"></rect>
+        <circle cx="30" cy="30" r="16" fill="#36502b"></circle>
+        <circle cx="140" cy="140" r="20" fill="#36502b"></circle>
+        <path d="M0 106 L68 86 L164 66" stroke="#9c8a66" stroke-width="10" fill="none"></path>
+        <path d="M82 0 L78 86 L92 164" stroke="#9c8a66" stroke-width="9" fill="none"></path>
+        <rect x="100" y="74" width="48" height="32" fill="#7d8384"></rect>
+        <rect x="44" y="18" width="28" height="20" fill="#6e5440"></rect>
+        <rect x="114" y="24" width="24" height="18" fill="#6e5440"></rect>
+        <rect x="20" y="118" width="20" height="16" fill="#6e5440"></rect>
+        <circle cx="122" cy="90" r="7" fill="#4f9fbf"></circle>
+        <circle cx="104" cy="56" r="2.8" fill="#f5d34a"></circle>
+        <circle cx="112" cy="64" r="2.8" fill="#f5d34a"></circle>
+        <circle cx="58" cy="118" r="2.8" fill="#f5d34a"></circle>
+        <path d="M118 40 l4 -7 l4 7 z" fill="#7fe3d4"></path>
+      </g>
+    </g>
+    <path d="M60 26 H220 V108 C220 150 186 177 140 194 C94 177 60 150 60 108 Z" fill="none" stroke="#7fe3d4" stroke-opacity="0.35"></path>
+    <path d="M140 91 L146 107 L140 103 L134 107 Z" fill="#f2ecdf" stroke="#0d0f10" stroke-width="1.2" stroke-linejoin="round"></path>
+
+    <!-- Banner -->
+    <path d="M46 8 L40 18 L46 28 L58 28 L58 8 Z" fill="#3a1714" stroke="#0d0f10"></path>
+    <path d="M234 8 L236 18 L234 28 L222 28 L222 8 Z" fill="#3a1714" stroke="#0d0f10"></path>
+    <rect x="54" y="4" width="172" height="22" rx="2" fill="#5e2620" stroke="#0d0f10" stroke-width="1.5"></rect>
+    <rect x="57" y="7" width="166" height="16" fill="none" stroke="#f2c86a" stroke-opacity="0.5"></rect>
+    <text x="140" y="19" text-anchor="middle" font-family="Cinzel, serif" font-size="10" font-weight="700" letter-spacing="1.6" fill="#f2ecdf">WILLOWMERE</text>
+
+    <!-- Gems: health above, run energy below -->
+    <polygon points="22,40 40,60 22,80 4,60" fill="#e0675a" stroke="#0d0f10" stroke-width="1.5"></polygon>
+    <polygon points="22,40 40,60 22,60" fill="rgba(255,255,255,0.25)"></polygon>
+    <polygon points="22,40 4,60 22,60" fill="rgba(255,255,255,0.1)"></polygon>
+    <text x="22" y="96" text-anchor="middle" font-size="13" font-weight="700" fill="#f2ecdf">100</text>
+    <polygon points="22,112 40,132 22,152 4,132" fill="#1a1d1f" stroke="#0d0f10" stroke-width="1.5"></polygon>
+    <g clip-path="url(#msRunFill)">
+      <polygon points="22,112 40,132 22,152 4,132" fill="#7fe3d4"></polygon>
+      <polygon points="22,112 40,132 22,132" fill="rgba(255,255,255,0.25)"></polygon>
+    </g>
+    <polygon points="22,112 40,132 22,152 4,132" fill="none" stroke="#0d0f10" stroke-width="1.5"></polygon>
+    <text x="22" y="168" text-anchor="middle" font-size="13" font-weight="700" fill="#f2ecdf">72%</text>
+    <text x="22" y="180" text-anchor="middle" font-size="9" font-weight="700" letter-spacing="0.6" fill="#7fe3d4">RUN</text>
+  </svg>
+  <button aria-label="Compass: facing north. Click to face north." style="position: absolute; left: 204px; top: 32px; width: 22px; height: 22px; padding: 0; border-radius: 50%; border: 2px solid #7fe3d4; background: radial-gradient(circle at 40% 35%, #3d4246, #1a1d1f); box-shadow: 0 0 0 1px #0d0f10; cursor: pointer; font: 700 10px Cinzel, serif; color: #f2ecdf">N</button>
+  <button aria-label="World map (M)" title="World map (M)" style="position: absolute; left: 64px; top: 32px; width: 22px; height: 22px; padding: 0; border-radius: 50%; border: 2px solid #5a6066; background: #1a1d1f; box-shadow: 0 0 0 1px #0d0f10; cursor: pointer; display: flex; align-items: center; justify-content: center"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#c9c4b9" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z M9 4v14 M15 6v14"></path></svg></button>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":236,"height":204}}'>
+class Component extends DCLogic {
+  renderVals() {
+    var ENERGY = 72; // sample
+    return { runTop: Math.round(152 - 40 * ENERGY / 100) };
+  }
+}
+</script>
+</body>
+</html>

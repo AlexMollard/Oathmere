@@ -177,7 +177,7 @@ public sealed partial class OathmereClient
 		{
 			minimapLayoutWidth=HudWidth;minimapLayoutHeight=HudHeight;mapLastExpanded=MapExpanded;mapLastCenter=view.Center;mapLastZoom=view.Zoom;Place(minimapPanel,Vector2.Zero,panel.X,panel.Y,panel.Z,panel.W);Place(minimapTitle,Vector2.Zero,panel.X+10,panel.Y+7,panel.Z-(MapExpanded ? 90 : 16),22);Ui.SetFontSize(minimapTitle,MapExpanded ? 16 : 12);
 			Place(mapPathClip,Vector2.Zero,viewport.X,viewport.Y,viewport.Z,viewport.W);
-			Ui.SetFont(minimapTitle,MapExpanded ? "Cinzel" : "Roboto");Ui.SetFontSize(minimapTitle,MapExpanded ? HudHeight<400 ? 16 : 20 : 12);
+			Ui.SetFont(minimapTitle,MapExpanded ? HudTheme.HeadingFont : "Roboto");Ui.SetFontSize(minimapTitle,MapExpanded ? HudHeight<400 ? 16 : 20 : 12);
 			Vector2 mapLeft=view.Pixel(new(minBounds.X,maxBounds.Y),viewport),mapRight=view.Pixel(new(maxBounds.X,minBounds.Y),viewport);
 			Place(mapPathImage,Vector2.Zero,mapLeft.X-viewport.X,mapLeft.Y-viewport.Y,mapRight.X-mapLeft.X,mapRight.Y-mapLeft.Y);
 			foreach(var feature in minimapFeatures)

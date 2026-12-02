@@ -43,7 +43,7 @@ public sealed partial class OathmereClient
 	}
 	private void BuildJourneyHud()
 	{
-		journeyTitle=TextElement(Vector2.Zero,0,0,1,1,"JOURNAL",20,Gold);Ui.SetFont(journeyTitle,"Cinzel");
+		journeyTitle=TextElement(Vector2.Zero,0,0,1,1,"JOURNAL",20,Gold);Ui.SetFont(journeyTitle,HudTheme.HeadingFont);
 		journeyQuest=TextElement(Vector2.Zero,0,0,1,1,"",14,Gold);
 		journeyReward=TextElement(Vector2.Zero,0,0,1,1,"",13,HudTheme.Muted);
 		journeyTrack=Button("Show on map",Vector2.Zero,0,0,1,1);

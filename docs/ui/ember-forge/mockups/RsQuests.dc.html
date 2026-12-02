@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Runestone quest log</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&amp;family=Source+Sans+3:wght@400;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#7fe3d4}
+.rq-world{background:url(/_blob/b8644891b23e35ae11d8b0690dbd23eb) center/132% auto no-repeat #2b2a22}
+.rq-hover:hover{filter:brightness(1.2)}
+</style>
+</helmet>
+<div class="rq-world" style="width: {{ vw }}px; height: {{ vh }}px; position: relative; overflow: hidden; font-family: 'Source Sans 3', sans-serif; color: #e8e3d8">
+
+  <div aria-hidden="true" style="position: absolute; inset: 0; background: rgba(8,10,11,0.45)"></div>
+  <div style="position: absolute; right: 14px; bottom: 18px">
+    <dc-import name="RsRibbon" active="journal" hint-size="52px,420px"></dc-import>
+  </div>
+
+  <!-- ===== Quest log ===== -->
+  <section aria-label="Quest log" style="position: absolute; left: calc(50% - 510px); top: calc(50% - 320px); width: 980px; height: 640px; box-sizing: border-box; padding: 14px 16px; border-radius: 4px; display: flex; flex-direction: column; gap: 12px; background: radial-gradient(circle at 12% 6%, rgba(255,255,255,0.07), transparent 34%), repeating-linear-gradient(115deg, rgba(255,255,255,0.012) 0 2px, rgba(0,0,0,0.02) 2px 5px), linear-gradient(170deg, #464b50 0%, #2f3337 55%, #24282b 100%); box-shadow: inset 0 1px 0 rgba(255,255,255,0.16), inset 0 -2px 0 rgba(0,0,0,0.45), 0 0 0 1px #0d0f10, 0 0 0 3px #4a5055, 0 0 0 4px #0d0f10, 0 16px 36px rgba(0,0,0,0.7)">
+    <span aria-hidden="true" style="position: absolute; left: -5px; top: -5px; width: 8px; height: 8px; transform: rotate(45deg); background: #7fe3d4; box-shadow: 0 0 6px #7fe3d4"></span>
+    <span aria-hidden="true" style="position: absolute; left: -5px; bottom: -5px; width: 8px; height: 8px; transform: rotate(45deg); background: #7fe3d4; box-shadow: 0 0 6px #7fe3d4"></span>
+    <span aria-hidden="true" style="position: absolute; right: -5px; bottom: -5px; width: 8px; height: 8px; transform: rotate(45deg); background: #7fe3d4; box-shadow: 0 0 6px #7fe3d4"></span>
+
+    <!-- Header -->
+    <div style="display: flex; align-items: center; gap: 10px">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#7fe3d4" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z M4 21V5 M8 7h7 M8 11h5"></path></svg>
+      <h2 style="margin: 0; font-family: Cinzel, serif; font-size: 18px; font-weight: 700; letter-spacing: 0.18em; color: #f2ecdf">QUEST LOG</h2>
+      <span style="font-size: 13px; color: #b9b4aa">{{ activeCount }} active · 0 completed</span>
+      <span style="flex: 1"></span>
+      <span style="font-size: 12px; color: #8f8a80">Press <b style="color: #c9c4b9">J</b> to close</span>
+      <button aria-label="Close quest log (J)" style="width: 28px; height: 28px; padding: 0; border-radius: 3px; border: 1px solid #2c3034; background: linear-gradient(180deg, #33383c, #232629); cursor: pointer; display: flex; align-items: center; justify-content: center"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#b9b4aa" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+    </div>
+
+    <div style="flex: 1; min-height: 0; display: flex; gap: 14px">
+      <!-- Quest list -->
+      <nav aria-label="Quests" style="width: 300px; flex: none; display: flex; flex-direction: column; gap: 6px; padding: 8px; border-radius: 3px; background: #121416; box-shadow: inset 0 2px 5px rgba(0,0,0,0.75); overflow-y: auto">
+        <sc-for list="{{ groups }}" as="g" hint-placeholder-count="2">
+          <div style="display: flex; align-items: center; gap: 6px; padding: 6px 4px 2px; font-size: 11px; font-weight: 700; letter-spacing: 0.14em; color: {{ g.color }}">
+            <span aria-hidden="true" style="width: 7px; height: 7px; transform: rotate(45deg); background: {{ g.color }}"></span>{{ g.title }}<span style="color: #5a6066">{{ g.count }}</span>
+          </div>
+          <sc-for list="{{ g.quests }}" as="q" hint-placeholder-count="2">
+            <button class="rq-hover" aria-pressed="{{ q.on }}" aria-label="{{ q.aria }}" onClick="{{ q.pick }}" style="{{ q.style }}">
+              <span style="width: 40px; height: 40px; flex: none; border-radius: 3px; background: radial-gradient(circle at 50% 45%, {{ q.glow }}, #17191b 72%); display: flex; align-items: center; justify-content: center"><img src="{{ q.img }}" alt="" style="width: 32px; height: 32px; object-fit: contain"></span>
+              <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; text-align: left">
+                <span style="font-size: 15px; font-weight: 700; color: #f2ecdf; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ q.title }}</span>
+                <span style="display: flex; align-items: center; gap: 3px">
+                  <sc-for list="{{ q.pips }}" as="p" hint-placeholder-count="4"><span style="{{ p.style }}"></span></sc-for>
+                  <span style="margin-left: 6px; font-size: 12px; color: #8f8a80">{{ q.place }}</span>
+                </span>
+              </span>
+              <sc-if value="{{ q.tracked }}" hint-placeholder-val="{{ false }}">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#f2e27a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Tracked"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12z M12 9.5a2.5 2.5 0 1 0 .1 0"></path></svg>
+              </sc-if>
+            </button>
+          </sc-for>
+        </sc-for>
+        <div style="margin-top: auto; padding: 8px 4px 2px; display: flex; align-items: center; gap: 6px; font-size: 12px; color: #8f8a80; border-top: 1px solid #23272a">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#8f8a80" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 11V8a6 6 0 0 1 12 0v3 M5 11h14v10H5z"></path></svg>Artisan orders open at Smithing 5
+        </div>
+      </nav>
+
+      <!-- Quest detail -->
+      <article aria-label="{{ sel.title }}" style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 12px; padding: 14px 16px; border-radius: 3px; background: #1b1e20; box-shadow: 0 0 0 1px #0d0f10, 0 0 0 2px #3a3f43; overflow-y: auto">
+        <div style="display: flex; align-items: flex-start; gap: 12px">
+          <div style="flex: 1; min-width: 0">
+            <div style="font-size: 11px; font-weight: 700; letter-spacing: 0.16em; color: {{ sel.kindColor }}">{{ sel.kind }} · {{ sel.region }}</div>
+            <h3 style="margin: 2px 0 0; font-family: Cinzel, serif; font-size: 26px; font-weight: 700; color: #f2ecdf; text-shadow: 0 -1px 0 #000">{{ sel.title }}</h3>
+          </div>
+          <button class="rq-hover" onClick="{{ toggleTrack }}" aria-pressed="{{ sel.trackedAttr }}" style="{{ sel.trackStyle }}">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12z M12 9.5a2.5 2.5 0 1 0 .1 0"></path></svg>{{ sel.trackLabel }}
+          </button>
+          <a class="rq-hover" href="RsAtlas.dc.html" style="height: 34px; padding: 0 12px; display: flex; align-items: center; gap: 6px; border-radius: 3px; border: 1px solid #5a6066; background: linear-gradient(180deg, #3d4246, #26292c); color: #e8e3d8; font-size: 13px; font-weight: 600; text-decoration: none"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#7fe3d4" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2z M9 4v14 M15 6v14"></path></svg>Atlas</a>
+        </div>
+
+        <!-- Giver and intro -->
+        <div style="display: flex; gap: 12px; align-items: flex-start">
+          <span style="width: 52px; height: 52px; flex: none; clip-path: polygon(29% 0, 71% 0, 100% 29%, 100% 71%, 71% 100%, 29% 100%, 0 71%, 0 29%); background: linear-gradient(160deg, #5a6066, #1d2023); display: flex; align-items: center; justify-content: center">
+            <span style="width: 46px; height: 46px; clip-path: polygon(29% 0, 71% 0, 100% 29%, 100% 71%, 71% 100%, 29% 100%, 0 71%, 0 29%); background: radial-gradient(circle at 50% 35%, #3a5a55, #142422 78%); display: flex; align-items: center; justify-content: center; font-family: Cinzel, serif; font-size: 20px; font-weight: 700">{{ sel.initial }}</span>
+          </span>
+          <div style="flex: 1; min-width: 0">
+            <div style="font-size: 13px; color: #b9b4aa">From <b style="color: #e8e3d8">{{ sel.giver }}</b>, {{ sel.giverRole }}</div>
+            <p style="margin: 4px 0 0; font-size: 15px; line-height: 22px; font-style: italic; color: #d9d3c6">“{{ sel.intro }}”</p>
+          </div>
+        </div>
+
+        <!-- Steps -->
+        <ol aria-label="Steps" style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px">
+          <sc-for list="{{ sel.steps }}" as="s" hint-placeholder-count="4">
+            <li aria-label="{{ s.aria }}" style="{{ s.rowStyle }}">
+              <span aria-hidden="true" style="{{ s.markStyle }}">{{ s.mark }}</span>
+              <span style="flex: 1; min-width: 0">
+                <span style="{{ s.textStyle }}">{{ s.text }}</span>
+                <sc-if value="{{ s.hasNeeds }}" hint-placeholder-val="{{ false }}">
+                  <span style="display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px">
+                    <sc-for list="{{ s.needs }}" as="n" hint-placeholder-count="2">
+                      <span title="{{ n.name }}" style="{{ n.style }}"><img src="{{ n.img }}" alt="" style="width: 24px; height: 24px; object-fit: contain">{{ n.have }} / {{ n.need }}</span>
+                    </sc-for>
+                  </span>
+                </sc-if>
+              </span>
+              <span style="font-size: 12px; color: #8f8a80; white-space: nowrap">{{ s.who }}</span>
+            </li>
+          </sc-for>
+        </ol>
+
+        <!-- Rewards -->
+        <div style="margin-top: auto; display: flex; align-items: center; gap: 8px; padding-top: 10px; border-top: 1px solid #2c3034">
+          <span style="font-size: 11px; font-weight: 700; letter-spacing: 0.16em; color: #8f8a80">REWARDS</span>
+          <span style="display: flex; align-items: center; gap: 5px; height: 34px; padding: 0 10px 0 4px; border-radius: 17px; background: #121416; font-size: 15px; font-weight: 700; color: #f2e27a"><img src="/_blob/437f760b2c7602c8616964df7a7f25a5" alt="" style="width: 26px; height: 26px; object-fit: contain">{{ sel.coins }}</span>
+          <span style="display: flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px 0 4px; border-radius: 17px; background: rgba(127,227,212,0.12); font-size: 14px; font-weight: 700; color: #7fe3d4"><img src="{{ sel.skillImg }}" alt="" style="width: 26px; height: 26px; object-fit: contain">+{{ sel.xp }} {{ sel.skill }} XP</span>
+          <sc-if value="{{ sel.hasExtra }}" hint-placeholder-val="{{ false }}"><span style="display: flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px 0 4px; border-radius: 17px; background: rgba(242,226,122,0.12); font-size: 14px; font-weight: 700; color: #f2e27a"><img src="{{ sel.extraImg }}" alt="" style="width: 26px; height: 26px; object-fit: contain">{{ sel.extra }}</span></sc-if>
+        </div>
+      </article>
+    </div>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"vw":{"editor":"int","default":1280},"vh":{"editor":"int","default":720},"$preview":{"width":1280,"height":720}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { sel: 'empty_hearth', tracked: { story: true } };
+  }
+  renderVals() { var v = this.screenVals(); v.vw = this.props.vw || 1280; v.vh = this.props.vh || 720; return v; }
+  screenVals() {
+    var self = this, st = this.state;
+    var IMG = { log: '/_blob/fdae62ace4cc8423d6addd22eeb3ed48', ore: '/_blob/2d6c3d5489bf6b307dd5615299a3b8bf', copper_bar: '/_blob/6b87de216257594ee7e59fe1b7556fdc', bread: '/_blob/3955b404008d471a774f980683bcf91a', axe: '/_blob/ce6dd7bf0056ca0e370813eca4566b21', pick: '/_blob/8add2a58eeed501610b96a64ee6f41f7', sword: '/_blob/fd1f231a9c29603bae3e8b20ddaf29bf', warden: '/_blob/a7ccd0239fc15d1b2b746956c11b4903', hammer: '/_blob/e123f81a62c4cbb61e476f3e3b250040' };
+    var NAMES = { log: 'Logs', ore: 'Copper ore', copper_bar: 'Copper bar', bread: 'Fresh bread' };
+    var PACK = { log: 12, ore: 7, copper_bar: 2, bread: 4 };
+    var SKILL_IMG = { Woodcutting: IMG.axe, Mining: IMG.pick, Smithing: IMG.hammer, Combat: IMG.sword };
+    // Village stories, givers, steps and rewards are from world.json localStories. Progress ("at") is sample.
+    var Q = [
+      { id: 'story', group: 'story', title: 'A Light in the Mire', place: 'Willowmere', region: 'Willowmere', img: IMG.warden, giver: 'Guide Elowen', role: 'village guide', at: 1,
+        intro: 'Willowmere needs its furnace lit and a blade in steady hands before the Warden comes up out of the mire.',
+        coins: 30, xp: 30, skill: 'Combat', extra: 'Warden blade', extraImg: IMG.warden,
+        steps: [{ text: 'Repair Willowmere', who: 'Elowen' }, { text: 'Smelt a copper bar at the furnace', who: 'Furnace', items: { ore: 2, log: 1 } }, { text: 'Forge a sword at the anvil', who: 'Anvil', items: { copper_bar: 1 } }, { text: 'Eat before the fight', who: 'Anywhere', items: { bread: 1 } }, { text: 'Defeat the Mire Warden', who: 'The mire' }] },
+      { id: 'empty_hearth', group: 'village', title: 'An Empty Hearth', place: "King's Rest", region: "King's Rest", img: IMG.bread, giver: 'Mara', role: 'innkeeper', at: 1,
+        intro: "The winter sluice flood spoiled our stores and stranded Oren on the trade road. Find his crew at King's Rest. No one should haul supplies on an empty stomach.",
+        coins: 10, xp: 25, skill: 'Woodcutting',
+        steps: [{ text: "Find Oren at King's Rest and ask what happened to Mara's winter delivery.", who: 'Oren' }, { text: 'Bring two loaves of bread to Oren so the stranded cart team can eat.', who: 'Oren', items: { bread: 2 } }, { text: 'Return to Mara at the Copper Kettle and tell her the cart team has eaten.', who: 'Mara' }] },
+      { id: 'safe_cutting', group: 'village', title: 'A Safer Cutting', place: 'Copper Scar', region: 'Eastmere · Copper Scar', img: IMG.pick, giver: 'Wren', role: 'logger', at: 0,
+        intro: 'We cannot feed the village by burying its workers. Hear Hedd and Tovin, then help replace the supports before another cart of copper leaves the Scar.',
+        coins: 18, xp: 60, skill: 'Mining',
+        steps: [{ text: 'Ask Hedd at Eastmere why the Copper Scar work has become unsafe.', who: 'Hedd' }, { text: 'Speak with Tovin at the Copper Scar about the failed support.', who: 'Tovin' }, { text: 'Bring Hedd four logs for fuel and binding splints, and one copper bar for the oak shoring fittings.', who: 'Hedd', items: { log: 4, copper_bar: 1 } }, { text: 'Return to Wren at Rookwood and report that the quarry has its replacement supports.', who: 'Wren' }] },
+      { id: 'names_in_stone', group: 'village', title: 'Names in Stone', place: 'Greywatch', region: 'Greywatch', img: IMG.copper_bar, giver: 'Edda', role: 'memorial keeper', at: 0,
+        intro: 'Greywatch remembers the last hurried crossing. Hear the people who kept watch on water and fire, then help me light the names before winter returns.',
+        coins: 12, xp: 40, skill: 'Smithing',
+        steps: [{ text: 'Hear Nessa at Willowfen describe the winter water marks.', who: 'Nessa' }, { text: "Ask Bran in Briar Downs what Greywatch's memorial means to the workers.", who: 'Bran' }, { text: 'Bring Edda two logs and one copper bar to restore the memorial light.', who: 'Edda', items: { log: 2, copper_bar: 1 } }] }
+    ];
+    var GROUPS = [{ id: 'story', title: 'STORY', color: '#f2e27a' }, { id: 'village', title: 'VILLAGE STORIES', color: '#7fe3d4' }];
+    var groups = GROUPS.map(function (g) {
+      var qs = Q.filter(function (q) { return q.group === g.id; }).map(function (q) {
+        var on = q.id === st.sel, story = q.group === 'story';
+        var pips = q.steps.map(function (s, i) { return { style: 'width: 12px; height: 5px; border-radius: 2px; background: ' + (i < q.at ? (story ? '#f2e27a' : '#7fe3d4') : (i === q.at ? '#5a6066' : '#0d0f10')) }; });
+        return { title: q.title, img: q.img, place: q.place, pips: pips, tracked: !!st.tracked[q.id], on: on ? 'true' : 'false',
+          glow: story ? 'rgba(242,226,122,0.28)' : 'rgba(127,227,212,0.22)',
+          aria: q.title + ', step ' + (q.at + 1) + ' of ' + q.steps.length + (st.tracked[q.id] ? ', tracked' : ''),
+          pick: function () { self.setState({ sel: q.id }); },
+          style: 'width: 100%; display: flex; align-items: center; gap: 10px; padding: 6px; border-radius: 3px; cursor: pointer; font: inherit; color: inherit; ' + (on ? 'border: 1px solid ' + (story ? '#f2e27a' : '#7fe3d4') + '; background: linear-gradient(90deg, ' + (story ? 'rgba(242,226,122,0.16)' : 'rgba(127,227,212,0.16)') + ', rgba(0,0,0,0))' : 'border: 1px solid transparent; background: transparent') };
+      });
+      return { title: g.title, color: g.color, count: qs.length, quests: qs };
+    });
+    var q = Q.filter(function (x) { return x.id === st.sel; })[0];
+    var story = q.group === 'story';
+    var steps = q.steps.map(function (s, i) {
+      var done = i < q.at, cur = i === q.at;
+      var needs = Object.keys(s.items || {}).map(function (k) {
+        var have = PACK[k] || 0, need = s.items[k], ok = have >= need;
+        return { name: NAMES[k], img: IMG[k], have: Math.min(have, 99), need: need,
+          style: 'display: flex; align-items: center; gap: 4px; height: 30px; padding: 0 10px 0 3px; border-radius: 15px; font-size: 13px; font-weight: 700; ' + (ok ? 'background: rgba(127,227,212,0.14); color: #7fe3d4' : 'background: rgba(224,103,90,0.14); color: #f0a99f') };
+      });
+      return { text: s.text, who: s.who, needs: needs, hasNeeds: cur && needs.length > 0, mark: done ? '✓' : String(i + 1),
+        aria: s.text + (done ? ', done' : (cur ? ', current step' : ', not started')),
+        rowStyle: 'display: flex; align-items: flex-start; gap: 10px; padding: 8px 10px; border-radius: 3px; ' + (cur ? 'background: ' + (story ? 'rgba(242,226,122,0.1)' : 'rgba(127,227,212,0.08)') + '; box-shadow: inset 2px 0 0 ' + (story ? '#f2e27a' : '#7fe3d4') : 'background: transparent'),
+        markStyle: 'width: 22px; height: 22px; flex: none; display: flex; align-items: center; justify-content: center; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); font-size: 11px; font-weight: 700; ' + (done ? 'background: #3fae9f; color: #0f1f1d' : (cur ? 'background: ' + (story ? '#f2e27a' : '#7fe3d4') + '; color: #0f1f1d' : 'background: #2c3034; color: #8f8a80')),
+        textStyle: 'font-size: 15px; line-height: 21px; ' + (done ? 'color: #8f8a80; text-decoration: line-through' : (cur ? 'color: #f2ecdf; font-weight: 600' : 'color: #8f8a80')) };
+    });
+    var tracked = !!st.tracked[q.id];
+    var activeCount = Q.length;
+    return {
+      groups: groups, activeCount: activeCount,
+      sel: { title: q.title, kind: story ? 'STORY' : 'VILLAGE STORY', kindColor: story ? '#f2e27a' : '#7fe3d4', region: q.region.toUpperCase(),
+        giver: q.giver, giverRole: q.role, initial: q.giver.replace('Guide ', '').charAt(0), intro: q.intro, steps: steps,
+        coins: q.coins, xp: q.xp, skill: q.skill, skillImg: SKILL_IMG[q.skill], hasExtra: !!q.extra, extra: q.extra || '', extraImg: q.extraImg || '',
+        trackedAttr: tracked ? 'true' : 'false', trackLabel: tracked ? 'Tracked' : 'Track',
+        trackStyle: 'height: 34px; padding: 0 12px; display: flex; align-items: center; gap: 6px; border-radius: 3px; font: 600 13px \'Source Sans 3\', sans-serif; cursor: pointer; ' + (tracked ? 'border: 1px solid #f2e27a; background: rgba(242,226,122,0.14); color: #f2e27a' : 'border: 1px solid #5a6066; background: linear-gradient(180deg, #3d4246, #26292c); color: #e8e3d8') },
+      toggleTrack: function () { var t = Object.assign({}, self.state.tracked); t[q.id] = !t[q.id]; self.setState({ tracked: t }); }
+    };
+  }
+}
+</script>
+</body>
+</html>

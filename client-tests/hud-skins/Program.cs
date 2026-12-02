@@ -25,6 +25,16 @@ public sealed partial class OathmereClient
 		int count=Ui.Created.Count;button.SetActive(false);UpdateHudSkins();Check(!skin.Body.ActiveInHierarchy && Ui.Created.Count==count,"state sync reuses entities and follows owner visibility");
 		Entity panel=FramedPanel(Vector2.Zero,20,30,180,90);
 		Check(Ui.Colors.GetValueOrDefault(panel)==Vector4.Zero,"framed window has no square opaque backing behind clipped corners");
+		HudSkin frame=hudSkins[panel];
+		Check(Ui.Rects[frame.Shadow]==new Vector4(20,30,180,90) && Ui.Rects[frame.Trim]==new Vector4(21,31,178,88) && Ui.Rects[frame.Body]==new Vector4(23,33,174,84) && Ui.Rects[frame.Grain]==new Vector4(24,34,172,82),"Ember 1/3/4 outline stack stays inside the panel's own rectangle");
+		Check(Ui.Gradients[frame.Body].Angle==170 && Ui.Strokes[frame.Body]==(1,HudTheme.Outer) && Ui.InsetShadows.ContainsKey(frame.Body) && Ui.Shadows[frame.Shadow].Offset==new Vector2(0,10),"panel body has the 170 degree gradient, inner ring, inset shade and drop shadow");
+		Check(Ui.Textures[frame.Grain]==HudTheme.IronTexture && Ui.Colors[frame.Grain].W<.5f,"hammered iron is a faint texture layer over the body");
+		Check(frame.Studs.Length==4 && frame.Studs.All(stud=>Ui.Rotations[stud]==45 && Ui.Pivots[stud]==new Vector2(.5f,.5f) && stud.ActiveInHierarchy),"four rune studs turn about their own centres");
+		Check(Ui.Rects[frame.Studs[2]]==new Vector4(196,116,7,7),"bottom-right stud sits on its corner");
+		SetHudActive(panel,false);Check(frame.Studs.All(stud=>!stud.ActiveInHierarchy) && !frame.Grain.ActiveInHierarchy,"hiding a panel hides its studs and grain");
+		SetHudActive(panel,true);Check(frame.Studs.All(stud=>stud.ActiveInHierarchy),"showing a panel restores its studs");
+		Entity small=FramedPanel(Vector2.Zero,0,0,60,40);Check(hudSkins[small].Studs.All(stud=>!stud.ActiveInHierarchy),"small sockets stay plain");
+		Check(!hudSkins[button].Grain.IsValid && hudSkins[button].Studs.Length==0,"buttons carry no panel ornament");
 		button.SetActive(true);Ui.Hovered.Add(button);UpdateHudSkins();Check(Ui.Colors[skin.Body]==HudTheme.Hover,"hover has a visible slate surface");
 		Input.Down=true;UpdateHudSkins();Check(Ui.Colors[skin.Body]==HudTheme.Pressed,"pressed state differs from hover");Input.Down=false;
 		Ui.Hovered.Clear();Ui.Focused.Add(button);UpdateHudSkins();Check(Ui.Colors[skin.Trim]==HudTheme.Accent,"keyboard focus receives the bronze outline");
@@ -32,6 +42,10 @@ public sealed partial class OathmereClient
 		Check(Ui.Clipped.Contains(skin.Label),"long button labels are clipped to their own safe inset");
 		SetHudInteractable(button,true);Ui.Focused.Clear();StyleTab(button,true);UpdateHudSkins();Check(Ui.TextColors[skin.Label]==HudTheme.Accent,"selected tab survives per-frame state painting");
 		Check(Ui.Rects[button]==new Vector4(-224,8,224,500),"ornament never changes the actual hit rectangle");
+		StyleTab(button,false);StylePrimary(button);UpdateHudSkins();Check(Ui.Colors[skin.Body]==HudTheme.Primary && Ui.Colors[skin.Trim]==HudTheme.Ember,"primary buttons rest on an ember edge");
+		Entity danger=new(201);Skin(danger,true,"Disconnect");Place(danger,Vector2.Zero,0,0,120,24);StyleDanger(danger);UpdateHudSkins();
+		Check(Ui.Colors[hudSkins[danger].Body]==HudTheme.Danger && Ui.Colors[hudSkins[danger].Trim]==HudTheme.DangerEdge && Ui.TextColors[hudSkins[danger].Label]==HudTheme.DangerText,"danger buttons keep their warning colours");
+		Check(Ui.Gradients[skin.Body].Angle==180 && Ui.Shadows.ContainsKey(skin.Shadow),"buttons shade top to bottom over a soft shadow");
 		healthText=TextElement(Vector2.Zero,0,0,1,1,"Legacy health",13,Gold);Entity legacyHealth=healthText;
 		BuildPlayerHeader();LayoutPlayerHeader();HudLayout layout=HudLayout.Calculate(HudWidth,HudHeight);
 		Check(healthText!=legacyHealth && !legacyHealth.ActiveInHierarchy,"old health label is retired when the new vitals panel is built");
@@ -83,6 +97,7 @@ namespace AetherCore
 		public void Destroy(){Ui.Destroyed.Add(this);SetActive(false);}
 	}
 	public enum UiHAlign {Center} public enum UiVAlign {Middle} public enum MouseButton {Left}
+	public enum UiGradient {None,Linear,Radial} public enum UiImageShape {Rect,Circle,Polygon,Ring}
 	public static class Input {public static bool Down;public static bool IsMouseDown(MouseButton button)=>Down;}
 	public static class Ui
 	{
@@ -100,7 +115,7 @@ namespace AetherCore
 		public static Entity CreateImage(Entity canvas) {Entity entity=new(next++);Created.Add((entity,canvas));return entity;}
 		public static Entity CreateText(Entity canvas,string text)=>CreateImage(canvas);
 		public static void SetAnchors(Entity e,Vector2 min,Vector2 max)=>Anchors[e]=min;
-		public static void SetPivot(Entity e,Vector2 pivot){}
+		public static void SetPivot(Entity e,Vector2 pivot)=>Pivots[e]=pivot;
 		public static void SetRect(Entity e,float x,float y,float w,float h)=>Rects[e]=new(x,y,w,h);
 		public static void SetImageColor(Entity e,Vector4 color)=>Colors[e]=color;public static void SetButtonLabel(Entity e,string text){}
 		public static void SetImageCornerRadius(Entity e,float radius)=>Radii[e]=radius;
@@ -108,6 +123,20 @@ namespace AetherCore
 		public static void SetFontSize(Entity e,float size)=>FontSizes[e]=size;public static bool IsHovered(Entity e)=>Hovered.Contains(e);public static bool IsFocused(Entity e)=>Focused.Contains(e);
 		public static void SetClip(Entity e,bool enabled,float padding=0){if(enabled)Clipped.Add(e);else Clipped.Remove(e);}
 		public static void SetText(Entity e,string text){}
-		public static void SetFont(Entity e,string font){}public static void SetTextWrap(Entity e,bool wrap){}public static void SetImageTexture(Entity e,string path){}public static void SetInteractable(Entity e,bool enabled){}
+		public static void SetFont(Entity e,string font){}public static void SetTextWrap(Entity e,bool wrap){}public static void SetInteractable(Entity e,bool enabled){}
+		public static readonly Dictionary<Entity,string> Textures=new();
+		public static readonly Dictionary<Entity,(Vector4 Start,Vector4 End,float Angle)> Gradients=new();
+		public static readonly Dictionary<Entity,(float Width,Vector4 Color)> Strokes=new();
+		public static readonly Dictionary<Entity,(Vector4 Color,Vector2 Offset,float Blur)> Shadows=new(),InsetShadows=new();
+		public static readonly Dictionary<Entity,float> Rotations=new();
+		public static readonly Dictionary<Entity,Vector2> Pivots=new();
+		public static void SetImageTexture(Entity e,string path)=>Textures[e]=path;
+		public static void SetImageGradient(Entity e,UiGradient kind,Vector4 start,Vector4 end,float angle=180)=>Gradients[e]=(start,end,angle);
+		public static void SetImageGradient(Entity e,UiGradient kind,Vector4 start,Vector4 middle,Vector4 end,float middleStop=.5f,float angle=180)=>Gradients[e]=(start,end,angle);
+		public static void SetImageStroke(Entity e,float width,Vector4 color)=>Strokes[e]=(width,color);
+		public static void SetImageShadow(Entity e,Vector4 color,Vector2 offset,float blur,float spread=0,bool inset=false)=>(inset ? InsetShadows : Shadows)[e]=(color,offset,blur);
+		public static void SetImageShape(Entity e,UiImageShape shape,Vector4 parameters=default){}
+		public static void SetRotation(Entity e,float degrees)=>Rotations[e]=degrees;
+		public static void SetTextShadow(Entity e,Vector4 color,Vector2 offset){}
 	}
 }

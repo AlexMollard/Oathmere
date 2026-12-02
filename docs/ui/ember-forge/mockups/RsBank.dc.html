@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Runestone bank</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&amp;family=Source+Sans+3:wght@400;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.rbk-world{background:url(/_blob/b8644891b23e35ae11d8b0690dbd23eb) center/132% auto no-repeat #2b2a22}
+.rbk-hover:hover{filter:brightness(1.25)}
+</style>
+</helmet>
+<div class="rbk-world" style="width: {{ vw }}px; height: {{ vh }}px; position: relative; overflow: hidden; font-family: 'Source Sans 3', sans-serif; color: #e8e3d8">
+
+  <div style="position: absolute; left: 14px; top: 16px">
+    <dc-import name="RsQuest" hint-size="330px,196px"></dc-import>
+  </div>
+  <div style="position: absolute; right: 14px; top: 14px">
+    <dc-import name="RsMinimap" hint-size="236px,204px"></dc-import>
+  </div>
+  <div style="position: absolute; left: 18px; bottom: 18px">
+    <dc-import name="RsChat" hint-size="500px,236px"></dc-import>
+  </div>
+  <div style="position: absolute; right: 74px; bottom: 18px">
+    <dc-import name="RsBag" hint-size="240px,422px"></dc-import>
+  </div>
+  <div style="position: absolute; right: 14px; bottom: 18px">
+    <dc-import name="RsRibbon" active="bag" hint-size="52px,420px"></dc-import>
+  </div>
+
+  <!-- ===== Bank window ===== -->
+  <section aria-label="Bank" style="position: absolute; right: 330px; bottom: 18px; width: 432px; height: 612px; box-sizing: border-box; padding: 14px 16px; border-radius: 4px; display: flex; flex-direction: column; gap: 10px; background: radial-gradient(circle at 18% 8%, rgba(255,255,255,0.07), transparent 38%), repeating-linear-gradient(115deg, rgba(255,255,255,0.012) 0 2px, rgba(0,0,0,0.02) 2px 5px), linear-gradient(170deg, #464b50 0%, #2f3337 55%, #24282b 100%); box-shadow: inset 0 1px 0 rgba(255,255,255,0.16), inset 0 -2px 0 rgba(0,0,0,0.45), 0 0 0 1px #0d0f10, 0 0 0 3px #4a5055, 0 0 0 4px #0d0f10, 0 12px 26px rgba(0,0,0,0.65)">
+    <span aria-hidden="true" style="position: absolute; left: -5px; top: -5px; width: 8px; height: 8px; transform: rotate(45deg); background: #7fe3d4; box-shadow: 0 0 6px #7fe3d4"></span>
+    <span aria-hidden="true" style="position: absolute; left: -5px; bottom: -5px; width: 8px; height: 8px; transform: rotate(45deg); background: #7fe3d4; box-shadow: 0 0 6px #7fe3d4"></span>
+    <span aria-hidden="true" style="position: absolute; right: -5px; bottom: -5px; width: 8px; height: 8px; transform: rotate(45deg); background: #7fe3d4; box-shadow: 0 0 6px #7fe3d4"></span>
+
+    <!-- Header -->
+    <div style="display: flex; align-items: center; gap: 10px">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#7fe3d4" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4v9H3z M3 12h18 M11 11h2v3h-2z"></path></svg>
+      <h2 style="margin: 0; flex: 1; font-family: Cinzel, serif; font-size: 20px; font-weight: 700; letter-spacing: 0.12em; color: #f2ecdf">Bank</h2>
+      <span title="Bank slots used" style="height: 26px; padding: 0 10px; border-radius: 13px; background: #121416; box-shadow: inset 0 1px 3px rgba(0,0,0,0.7); font-size: 13px; font-weight: 700; line-height: 26px; color: #c9c4b9">{{ used }} / 400</span>
+      <button aria-label="Close bank" style="width: 28px; height: 28px; padding: 0; border-radius: 3px; border: 1px solid #2c3034; background: linear-gradient(180deg, #33383c, #232629); cursor: pointer; display: flex; align-items: center; justify-content: center"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#b9b4aa" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+    </div>
+
+    <!-- Tabs: icons, not words -->
+    <div role="tablist" aria-label="Bank tabs" style="display: flex; gap: 4px">
+      <sc-for list="{{ tabs }}" as="t" hint-placeholder-count="5">
+        <button class="rbk-hover" role="tab" aria-selected="{{ t.on }}" aria-label="{{ t.aria }}" title="{{ t.aria }}" onClick="{{ t.pick }}" style="{{ t.style }}">
+          <sc-if value="{{ t.isAll }}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#e8e3d8" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 4h6v6H4z M14 4h6v6h-6z M4 14h6v6H4z M14 14h6v6h-6z"></path></svg></sc-if>
+          <sc-if value="{{ t.hasImg }}" hint-placeholder-val="{{ true }}"><img src="{{ t.img }}" alt="" style="width: 30px; height: 30px; object-fit: contain; filter: drop-shadow(0 1px 1px rgba(0,0,0,0.7))"></sc-if>
+          <span style="position: absolute; right: 3px; bottom: 1px; font-size: 10px; font-weight: 700; color: #b9b4aa">{{ t.count }}</span>
+        </button>
+      </sc-for>
+      <button class="rbk-hover" aria-label="New tab (drag an item here)" title="New tab (drag an item here)" style="width: 44px; height: 40px; padding: 0; border-radius: 3px; border: 1px dashed #4a5055; background: transparent; cursor: pointer; display: flex; align-items: center; justify-content: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8f8a80" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button>
+    </div>
+
+    <!-- Search -->
+    <label style="display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 10px; border-radius: 3px; background: #121416; box-shadow: inset 0 1px 3px rgba(0,0,0,0.7); color: #8f8a80; font-size: 14px; cursor: text">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#8f8a80" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13z M15.5 15.5L20 20"></path></svg>
+      <input aria-label="Search the bank" placeholder="Search the bank" style="flex: 1; min-width: 0; border: 0; background: transparent; font: inherit; color: #e8e3d8; outline: none">
+    </label>
+
+    <!-- Item grid -->
+    <div role="grid" aria-label="{{ gridLabel }}" style="flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); grid-auto-rows: 50px; gap: 4px; padding: 6px; border-radius: 3px; background: #121416; box-shadow: inset 0 2px 5px rgba(0,0,0,0.75)">
+      <sc-for list="{{ slots }}" as="s" hint-placeholder-count="35">
+        <button class="rbk-hover" aria-label="{{ s.aria }}" aria-pressed="{{ s.on }}" onClick="{{ s.pick }}" style="{{ s.style }}">
+          <sc-if value="{{ s.full }}" hint-placeholder-val="{{ true }}">
+            <img src="{{ s.img }}" alt="" style="width: 38px; height: 38px; object-fit: contain; filter: drop-shadow(0 2px 2px rgba(0,0,0,0.7))">
+            <span style="position: absolute; left: 3px; top: 1px; font-size: 11px; font-weight: 700; color: {{ s.countColor }}; text-shadow: 0 1px 1px #000">{{ s.countText }}</span>
+          </sc-if>
+        </button>
+      </sc-for>
+    </div>
+
+    <!-- Selected stack + withdraw -->
+    <div style="display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: 3px; background: #1b1e20; box-shadow: 0 0 0 1px #0d0f10, 0 0 0 2px #3a3f43">
+      <span style="width: 46px; height: 46px; flex: none; border-radius: 3px; background: radial-gradient(circle at 50% 45%, rgba(127,227,212,0.22), #121416 72%); box-shadow: 0 0 0 1px #7fe3d4; display: flex; align-items: center; justify-content: center"><img src="{{ sel.img }}" alt="" style="width: 38px; height: 38px; object-fit: contain"></span>
+      <div style="flex: 1; min-width: 0">
+        <div style="font-family: Cinzel, serif; font-size: 15px; font-weight: 700; color: #f2ecdf; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ sel.name }}</div>
+        <div style="font-size: 12px; color: #b9b4aa">{{ sel.banked }} banked · {{ sel.carried }} carried</div>
+      </div>
+      <div role="radiogroup" aria-label="Withdraw amount" style="display: flex; gap: 2px">
+        <sc-for list="{{ amounts }}" as="a" hint-placeholder-count="4">
+          <button role="radio" aria-checked="{{ a.on }}" onClick="{{ a.pick }}" style="{{ a.style }}">{{ a.label }}</button>
+        </sc-for>
+      </div>
+      <button class="rbk-hover" onClick="{{ withdraw }}" aria-disabled="{{ sel.empty }}" style="{{ sel.withdrawStyle }}">Take</button>
+    </div>
+
+    <!-- Footer: deposits and coin pouch -->
+    <div style="display: flex; align-items: center; gap: 6px">
+      <button class="rbk-hover" onClick="{{ depositBag }}" title="Deposit backpack" style="height: 36px; padding: 0 10px; display: flex; align-items: center; gap: 6px; border-radius: 3px; border: 1px solid #5a6066; background: linear-gradient(180deg, #3d4246, #26292c); color: #e8e3d8; font: 600 13px 'Source Sans 3', sans-serif; cursor: pointer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#7fe3d4" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 8V6a5 5 0 0 1 10 0v2 M4 8h16l-1 13H5z M12 11v6 M9 14l3 3 3-3"></path></svg>Backpack</button>
+      <button class="rbk-hover" title="Deposit worn gear" style="height: 36px; padding: 0 10px; display: flex; align-items: center; gap: 6px; border-radius: 3px; border: 1px solid #5a6066; background: linear-gradient(180deg, #3d4246, #26292c); color: #e8e3d8; font: 600 13px 'Source Sans 3', sans-serif; cursor: pointer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9ccaf0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z M12 9v6 M9 12l3 3 3-3"></path></svg>Worn</button>
+      <span title="Coins in the bank" style="margin-left: auto; display: flex; align-items: center; gap: 5px; height: 30px; padding: 0 10px 0 4px; border-radius: 15px; background: #121416; box-shadow: inset 0 1px 3px rgba(0,0,0,0.7); font-size: 15px; font-weight: 700; color: #f2e27a"><img src="/_blob/437f760b2c7602c8616964df7a7f25a5" alt="" style="width: 24px; height: 24px; object-fit: contain">{{ coins }}</span>
+    </div>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"vw":{"editor":"int","default":1280},"vh":{"editor":"int","default":720},"$preview":{"width":1280,"height":720}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    // Sample bank: item names and icons from world.json, counts invented for the mockup.
+    this.state = { tab: 'all', sel: 'log', amt: 5, carried: {},
+      bank: { log: 342, ore: 118, copper_bar: 46, bread: 27, bronze_axe: 1, bronze_pickaxe: 1, bronze_sword: 1, copper_sword: 2, tempered_sword: 1, warden_blade: 1, ranger_hood: 1, ranger_body: 1, ranger_legs: 1, ranger_boots: 1 } };
+  }
+  renderVals() { var v = this.screenVals(); v.vw = this.props.vw || 1280; v.vh = this.props.vh || 720; return v; }
+  screenVals() {
+    var self = this, st = this.state;
+    var ITEMS = [
+      { id: 'log', name: 'Logs', cat: 'mat', img: '/_blob/fdae62ace4cc8423d6addd22eeb3ed48' },
+      { id: 'ore', name: 'Copper ore', cat: 'mat', img: '/_blob/2d6c3d5489bf6b307dd5615299a3b8bf' },
+      { id: 'copper_bar', name: 'Copper bar', cat: 'mat', img: '/_blob/6b87de216257594ee7e59fe1b7556fdc' },
+      { id: 'bread', name: 'Fresh bread', cat: 'food', img: '/_blob/3955b404008d471a774f980683bcf91a' },
+      { id: 'bronze_axe', name: 'Bronze axe', cat: 'tool', img: '/_blob/ce6dd7bf0056ca0e370813eca4566b21' },
+      { id: 'bronze_pickaxe', name: 'Bronze pickaxe', cat: 'tool', img: '/_blob/8add2a58eeed501610b96a64ee6f41f7' },
+      { id: 'bronze_sword', name: 'Bronze sword', cat: 'gear', img: '/_blob/a6358264c556fdcfd287e72f164fbccc' },
+      { id: 'copper_sword', name: 'Copper sword', cat: 'gear', img: '/_blob/fd1f231a9c29603bae3e8b20ddaf29bf' },
+      { id: 'tempered_sword', name: 'Tempered sword', cat: 'gear', img: '/_blob/e123f81a62c4cbb61e476f3e3b250040' },
+      { id: 'warden_blade', name: 'Warden blade', cat: 'gear', img: '/_blob/a7ccd0239fc15d1b2b746956c11b4903' },
+      { id: 'ranger_hood', name: 'Ranger hood', cat: 'gear', img: '/_blob/b929dfcaa3de669431c19215fe51672e' },
+      { id: 'ranger_body', name: 'Ranger body', cat: 'gear', img: '/_blob/ea460d42ff256c2b155ebb9d1280a7dc' },
+      { id: 'ranger_legs', name: 'Ranger legs', cat: 'gear', img: '/_blob/084348b25f83fa267c541dac9070763f' },
+      { id: 'ranger_boots', name: 'Ranger boots', cat: 'gear', img: '/_blob/430fdb732c1314e96290ff5ca1dfb92a' }
+    ];
+    var TABS = [
+      { id: 'all', name: 'All items' },
+      { id: 'mat', name: 'Materials', img: '/_blob/fdae62ace4cc8423d6addd22eeb3ed48' },
+      { id: 'tool', name: 'Tools', img: '/_blob/8add2a58eeed501610b96a64ee6f41f7' },
+      { id: 'gear', name: 'Gear', img: '/_blob/ea460d42ff256c2b155ebb9d1280a7dc' },
+      { id: 'food', name: 'Food', img: '/_blob/3955b404008d471a774f980683bcf91a' }
+    ];
+    var fmt = function (n) { return n >= 10000 ? Math.floor(n / 1000) + 'k' : String(n); };
+    var stored = ITEMS.filter(function (i) { return (st.bank[i.id] || 0) > 0; });
+    var tabs = TABS.map(function (t) {
+      var n = t.id === 'all' ? stored.length : stored.filter(function (i) { return i.cat === t.id; }).length;
+      var on = st.tab === t.id;
+      return { isAll: t.id === 'all', hasImg: !!t.img, img: t.img || '', count: n, on: on ? 'true' : 'false', aria: t.name + ', ' + n + ' stacks',
+        pick: function () { self.setState({ tab: t.id }); },
+        style: 'position: relative; width: 52px; height: 40px; padding: 0; border-radius: 3px; cursor: pointer; display: flex; align-items: center; justify-content: center; ' + (on ? 'border: 1px solid #7fe3d4; background: radial-gradient(circle at 50% 40%, rgba(127,227,212,0.22), #17191b 75%); box-shadow: 0 0 8px rgba(127,227,212,0.35)' : 'border: 1px solid #23272a; background: linear-gradient(180deg, #2a2e31, #1a1d1f)') };
+    });
+    var shown = stored.filter(function (i) { return st.tab === 'all' || i.cat === st.tab; });
+    var slots = shown.map(function (i) {
+      var n = st.bank[i.id], on = i.id === st.sel;
+      return { full: true, img: i.img, countText: n > 1 ? fmt(n) : '', countColor: n >= 100 ? '#7fe3d4' : '#f2e27a', on: on ? 'true' : 'false', aria: i.name + ', ' + n,
+        pick: function () { self.setState({ sel: i.id }); },
+        style: 'position: relative; padding: 0; border-radius: 3px; cursor: pointer; display: flex; align-items: center; justify-content: center; ' + (on ? 'border: 1px solid #7fe3d4; background: radial-gradient(circle at 50% 45%, rgba(127,227,212,0.22), #17191b 72%)' : 'border: 1px solid #23272a; background: radial-gradient(circle at 50% 40%, #24282b, #15181a 80%)') };
+    });
+    while (slots.length < 35) slots.push({ full: false, img: '', countText: '', countColor: '', on: 'false', aria: 'Empty bank slot', pick: function () {}, style: 'padding: 0; border-radius: 3px; border: 1px solid #1d2023; background: #17191b; cursor: default' });
+    var item = ITEMS.filter(function (i) { return i.id === st.sel; })[0];
+    var banked = st.bank[item.id] || 0;
+    var amounts = [1, 5, 10, 'All'].map(function (a) {
+      var on = st.amt === a;
+      return { label: String(a), on: on ? 'true' : 'false', pick: function () { self.setState({ amt: a }); },
+        style: 'min-width: 28px; height: 30px; padding: 0 5px; border-radius: 3px; font: 700 12px \'Source Sans 3\', sans-serif; cursor: pointer; ' + (on ? 'border: 1px solid #7fe3d4; background: rgba(127,227,212,0.18); color: #f2ecdf' : 'border: 1px solid #23272a; background: #17191b; color: #b9b4aa') };
+    });
+    var usedSlots = stored.length;
+    return {
+      tabs: tabs, slots: slots, amounts: amounts, used: usedSlots, coins: '12,480',
+      gridLabel: TABS.filter(function (t) { return t.id === st.tab; })[0].name,
+      sel: { name: item.name, img: item.img, banked: banked, carried: st.carried[item.id] || 0, empty: banked ? 'false' : 'true',
+        withdrawStyle: 'height: 30px; padding: 0 12px; border-radius: 3px; font: 700 13px \'Source Sans 3\', sans-serif; cursor: pointer; ' + (banked ? 'border: 1px solid #7fe3d4; background: radial-gradient(circle at 50% 30%, rgba(127,227,212,0.3), rgba(127,227,212,0.08) 80%); color: #f2ecdf' : 'border: 1px solid #3a3f43; background: #17191b; color: #8f8a80') },
+      withdraw: function () {
+        var have = self.state.bank[item.id] || 0;
+        if (!have) return;
+        var take = self.state.amt === 'All' ? have : Math.min(have, self.state.amt);
+        var b = Object.assign({}, self.state.bank), c = Object.assign({}, self.state.carried);
+        b[item.id] = have - take; c[item.id] = (c[item.id] || 0) + take;
+        self.setState({ bank: b, carried: c });
+      },
+      depositBag: function () {
+        var b = Object.assign({}, self.state.bank), c = self.state.carried;
+        for (var k in c) b[k] = (b[k] || 0) + c[k];
+        self.setState({ bank: b, carried: {} });
+      }
+    };
+  }
+}
+</script>
+</body>
+</html>

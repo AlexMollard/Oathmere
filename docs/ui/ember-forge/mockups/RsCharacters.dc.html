@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Runestone character select</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&amp;family=Source+Sans+3:wght@400;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.rc-world{background:url(/_blob/b8644891b23e35ae11d8b0690dbd23eb) center/132% auto no-repeat #2b2a22}
+.rc-hover:hover{filter:brightness(1.2)}
+</style>
+</helmet>
+<div class="rc-world" style="width: {{ vw }}px; height: {{ vh }}px; position: relative; overflow: hidden; font-family: 'Source Sans 3', sans-serif; color: #e8e3d8">
+  <div aria-hidden="true" style="position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 62%, rgba(20,40,38,0.2) 0%, rgba(10,14,14,0.65) 45%, rgba(5,7,8,0.92) 100%)"></div>
+
+  <!-- Top bar: log out and server -->
+  <a class="rc-hover" href="RsLogin.dc.html" style="position: absolute; left: 18px; top: 16px; height: 36px; padding: 0 14px 0 10px; display: flex; align-items: center; gap: 8px; border-radius: 3px; background: rgba(20,23,25,0.75); box-shadow: 0 0 0 1px #0d0f10, 0 0 0 2px #3a3f43; color: #c9c4b9; font-size: 14px; font-weight: 600; text-decoration: none"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#c9c4b9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 17l-5-5 5-5 M5 12h11 M14 4h5v16h-5"></path></svg>Log out</a>
+  <div role="status" aria-label="Server online" style="position: absolute; right: 18px; top: 16px; height: 36px; padding: 0 14px 0 10px; display: flex; align-items: center; gap: 10px; border-radius: 3px; background: rgba(20,23,25,0.75); box-shadow: 0 0 0 1px #0d0f10, 0 0 0 2px #3a3f43">
+    <span aria-hidden="true" style="width: 10px; height: 10px; border-radius: 50%; background: #7fe3d4; box-shadow: 0 0 8px #7fe3d4"></span>
+    <span style="font-size: 14px; font-weight: 700">Willowmere</span>
+    <span style="font-size: 13px; color: #8f8a80">38 ms</span>
+  </div>
+
+  <!-- ===== Roster, left ===== -->
+  <nav aria-label="Your travellers" style="position: absolute; left: 18px; top: calc(50% - 230px); width: 290px; display: flex; flex-direction: column; gap: 8px">
+    <div style="display: flex; justify-content: space-between; align-items: baseline; padding: 0 2px">
+      <span style="font-family: Cinzel, serif; font-size: 16px; font-weight: 700; letter-spacing: 0.14em; color: #efe6d6">TRAVELLERS</span>
+      <span style="font-size: 13px; color: #8f8a80">{{ count }} / 4</span>
+    </div>
+    <sc-for list="{{ roster }}" as="c" hint-placeholder-count="3">
+      <button class="rc-hover" aria-pressed="{{ c.pressed }}" onClick="{{ c.pick }}" style="{{ c.style }}">
+        <span aria-hidden="true" style="width: 52px; height: 52px; flex: none; clip-path: polygon(30% 0, 70% 0, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0 70%, 0 30%); background: {{ c.ring }}; display: flex; align-items: center; justify-content: center">
+          <svg width="48" height="48" viewBox="30 22 60 60" style="clip-path: polygon(30% 0, 70% 0, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0 70%, 0 30%); background: radial-gradient(circle at 50% 40%, #3d5a55, #15201e)"><path d="{{ c.p.body }}" fill="{{ c.p.cloth }}"></path><circle cx="60" cy="52" r="20" fill="{{ c.p.skin }}"></circle><path d="{{ c.p.beard }}" fill="{{ c.p.hairCol }}"></path><path d="{{ c.p.hair }}" fill="{{ c.p.hairCol }}"></path></svg>
+        </span>
+        <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; text-align: left">
+          <span style="font-size: 16px; font-weight: 700; color: #f2ecdf">{{ c.name }}</span>
+          <span style="display: flex; align-items: center; gap: 10px; font-size: 13px; color: #b9b4aa">
+            <span title="Total level" style="display: flex; align-items: center; gap: 4px"><svg width="14" height="14" viewBox="0 0 24 24" fill="#f2e27a" aria-hidden="true"><path d="M12 2l3 7 7 .5-5.5 4.5 2 7L12 17l-6.5 4 2-7L2 9.5 9 9z"></path></svg>{{ c.total }}</span>
+            <span title="Last seen" style="display: flex; align-items: center; gap: 4px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#8f8a80" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M12 21s-6-5.5-6-11a6 6 0 0 1 12 0c0 5.5-6 11-6 11z"></path></svg>{{ c.place }}</span>
+          </span>
+        </span>
+      </button>
+    </sc-for>
+    <sc-if value="{{ hasFree }}" hint-placeholder-val="{{ true }}">
+      <a class="rc-hover" href="RsAppearance.dc.html" style="height: 64px; display: flex; align-items: center; gap: 12px; padding: 0 12px; border-radius: 3px; border: 1px dashed #5a6066; background: rgba(20,23,25,0.55); color: #b9b4aa; font-size: 15px; font-weight: 700; text-decoration: none">
+        <span aria-hidden="true" style="width: 52px; height: 52px; display: flex; align-items: center; justify-content: center; clip-path: polygon(30% 0, 70% 0, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0 70%, 0 30%); background: #23272a"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#7fe3d4" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14 M5 12h14"></path></svg></span>
+        New traveller
+      </a>
+    </sc-if>
+  </nav>
+
+  <!-- ===== Stage, centre ===== -->
+  <sc-if value="{{ hasSel }}" hint-placeholder-val="{{ true }}">
+    <div style="position: absolute; left: calc(50% - 160px); top: calc(50% - 280px); width: 320px; height: 440px">
+      <svg aria-hidden="true" width="320" height="80" viewBox="0 0 320 80" style="position: absolute; left: 0; bottom: 0">
+        <ellipse cx="160" cy="44" rx="140" ry="26" fill="#121416" stroke="#3a3f43" stroke-width="3"></ellipse>
+        <ellipse cx="160" cy="44" rx="112" ry="19" fill="none" stroke="#7fe3d4" stroke-width="2" stroke-dasharray="6 10" opacity="0.8" style="filter: drop-shadow(0 0 6px #7fe3d4)"></ellipse>
+      </svg>
+      <svg width="300" height="400" viewBox="0 0 120 160" role="img" aria-label="{{ sel.name }} (placeholder for the 3D model)" style="position: absolute; left: 10px; top: 0">
+        <path d="{{ sel.p.body }}" fill="{{ sel.p.cloth }}"></path>
+        <path d="{{ sel.p.trim }}" fill="none" stroke="{{ sel.p.clothDark }}" stroke-width="2"></path>
+        <rect x="54" y="68" width="12" height="12" fill="{{ sel.p.skin }}"></rect>
+        <circle cx="60" cy="52" r="20" fill="{{ sel.p.skin }}"></circle>
+        <circle cx="53" cy="52" r="1.8" fill="#1a1410"></circle>
+        <circle cx="67" cy="52" r="1.8" fill="#1a1410"></circle>
+        <path d="{{ sel.p.beard }}" fill="{{ sel.p.hairCol }}"></path>
+        <path d="{{ sel.p.hair }}" fill="{{ sel.p.hairCol }}"></path>
+      </svg>
+    </div>
+
+    <!-- Name, cycle arrows and Play -->
+    <div style="position: absolute; left: calc(50% - 200px); top: calc(50% + 172px); width: 400px; display: flex; flex-direction: column; align-items: center; gap: 12px">
+      <div style="display: flex; align-items: center; gap: 16px">
+        <button class="rc-hover" aria-label="Previous traveller" onClick="{{ prev }}" style="width: 36px; height: 36px; border-radius: 50%; border: 1px solid #3a3f43; background: rgba(13,15,16,0.7); cursor: pointer; display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#c9c4b9" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></button>
+        <h2 style="margin: 0; min-width: 200px; text-align: center; font-family: Cinzel, serif; font-size: 34px; font-weight: 700; letter-spacing: 0.06em; line-height: 40px; color: #efe6d6; text-shadow: 0 0 18px rgba(127,227,212,0.35), 0 2px 0 #000">{{ sel.name }}</h2>
+        <button class="rc-hover" aria-label="Next traveller" onClick="{{ next }}" style="width: 36px; height: 36px; border-radius: 50%; border: 1px solid #3a3f43; background: rgba(13,15,16,0.7); cursor: pointer; display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#c9c4b9" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg></button>
+      </div>
+      <a class="rc-hover" href="RsPlay.dc.html" style="height: 50px; min-width: 260px; padding: 0 22px; display: flex; align-items: center; justify-content: center; gap: 12px; border-radius: 3px; border: 1px solid #7fe3d4; background: radial-gradient(circle at 50% 30%, rgba(127,227,212,0.32), rgba(127,227,212,0.08) 80%); box-shadow: 0 0 16px rgba(127,227,212,0.35); color: #f2ecdf; font: 700 18px 'Source Sans 3', sans-serif; text-decoration: none">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="#f2ecdf" aria-hidden="true"><path d="M7 4l13 8-13 8z"></path></svg>Play<kbd style="height: 22px; padding: 0 6px; border-radius: 3px; background: rgba(13,15,16,0.6); font: 700 12px 'Source Sans 3', sans-serif; line-height: 22px; color: #b9b4aa">Enter</kbd>
+      </a>
+    </div>
+
+    <!-- ===== Details, right ===== -->
+    <section aria-label="{{ sel.name }} details" style="position: absolute; right: 18px; top: calc(50% - 230px); width: 290px; box-sizing: border-box; padding: 14px; display: flex; flex-direction: column; gap: 14px; border-radius: 4px; background: linear-gradient(170deg, rgba(70,75,80,0.93) 0%, rgba(36,40,43,0.95) 100%); box-shadow: inset 0 1px 0 rgba(255,255,255,0.14), 0 0 0 1px #0d0f10, 0 0 0 3px #4a5055, 0 0 0 4px #0d0f10, 0 14px 30px rgba(0,0,0,0.7)">
+      <div style="display: flex; flex-direction: column; gap: 6px">
+        <div style="font-size: 11px; font-weight: 700; letter-spacing: 0.16em; color: #8f8a80">WORN</div>
+        <div style="display: flex; gap: 4px">
+          <sc-for list="{{ sel.worn }}" as="w" hint-placeholder-count="5">
+            <span title="{{ w.title }}" style="{{ w.style }}"><img src="{{ w.img }}" alt="{{ w.title }}" style="{{ w.imgStyle }}"></span>
+          </sc-for>
+        </div>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 6px">
+        <div style="display: flex; justify-content: space-between; font-size: 11px; font-weight: 700; letter-spacing: 0.16em; color: #8f8a80"><span>SKILLS</span><span style="display: flex; align-items: center; gap: 4px; color: #f2e27a"><svg width="12" height="12" viewBox="0 0 24 24" fill="#f2e27a" aria-hidden="true"><path d="M12 2l3 7 7 .5-5.5 4.5 2 7L12 17l-6.5 4 2-7L2 9.5 9 9z"></path></svg>{{ sel.total }}</span></div>
+        <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px">
+          <sc-for list="{{ sel.skills }}" as="s" hint-placeholder-count="4">
+            <span title="{{ s.title }}" style="height: 56px; border-radius: 3px; background: radial-gradient(circle at 50% 35%, #24282b, #15181a 80%); box-shadow: inset 0 0 0 1px #2c3034; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px"><img src="{{ s.img }}" alt="" style="width: 28px; height: 28px; object-fit: contain"><b style="font-size: 14px; line-height: 16px; color: #f2ecdf">{{ s.level }}</b></span>
+          </sc-for>
+        </div>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 8px; font-size: 13px; color: #c9c4b9">
+        <div style="display: flex; align-items: center; gap: 8px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#f2c86a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M6 3h11l-2 4 2 4H6z M6 3v18"></path></svg><span style="flex: 1">{{ sel.story }}</span></div>
+        <div style="display: flex; align-items: center; gap: 8px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8f8a80" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M12 21s-6-5.5-6-11a6 6 0 0 1 12 0c0 5.5-6 11-6 11z"></path></svg>{{ sel.place }}</div>
+        <div style="display: flex; align-items: center; gap: 8px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8f8a80" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>{{ sel.seen }}</div>
+      </div>
+      <div style="display: flex; gap: 6px; padding-top: 10px; border-top: 1px solid #2c3034">
+        <a class="rc-hover" href="RsAppearance.dc.html" style="flex: 1; height: 36px; display: flex; align-items: center; justify-content: center; gap: 6px; border-radius: 3px; border: 1px solid #5a6066; background: linear-gradient(180deg, #3a3f43, #2a2e31); color: #e8e3d8; font-size: 13px; font-weight: 600; text-decoration: none"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#c9c4b9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21l2-6 9-9a2.1 2.1 0 0 1 3 3l-9 9z"></path></svg>Appearance</a>
+        <button class="rc-hover" aria-label="Delete {{ sel.name }}" title="Delete" onClick="{{ askDelete }}" style="width: 40px; height: 36px; padding: 0; border-radius: 3px; border: 1px solid #5a3a36; background: linear-gradient(180deg, #3a2f2d, #2a2220); cursor: pointer; display: flex; align-items: center; justify-content: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#e0a39a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16 M9 7V4h6v3 M6 7l1 13h10l1-13"></path></svg></button>
+      </div>
+    </section>
+  </sc-if>
+
+  <sc-if value="{{ noChars }}" hint-placeholder-val="{{ false }}">
+    <div style="position: absolute; left: calc(50% - 160px); top: calc(50% - 40px); width: 320px; text-align: center; font-size: 15px; color: #b9b4aa">No travellers yet. Make one to begin.</div>
+  </sc-if>
+
+  <!-- ===== Delete confirmation ===== -->
+  <sc-if value="{{ confirming }}" hint-placeholder-val="{{ false }}">
+    <div aria-hidden="true" style="position: absolute; inset: 0; background: rgba(5,7,8,0.7)"></div>
+    <section role="alertdialog" aria-label="Delete {{ sel.name }}" style="position: absolute; left: calc(50% - 200px); top: calc(50% - 130px); width: 400px; box-sizing: border-box; padding: 18px; display: flex; flex-direction: column; gap: 12px; border-radius: 4px; background: linear-gradient(170deg, rgba(70,75,80,0.98), rgba(36,40,43,0.99)); box-shadow: inset 0 1px 0 rgba(255,255,255,0.14), 0 0 0 1px #0d0f10, 0 0 0 3px #6a3a34, 0 0 0 4px #0d0f10, 0 18px 40px rgba(0,0,0,0.8)">
+      <div style="font-family: Cinzel, serif; font-size: 20px; font-weight: 700; color: #efe6d6">Delete {{ sel.name }}?</div>
+      <div style="font-size: 14px; line-height: 20px; color: #b9b4aa">Their skills, gear, coins and story progress are gone for good. This can't be undone.</div>
+      <label style="display: flex; flex-direction: column; gap: 5px">
+        <span style="font-size: 12px; color: #8f8a80">Type <b style="color: #f2ecdf">{{ sel.name }}</b> to confirm</span>
+        <input aria-label="Type the traveller name to confirm" value="{{ typed }}" onInput="{{ typeConfirm }}" style="height: 40px; box-sizing: border-box; padding: 0 10px; border: 0; border-radius: 3px; background: #121416; box-shadow: inset 0 2px 4px rgba(0,0,0,0.6), 0 0 0 1px #2c3034; font: 15px 'Source Sans 3', sans-serif; color: #e8e3d8; outline: none">
+      </label>
+      <div style="display: flex; gap: 8px">
+        <button class="rc-hover" onClick="{{ cancelDelete }}" style="flex: 1; height: 40px; border-radius: 3px; border: 1px solid #5a6066; background: linear-gradient(180deg, #3a3f43, #2a2e31); color: #e8e3d8; font: 600 14px 'Source Sans 3', sans-serif; cursor: pointer">Keep</button>
+        <button onClick="{{ doDelete }}" aria-disabled="{{ deleteDisabled }}" style="{{ deleteStyle }}">Delete forever</button>
+      </div>
+    </section>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"vw":{"editor":"int","default":1280},"vh":{"editor":"int","default":720},"$preview":{"width":1280,"height":720}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    // Accounts with several travellers are a proposal; the game joins one named traveller today. Sample characters.
+    this.state = { sel: 0, confirming: false, typed: '', chars: [
+      { name: 'Ashlin', look: { body: 1, hair: 4, skin: 0, hairColor: 2, clothing: 1, beard: false }, skills: [14, 11, 9, 12], worn: ['copper_sword', 'ranger_hood', 'ranger_body', 'ranger_legs', 'ranger_boots'], place: 'Willowmere', seen: '2 hours ago', story: 'A Light in the Mire · step 2 of 5' },
+      { name: 'Corwen', look: { body: 0, hair: 1, skin: 2, hairColor: 0, clothing: 0, beard: true }, skills: [5, 8, 6, 9], worn: ['bronze_sword', '', 'ranger_body', '', 'ranger_boots'], place: 'The Mire', seen: '3 days ago', story: 'A Light in the Mire · step 1 of 5' },
+      { name: 'Pell', look: { body: 1, hair: 3, skin: 3, hairColor: 3, clothing: 0, beard: false }, skills: [3, 1, 1, 1], worn: ['bronze_axe', '', '', '', ''], place: 'Willowmere', seen: 'Last month', story: 'A Light in the Mire · not started' }
+    ] };
+  }
+  renderVals() { var v = this.screenVals(); v.vw = this.props.vw || 1280; v.vh = this.props.vh || 720; return v; }
+  screenVals() {
+    var self = this, st = this.state;
+    // Same palettes and shapes as the Appearance screen.
+    var SKIN = ['#dbab80', '#a36e4a', '#633d29', '#382117'];
+    var HAIR = ['#1f160f', '#472410', '#876330', '#4d4f4d'];
+    var CLOTH = [['#7a6a48', '#4a3d28'], ['#4a6a5a', '#2a3d33']];
+    var HAIRSTYLES = ['', 'M40 48a20 20 0 0 1 40 0c-7-5-13-6-20-6s-13 1-20 6z', 'M39 52c0-17 9-25 21-25s21 8 21 25c-4-8-9-12-15-13l-6 6-6-6c-6 1-11 5-15 13z', 'M40 48a20 20 0 0 1 40 0c-7-5-13-6-20-6s-13 1-20 6z M32 32a7 7 0 1 0 14 0a7 7 0 1 0 -14 0z M74 32a7 7 0 1 0 14 0a7 7 0 1 0 -14 0z', 'M38 52c0-18 10-27 22-27s22 9 22 27v30c-5 0-8-4-8-9V54c-4-6-9-9-14-9s-10 3-14 9v19c0 5-3 9-8 9z', 'M39 50c0-15 9-23 21-23s21 8 21 23c-5-5-12-7-21-7s-16 2-21 7z'];
+    var BODY = ['M20 150c0-32 15-48 40-48s40 16 40 48z', 'M32 150c0-32 10-48 28-48s28 16 28 48z'];
+    var BEARD = 'M42 58c2 14 9 21 18 21s16-7 18-21c-5 5-11 8-18 8s-13-3-18-8z';
+    var ITEM = { copper_sword: ['Copper sword', 'fd1f231a9c29603bae3e8b20ddaf29bf'], bronze_sword: ['Bronze sword', 'a6358264c556fdcfd287e72f164fbccc'], bronze_axe: ['Bronze axe', 'ce6dd7bf0056ca0e370813eca4566b21'], ranger_hood: ['Ranger hood', 'b929dfcaa3de669431c19215fe51672e'], ranger_body: ['Ranger body', 'ea460d42ff256c2b155ebb9d1280a7dc'], ranger_legs: ['Ranger legs', '084348b25f83fa267c541dac9070763f'], ranger_boots: ['Ranger boots', '430fdb732c1314e96290ff5ca1dfb92a'] };
+    var SLOT = ['Weapon', 'Head', 'Body', 'Legs', 'Feet'];
+    var SKILLS = [['Woodcutting', 'ce6dd7bf0056ca0e370813eca4566b21'], ['Mining', '8add2a58eeed501610b96a64ee6f41f7'], ['Smithing', 'e123f81a62c4cbb61e476f3e3b250040'], ['Combat', 'fd1f231a9c29603bae3e8b20ddaf29bf']];
+    var look = function (l) { return { body: BODY[l.body], trim: l.body === 0 ? 'M36 112c8 6 16 8 24 8s16-2 24-8' : 'M42 112c6 5 12 7 18 7s12-2 18-7', cloth: CLOTH[l.clothing][0], clothDark: CLOTH[l.clothing][1], skin: SKIN[l.skin], hairCol: HAIR[l.hairColor], hair: HAIRSTYLES[l.hair], beard: l.beard ? BEARD : '' }; };
+    var total = function (c) { return c.skills.reduce(function (a, b) { return a + b; }, 0); };
+    var n = st.chars.length, i = Math.min(st.sel, n - 1), c = st.chars[i];
+    var sel = c ? {
+      name: c.name, total: total(c), place: c.place, seen: 'Last played ' + c.seen.toLowerCase(), story: c.story, p: look(c.look),
+      worn: c.worn.map(function (id, k) {
+        var it = ITEM[id];
+        return { title: it ? SLOT[k] + ': ' + it[0] : SLOT[k] + ': empty', img: it ? '/_blob/' + it[1] : '/_blob/' + ITEM[['copper_sword', 'ranger_hood', 'ranger_body', 'ranger_legs', 'ranger_boots'][k]][1],
+          style: 'width: 48px; height: 48px; border-radius: 3px; display: flex; align-items: center; justify-content: center; background: radial-gradient(circle at 50% 40%, #24282b, #15181a 80%); box-shadow: inset 0 0 0 1px ' + (it ? '#3fae9f' : '#23272a'),
+          imgStyle: 'width: 38px; height: 38px; object-fit: contain; ' + (it ? '' : 'filter: grayscale(1) brightness(0.35); opacity: 0.5') };
+      }),
+      skills: SKILLS.map(function (s, k) { return { title: s[0] + ' level ' + c.skills[k], img: '/_blob/' + s[1], level: c.skills[k] }; })
+    } : { name: '', p: look(st.chars.length ? st.chars[0].look : { body: 0, hair: 0, skin: 0, hairColor: 0, clothing: 0, beard: false }), worn: [], skills: [] };
+    var go = function (d) { return function () { if (n) self.setState({ sel: (i + d + n) % n }); }; };
+    var canDelete = c && st.typed.trim() === c.name;
+    return {
+      count: n, hasFree: n < 4, hasSel: !!c, noChars: !c, sel: sel,
+      roster: st.chars.map(function (ch, k) {
+        var on = k === i;
+        return { name: ch.name, total: total(ch), place: ch.place, p: look(ch.look), pressed: on ? 'true' : 'false', ring: on ? '#7fe3d4' : '#3a3f43',
+          pick: function () { self.setState({ sel: k }); },
+          style: 'height: 64px; display: flex; align-items: center; gap: 12px; padding: 0 12px; border-radius: 3px; cursor: pointer; font: inherit; color: inherit; ' + (on ? 'border: 1px solid #7fe3d4; background: radial-gradient(ellipse at 20% 50%, rgba(127,227,212,0.18), rgba(20,23,25,0.85) 70%); box-shadow: 0 0 12px rgba(127,227,212,0.3)' : 'border: 1px solid #2c3034; background: rgba(20,23,25,0.8)') };
+      }),
+      prev: go(-1), next: go(1),
+      confirming: st.confirming && !!c, typed: st.typed,
+      askDelete: function () { self.setState({ confirming: true, typed: '' }); },
+      cancelDelete: function () { self.setState({ confirming: false, typed: '' }); },
+      typeConfirm: function (e) { self.setState({ typed: e.target.value }); },
+      deleteDisabled: !canDelete,
+      deleteStyle: 'flex: 1; height: 40px; border-radius: 3px; font: 700 14px \'Source Sans 3\', sans-serif; ' + (canDelete ? 'border: 1px solid #e0675a; background: linear-gradient(180deg, #8a3a32, #5e2620); color: #f2ecdf; cursor: pointer' : 'border: 1px solid #3a3f43; background: #23272a; color: #5a6066; cursor: not-allowed'),
+      doDelete: function () {
+        var s = self.state, cur = s.chars[Math.min(s.sel, s.chars.length - 1)];
+        if (!cur || s.typed.trim() !== cur.name) return;
+        var rest = s.chars.filter(function (x) { return x !== cur; });
+        self.setState({ chars: rest, sel: Math.max(0, Math.min(s.sel, rest.length - 1)), confirming: false, typed: '' });
+      }
+    };
+  }
+}
+</script>
+</body>
+</html>

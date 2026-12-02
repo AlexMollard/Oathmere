@@ -27,7 +27,7 @@ public sealed partial class OathmereClient
 		if(!Ui.SetCanvasSortBias(recipeCanvas,15))throw new InvalidOperationException("Recipe canvas layer is unavailable.");
 		try
 		{
-			canvas=recipeCanvas;recipePanel=FramedPanel(Vector2.Zero,0,0,1,1);recipeTitle=TextElement(Vector2.Zero,0,0,1,1,"",16,Gold);Ui.SetFont(recipeTitle,"Cinzel");
+			canvas=recipeCanvas;recipePanel=FramedPanel(Vector2.Zero,0,0,1,1);recipeTitle=TextElement(Vector2.Zero,0,0,1,1,"",16,Gold);Ui.SetFont(recipeTitle,HudTheme.HeadingFont);
 			recipeClose=Button("Close",Vector2.Zero,0,0,1,1);recipeBack=Button("Back",Vector2.Zero,0,0,1,1);recipeCraft=Button("Craft",Vector2.Zero,0,0,1,1);StylePrimary(recipeCraft);
 			recipeBody=TextElement(Vector2.Zero,0,0,1,1,"",14,Cream);Ui.SetTextWrap(recipeBody,false);Ui.SetClip(recipeBody,true);
 			recipeName=TextElement(Vector2.Zero,0,0,1,1,"",14,Gold);Ui.SetClip(recipeName,true);Ui.SetTextWrap(recipeName,true);recipeIcon=ItemImage(canvas);

@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Runestone login</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&amp;family=Source+Sans+3:wght@400;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.rl-world{background:url(/_blob/b8644891b23e35ae11d8b0690dbd23eb) center/132% auto no-repeat #2b2a22}
+.rl-hover:hover{filter:brightness(1.2)}
+.rl-field:focus-within{box-shadow:inset 0 2px 4px rgba(0,0,0,0.6),0 0 0 1px #7fe3d4,0 0 10px rgba(127,227,212,0.3)}
+@keyframes rl-spin{to{transform:rotate(360deg)}}
+</style>
+</helmet>
+<div class="rl-world" style="width: {{ vw }}px; height: {{ vh }}px; position: relative; overflow: hidden; font-family: 'Source Sans 3', sans-serif; color: #e8e3d8">
+  <!-- Dusk wash so the panel reads over any part of the world -->
+  <div aria-hidden="true" style="position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 55%, rgba(10,14,14,0.25) 0%, rgba(10,14,14,0.6) 55%, rgba(5,7,8,0.9) 100%)"></div>
+
+  <!-- Crest: the title belongs here, not on the HUD -->
+  <div style="position: absolute; left: 0; right: 0; top: calc(50% - 300px); display: flex; flex-direction: column; align-items: center; gap: 6px">
+    <svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true">
+      <polygon points="32,2 60,18 60,46 32,62 4,46 4,18" fill="#2a2e31" stroke="#5a6066" stroke-width="2"></polygon>
+      <polygon points="32,10 52,22 52,42 32,54 12,42 12,22" fill="none" stroke="#7fe3d4" stroke-width="1.5" opacity="0.6"></polygon>
+      <path d="M32 16v32 M22 24l10 8 10-8 M24 40h16" fill="none" stroke="#7fe3d4" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="filter: drop-shadow(0 0 4px #7fe3d4)"></path>
+    </svg>
+    <h1 style="margin: 0; font-family: Cinzel, serif; font-size: 46px; font-weight: 700; letter-spacing: 0.18em; line-height: 50px; color: #efe6d6; text-shadow: 0 0 22px rgba(127,227,212,0.35), 0 3px 0 #000">OATHMERE</h1>
+  </div>
+
+  <!-- ===== Sign-in panel ===== -->
+  <section aria-label="{{ panelLabel }}" style="position: absolute; left: calc(50% - 190px); top: calc(50% - 160px); width: 380px; box-sizing: border-box; padding: 18px 20px 20px; display: flex; flex-direction: column; gap: 12px; border-radius: 4px; background: linear-gradient(170deg, rgba(70,75,80,0.95) 0%, rgba(36,40,43,0.97) 100%); box-shadow: inset 0 1px 0 rgba(255,255,255,0.14), 0 0 0 1px #0d0f10, 0 0 0 3px #4a5055, 0 0 0 4px #0d0f10, 0 18px 40px rgba(0,0,0,0.75)">
+
+    <!-- Mode tabs: account (proposal) or guest (today's traveller-name join) -->
+    <div role="tablist" style="display: flex; gap: 4px; padding: 3px; border-radius: 3px; background: #121416">
+      <sc-for list="{{ modes }}" as="m" hint-placeholder-count="2">
+        <button role="tab" aria-selected="{{ m.on }}" onClick="{{ m.pick }}" style="{{ m.style }}">{{ m.label }}</button>
+      </sc-for>
+    </div>
+
+    <!-- Idle: fields -->
+    <sc-if value="{{ idle }}" hint-placeholder-val="{{ true }}">
+      <sc-if value="{{ account }}" hint-placeholder-val="{{ true }}">
+        <label style="display: flex; flex-direction: column; gap: 5px">
+          <span style="font-size: 11px; font-weight: 700; letter-spacing: 0.16em; color: #8f8a80">ACCOUNT</span>
+          <span class="rl-field" style="{{ accountFieldStyle }}">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#8f8a80" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1-5 4-7 8-7s7 2 8 7"></path></svg>
+            <input aria-label="Account name" autocomplete="username" placeholder="Account name" value="{{ accountVal }}" onInput="{{ typeAccount }}" style="flex: 1; min-width: 0; border: 0; background: transparent; font: 15px 'Source Sans 3', sans-serif; color: #e8e3d8; outline: none">
+          </span>
+          <sc-if value="{{ accountError }}" hint-placeholder-val="{{ false }}"><span role="alert" style="font-size: 12px; color: #f0a99f">Enter your account name.</span></sc-if>
+        </label>
+        <label style="display: flex; flex-direction: column; gap: 5px">
+          <span style="font-size: 11px; font-weight: 700; letter-spacing: 0.16em; color: #8f8a80">PASSWORD</span>
+          <span class="rl-field" style="{{ passFieldStyle }}">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#8f8a80" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3 M5 11h14v10H5z"></path></svg>
+            <input type="{{ passType }}" aria-label="Password" autocomplete="current-password" placeholder="Password" value="{{ passVal }}" onInput="{{ typePass }}" style="flex: 1; min-width: 0; border: 0; background: transparent; font: 15px 'Source Sans 3', sans-serif; color: #e8e3d8; outline: none">
+            <button type="button" aria-label="{{ peekLabel }}" aria-pressed="{{ peekPressed }}" onClick="{{ togglePeek }}" style="width: 28px; height: 28px; padding: 0; border: 0; background: transparent; cursor: pointer; display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="{{ peekColor }}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"></path><circle cx="12" cy="12" r="3"></circle></svg></button>
+          </span>
+          <sc-if value="{{ passError }}" hint-placeholder-val="{{ false }}"><span role="alert" style="font-size: 12px; color: #f0a99f">Enter your password.</span></sc-if>
+        </label>
+        <div style="display: flex; align-items: center; justify-content: space-between; font-size: 13px">
+          <button type="button" role="checkbox" aria-checked="{{ rememberChecked }}" onClick="{{ toggleRemember }}" style="display: flex; align-items: center; gap: 8px; padding: 0; border: 0; background: transparent; color: #c9c4b9; font: inherit; cursor: pointer">
+            <span aria-hidden="true" style="{{ rememberBox }}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#0f1f1d" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" style="{{ rememberTick }}"><path d="M5 12l5 5 9-10"></path></svg></span>Remember account
+          </button>
+          <a href="#" style="color: #7fe3d4; text-decoration: none">Forgot password?</a>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{ guest }}" hint-placeholder-val="{{ false }}">
+        <label style="display: flex; flex-direction: column; gap: 5px">
+          <span style="display: flex; justify-content: space-between; font-size: 11px; font-weight: 700; letter-spacing: 0.16em; color: #8f8a80"><span>TRAVELLER NAME</span><span style="{{ countStyle }}">{{ nameBytes }} / 32</span></span>
+          <span class="rl-field" style="{{ guestFieldStyle }}">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#8f8a80" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21l2-6 9-9a2.1 2.1 0 0 1 3 3l-9 9z M14 7l3 3"></path></svg>
+            <input aria-label="Traveller name" placeholder="Traveller" value="{{ guestVal }}" onInput="{{ typeGuest }}" style="flex: 1; min-width: 0; border: 0; background: transparent; font: 15px 'Source Sans 3', sans-serif; color: #e8e3d8; outline: none">
+          </span>
+          <sc-if value="{{ guestError }}" hint-placeholder-val="{{ false }}"><span role="alert" style="font-size: 12px; color: #f0a99f">{{ guestError }}</span></sc-if>
+        </label>
+        <div style="display: flex; gap: 8px; font-size: 13px; line-height: 18px; color: #8f8a80"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8f8a80" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 1px"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v6 M12 7.5v.01"></path></svg>Other players see this name above your head. You can change it later in the game menu.</div>
+      </sc-if>
+
+      <button class="rl-hover" onClick="{{ submit }}" style="height: 48px; margin-top: 4px; display: flex; align-items: center; justify-content: center; gap: 12px; border-radius: 3px; border: 1px solid #7fe3d4; background: radial-gradient(circle at 50% 30%, rgba(127,227,212,0.32), rgba(127,227,212,0.08) 80%); box-shadow: 0 0 16px rgba(127,227,212,0.35); color: #f2ecdf; font: 700 17px 'Source Sans 3', sans-serif; cursor: pointer">
+        {{ submitLabel }}<kbd style="height: 22px; padding: 0 6px; border-radius: 3px; background: rgba(13,15,16,0.6); font: 700 12px 'Source Sans 3', sans-serif; line-height: 22px; color: #b9b4aa">Enter</kbd>
+      </button>
+      <sc-if value="{{ account }}" hint-placeholder-val="{{ true }}">
+        <div style="text-align: center; font-size: 13px; color: #8f8a80">New here? <a href="#" style="color: #7fe3d4; text-decoration: none">Create an account</a></div>
+      </sc-if>
+    </sc-if>
+
+    <!-- Connecting -->
+    <sc-if value="{{ connecting }}" hint-placeholder-val="{{ false }}">
+      <div role="status" style="height: 196px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px">
+        <svg width="72" height="72" viewBox="0 0 72 72" aria-hidden="true" style="animation: rl-spin 3s linear infinite">
+          <circle cx="36" cy="36" r="30" fill="none" stroke="#2c3034" stroke-width="4"></circle>
+          <circle cx="36" cy="36" r="30" fill="none" stroke="#7fe3d4" stroke-width="4" stroke-dasharray="40 149" stroke-linecap="round" style="filter: drop-shadow(0 0 4px #7fe3d4)"></circle>
+          <path d="M36 22v28 M28 29l8 7 8-7" fill="none" stroke="#7fe3d4" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.7"></path>
+        </svg>
+        <div style="font-family: Cinzel, serif; font-size: 18px; font-weight: 700; letter-spacing: 0.08em; color: #efe6d6">Connecting…</div>
+        <div style="font-size: 13px; color: #8f8a80">{{ connectingDetail }}</div>
+      </div>
+      <button class="rl-hover" onClick="{{ cancel }}" style="height: 38px; border-radius: 3px; border: 1px solid #5a6066; background: linear-gradient(180deg, #3a3f43, #2a2e31); color: #e8e3d8; font: 600 14px 'Source Sans 3', sans-serif; cursor: pointer">Cancel</button>
+      <div style="display: flex; gap: 6px">
+        <a href="{{ successHref }}" style="flex: 1; height: 28px; border-radius: 14px; border: 1px dashed #5a6066; background: rgba(20,23,25,0.6); color: #8f8a80; font: 600 12px 'Source Sans 3', sans-serif; line-height: 28px; text-align: center; text-decoration: none">Mockup: connect</a>
+        <button onClick="{{ fail }}" style="flex: 1; height: 28px; border-radius: 14px; border: 1px dashed #5a6066; background: rgba(20,23,25,0.6); color: #8f8a80; font: 600 12px 'Source Sans 3', sans-serif; cursor: pointer">Mockup: fail</button>
+      </div>
+    </sc-if>
+
+    <!-- Failed -->
+    <sc-if value="{{ failed }}" hint-placeholder-val="{{ false }}">
+      <div role="alert" style="height: 196px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center">
+        <span aria-hidden="true" style="width: 56px; height: 56px; display: flex; align-items: center; justify-content: center; clip-path: polygon(30% 0, 70% 0, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0 70%, 0 30%); background: #b8453a"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#1a0b09" stroke-width="3" stroke-linecap="round"><path d="M12 6v8 M12 18v.01"></path></svg></span>
+        <div style="font-family: Cinzel, serif; font-size: 18px; font-weight: 700; letter-spacing: 0.08em; color: #efe6d6">Couldn't reach the server</div>
+        <div style="font-size: 13px; line-height: 18px; color: #8f8a80">Check your connection, then try again. Your name and settings are kept.</div>
+      </div>
+      <div style="display: flex; gap: 8px">
+        <button class="rl-hover" onClick="{{ cancel }}" style="flex: 1; height: 44px; border-radius: 3px; border: 1px solid #5a6066; background: linear-gradient(180deg, #3a3f43, #2a2e31); color: #e8e3d8; font: 600 14px 'Source Sans 3', sans-serif; cursor: pointer">Back</button>
+        <button class="rl-hover" onClick="{{ submit }}" style="flex: 2; height: 44px; border-radius: 3px; border: 1px solid #7fe3d4; background: radial-gradient(circle at 50% 30%, rgba(127,227,212,0.32), rgba(127,227,212,0.08) 80%); color: #f2ecdf; font: 700 15px 'Source Sans 3', sans-serif; cursor: pointer">Reconnect</button>
+      </div>
+    </sc-if>
+  </section>
+
+  <!-- Server status, bottom-left -->
+  <div role="status" aria-label="Server online" style="position: absolute; left: 18px; bottom: 18px; display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 14px 0 10px; border-radius: 3px; background: rgba(20,23,25,0.75); box-shadow: 0 0 0 1px #0d0f10, 0 0 0 2px #3a3f43">
+    <span aria-hidden="true" style="width: 10px; height: 10px; border-radius: 50%; background: #7fe3d4; box-shadow: 0 0 8px #7fe3d4"></span>
+    <span style="font-size: 14px; font-weight: 700; color: #e8e3d8">Willowmere</span>
+    <svg width="18" height="14" viewBox="0 0 18 14" aria-hidden="true"><rect x="0" y="9" width="4" height="5" fill="#7fe3d4"></rect><rect x="7" y="5" width="4" height="9" fill="#7fe3d4"></rect><rect x="14" y="0" width="4" height="14" fill="#7fe3d4"></rect></svg>
+    <span style="font-size: 13px; color: #8f8a80">38 ms</span>
+  </div>
+
+  <!-- Corner tools, bottom-right: icons first -->
+  <div style="position: absolute; right: 18px; bottom: 18px; display: flex; gap: 6px">
+    <a class="rl-hover" href="RsSettings.dc.html" aria-label="Settings" title="Settings" style="width: 40px; height: 40px; border-radius: 3px; background: linear-gradient(180deg, #33383c, #232629); box-shadow: 0 0 0 1px #0d0f10, 0 0 0 2px #3a3f43; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#c9c4b9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M12 2v3 M12 19v3 M2 12h3 M19 12h3 M4.9 4.9l2.1 2.1 M17 17l2.1 2.1 M4.9 19.1L7 17 M17 7l2.1-2.1"></path></svg></a>
+    <button class="rl-hover" aria-label="Quit to desktop" title="Quit to desktop" style="width: 40px; height: 40px; padding: 0; border: 0; border-radius: 3px; background: linear-gradient(180deg, #33383c, #232629); box-shadow: 0 0 0 1px #0d0f10, 0 0 0 2px #3a3f43; cursor: pointer; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#c9c4b9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v9 M6.3 7a8 8 0 1 0 11.4 0"></path></svg></button>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"vw":{"editor":"int","default":1280},"vh":{"editor":"int","default":720},"$preview":{"width":1280,"height":720}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    // Accounts are a proposal; Guest mirrors today's traveller-name join (VillageProtocol.TryNickname).
+    this.state = { mode: 'account', phase: 'idle', account: 'ashlin.vale', pass: '', guestName: 'Traveller', peek: false, remember: true, tried: false };
+  }
+  renderVals() { var v = this.screenVals(); v.vw = this.props.vw || 1280; v.vh = this.props.vh || 720; return v; }
+  static nicknameError(input) {
+    var name = String(input).trim();
+    if (name.length === 0) return 'Please enter a traveller name.';
+    if (new TextEncoder().encode(name).length > 32) return 'Nickname must fit in 32 UTF-8 bytes. Please use a shorter name.';
+    var bad = function (ch) { var c = ch.charCodeAt(0); return c < 32 || (c >= 127 && c <= 159) || (c >= 0x2028 && c <= 0x202e) || (c >= 0x2066 && c <= 0x2069); };
+    if (Array.prototype.some.call(String(input), bad)) return 'Nickname cannot contain control or text-direction characters.';
+    return '';
+  }
+  screenVals() {
+    var self = this, st = this.state;
+    var isAccount = st.mode === 'account';
+    var accountError = st.tried && isAccount && st.account.trim() === '';
+    var passError = st.tried && isAccount && st.pass === '';
+    var guestError = !isAccount ? Component.nicknameError(st.guestName) : '';
+    var bytes = new TextEncoder().encode(st.guestName.trim()).length;
+    var field = function (bad) { return 'height: 44px; display: flex; align-items: center; gap: 10px; padding: 0 10px; border-radius: 3px; background: #121416; box-shadow: inset 0 2px 4px rgba(0,0,0,0.6), 0 0 0 1px ' + (bad ? '#e0675a' : '#2c3034'); };
+    var tab = function (on) { return 'flex: 1; height: 32px; border-radius: 2px; border: 0; cursor: pointer; font: 700 13px \'Source Sans 3\', sans-serif; letter-spacing: 0.06em; ' + (on ? 'background: linear-gradient(180deg, #4a5055, #33383c); color: #f2ecdf; box-shadow: inset 0 -2px 0 #7fe3d4' : 'background: transparent; color: #8f8a80'); };
+    var pickMode = function (m) { return function () { self.setState({ mode: m, tried: false }); }; };
+    return {
+      panelLabel: isAccount ? 'Sign in' : 'Play as guest',
+      modes: [
+        { label: 'Account', on: isAccount ? 'true' : 'false', style: tab(isAccount), pick: pickMode('account') },
+        { label: 'Guest', on: !isAccount ? 'true' : 'false', style: tab(!isAccount), pick: pickMode('guest') }
+      ],
+      idle: st.phase === 'idle', connecting: st.phase === 'connecting', failed: st.phase === 'failed',
+      account: isAccount, guest: !isAccount,
+      accountVal: st.account, passVal: st.pass, guestVal: st.guestName,
+      accountError: accountError, passError: passError, guestError: guestError,
+      accountFieldStyle: field(accountError), passFieldStyle: field(passError), guestFieldStyle: field(!!guestError),
+      nameBytes: bytes, countStyle: bytes > 32 ? 'color: #f0a99f' : 'color: #5a6066',
+      passType: st.peek ? 'text' : 'password', peekLabel: st.peek ? 'Hide password' : 'Show password', peekPressed: st.peek ? 'true' : 'false', peekColor: st.peek ? '#7fe3d4' : '#8f8a80',
+      rememberChecked: st.remember ? 'true' : 'false',
+      rememberBox: 'width: 18px; height: 18px; border-radius: 3px; display: flex; align-items: center; justify-content: center; ' + (st.remember ? 'background: #7fe3d4; box-shadow: 0 0 6px rgba(127,227,212,0.5)' : 'background: #121416; box-shadow: inset 0 0 0 1px #5a6066'),
+      rememberTick: st.remember ? '' : 'display: none',
+      submitLabel: isAccount ? 'Sign in' : 'Enter as guest',
+      connectingDetail: isAccount ? 'Signing in to Willowmere' : 'Joining Willowmere as ' + st.guestName.trim(),
+      // Guests have one traveller, so they skip character select.
+      successHref: isAccount ? 'RsCharacters.dc.html' : 'RsPlay.dc.html',
+      typeAccount: function (e) { self.setState({ account: e.target.value }); },
+      typePass: function (e) { self.setState({ pass: e.target.value }); },
+      typeGuest: function (e) { self.setState({ guestName: e.target.value }); },
+      togglePeek: function () { self.setState({ peek: !self.state.peek }); },
+      toggleRemember: function () { self.setState({ remember: !self.state.remember }); },
+      submit: function () {
+        var s = self.state;
+        var ok = s.mode === 'account' ? (s.account.trim() !== '' && s.pass !== '') : Component.nicknameError(s.guestName) === '';
+        self.setState(ok ? { phase: 'connecting', tried: false } : { phase: 'idle', tried: true });
+      },
+      cancel: function () { self.setState({ phase: 'idle' }); },
+      fail: function () { self.setState({ phase: 'failed' }); }
+    };
+  }
+}
+</script>
+</body>
+</html>

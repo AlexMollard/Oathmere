@@ -1,0 +1,496 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Runestone trading post</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&amp;family=Source+Sans+3:wght@400;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.ra-world{background:url(/_blob/b8644891b23e35ae11d8b0690dbd23eb) center/132% auto no-repeat #2b2a22}
+.ra-hover:hover{filter:brightness(1.2)}
+.ra-row:hover{background:rgba(127,227,212,0.06) !important}
+</style>
+</helmet>
+<div class="ra-world" style="width: {{ vw }}px; height: {{ vh }}px; position: relative; overflow: hidden; font-family: 'Source Sans 3', sans-serif; color: #e8e3d8">
+  <div aria-hidden="true" style="position: absolute; inset: 0; background: rgba(5,7,8,0.55)"></div>
+  <div style="position: absolute; right: 14px; bottom: 18px">
+    <dc-import name="RsRibbon" active="none" hint-size="52px,420px"></dc-import>
+  </div>
+
+  <sc-if value="{{ toast }}" hint-placeholder-val="{{ false }}">
+    <div role="status" style="position: absolute; left: 50%; top: 8px; transform: translateX(-50%); z-index: 2; height: 30px; padding: 0 14px; display: flex; align-items: center; border-radius: 15px; background: rgba(20,23,25,0.95); box-shadow: 0 0 0 1px #0d0f10, 0 0 0 2px #3fae9f; font-size: 13px; color: #f2ecdf; white-space: nowrap">{{ toast }}</div>
+  </sc-if>
+
+  <section aria-label="Trading post" style="position: absolute; left: calc(50% - 510px); top: calc(50% - 315px); width: 980px; height: 630px; box-sizing: border-box; display: flex; flex-direction: column; border-radius: 4px; background: linear-gradient(170deg, rgba(70,75,80,0.97) 0%, rgba(36,40,43,0.98) 100%); box-shadow: inset 0 1px 0 rgba(255,255,255,0.14), 0 0 0 1px #0d0f10, 0 0 0 3px #4a5055, 0 0 0 4px #0d0f10, 0 18px 40px rgba(0,0,0,0.75)">
+
+    <!-- ===== Header ===== -->
+    <div style="height: 52px; flex: none; box-sizing: border-box; padding: 0 14px 0 16px; display: flex; align-items: center; gap: 12px; border-bottom: 1px solid #2c3034; background: rgba(13,15,16,0.3)">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#7fe3d4" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="filter: drop-shadow(0 0 4px rgba(127,227,212,0.6))"><path d="M12 3v18 M6 21h12 M4 7h16 M7 7l-3 7a3 3 0 0 0 6 0z M17 7l-3 7a3 3 0 0 0 6 0z"></path></svg>
+      <h2 style="margin: 0; font-family: Cinzel, serif; font-size: 18px; font-weight: 700; letter-spacing: 0.14em; color: #f2ecdf">TRADING POST</h2>
+      <div role="tablist" aria-label="Trading post" style="margin-left: 10px; display: flex; gap: 2px; padding: 2px; border-radius: 3px; background: #121416">
+        <sc-for list="{{ tabs }}" as="t" hint-placeholder-count="3">
+          <button role="tab" aria-selected="{{ t.on }}" onClick="{{ t.pick }}" style="{{ t.style }}">{{ t.label }}<sc-if value="{{ t.badge }}" hint-placeholder-val="{{ false }}"><span style="min-width: 18px; height: 18px; padding: 0 5px; box-sizing: border-box; border-radius: 9px; background: #3a3f43; color: #e8e3d8; font-size: 11px; display: inline-flex; align-items: center; justify-content: center">{{ t.badge }}</span></sc-if></button>
+        </sc-for>
+      </div>
+      <span style="flex: 1"></span>
+      <span title="Coins in your backpack" style="height: 30px; padding: 0 10px 0 6px; display: flex; align-items: center; gap: 6px; border-radius: 15px; background: #121416; font-size: 14px; font-weight: 700; color: #f2e27a"><img src="/_blob/437f760b2c7602c8616964df7a7f25a5" alt="Coins" style="width: 22px; height: 22px; object-fit: contain">{{ coins }}</span>
+      <button aria-label="Close trading post" style="width: 28px; height: 28px; padding: 0; border-radius: 3px; border: 1px solid #2c3034; background: linear-gradient(180deg, #33383c, #232629); cursor: pointer; display: flex; align-items: center; justify-content: center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#c9c4b9" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12 M18 6L6 18"></path></svg></button>
+    </div>
+
+    <!-- ===== Browse ===== -->
+    <sc-if value="{{ browsing }}" hint-placeholder-val="{{ true }}">
+      <div style="flex: 1; min-height: 0; display: flex">
+        <nav aria-label="Categories" style="width: 150px; flex: none; box-sizing: border-box; padding: 12px 8px; display: flex; flex-direction: column; gap: 4px; border-right: 1px solid #2c3034; background: rgba(13,15,16,0.2)">
+          <sc-for list="{{ cats }}" as="c" hint-placeholder-count="6">
+            <button class="ra-hover" aria-pressed="{{ c.on }}" onClick="{{ c.pick }}" style="{{ c.style }}"><img src="{{ c.img }}" alt="" style="width: 30px; height: 30px; object-fit: contain"><span style="flex: 1">{{ c.label }}</span><span style="font-size: 11px; color: #8f8a80">{{ c.count }}</span></button>
+          </sc-for>
+        </nav>
+
+        <div style="flex: 1; min-width: 0; box-sizing: border-box; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px">
+          <div style="display: flex; align-items: center; gap: 8px">
+            <span style="flex: 1; position: relative; display: flex; align-items: center">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8f8a80" stroke-width="2.4" stroke-linecap="round" aria-hidden="true" style="position: absolute; left: 10px"><circle cx="10.5" cy="10.5" r="6.5"></circle><path d="M15.5 15.5L21 21"></path></svg>
+              <input aria-label="Search items" value="{{ q }}" onInput="{{ typeQ }}" placeholder="Search items" autocomplete="off" style="width: 100%; height: 34px; box-sizing: border-box; padding: 0 10px 0 34px; border: 0; border-radius: 3px; background: #121416; box-shadow: inset 0 0 0 1px #3a3f43; font: 14px 'Source Sans 3', sans-serif; color: #e8e3d8; outline: none">
+            </span>
+            <div role="tablist" aria-label="Sort listings" style="display: flex; gap: 2px; padding: 2px; border-radius: 3px; background: #121416">
+              <sc-for list="{{ sorts }}" as="s" hint-placeholder-count="3">
+                <button role="tab" aria-selected="{{ s.on }}" onClick="{{ s.pick }}" style="{{ s.style }}">{{ s.label }}</button>
+              </sc-for>
+            </div>
+          </div>
+          <div style="display: grid; grid-template-columns: 36px 1fr 76px 48px 58px 58px; gap: 8px; padding: 0 8px; font-size: 11px; font-weight: 700; letter-spacing: 0.12em; color: #5a6066">
+            <span></span><span>ITEM</span><span>SELLER</span><span>ENDS</span><span style="text-align: right">EACH</span><span style="text-align: right">PRICE</span>
+          </div>
+          <div role="list" style="flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 2px">
+            <sc-for list="{{ rows }}" as="r" hint-placeholder-count="10">
+              <div role="listitem">
+                <button class="ra-row" aria-current="{{ r.current }}" onClick="{{ r.pick }}" style="{{ r.style }}">
+                  <span aria-hidden="true" style="width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; border-radius: 3px; background: radial-gradient(circle at 50% 35%, #3a3f43, #1b1e20 80%)"><img src="{{ r.img }}" alt="" style="width: 28px; height: 28px; object-fit: contain"></span>
+                  <span style="min-width: 0; font-size: 14px; font-weight: 700; color: #f2ecdf; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ r.name }}<span style="font-weight: 600; color: #f2e27a">{{ r.qty }}</span></span>
+                  <span style="font-size: 13px; color: {{ r.sellerColor }}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ r.seller }}</span>
+                  <span style="font-size: 13px; color: {{ r.endsColor }}">{{ r.ends }}</span>
+                  <span style="font-size: 13px; color: #b9b4aa; text-align: right">{{ r.each }}</span>
+                  <span style="font-size: 14px; font-weight: 700; color: #f2e27a; text-align: right">{{ r.price }}</span>
+                </button>
+              </div>
+            </sc-for>
+            <sc-if value="{{ noRows }}" hint-placeholder-val="{{ false }}">
+              <div style="padding: 40px 12px; text-align: center; font-size: 14px; color: #8f8a80">Nothing listed matches “{{ q }}”.</div>
+            </sc-if>
+          </div>
+          <div style="font-size: 12px; color: #8f8a80">{{ shownCount }} listings · prices in coins · bought items arrive by mail</div>
+        </div>
+
+        <aside aria-label="Selected listing" style="width: 290px; flex: none; box-sizing: border-box; padding: 16px; display: flex; flex-direction: column; gap: 12px; border-left: 1px solid #2c3034; background: rgba(13,15,16,0.25)">
+          <sc-if value="{{ hasSel }}" hint-placeholder-val="{{ true }}">
+            <div style="display: flex; gap: 12px; align-items: center">
+              <span aria-hidden="true" style="width: 72px; height: 72px; flex: none; display: flex; align-items: center; justify-content: center; clip-path: polygon(30% 0, 70% 0, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0 70%, 0 30%); background: radial-gradient(circle at 50% 35%, rgba(127,227,212,0.25), #1b2422 75%)"><img src="{{ sel.img }}" alt="" style="width: 58px; height: 58px; object-fit: contain"></span>
+              <div style="min-width: 0">
+                <div style="font-size: 11px; font-weight: 700; letter-spacing: 0.16em; color: #8f8a80">{{ sel.kind }}</div>
+                <h3 style="margin: 2px 0 0; font-family: Cinzel, serif; font-size: 18px; font-weight: 700; color: #f2ecdf">{{ sel.name }}</h3>
+                <div style="font-size: 13px; color: #b9b4aa">{{ sel.qtyLine }}</div>
+              </div>
+            </div>
+            <div style="font-size: 13px; color: #b9b4aa">Sold by <b style="color: #f2ecdf">{{ sel.seller }}</b> · ends in {{ sel.ends }}</div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px">
+              <sc-for list="{{ sel.stats }}" as="x" hint-placeholder-count="3">
+                <div title="{{ x.title }}" style="padding: 6px 8px; border-radius: 3px; background: #121416; display: flex; flex-direction: column; gap: 1px"><span style="font-size: 10px; font-weight: 700; letter-spacing: 0.1em; color: #8f8a80">{{ x.label }}</span><b style="font-size: 15px; color: #f2e27a">{{ x.value }}</b></div>
+              </sc-for>
+            </div>
+            <figure style="margin: 0; padding: 8px; border-radius: 3px; background: #121416">
+              <svg width="242" height="64" viewBox="0 0 242 64" role="img" aria-label="{{ sel.trendLabel }}">
+                <line x1="0" y1="{{ sel.priceY }}" x2="242" y2="{{ sel.priceY }}" stroke="#f2e27a" stroke-width="1" stroke-dasharray="3 4" opacity="0.6"></line>
+                <polyline points="{{ sel.points }}" fill="none" stroke="#7fe3d4" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"></polyline>
+                <circle cx="{{ sel.lastX }}" cy="{{ sel.lastY }}" r="3.5" fill="#7fe3d4"></circle>
+              </svg>
+              <figcaption style="display: flex; justify-content: space-between; font-size: 11px; color: #8f8a80"><span>Each, last 7 days</span><span style="color: #f2e27a">- - this listing</span></figcaption>
+            </figure>
+            <span style="flex: 1"></span>
+            <div style="display: flex; align-items: baseline; justify-content: space-between">
+              <span style="font-size: 12px; font-weight: 700; letter-spacing: 0.16em; color: #8f8a80">PRICE</span>
+              <span style="display: flex; align-items: center; gap: 6px; font-size: 24px; font-weight: 700; color: #f2e27a"><img src="/_blob/437f760b2c7602c8616964df7a7f25a5" alt="" style="width: 26px; height: 26px; object-fit: contain">{{ sel.price }}</span>
+            </div>
+            <sc-if value="{{ sel.confirming }}" hint-placeholder-val="{{ false }}">
+              <div role="alertdialog" aria-label="Confirm purchase" style="display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: 3px; background: rgba(127,227,212,0.08); box-shadow: inset 0 0 0 1px rgba(127,227,212,0.4)">
+                <span style="font-size: 13px; color: #e8e3d8">Buy {{ sel.name }}{{ sel.qty }} for {{ sel.price }} coins? It arrives in your mailbox.</span>
+                <div style="display: flex; gap: 6px">
+                  <button class="ra-hover" onClick="{{ cancelBuy }}" style="{{ plainBtn }}">Cancel</button>
+                  <button class="ra-hover" onClick="{{ confirmBuy }}" style="{{ primaryBtn }}; flex: 1; justify-content: center">Buy</button>
+                </div>
+              </div>
+            </sc-if>
+            <sc-if value="{{ sel.asking }}" hint-placeholder-val="{{ true }}">
+              <button class="ra-hover" aria-disabled="{{ sel.buyDisabled }}" onClick="{{ buy }}" style="{{ sel.buyStyle }}">Buy now</button>
+            </sc-if>
+            <div style="font-size: 12px; color: {{ sel.noteColor }}">{{ sel.note }}</div>
+          </sc-if>
+          <sc-if value="{{ noSel }}" hint-placeholder-val="{{ false }}">
+            <div style="flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-align: center; font-size: 14px; color: #8f8a80">
+              <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#4a5055" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18 M6 21h12 M4 7h16 M7 7l-3 7a3 3 0 0 0 6 0z M17 7l-3 7a3 3 0 0 0 6 0z"></path></svg>
+              Pick a listing to see its price history.
+            </div>
+          </sc-if>
+        </aside>
+      </div>
+    </sc-if>
+
+    <!-- ===== Sell ===== -->
+    <sc-if value="{{ selling }}" hint-placeholder-val="{{ false }}">
+      <div style="flex: 1; min-height: 0; display: flex">
+        <div style="width: 440px; flex: none; box-sizing: border-box; padding: 16px; display: flex; flex-direction: column; gap: 12px; border-right: 1px solid #2c3034; background: rgba(13,15,16,0.2)">
+          <div style="font-size: 11px; font-weight: 700; letter-spacing: 0.16em; color: #8f8a80">FROM YOUR BACKPACK</div>
+          <div role="radiogroup" aria-label="Item to sell" style="display: grid; grid-template-columns: repeat(6, 62px); gap: 6px">
+            <sc-for list="{{ sellPack }}" as="p" hint-placeholder-count="5">
+              <button class="ra-hover" role="radio" aria-checked="{{ p.on }}" aria-label="{{ p.title }}" title="{{ p.title }}" onClick="{{ p.pick }}" style="{{ p.style }}"><img src="{{ p.img }}" alt="" style="width: 42px; height: 42px; object-fit: contain"><span style="position: absolute; right: 4px; bottom: 2px; font-size: 12px; font-weight: 700; color: #f2e27a; text-shadow: 0 1px 0 #000">{{ p.n }}</span></button>
+            </sc-for>
+          </div>
+          <sc-if value="{{ hasPick }}" hint-placeholder-val="{{ true }}">
+            <div style="display: flex; gap: 14px; align-items: center; padding: 14px; border-radius: 3px; background: #121416">
+              <img src="{{ pick.img }}" alt="" style="width: 64px; height: 64px; object-fit: contain">
+              <div style="display: flex; flex-direction: column; gap: 3px">
+                <div style="font-size: 11px; font-weight: 700; letter-spacing: 0.16em; color: #8f8a80">{{ pick.kind }}</div>
+                <div style="font-family: Cinzel, serif; font-size: 18px; font-weight: 700; color: #f2ecdf">{{ pick.name }}</div>
+                <div style="font-size: 13px; color: #b9b4aa">You have {{ pick.have }} · shop value {{ pick.value }} each</div>
+                <div style="font-size: 13px; color: {{ pick.marketColor }}">{{ pick.market }}</div>
+              </div>
+            </div>
+          </sc-if>
+          <span style="flex: 1"></span>
+          <div style="font-size: 12px; line-height: 18px; color: #8f8a80">Listings run while you're offline. When something sells, the coins come to you by mail. Unsold items come back by mail when the listing ends.</div>
+        </div>
+
+        <div role="form" aria-label="New listing" style="flex: 1; min-width: 0; box-sizing: border-box; padding: 16px 20px; display: flex; flex-direction: column; gap: 14px">
+          <div style="display: flex; align-items: center; gap: 12px">
+            <span style="width: 90px; font-size: 12px; font-weight: 700; letter-spacing: 0.12em; color: #8f8a80">QUANTITY</span>
+            <div style="display: flex; align-items: center; border-radius: 3px; background: #121416; box-shadow: inset 0 0 0 1px #3a3f43">
+              <button class="ra-hover" aria-label="One fewer" aria-disabled="{{ decDisabled }}" onClick="{{ dec }}" style="width: 34px; height: 34px; border: 0; background: transparent; color: #e8e3d8; font: 700 18px 'Source Sans 3', sans-serif; cursor: pointer">−</button>
+              <span aria-live="polite" style="width: 44px; text-align: center; font-size: 16px; font-weight: 700; color: #f2ecdf">{{ qty }}</span>
+              <button class="ra-hover" aria-label="One more" aria-disabled="{{ incDisabled }}" onClick="{{ inc }}" style="width: 34px; height: 34px; border: 0; background: transparent; color: #e8e3d8; font: 700 18px 'Source Sans 3', sans-serif; cursor: pointer">+</button>
+            </div>
+            <span style="font-size: 13px; color: #8f8a80">of {{ pick.have }}</span>
+          </div>
+          <div style="display: flex; align-items: center; gap: 12px">
+            <label for="ra-price" style="width: 90px; font-size: 12px; font-weight: 700; letter-spacing: 0.12em; color: #8f8a80">PRICE</label>
+            <span style="position: relative; display: flex; align-items: center">
+              <img src="/_blob/437f760b2c7602c8616964df7a7f25a5" alt="" style="position: absolute; left: 6px; width: 22px; height: 22px; object-fit: contain">
+              <input id="ra-price" value="{{ price }}" onInput="{{ typePrice }}" inputmode="numeric" placeholder="0" autocomplete="off" style="width: 120px; height: 34px; box-sizing: border-box; padding: 0 10px 0 34px; border: 0; border-radius: 3px; background: #121416; box-shadow: inset 0 0 0 1px {{ priceRing }}; font: 700 15px 'Source Sans 3', sans-serif; color: #f2e27a; outline: none">
+            </span>
+            <span style="font-size: 13px; color: #8f8a80">{{ eachLine }}</span>
+            <span style="flex: 1"></span>
+            <button class="ra-hover" title="{{ suggestTitle }}" onClick="{{ suggest }}" style="height: 30px; padding: 0 10px; border-radius: 3px; border: 1px solid #3a3f43; background: #23272a; color: #c9c4b9; font: 600 12px 'Source Sans 3', sans-serif; cursor: pointer">{{ suggestLabel }}</button>
+          </div>
+          <div style="display: flex; align-items: flex-start; gap: 12px">
+            <span style="width: 90px; padding-top: 8px; font-size: 12px; font-weight: 700; letter-spacing: 0.12em; color: #8f8a80">DURATION</span>
+            <div role="radiogroup" aria-label="Listing duration" style="flex: 1; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px">
+              <sc-for list="{{ durs }}" as="u" hint-placeholder-count="3">
+                <button class="ra-hover" role="radio" aria-checked="{{ u.on }}" onClick="{{ u.pick }}" style="{{ u.style }}"><b style="font-size: 16px; color: #f2ecdf">{{ u.label }}</b><span style="font-size: 12px; color: #b9b4aa">Deposit {{ u.deposit }}</span></button>
+              </sc-for>
+            </div>
+          </div>
+
+          <div style="display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; border-radius: 3px; background: #121416">
+            <sc-for list="{{ summary }}" as="y" hint-placeholder-count="3">
+              <div style="display: flex; justify-content: space-between; font-size: {{ y.size }}; color: {{ y.color }}"><span>{{ y.label }}</span><b>{{ y.value }}</b></div>
+            </sc-for>
+          </div>
+          <sc-if value="{{ hasErr }}" hint-placeholder-val="{{ false }}">
+            <div role="alert" style="font-size: 13px; color: #e0a39a">{{ err }}</div>
+          </sc-if>
+          <span style="flex: 1"></span>
+          <div style="display: flex; align-items: center; gap: 10px; padding-top: 10px; border-top: 1px solid #2c3034">
+            <span style="flex: 1; font-size: 12px; color: #8f8a80">The deposit isn't refunded if the item doesn't sell or you cancel.</span>
+            <button class="ra-hover" onClick="{{ post }}" style="{{ primaryBtn }}">Post listing</button>
+          </div>
+        </div>
+      </div>
+    </sc-if>
+
+    <!-- ===== My listings ===== -->
+    <sc-if value="{{ mineTab }}" hint-placeholder-val="{{ false }}">
+      <div style="flex: 1; min-height: 0; box-sizing: border-box; padding: 14px 18px; display: flex; flex-direction: column; gap: 8px">
+        <div style="display: flex; align-items: center; gap: 10px; font-size: 13px; color: #b9b4aa">
+          <b style="color: #f2ecdf">{{ activeCount }} active</b> of 10 allowed
+          <span style="flex: 1"></span>
+          <span>Earned this week <b style="color: #f2e27a">{{ earned }}</b> coins</span>
+        </div>
+        <div style="display: grid; grid-template-columns: 40px 1fr 90px 1.2fr 100px; gap: 10px; padding: 0 10px; font-size: 11px; font-weight: 700; letter-spacing: 0.12em; color: #5a6066">
+          <span></span><span>ITEM</span><span style="text-align: right">PRICE</span><span>STATUS</span><span></span>
+        </div>
+        <div role="list" style="flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 2px">
+          <sc-for list="{{ mine }}" as="w" hint-placeholder-count="3">
+            <div role="listitem" style="height: 50px; padding: 0 10px; display: grid; grid-template-columns: 40px 1fr 90px 1.2fr 100px; gap: 10px; align-items: center; border-radius: 3px; background: {{ w.bg }}">
+              <span aria-hidden="true" style="width: 38px; height: 38px; display: flex; align-items: center; justify-content: center; border-radius: 3px; background: radial-gradient(circle at 50% 35%, #3a3f43, #1b1e20 80%)"><img src="{{ w.img }}" alt="" style="width: 32px; height: 32px; object-fit: contain"></span>
+              <span style="font-size: 14px; font-weight: 700; color: #f2ecdf">{{ w.name }}</span>
+              <span style="font-size: 14px; font-weight: 700; color: #f2e27a; text-align: right">{{ w.price }}</span>
+              <span style="font-size: 13px; color: {{ w.statusColor }}">{{ w.status }}</span>
+              <span style="text-align: right">
+                <sc-if value="{{ w.canCancel }}" hint-placeholder-val="{{ false }}">
+                  <button class="ra-hover" onClick="{{ w.cancel }}" style="height: 30px; padding: 0 10px; border-radius: 3px; border: 1px solid #5a3a36; background: #2a2220; color: #e0a39a; font: 600 12px 'Source Sans 3', sans-serif; cursor: pointer">Cancel</button>
+                </sc-if>
+              </span>
+            </div>
+          </sc-for>
+        </div>
+        <div style="font-size: 12px; color: #8f8a80">Coins from sales and unsold items come back to you by mail.</div>
+      </div>
+    </sc-if>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"vw":{"editor":"int","default":1280},"vh":{"editor":"int","default":720},"$preview":{"width":1280,"height":720}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    // The trading post is a proposal. Listings, purchases and coin moves would all be server-side; sellers and prices are sample data.
+    this.state = {
+      tab: 'browse', cat: 'all', q: '', sort: 'each', sel: 'l2', confirm: false, coins: 248, toast: '', err: '', next: 17,
+      listings: [
+        { id: 'l1', item: 'warden_blade', n: 1, seller: 'Torvin', hours: 41, price: 260 },
+        { id: 'l2', item: 'tempered_sword', n: 1, seller: 'Juniper', hours: 18, price: 78 },
+        { id: 'l3', item: 'tempered_sword', n: 1, seller: 'Osric', hours: 46, price: 85 },
+        { id: 'l4', item: 'copper_sword', n: 1, seller: 'Quill', hours: 6, price: 44 },
+        { id: 'l5', item: 'bronze_sword', n: 1, seller: 'Pip', hours: 30, price: 22 },
+        { id: 'l6', item: 'bronze_axe', n: 1, seller: 'Hollis', hours: 2, price: 14 },
+        { id: 'l7', item: 'bronze_pickaxe', n: 1, seller: 'Juniper', hours: 22, price: 18 },
+        { id: 'l8', item: 'ranger_body', n: 1, seller: 'Wrenna', hours: 12, price: 26 },
+        { id: 'l9', item: 'ranger_hood', n: 1, seller: 'Brisa', hours: 35, price: 15 },
+        { id: 'l10', item: 'ranger_boots', n: 1, seller: 'Wrenna', hours: 12, price: 11 },
+        { id: 'l11', item: 'log', n: 25, seller: 'Torvin', hours: 20, price: 70 },
+        { id: 'l12', item: 'log', n: 10, seller: 'Maelis', hours: 1, price: 30 },
+        { id: 'l13', item: 'ore', n: 20, seller: 'Osric', hours: 44, price: 64 },
+        { id: 'l14', item: 'copper_bar', n: 10, seller: 'Juniper', hours: 9, price: 75 },
+        { id: 'l15', item: 'bread', n: 5, seller: 'Hollis', hours: 27, price: 12 },
+        { id: 'l16', item: 'ranger_legs', n: 1, seller: 'Ashlin', hours: 31, price: 18 }
+      ],
+      mine: [
+        { id: 'my1', lid: 'l16', item: 'ranger_legs', n: 1, price: 18, hours: 31, status: 'active' },
+        { id: 'my2', item: 'copper_sword', n: 1, price: 42, status: 'sold' },
+        { id: 'my3', item: 'ranger_hood', n: 1, price: 20, status: 'expired' }
+      ],
+      pack: { copper_bar: 4, ore: 5, log: 3, bread: 2, bronze_axe: 1 },
+      pick: 'copper_bar', qty: 4, price: '', dur: 24
+    };
+  }
+  renderVals() { var v = this.screenVals(); v.vw = this.props.vw || 1280; v.vh = this.props.vh || 720; return v; }
+  items() {
+    // Names and shop values from game/assets/world/world.json.
+    var B = '/_blob/', it = function (name, blob, value, cat) { return { name: name, img: B + blob, value: value, cat: cat }; };
+    return {
+      bronze_sword: it('Bronze sword', 'a6358264c556fdcfd287e72f164fbccc', 15, 'weapons'),
+      copper_sword: it('Copper sword', 'fd1f231a9c29603bae3e8b20ddaf29bf', 25, 'weapons'),
+      tempered_sword: it('Tempered sword', 'e123f81a62c4cbb61e476f3e3b250040', 40, 'weapons'),
+      warden_blade: it('Warden blade', 'a7ccd0239fc15d1b2b746956c11b4903', 100, 'weapons'),
+      bronze_axe: it('Bronze axe', 'ce6dd7bf0056ca0e370813eca4566b21', 10, 'tools'),
+      bronze_pickaxe: it('Bronze pickaxe', '8add2a58eeed501610b96a64ee6f41f7', 12, 'tools'),
+      ranger_hood: it('Ranger hood', 'b929dfcaa3de669431c19215fe51672e', 8, 'armour'),
+      ranger_body: it('Ranger body', 'ea460d42ff256c2b155ebb9d1280a7dc', 14, 'armour'),
+      ranger_legs: it('Ranger legs', '084348b25f83fa267c541dac9070763f', 10, 'armour'),
+      ranger_boots: it('Ranger boots', '430fdb732c1314e96290ff5ca1dfb92a', 6, 'armour'),
+      log: it('Logs', 'fdae62ace4cc8423d6addd22eeb3ed48', 2, 'materials'),
+      ore: it('Copper ore', '2d6c3d5489bf6b307dd5615299a3b8bf', 3, 'materials'),
+      copper_bar: it('Copper bar', '6b87de216257594ee7e59fe1b7556fdc', 6, 'materials'),
+      bread: it('Fresh bread', '3955b404008d471a774f980683bcf91a', 2, 'food')
+    };
+  }
+  screenVals() {
+    var self = this, st = this.state, ME = 'Ashlin', CUT = 0.05, RATES = { 12: 0.05, 24: 0.1, 48: 0.2 };
+    var IT = this.items(), COIN = '/_blob/437f760b2c7602c8616964df7a7f25a5';
+    var KIND = { weapons: 'WEAPON', tools: 'TOOL', armour: 'ARMOUR', materials: 'MATERIAL', food: 'FOOD' };
+    var set = function (s) { self.setState(s); };
+    var fmt = function (x) { return String(Math.round(x * 10) / 10); };
+    var qtyText = function (n) { return n > 1 ? ' ×' + n : ''; };
+    var btn = function (kind, disabled) {
+      var look = disabled ? 'border: 1px solid #2c3034; background: #1b1e20; color: #4a5055'
+        : kind === 'primary' ? 'border: 1px solid #7fe3d4; background: radial-gradient(circle at 50% 30%, rgba(127,227,212,0.3), rgba(127,227,212,0.08) 80%); color: #f2ecdf'
+        : 'border: 1px solid #3a3f43; background: linear-gradient(180deg, #33383c, #232629); color: #e8e3d8';
+      return 'height: 36px; padding: 0 16px; display: inline-flex; align-items: center; gap: 7px; border-radius: 3px; font: 700 14px \'Source Sans 3\', sans-serif; cursor: ' + (disabled ? 'not-allowed' : 'pointer') + '; ' + look;
+    };
+    var seg = function (on) { return 'height: 26px; padding: 0 12px; display: flex; align-items: center; gap: 6px; border: 0; border-radius: 2px; cursor: pointer; font: 700 13px \'Source Sans 3\', sans-serif; ' + (on ? 'background: #3a3f43; color: #f2ecdf' : 'background: transparent; color: #8f8a80'); };
+    // Cheapest price each among other players' listings of an item.
+    var lowest = function (item) {
+      var best = null;
+      st.listings.forEach(function (l) { if (l.item === item && l.seller !== ME && (!best || l.price / l.n < best.each)) best = { each: l.price / l.n, seller: l.seller }; });
+      return best;
+    };
+
+    // ---- Browse
+    var q = st.q.trim().toLowerCase();
+    var matchQ = function (l) { return !q || IT[l.item].name.toLowerCase().indexOf(q) >= 0; };
+    var CATS = [
+      { id: 'all', label: 'All', img: COIN }, { id: 'weapons', label: 'Weapons', img: IT.warden_blade.img }, { id: 'tools', label: 'Tools', img: IT.bronze_pickaxe.img },
+      { id: 'armour', label: 'Armour', img: IT.ranger_body.img }, { id: 'materials', label: 'Materials', img: IT.copper_bar.img }, { id: 'food', label: 'Food', img: IT.bread.img }
+    ];
+    var shown = st.listings.filter(function (l) { return (st.cat === 'all' || IT[l.item].cat === st.cat) && matchQ(l); });
+    var by = {
+      each: function (a, b) { return a.price / a.n - b.price / b.n; },
+      total: function (a, b) { return a.price - b.price; },
+      ending: function (a, b) { return a.hours - b.hours; }
+    };
+    shown.sort(by[st.sort]);
+    var L = shown.filter(function (l) { return l.id === st.sel; })[0] || null;
+
+    var sel = { name: '', img: '', kind: '', qty: '', qtyLine: '', seller: '', ends: '', stats: [], points: '', priceY: 0, lastX: 0, lastY: 0, trendLabel: '', price: 0, confirming: false, asking: false, buyDisabled: 'true', buyStyle: '', note: '', noteColor: '' };
+    if (L) {
+      var info = IT[L.item], each = L.price / L.n, low = lowest(L.item), base = low ? low.each : info.value * 1.5;
+      var series = [1.14, 1.06, 0.97, 1.03, 1.1, 0.98, 1].map(function (f) { return base * f; });
+      var lo = Math.min.apply(null, series.concat([each])), hi = Math.max.apply(null, series.concat([each])), span = hi - lo || 1;
+      var yOf = function (v) { return Math.round((6 + (1 - (v - lo) / span) * 52) * 10) / 10; };
+      var avg = series.reduce(function (t, v) { return t + v; }, 0) / series.length;
+      var own = L.seller === ME, short = L.price > st.coins;
+      sel = {
+        name: info.name, img: info.img, kind: KIND[info.cat], qty: qtyText(L.n), qtyLine: L.n > 1 ? L.n + ' in this lot · ' + fmt(each) + ' each' : 'Single item',
+        seller: own ? 'you' : L.seller, ends: L.hours + 'h',
+        stats: [
+          { label: 'SHOP', value: fmt(info.value), title: 'What a village shop pays, each' },
+          { label: 'LOWEST', value: low ? fmt(low.each) : '—', title: 'Cheapest each from other sellers right now' },
+          { label: '7-DAY AVG', value: fmt(avg), title: 'Average each over the last 7 days (sample)' }
+        ],
+        points: series.map(function (v, i) { return Math.round(4 + i * 39) + ',' + yOf(v); }).join(' '),
+        priceY: yOf(each), lastX: 238, lastY: yOf(series[6]),
+        trendLabel: info.name + ' price each over 7 days, from ' + fmt(series[0]) + ' to ' + fmt(series[6]) + '; this listing is ' + fmt(each) + ' each',
+        price: L.price, confirming: st.confirm, asking: !st.confirm,
+        buyDisabled: own || short ? 'true' : 'false', buyStyle: btn('primary', own || short) + '; justify-content: center',
+        note: own ? 'This is your listing. Cancel it under My listings.' : short ? 'You need ' + (L.price - st.coins) + ' more coins.' : 'You’ll have ' + (st.coins - L.price) + ' coins left.',
+        noteColor: own || short ? '#f2c86a' : '#8f8a80'
+      };
+    }
+
+    var rows = shown.map(function (l) {
+      var on = L === l, own = l.seller === ME;
+      return {
+        img: IT[l.item].img, name: IT[l.item].name, qty: qtyText(l.n), seller: own ? 'You' : l.seller, sellerColor: own ? '#7fe3d4' : '#b9b4aa',
+        ends: l.hours + 'h', endsColor: l.hours <= 2 ? '#f2c86a' : '#b9b4aa', each: l.n > 1 ? fmt(l.price / l.n) : '', price: l.price, current: on ? 'true' : 'false',
+        pick: function () { set({ sel: l.id, confirm: false }); },
+        style: 'width: 100%; height: 44px; padding: 0 8px; display: grid; grid-template-columns: 36px 1fr 76px 48px 58px 58px; gap: 8px; align-items: center; border: 0; border-radius: 3px; color: inherit; font: inherit; text-align: left; cursor: pointer; ' + (on ? 'background: rgba(127,227,212,0.1); box-shadow: inset 2px 0 0 #7fe3d4' : 'background: transparent')
+      };
+    });
+
+    // ---- Sell
+    var packIds = Object.keys(st.pack).filter(function (id) { return st.pack[id] > 0; });
+    var pickId = st.pack[st.pick] > 0 ? st.pick : packIds[0] || '';
+    var have = pickId ? st.pack[pickId] : 0, qty = Math.max(1, Math.min(st.qty, have || 1));
+    var price = st.price === '' ? 0 : parseInt(st.price, 10);
+    var deposit = function (h) { return pickId ? Math.max(1, Math.round(IT[pickId].value * qty * RATES[h])) : 0; };
+    var cut = Math.round(price * CUT);
+    var pLow = pickId ? lowest(pickId) : null;
+    var suggestion = pickId ? Math.max(1, pLow ? Math.floor(pLow.each * qty) : IT[pickId].value * qty * 2) : 0;
+    var post = function () {
+      var s = self.state, dep = deposit(s.dur), err = '';
+      if (!pickId) err = 'There’s nothing in your backpack to sell.';
+      else if (!price) err = 'Set a price for the lot.';
+      else if (dep > s.coins) err = 'You need ' + dep + ' coins for the deposit.';
+      if (err) { set({ err: err }); return; }
+      var id = 'l' + s.next, pack = Object.assign({}, s.pack);
+      pack[pickId] -= qty;
+      set({
+        listings: s.listings.concat([{ id: id, item: pickId, n: qty, seller: ME, hours: s.dur, price: price }]),
+        mine: [{ id: 'my' + s.next, lid: id, item: pickId, n: qty, price: price, hours: s.dur, status: 'active' }].concat(s.mine),
+        pack: pack, coins: s.coins - dep, next: s.next + 1, price: '', qty: 1, err: '', tab: 'mine',
+        toast: 'Listed ' + IT[pickId].name + qtyText(qty) + ' for ' + price + ' coins. Deposit paid: ' + dep + '.'
+      });
+    };
+
+    // ---- My listings
+    var STATUS = {
+      active: { color: '#e8e3d8' }, sold: { text: 'Sold · coins sent by mail', color: '#7fe3d4' },
+      expired: { text: 'Expired · item sent back by mail', color: '#8f8a80' }, cancelled: { text: 'Cancelled · item sent back by mail', color: '#8f8a80' }
+    };
+    var activeCount = st.mine.filter(function (r) { return r.status === 'active'; }).length;
+
+    var tab = function (id, label, badge) {
+      return { label: label, badge: badge || '', on: st.tab === id ? 'true' : 'false', pick: function () { set({ tab: id, confirm: false, err: '' }); }, style: seg(st.tab === id) };
+    };
+    return {
+      toast: st.toast, coins: st.coins,
+      tabs: [tab('browse', 'Browse'), tab('sell', 'Sell'), tab('mine', 'My listings', activeCount)],
+      browsing: st.tab === 'browse', selling: st.tab === 'sell', mineTab: st.tab === 'mine',
+      cats: CATS.map(function (c) {
+        var on = st.cat === c.id;
+        return {
+          label: c.label, img: c.img, on: on ? 'true' : 'false',
+          count: st.listings.filter(function (l) { return (c.id === 'all' || IT[l.item].cat === c.id) && matchQ(l); }).length,
+          pick: function () { set({ cat: c.id, confirm: false }); },
+          style: 'height: 44px; padding: 0 8px; display: flex; align-items: center; gap: 8px; border: 0; border-radius: 3px; cursor: pointer; font: 700 13px \'Source Sans 3\', sans-serif; text-align: left; ' + (on ? 'background: rgba(127,227,212,0.12); box-shadow: inset 2px 0 0 #7fe3d4; color: #f2ecdf' : 'background: transparent; color: #c9c4b9')
+        };
+      }),
+      q: st.q, typeQ: function (e) { set({ q: e.target.value.slice(0, 32), confirm: false }); },
+      sorts: [['each', 'Cheapest each'], ['total', 'Price'], ['ending', 'Ending soon']].map(function (s) {
+        return { label: s[1], on: st.sort === s[0] ? 'true' : 'false', pick: function () { set({ sort: s[0] }); }, style: seg(st.sort === s[0]) };
+      }),
+      rows: rows, noRows: rows.length === 0, shownCount: rows.length,
+      hasSel: !!L, noSel: !L, sel: sel,
+      buy: function () { if (L && L.seller !== ME && L.price <= self.state.coins) set({ confirm: true }); },
+      cancelBuy: function () { set({ confirm: false }); },
+      confirmBuy: function () {
+        var s = self.state, l = s.listings.filter(function (x) { return x.id === s.sel; })[0];
+        if (!l || l.seller === ME || l.price > s.coins) return;
+        set({ coins: s.coins - l.price, listings: s.listings.filter(function (x) { return x.id !== l.id; }), sel: '', confirm: false, toast: 'Bought ' + IT[l.item].name + qtyText(l.n) + ' for ' + l.price + ' coins. It’s waiting in your mailbox.' });
+      },
+      primaryBtn: btn('primary', false), plainBtn: btn('plain', false),
+
+      sellPack: packIds.map(function (id) {
+        var on = id === pickId;
+        return {
+          img: IT[id].img, n: st.pack[id] > 1 ? st.pack[id] : '', on: on ? 'true' : 'false', title: IT[id].name + qtyText(st.pack[id]),
+          pick: function () { set({ pick: id, qty: self.state.pack[id], price: '', err: '' }); },
+          style: 'position: relative; width: 62px; height: 62px; padding: 0; display: flex; align-items: center; justify-content: center; border-radius: 3px; cursor: pointer; background: radial-gradient(circle at 50% 35%, #3a3f43, #1b1e20 80%); ' + (on ? 'border: 2px solid #7fe3d4; box-shadow: 0 0 10px rgba(127,227,212,0.35)' : 'border: 2px solid #2c3034')
+        };
+      }),
+      hasPick: !!pickId,
+      pick: pickId ? {
+        img: IT[pickId].img, name: IT[pickId].name, kind: KIND[IT[pickId].cat], have: have, value: IT[pickId].value,
+        market: pLow ? 'Lowest listed: ' + fmt(pLow.each) + ' each, by ' + pLow.seller : 'Nobody else is selling this right now.',
+        marketColor: pLow ? '#7fe3d4' : '#8f8a80'
+      } : { img: '', name: '', kind: '', have: 0, value: 0, market: '', marketColor: '' },
+      qty: qty, decDisabled: qty <= 1 ? 'true' : 'false', incDisabled: qty >= have ? 'true' : 'false',
+      dec: function () { if (qty > 1) set({ qty: qty - 1 }); },
+      inc: function () { if (qty < have) set({ qty: qty + 1 }); },
+      price: st.price, priceRing: st.err && /price/.test(st.err) ? '#e0675a' : '#3a3f43',
+      typePrice: function (e) { set({ price: e.target.value.replace(/[^0-9]/g, '').replace(/^0+(?=[0-9])/, '').slice(0, 6), err: '' }); },
+      eachLine: price && qty > 1 ? fmt(price / qty) + ' each' : '',
+      suggestLabel: (pLow ? 'Match lowest · ' : 'Suggest · ') + suggestion,
+      suggestTitle: pLow ? 'Price the lot at the cheapest current price each' : 'Twice the shop value, since nobody else is selling',
+      suggest: function () { if (pickId) set({ price: String(suggestion), err: '' }); },
+      durs: [12, 24, 48].map(function (h) {
+        var on = st.dur === h;
+        return {
+          label: h + 'h', deposit: deposit(h), on: on ? 'true' : 'false', pick: function () { set({ dur: h, err: '' }); },
+          style: 'height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; border-radius: 3px; cursor: pointer; font-family: \'Source Sans 3\', sans-serif; background: #121416; ' + (on ? 'border: 2px solid #7fe3d4' : 'border: 2px solid #2c3034')
+        };
+      }),
+      summary: [
+        { label: 'Deposit, paid now', value: deposit(st.dur), size: '13px', color: '#b9b4aa' },
+        { label: 'Trading post cut when it sells (5%)', value: cut, size: '13px', color: '#b9b4aa' },
+        { label: 'You receive by mail', value: price ? price - cut : '—', size: '15px', color: '#f2e27a' }
+      ],
+      err: st.err, hasErr: !!st.err, post: post,
+
+      activeCount: activeCount,
+      earned: st.mine.filter(function (r) { return r.status === 'sold'; }).reduce(function (t, r) { return t + r.price - Math.round(r.price * CUT); }, 0),
+      mine: st.mine.map(function (r) {
+        var info = STATUS[r.status], active = r.status === 'active';
+        return {
+          img: IT[r.item].img, name: IT[r.item].name + qtyText(r.n), price: r.price,
+          status: active ? 'Listed · ends in ' + r.hours + 'h' : info.text, statusColor: info.color, canCancel: active,
+          bg: active ? 'rgba(127,227,212,0.05)' : 'transparent',
+          cancel: function () {
+            var s = self.state;
+            set({
+              mine: s.mine.map(function (x) { return x.id === r.id ? Object.assign({}, x, { status: 'cancelled' }) : x; }),
+              listings: s.listings.filter(function (x) { return x.id !== r.lid; }),
+              toast: 'Listing cancelled. ' + IT[r.item].name + ' comes back by mail; the deposit isn’t refunded.'
+            });
+          }
+        };
+      })
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Runestone friends</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&amp;family=Source+Sans+3:wght@400;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.rf-world{background:url(/_blob/b8644891b23e35ae11d8b0690dbd23eb) center/132% auto no-repeat #2b2a22}
+.rf-hover:hover{filter:brightness(1.2)}
+.rf-row:hover{background:rgba(127,227,212,0.06) !important}
+</style>
+</helmet>
+<div class="rf-world" style="width: {{ vw }}px; height: {{ vh }}px; position: relative; overflow: hidden; font-family: 'Source Sans 3', sans-serif; color: #e8e3d8">
+  <div style="position: absolute; left: 14px; top: 16px">
+    <dc-import name="RsQuest" hint-size="330px,196px"></dc-import>
+  </div>
+  <div style="position: absolute; right: 14px; top: 14px">
+    <dc-import name="RsMinimap" hint-size="236px,204px"></dc-import>
+  </div>
+  <div style="position: absolute; left: 18px; bottom: 18px">
+    <dc-import name="RsChat" hint-size="500px,236px"></dc-import>
+  </div>
+  <div style="position: absolute; right: 14px; bottom: 18px">
+    <dc-import name="RsRibbon" active="party" hint-size="52px,420px"></dc-import>
+  </div>
+
+  <sc-if value="{{ toast }}" hint-placeholder-val="{{ false }}">
+    <div role="status" style="position: absolute; left: 50%; top: 24px; transform: translateX(-50%); height: 36px; padding: 0 16px; display: flex; align-items: center; border-radius: 18px; background: rgba(20,23,25,0.9); box-shadow: 0 0 0 1px #0d0f10, 0 0 0 2px #3fae9f; font-size: 14px; color: #f2ecdf; white-space: nowrap">{{ toast }}</div>
+  </sc-if>
+
+  <!-- ===== Friends window ===== -->
+  <section aria-label="Friends" style="position: absolute; right: 80px; bottom: 18px; width: 360px; height: 480px; box-sizing: border-box; padding: 12px; display: flex; flex-direction: column; gap: 10px; border-radius: 4px; background: linear-gradient(170deg, rgba(70,75,80,0.96) 0%, rgba(36,40,43,0.97) 100%); box-shadow: inset 0 1px 0 rgba(255,255,255,0.14), 0 0 0 1px #0d0f10, 0 0 0 3px #4a5055, 0 0 0 4px #0d0f10, 0 14px 30px rgba(0,0,0,0.7)">
+    <span aria-hidden="true" style="position: absolute; left: -5px; top: -5px; width: 8px; height: 8px; transform: rotate(45deg); background: #7fe3d4; box-shadow: 0 0 6px #7fe3d4"></span>
+    <span aria-hidden="true" style="position: absolute; right: -5px; top: -5px; width: 8px; height: 8px; transform: rotate(45deg); background: #7fe3d4; box-shadow: 0 0 6px #7fe3d4"></span>
+
+    <div style="display: flex; align-items: center; gap: 8px">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#7fe3d4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"></circle><path d="M2.5 20c.8-4 3.4-6 6.5-6s5.7 2 6.5 6 M16 4.5a3.5 3.5 0 0 1 0 7 M18 14c2 .8 3.2 2.8 3.5 6"></path></svg>
+      <h2 style="margin: 0; font-family: Cinzel, serif; font-size: 16px; font-weight: 700; letter-spacing: 0.16em; color: #f2ecdf">FRIENDS</h2>
+      <span style="display: flex; align-items: center; gap: 5px; font-size: 12px; color: #7fe3d4"><span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; background: #7fe3d4; box-shadow: 0 0 6px #7fe3d4"></span>{{ onlineCount }} online</span>
+      <span style="flex: 1"></span>
+      <button aria-label="Close friends (F)" style="width: 26px; height: 26px; padding: 0; border-radius: 3px; border: 1px solid #2c3034; background: linear-gradient(180deg, #33383c, #232629); cursor: pointer; display: flex; align-items: center; justify-content: center"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#c9c4b9" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12 M18 6L6 18"></path></svg></button>
+    </div>
+
+    <div role="tablist" style="display: flex; gap: 4px; padding: 3px; border-radius: 3px; background: #121416">
+      <sc-for list="{{ tabs }}" as="t" hint-placeholder-count="3">
+        <button role="tab" aria-selected="{{ t.on }}" onClick="{{ t.pick }}" style="{{ t.style }}">{{ t.label }}<sc-if value="{{ t.badge }}" hint-placeholder-val="{{ false }}"><span style="min-width: 16px; height: 16px; padding: 0 4px; box-sizing: border-box; border-radius: 8px; background: #e0675a; color: #1a0b09; font-size: 11px; line-height: 16px">{{ t.badge }}</span></sc-if></button>
+      </sc-for>
+    </div>
+
+    <!-- Add by name -->
+    <div style="display: flex; flex-direction: column; gap: 4px">
+      <div style="display: flex; gap: 6px">
+        <span style="flex: 1; height: 34px; display: flex; align-items: center; gap: 8px; padding: 0 8px; border-radius: 3px; background: #121416; box-shadow: inset 0 2px 4px rgba(0,0,0,0.6), 0 0 0 1px {{ addRing }}">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8f8a80" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="8" r="4"></circle><path d="M3 20c1-4 3.5-6 7-6 M18 13v6 M15 16h6"></path></svg>
+          <input aria-label="Traveller name to add" placeholder="Add a traveller by name" value="{{ draft }}" onInput="{{ typeDraft }}" style="flex: 1; min-width: 0; border: 0; background: transparent; font: 14px 'Source Sans 3', sans-serif; color: #e8e3d8; outline: none">
+        </span>
+        <button class="rf-hover" onClick="{{ add }}" aria-label="Send friend request" style="width: 40px; height: 34px; padding: 0; border-radius: 3px; border: 1px solid #7fe3d4; background: radial-gradient(circle at 50% 30%, rgba(127,227,212,0.3), rgba(127,227,212,0.08) 80%); cursor: pointer; display: flex; align-items: center; justify-content: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#7fe3d4" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14 M5 12h14"></path></svg></button>
+      </div>
+      <sc-if value="{{ addError }}" hint-placeholder-val="{{ false }}"><span role="alert" style="font-size: 12px; color: #f0a99f">{{ addError }}</span></sc-if>
+    </div>
+
+    <div style="flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; margin: 0 -4px; padding: 0 4px">
+      <!-- Friends tab -->
+      <sc-if value="{{ onFriends }}" hint-placeholder-val="{{ true }}">
+        <sc-for list="{{ groups }}" as="g" hint-placeholder-count="2">
+          <div style="padding: 6px 2px 2px; font-size: 11px; font-weight: 700; letter-spacing: 0.16em; color: #8f8a80">{{ g.title }}</div>
+          <sc-for list="{{ g.rows }}" as="f" hint-placeholder-count="3">
+            <div style="{{ f.wrap }}">
+              <button class="rf-row" aria-expanded="{{ f.open }}" onClick="{{ f.pick }}" style="width: 100%; height: 50px; padding: 0 8px; display: flex; align-items: center; gap: 10px; border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; text-align: left">
+                <span aria-hidden="true" style="position: relative; width: 34px; height: 34px; flex: none">
+                  <span style="position: absolute; inset: 0; clip-path: polygon(30% 0, 70% 0, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0 70%, 0 30%); background: {{ f.tile }}; display: flex; align-items: center; justify-content: center; font: 700 15px Cinzel, serif; color: {{ f.initialColor }}">{{ f.initial }}</span>
+                  <span style="position: absolute; right: -2px; bottom: -2px; width: 11px; height: 11px; border-radius: 50%; background: {{ f.dot }}; box-shadow: 0 0 0 2px #24282b"></span>
+                </span>
+                <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px">
+                  <span style="font-size: 15px; font-weight: 700; color: {{ f.nameColor }}">{{ f.name }}</span>
+                  <span style="display: flex; align-items: center; gap: 5px; font-size: 12px; color: #8f8a80; white-space: nowrap; overflow: hidden"><img src="{{ f.actImg }}" alt="" style="{{ f.actImgStyle }}">{{ f.activity }}</span>
+                </span>
+                <span title="Total level" style="display: flex; align-items: center; gap: 3px; font-size: 13px; color: #b9b4aa"><svg width="12" height="12" viewBox="0 0 24 24" fill="#f2e27a" aria-hidden="true"><path d="M12 2l3 7 7 .5-5.5 4.5 2 7L12 17l-6.5 4 2-7L2 9.5 9 9z"></path></svg>{{ f.total }}</span>
+              </button>
+              <sc-if value="{{ f.open }}" hint-placeholder-val="{{ false }}">
+                <sc-if value="{{ f.confirming }}" hint-placeholder-val="{{ false }}">
+                  <div style="display: flex; align-items: center; gap: 6px; padding: 0 8px 8px; font-size: 13px; color: #e0a39a">
+                    <span style="flex: 1">Remove {{ f.name }} from friends?</span>
+                    <button class="rf-hover" onClick="{{ f.keep }}" style="height: 28px; padding: 0 10px; border-radius: 3px; border: 1px solid #3a3f43; background: #23272a; color: #e8e3d8; font: 600 12px 'Source Sans 3', sans-serif; cursor: pointer">Keep</button>
+                    <button class="rf-hover" onClick="{{ f.remove }}" style="height: 28px; padding: 0 10px; border-radius: 3px; border: 1px solid #e0675a; background: #5e2620; color: #f2ecdf; font: 700 12px 'Source Sans 3', sans-serif; cursor: pointer">Remove</button>
+                  </div>
+                </sc-if>
+                <sc-if value="{{ f.acting }}" hint-placeholder-val="{{ true }}">
+                  <div style="display: flex; gap: 4px; padding: 0 8px 8px">
+                    <sc-for list="{{ f.actions }}" as="a" hint-placeholder-count="4">
+                      <button class="rf-hover" title="{{ a.label }}" aria-label="{{ a.label }}" aria-disabled="{{ a.disabled }}" onClick="{{ a.run }}" style="{{ a.style }}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="{{ a.stroke }}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ a.icon }}"></path></svg>{{ a.short }}</button>
+                    </sc-for>
+                  </div>
+                </sc-if>
+              </sc-if>
+            </div>
+          </sc-for>
+        </sc-for>
+        <sc-if value="{{ noFriends }}" hint-placeholder-val="{{ false }}"><div style="padding: 30px 10px; text-align: center; font-size: 14px; color: #8f8a80">No friends yet. Add someone by name above.</div></sc-if>
+      </sc-if>
+
+      <!-- Requests tab -->
+      <sc-if value="{{ onRequests }}" hint-placeholder-val="{{ false }}">
+        <div style="padding: 6px 2px 2px; font-size: 11px; font-weight: 700; letter-spacing: 0.16em; color: #8f8a80">WANTS TO BE FRIENDS</div>
+        <sc-for list="{{ incoming }}" as="r" hint-placeholder-count="1">
+          <div style="height: 50px; padding: 0 8px; display: flex; align-items: center; gap: 10px; border-radius: 3px; background: rgba(127,227,212,0.06)">
+            <span aria-hidden="true" style="width: 34px; height: 34px; flex: none; clip-path: polygon(30% 0, 70% 0, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0 70%, 0 30%); background: #3a3f43; display: flex; align-items: center; justify-content: center; font: 700 15px Cinzel, serif; color: #f2ecdf">{{ r.initial }}</span>
+            <span style="flex: 1; font-size: 15px; font-weight: 700">{{ r.name }}</span>
+            <button class="rf-hover" aria-label="Accept {{ r.name }}" onClick="{{ r.accept }}" style="width: 34px; height: 30px; padding: 0; border-radius: 3px; border: 1px solid #7fe3d4; background: rgba(127,227,212,0.15); cursor: pointer; display: flex; align-items: center; justify-content: center"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#7fe3d4" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg></button>
+            <button class="rf-hover" aria-label="Decline {{ r.name }}" onClick="{{ r.decline }}" style="width: 34px; height: 30px; padding: 0; border-radius: 3px; border: 1px solid #3a3f43; background: #23272a; cursor: pointer; display: flex; align-items: center; justify-content: center"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#c9c4b9" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12 M18 6L6 18"></path></svg></button>
+          </div>
+        </sc-for>
+        <sc-if value="{{ noIncoming }}" hint-placeholder-val="{{ false }}"><div style="padding: 8px 2px; font-size: 13px; color: #5a6066">Nothing waiting.</div></sc-if>
+        <div style="padding: 10px 2px 2px; font-size: 11px; font-weight: 700; letter-spacing: 0.16em; color: #8f8a80">SENT</div>
+        <sc-for list="{{ outgoing }}" as="o" hint-placeholder-count="1">
+          <div style="height: 40px; padding: 0 8px; display: flex; align-items: center; gap: 10px">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8f8a80" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>
+            <span style="flex: 1; font-size: 14px">{{ o.name }} <span style="color: #5a6066">· waiting</span></span>
+            <button class="rf-hover" onClick="{{ o.cancel }}" style="height: 26px; padding: 0 8px; border-radius: 3px; border: 1px solid #3a3f43; background: #23272a; color: #b9b4aa; font: 600 12px 'Source Sans 3', sans-serif; cursor: pointer">Cancel</button>
+          </div>
+        </sc-for>
+        <sc-if value="{{ noOutgoing }}" hint-placeholder-val="{{ false }}"><div style="padding: 8px 2px; font-size: 13px; color: #5a6066">No requests sent.</div></sc-if>
+      </sc-if>
+
+      <!-- Ignored tab -->
+      <sc-if value="{{ onIgnored }}" hint-placeholder-val="{{ false }}">
+        <div style="padding: 6px 2px 6px; font-size: 12px; line-height: 17px; color: #8f8a80">You won't see their chat, whispers or requests.</div>
+        <sc-for list="{{ ignored }}" as="x" hint-placeholder-count="1">
+          <div style="height: 40px; padding: 0 8px; display: flex; align-items: center; gap: 10px">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#e0a39a" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M6 6l12 12"></path></svg>
+            <span style="flex: 1; font-size: 14px">{{ x.name }}</span>
+            <button class="rf-hover" onClick="{{ x.unignore }}" style="height: 26px; padding: 0 8px; border-radius: 3px; border: 1px solid #3a3f43; background: #23272a; color: #b9b4aa; font: 600 12px 'Source Sans 3', sans-serif; cursor: pointer">Unignore</button>
+          </div>
+        </sc-for>
+        <sc-if value="{{ noIgnored }}" hint-placeholder-val="{{ false }}"><div style="padding: 8px 2px; font-size: 13px; color: #5a6066">Nobody ignored.</div></sc-if>
+      </sc-if>
+    </div>
+
+    <!-- Appear offline -->
+    <button type="button" role="switch" aria-checked="{{ hiddenChecked }}" onClick="{{ toggleHidden }}" style="display: flex; align-items: center; gap: 10px; padding: 8px 2px 0; border: 0; border-top: 1px solid #2c3034; background: transparent; color: #c9c4b9; font: 13px 'Source Sans 3', sans-serif; cursor: pointer; text-align: left">
+      <span aria-hidden="true" style="position: relative; width: 34px; height: 18px; border-radius: 9px; background: {{ switchBg }}; box-shadow: inset 0 0 0 1px #3a3f43"><span style="position: absolute; top: 2px; left: {{ knobLeft }}px; width: 14px; height: 14px; border-radius: 50%; background: #f2ecdf"></span></span>
+      <span style="flex: 1">Appear offline</span>
+      <span style="font-size: 12px; color: #5a6066">{{ hiddenNote }}</span>
+    </button>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"vw":{"editor":"int","default":1280},"vh":{"editor":"int","default":720},"$preview":{"width":1280,"height":720}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    // Friends are a proposal (no friends system in the game yet). Sample players.
+    this.state = {
+      tab: 'friends', open: 'Maelis', confirm: '', draft: '', addError: '', toast: '', hidden: false,
+      friends: [
+        { name: 'Maelis', status: 'online', act: 'axe', activity: 'Woodcutting · Willowmere', total: 52 },
+        { name: 'Torvin', status: 'busy', act: 'sword', activity: 'In combat · The Mire', total: 61 },
+        { name: 'Juniper', status: 'online', act: 'hammer', activity: 'Smithing · Willowmere', total: 33 },
+        { name: 'Quill', status: 'away', act: '', activity: 'Away · Willowmere', total: 18 },
+        { name: 'Osric', status: 'offline', act: '', activity: 'Last seen 2 days ago', total: 40 },
+        { name: 'Hollis', status: 'offline', act: '', activity: 'Last seen 3 weeks ago', total: 12 }
+      ],
+      incoming: ['Brisa'], outgoing: ['Wrenna'], ignored: ['Grubgrub']
+    };
+  }
+  renderVals() { var v = this.screenVals(); v.vw = this.props.vw || 1280; v.vh = this.props.vh || 720; return v; }
+  screenVals() {
+    var self = this, st = this.state;
+    var IMG = { axe: '/_blob/ce6dd7bf0056ca0e370813eca4566b21', sword: '/_blob/fd1f231a9c29603bae3e8b20ddaf29bf', hammer: '/_blob/e123f81a62c4cbb61e476f3e3b250040' };
+    var DOT = { online: '#7fe3d4', busy: '#e0675a', away: '#f2c86a', offline: '#4a5055' };
+    var ICON = {
+      whisper: 'M4 5h16v11H9l-5 4z M8 10h8', invite: 'M9 8a3.5 3.5 0 1 0 .1 0 M3 20c.8-4 3.2-6 6-6s5.2 2 6 6 M18 8v6 M15 11h6',
+      ignore: 'M12 3a9 9 0 1 0 .1 0z M6 6l12 12', remove: 'M4 7h16 M9 7V4h6v3 M6 7l1 13h10l1-13'
+    };
+    var set = function (s) { self.setState(s); };
+    var on = function (o) { return o.status !== 'offline'; };
+    var tab = function (id, label, badge) {
+      var sel = st.tab === id;
+      return { label: label, badge: badge || 0, on: sel ? 'true' : 'false', pick: function () { set({ tab: id, confirm: '' }); },
+        style: 'flex: 1; height: 30px; display: flex; align-items: center; justify-content: center; gap: 6px; border-radius: 2px; border: 0; cursor: pointer; font: 700 13px \'Source Sans 3\', sans-serif; ' + (sel ? 'background: linear-gradient(180deg, #4a5055, #33383c); color: #f2ecdf; box-shadow: inset 0 -2px 0 #7fe3d4' : 'background: transparent; color: #8f8a80') };
+    };
+    var row = function (f) {
+      var open = st.open === f.name, online = on(f), confirming = open && st.confirm === f.name;
+      var a = function (label, short, icon, run, disabled, danger) {
+        return { label: label, short: short, icon: ICON[icon], disabled: disabled ? 'true' : 'false', run: disabled ? function () {} : run, stroke: disabled ? '#4a5055' : danger ? '#e0a39a' : '#c9c4b9',
+          style: 'flex: ' + (short ? 1 : 'none') + '; ' + (short ? '' : 'width: 34px; ') + 'height: 30px; padding: 0 6px; display: flex; align-items: center; justify-content: center; gap: 5px; border-radius: 3px; font: 600 12px \'Source Sans 3\', sans-serif; cursor: ' + (disabled ? 'not-allowed' : 'pointer') + '; ' + (disabled ? 'border: 1px solid #2c3034; background: #1b1e20; color: #4a5055' : danger ? 'border: 1px solid #5a3a36; background: #2a2220; color: #e0a39a' : 'border: 1px solid #3a3f43; background: linear-gradient(180deg, #33383c, #232629); color: #e8e3d8') };
+      };
+      return {
+        name: f.name, initial: f.name[0], total: f.total, activity: f.activity, dot: DOT[f.status],
+        nameColor: online ? '#f2ecdf' : '#8f8a80', initialColor: online ? '#f2ecdf' : '#5a6066', tile: online ? '#3a3f43' : '#23272a',
+        actImg: f.act ? IMG[f.act] : '', actImgStyle: f.act ? 'width: 16px; height: 16px; object-fit: contain' : 'display: none',
+        open: open, confirming: confirming, acting: open && !confirming,
+        wrap: 'border-radius: 3px; ' + (open ? 'background: rgba(127,227,212,0.08); box-shadow: inset 2px 0 0 #7fe3d4' : ''),
+        pick: function () { set({ open: self.state.open === f.name ? '' : f.name, confirm: '' }); },
+        keep: function () { set({ confirm: '' }); },
+        remove: function () { set({ friends: self.state.friends.filter(function (x) { return x.name !== f.name; }), open: '', confirm: '', toast: f.name + ' removed from friends' }); },
+        actions: [
+          a('Whisper ' + f.name, 'Whisper', 'whisper', function () { set({ toast: 'Chat opened: /w ' + f.name }); }, !online),
+          a('Invite ' + f.name + ' to your party', 'Invite', 'invite', function () { set({ toast: 'Party invite sent to ' + f.name }); }, !online),
+          a('Ignore ' + f.name, '', 'ignore', function () { var s = self.state; set({ friends: s.friends.filter(function (x) { return x.name !== f.name; }), ignored: s.ignored.concat([f.name]), open: '', toast: 'Ignoring ' + f.name }); }),
+          a('Remove ' + f.name, '', 'remove', function () { set({ confirm: f.name }); }, false, true)
+        ]
+      };
+    };
+    var onl = st.friends.filter(on), off = st.friends.filter(function (f) { return !on(f); });
+    var groups = [];
+    if (onl.length) groups.push({ title: 'ONLINE · ' + onl.length, rows: onl.map(row) });
+    if (off.length) groups.push({ title: 'OFFLINE · ' + off.length, rows: off.map(row) });
+    var names = function () { return st.friends.map(function (f) { return f.name.toLowerCase(); }); };
+    return {
+      onlineCount: onl.length, toast: st.toast,
+      tabs: [tab('friends', 'Friends'), tab('requests', 'Requests', st.incoming.length), tab('ignored', 'Ignored')],
+      onFriends: st.tab === 'friends', onRequests: st.tab === 'requests', onIgnored: st.tab === 'ignored',
+      groups: groups, noFriends: !st.friends.length,
+      draft: st.draft, addError: st.addError, addRing: st.addError ? '#e0675a' : '#2c3034',
+      typeDraft: function (e) { set({ draft: e.target.value, addError: '' }); },
+      add: function () {
+        var s = self.state, n = s.draft.trim(), low = n.toLowerCase();
+        var err = !n ? 'Enter a traveller name.' : new TextEncoder().encode(n).length > 32 ? 'Names fit in 32 bytes.' : low === 'ashlin' ? 'That’s you.' :
+          names().indexOf(low) >= 0 ? n + ' is already a friend.' : s.outgoing.some(function (o) { return o.toLowerCase() === low; }) ? 'Request already sent.' : '';
+        if (err) { set({ addError: err }); return; }
+        set({ outgoing: s.outgoing.concat([n]), draft: '', addError: '', toast: 'Friend request sent to ' + n });
+      },
+      incoming: st.incoming.map(function (n) {
+        return { name: n, initial: n[0],
+          accept: function () { var s = self.state; set({ incoming: s.incoming.filter(function (x) { return x !== n; }), friends: s.friends.concat([{ name: n, status: 'online', act: '', activity: 'Online · Willowmere', total: 9 }]), toast: n + ' is now your friend' }); },
+          decline: function () { set({ incoming: self.state.incoming.filter(function (x) { return x !== n; }) }); } };
+      }),
+      noIncoming: !st.incoming.length,
+      outgoing: st.outgoing.map(function (n) { return { name: n, cancel: function () { set({ outgoing: self.state.outgoing.filter(function (x) { return x !== n; }) }); } }; }),
+      noOutgoing: !st.outgoing.length,
+      ignored: st.ignored.map(function (n) { return { name: n, unignore: function () { set({ ignored: self.state.ignored.filter(function (x) { return x !== n; }), toast: 'No longer ignoring ' + n }); } }; }),
+      noIgnored: !st.ignored.length,
+      hiddenChecked: st.hidden ? 'true' : 'false', switchBg: st.hidden ? '#3fae9f' : '#121416', knobLeft: st.hidden ? 18 : 2,
+      hiddenNote: st.hidden ? 'Friends see you as offline' : '',
+      toggleHidden: function () { set({ hidden: !self.state.hidden }); }
+    };
+  }
+}
+</script>
+</body>
+</html>

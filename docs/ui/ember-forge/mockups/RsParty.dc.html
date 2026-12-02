@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Runestone party</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&amp;family=Source+Sans+3:wght@400;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#7fe3d4}a:hover{color:#b5f2e8}
+.rs8-world{background:url(/_blob/b8644891b23e35ae11d8b0690dbd23eb) center/132% auto no-repeat #2b2a22}
+.rs8-hover:hover{filter:brightness(1.25)}
+</style>
+</helmet>
+<div class="rs8-world" style="width: {{ vw }}px; height: {{ vh }}px; position: relative; overflow: hidden; font-family: 'Source Sans 3', sans-serif; color: #e8e3d8">
+
+  <div style="position: absolute; left: 14px; top: 16px">
+    <dc-import name="RsQuest" hint-size="330px,196px"></dc-import>
+  </div>
+  <div style="position: absolute; right: 14px; top: 14px">
+    <dc-import name="RsMinimap" hint-size="236px,204px"></dc-import>
+  </div>
+  <div style="position: absolute; left: 18px; bottom: 18px">
+    <dc-import name="RsChat" hint-size="500px,236px"></dc-import>
+  </div>
+  <div style="position: absolute; right: 14px; bottom: 18px">
+    <dc-import name="RsRibbon" active="party" hint-size="52px,420px"></dc-import>
+  </div>
+
+  <!-- Party frames on the HUD (stay when the panel closes) -->
+  <ul aria-label="Party members on screen" style="position: absolute; left: 14px; top: 228px; list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px">
+    <sc-for list="{{ frames }}" as="f" hint-placeholder-count="2">
+      <li style="display: flex; align-items: center; gap: 8px; width: 190px; padding: 4px 8px 4px 4px; border-radius: 22px; background: linear-gradient(90deg, rgba(20,23,25,0.85), rgba(20,23,25,0.45)); box-shadow: 0 0 0 1px rgba(13,15,16,0.8)">
+        <span style="{{ f.portrait }}"><span style="font-family: Cinzel, serif; font-weight: 700; font-size: 14px; color: #f2ecdf">{{ f.initial }}</span></span>
+        <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px">
+          <span style="display: flex; justify-content: space-between; font-size: 13px; font-weight: 700; line-height: 15px"><span>{{ f.name }}</span><span style="color: #b9b4aa; display: flex; align-items: center; gap: 2px"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#e0675a" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M5 19L19 5 M15 5h4v4"></path></svg>{{ f.combat }}</span></span>
+          <span role="img" aria-label="{{ f.hpAria }}" style="display: block; height: 5px; border-radius: 3px; background: #0d0f10"><span style="{{ f.hpStyle }}"></span></span>
+        </span>
+      </li>
+    </sc-for>
+  </ul>
+
+  <!-- ===== Party panel ===== -->
+  <section aria-label="Party" style="position: absolute; right: 74px; bottom: 18px; width: 240px; height: 464px; box-sizing: border-box; padding: 12px; border-radius: 4px; display: flex; flex-direction: column; gap: 10px; background: radial-gradient(circle at 20% 10%, rgba(255,255,255,0.06), transparent 40%), radial-gradient(circle at 85% 95%, rgba(0,0,0,0.3), transparent 50%), linear-gradient(170deg, #464b50 0%, #2f3337 55%, #24282b 100%); box-shadow: inset 0 1px 0 rgba(255,255,255,0.16), inset 0 -2px 0 rgba(0,0,0,0.45), 0 0 0 1px #0d0f10, 0 0 0 3px #4a5055, 0 0 0 4px #0d0f10, 0 10px 22px rgba(0,0,0,0.6)">
+    <span aria-hidden="true" style="position: absolute; left: -5px; top: -5px; width: 8px; height: 8px; transform: rotate(45deg); background: #7fe3d4; box-shadow: 0 0 6px #7fe3d4"></span>
+    <span aria-hidden="true" style="position: absolute; left: -5px; bottom: -5px; width: 8px; height: 8px; transform: rotate(45deg); background: #7fe3d4; box-shadow: 0 0 6px #7fe3d4"></span>
+    <span aria-hidden="true" style="position: absolute; right: -5px; bottom: -5px; width: 8px; height: 8px; transform: rotate(45deg); background: #7fe3d4; box-shadow: 0 0 6px #7fe3d4"></span>
+
+    <div style="display: flex; align-items: center; gap: 8px">
+      <span aria-hidden="true" style="flex: 1; height: 1px; background: linear-gradient(90deg, transparent, rgba(127,227,212,0.6))"></span>
+      <h2 style="margin: 0; font-family: Cinzel, serif; font-size: 14px; font-weight: 700; letter-spacing: 0.2em; color: #f2ecdf; text-shadow: 0 -1px 0 #000, 0 1px 0 rgba(255,255,255,0.12)">PARTY</h2>
+      <span style="font-size: 12px; font-weight: 700; color: #7fe3d4">3/4</span>
+      <span aria-hidden="true" style="flex: 1; height: 1px; background: linear-gradient(90deg, rgba(127,227,212,0.6), transparent)"></span>
+      <button aria-label="Close party (P)" style="width: 24px; height: 24px; padding: 0; border-radius: 3px; border: 1px solid #2c3034; background: linear-gradient(180deg, #33383c, #232629); cursor: pointer; display: flex; align-items: center; justify-content: center"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#b9b4aa" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+    </div>
+
+    <!-- Member cards -->
+    <ul aria-label="Members" style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px">
+      <sc-for list="{{ members }}" as="m" hint-placeholder-count="4">
+        <li style="{{ m.cardStyle }}">
+          <sc-if value="{{ m.filled }}" hint-placeholder-val="{{ true }}">
+            <span style="{{ m.portrait }}">
+              <span style="font-family: Cinzel, serif; font-weight: 700; font-size: 16px; color: #f2ecdf">{{ m.initial }}</span>
+              <sc-if value="{{ m.leader }}" hint-placeholder-val="{{ false }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="#f2e27a" stroke="#2a2408" stroke-width="1.5" role="img" aria-label="Party leader" style="position: absolute; left: -5px; top: -7px"><path d="M3 8l4 4 5-7 5 7 4-4-2 11H5z"></path></svg></sc-if>
+            </span>
+            <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px">
+              <span style="display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 700; line-height: 16px">
+                <span style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ m.name }}</span>
+                <span style="margin-left: auto; display: flex; align-items: center; gap: 2px; font-size: 12px; color: #b9b4aa"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#e0675a" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M5 19L19 5 M15 5h4v4"></path></svg>{{ m.combat }}</span>
+              </span>
+              <span role="img" aria-label="{{ m.hpAria }}" style="display: block; height: 6px; border-radius: 3px; background: #0d0f10"><span style="{{ m.hpStyle }}"></span></span>
+              <span style="display: flex; align-items: center; gap: 4px; font-size: 12px; color: {{ m.whereColor }}">
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6-6-6-11a6 6 0 0 1 12 0c0 5-6 11-6 11z"></path></svg>{{ m.where }}
+              </span>
+            </span>
+            <sc-if value="{{ m.canAct }}" hint-placeholder-val="{{ false }}">
+              <button class="rs8-hover" aria-label="{{ m.moreAria }}" style="width: 26px; height: 26px; flex: none; padding: 0; border-radius: 3px; border: 1px solid #2c3034; background: linear-gradient(180deg, #33383c, #232629); cursor: pointer; display: flex; align-items: center; justify-content: center"><svg width="14" height="14" viewBox="0 0 24 24" fill="#b9b4aa" aria-hidden="true"><circle cx="5" cy="12" r="2"></circle><circle cx="12" cy="12" r="2"></circle><circle cx="19" cy="12" r="2"></circle></svg></button>
+            </sc-if>
+          </sc-if>
+          <sc-if value="{{ m.empty }}" hint-placeholder-val="{{ false }}">
+            <button class="rs8-hover" style="width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; border: 0; background: transparent; color: #7fe3d4; font: 700 14px 'Source Sans 3', sans-serif; cursor: pointer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#7fe3d4" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14 M5 12h14"></path></svg>Invite</button>
+          </sc-if>
+        </li>
+      </sc-for>
+    </ul>
+
+    <!-- Nearby -->
+    <div style="flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 4px">
+      <div style="display: flex; align-items: center; gap: 6px; font-family: Cinzel, serif; font-size: 10px; font-weight: 700; letter-spacing: 0.18em; color: #8f8a80"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#8f8a80" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6-6-6-11a6 6 0 0 1 12 0c0 5-6 11-6 11z"></path></svg>NEARBY</div>
+      <ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px">
+        <li style="display: flex; align-items: center; gap: 8px; padding: 4px 4px 4px 6px; border-radius: 3px; background: #121416"><span style="width: 24px; height: 24px; border-radius: 50%; background: radial-gradient(circle at 40% 30%, #5a4a7a, #221a33); display: flex; align-items: center; justify-content: center; font-family: Cinzel, serif; font-size: 12px; font-weight: 700">M</span><span style="flex: 1; font-size: 13px; font-weight: 700">Moss</span><span style="font-size: 12px; color: #b9b4aa">4</span><button class="rs8-hover" aria-label="Invite Moss" style="width: 26px; height: 26px; padding: 0; border-radius: 3px; border: 1px solid #3fae9f; background: rgba(127,227,212,0.12); cursor: pointer; display: flex; align-items: center; justify-content: center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#7fe3d4" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14 M5 12h14"></path></svg></button></li>
+        <li style="display: flex; align-items: center; gap: 8px; padding: 4px 4px 4px 6px; border-radius: 3px; background: #121416"><span style="width: 24px; height: 24px; border-radius: 50%; background: radial-gradient(circle at 40% 30%, #7a5a3a, #33221a); display: flex; align-items: center; justify-content: center; font-family: Cinzel, serif; font-size: 12px; font-weight: 700">B</span><span style="flex: 1; font-size: 13px; font-weight: 700">Bramble</span><span style="font-size: 12px; color: #b9b4aa">11</span><button class="rs8-hover" aria-label="Invite Bramble" style="width: 26px; height: 26px; padding: 0; border-radius: 3px; border: 1px solid #3fae9f; background: rgba(127,227,212,0.12); cursor: pointer; display: flex; align-items: center; justify-content: center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#7fe3d4" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14 M5 12h14"></path></svg></button></li>
+      </ul>
+    </div>
+
+    <div style="display: flex; gap: 6px">
+      <button class="rs8-hover" aria-label="Party chat" style="flex: 1; height: 32px; display: flex; align-items: center; justify-content: center; gap: 6px; border-radius: 3px; border: 1px solid #5a6066; background: linear-gradient(180deg, #3d4246, #26292c); color: #e8e3d8; font: 700 13px 'Source Sans 3', sans-serif; cursor: pointer"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#e8e3d8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"></path></svg>Chat</button>
+      <button class="rs8-hover" aria-label="Leave party" style="width: 44px; height: 32px; border-radius: 3px; border: 1px solid #7a3a33; background: linear-gradient(180deg, #4a2a26, #2a1816); cursor: pointer; display: flex; align-items: center; justify-content: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#f0a99f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h5v16h-5 M10 8l-4 4 4 4 M6 12h10"></path></svg></button>
+    </div>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"vw":{"editor":"int","default":1280},"vh":{"editor":"int","default":720},"$preview":{"width":1280,"height":720}}'>
+class Component extends DCLogic {
+  renderVals() { var v = this.screenVals(); v.vw = this.props.vw || 1280; v.vh = this.props.vh || 720; return v; }
+  screenVals() {
+    var people = [
+      { name: 'Traveller (you)', short: 'Traveller', initial: 'T', combat: 19, hp: 100, where: 'Willowmere', near: true, leader: true, you: true, tint: '#3a5a55,#142422' },
+      { name: 'Wren', short: 'Wren', initial: 'W', combat: 14, hp: 62, where: 'Copper Scar', near: false, tint: '#3a4a6b,#151b2a' },
+      { name: 'Ash', short: 'Ash', initial: 'A', combat: 22, hp: 88, where: 'Willowmere', near: true, tint: '#6b3a3a,#2a1515' }
+    ];
+    var hpColor = function (hp) { return hp > 50 ? 'linear-gradient(90deg, #b8463b, #e0675a)' : 'linear-gradient(90deg, #a8582a, #e09a4a)'; };
+    var portrait = function (p, size) {
+      var t = p.tint.split(',');
+      return 'position: relative; width: ' + size + 'px; height: ' + size + 'px; flex: none; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: radial-gradient(circle at 40% 30%, ' + t[0] + ', ' + t[1] + '); box-shadow: 0 0 0 1px #0d0f10, 0 0 0 2px ' + (p.near ? '#4a5055' : '#2c3034');
+    };
+    var members = people.map(function (p) {
+      return {
+        filled: true, empty: false, name: p.name, initial: p.initial, combat: p.combat, leader: !!p.leader,
+        where: p.near ? 'Nearby · ' + p.where : p.where, whereColor: p.near ? '#7fe3d4' : '#b9b4aa',
+        canAct: !p.you, moreAria: 'Options for ' + p.short,
+        hpAria: p.short + ' health ' + p.hp + '%',
+        hpStyle: 'display: block; width: ' + p.hp + '%; height: 100%; border-radius: 3px; background: ' + hpColor(p.hp),
+        portrait: portrait(p, 40),
+        cardStyle: 'display: flex; align-items: center; gap: 10px; min-height: 58px; box-sizing: border-box; padding: 6px 8px; border-radius: 3px; ' + (p.you ? 'border: 1px solid #3fae9f; background: radial-gradient(circle at 15% 50%, rgba(127,227,212,0.12), #1b1e20 70%)' : 'border: 1px solid #0d0f10; background: linear-gradient(180deg, #2a2e31, #1b1e20)')
+      };
+    });
+    members.push({ filled: false, empty: true, cardStyle: 'display: flex; min-height: 44px; box-sizing: border-box; border-radius: 3px; border: 1px dashed #3fae9f; background: rgba(127,227,212,0.05)' });
+
+    var frames = people.filter(function (p) { return !p.you; }).map(function (p) {
+      return { name: p.short, initial: p.initial, combat: p.combat, hpAria: p.short + ' health ' + p.hp + '%',
+        hpStyle: 'display: block; width: ' + p.hp + '%; height: 100%; border-radius: 3px; background: ' + hpColor(p.hp),
+        portrait: portrait(p, 32) };
+    });
+    return { members: members, frames: frames };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Runestone loading</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&amp;family=Source+Sans+3:wght@400;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.rlo-art{background:url(/_blob/b8644891b23e35ae11d8b0690dbd23eb) 40% 45%/190% auto no-repeat #2b2a22;animation:rlo-drift 40s ease-in-out infinite alternate}
+@keyframes rlo-drift{to{background-position:60% 55%}}
+@keyframes rlo-pulse{50%{opacity:.45}}
+@keyframes rlo-spin{to{transform:rotate(360deg)}}
+.rlo-hover:hover{filter:brightness(1.25)}
+@media (prefers-reduced-motion: reduce){.rlo-art,.rlo-anim{animation:none !important}}
+</style>
+</helmet>
+<div style="width: {{ vw }}px; height: {{ vh }}px; position: relative; overflow: hidden; font-family: 'Source Sans 3', sans-serif; color: #e8e3d8; background: #0d0f10">
+  <!-- Slow drift across the destination -->
+  <div class="rlo-art" aria-hidden="true" style="position: absolute; inset: 0; filter: saturate(0.85)"></div>
+  <div aria-hidden="true" style="position: absolute; inset: 0; background: linear-gradient(180deg, rgba(5,7,8,0.55) 0%, rgba(5,7,8,0) 30%, rgba(5,7,8,0.2) 55%, rgba(5,7,8,0.92) 85%, #050708 100%)"></div>
+
+  <!-- Destination -->
+  <div style="position: absolute; left: 0; right: 0; top: calc(50% - 40px); display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center">
+    <div style="font-size: 13px; font-weight: 700; letter-spacing: 0.34em; color: #7fe3d4; text-shadow: 0 0 10px rgba(127,227,212,0.6)">ENTERING</div>
+    <h1 style="margin: 0; font-family: Cinzel, serif; font-size: 56px; font-weight: 700; letter-spacing: 0.08em; line-height: 62px; color: #efe6d6; text-shadow: 0 0 24px rgba(0,0,0,0.9), 0 3px 0 #000">Willowmere</h1>
+    <div aria-hidden="true" style="width: 300px; height: 1px; background: linear-gradient(90deg, transparent, rgba(127,227,212,0.8), transparent)"></div>
+  </div>
+
+  <!-- Tip card -->
+  <section aria-label="Tip" style="position: absolute; left: calc(50% - 300px); bottom: 118px; width: 600px; box-sizing: border-box; padding: 10px 10px 10px 12px; display: flex; align-items: center; gap: 14px; border-radius: 4px; background: linear-gradient(170deg, rgba(70,75,80,0.85), rgba(36,40,43,0.9)); box-shadow: inset 0 1px 0 rgba(255,255,255,0.12), 0 0 0 1px #0d0f10, 0 0 0 2px #4a5055">
+    <span aria-hidden="true" style="width: 56px; height: 56px; flex: none; display: flex; align-items: center; justify-content: center; clip-path: polygon(30% 0, 70% 0, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0 70%, 0 30%); background: radial-gradient(circle at 50% 40%, rgba(127,227,212,0.25), #121416 75%)"><img src="{{ tip.img }}" alt="" style="width: 42px; height: 42px; object-fit: contain"></span>
+    <div style="flex: 1; min-width: 0">
+      <div style="font-size: 11px; font-weight: 700; letter-spacing: 0.16em; color: #8f8a80">TIP {{ tipNo }} OF {{ tipCount }}</div>
+      <div aria-live="polite" style="font-size: 15px; line-height: 21px; color: #f2ecdf">{{ tip.text }}</div>
+    </div>
+    <div style="display: flex; gap: 4px">
+      <button class="rlo-hover" aria-label="Previous tip" onClick="{{ prevTip }}" style="width: 32px; height: 32px; border-radius: 50%; border: 1px solid #3a3f43; background: rgba(13,15,16,0.7); cursor: pointer; display: flex; align-items: center; justify-content: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#c9c4b9" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></button>
+      <button class="rlo-hover" aria-label="Next tip" onClick="{{ nextTip }}" style="width: 32px; height: 32px; border-radius: 50%; border: 1px solid #3a3f43; background: rgba(13,15,16,0.7); cursor: pointer; display: flex; align-items: center; justify-content: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#c9c4b9" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg></button>
+    </div>
+  </section>
+
+  <!-- Rune progress: four stages -->
+  <div style="position: absolute; left: 60px; right: 60px; bottom: 40px; display: flex; flex-direction: column; gap: 10px">
+    <div style="display: flex; align-items: center; justify-content: space-between; font-size: 14px">
+      <span style="display: flex; align-items: center; gap: 8px; color: #c9c4b9">
+        <sc-if value="{{ busy }}" hint-placeholder-val="{{ true }}"><svg class="rlo-anim" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#7fe3d4" stroke-width="2.6" stroke-linecap="round" aria-hidden="true" style="animation: rlo-spin 1.2s linear infinite"><path d="M12 3a9 9 0 1 1-9 9"></path></svg></sc-if>
+        {{ stageLabel }}
+      </span>
+      <span style="font-weight: 700; color: #7fe3d4">{{ pct }}%</span>
+    </div>
+    <div role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ pct }}" style="position: relative; height: 10px; border-radius: 5px; background: #121416; box-shadow: inset 0 1px 3px rgba(0,0,0,0.8), 0 0 0 1px #2c3034">
+      <div style="width: {{ pct }}%; height: 100%; border-radius: 5px; background: linear-gradient(90deg, #3fae9f, #7fe3d4); box-shadow: 0 0 10px rgba(127,227,212,0.6); transition: width 0.4s ease"></div>
+      <sc-for list="{{ nodes }}" as="n" hint-placeholder-count="4">
+        <span title="{{ n.title }}" style="{{ n.style }}"></span>
+      </sc-for>
+    </div>
+  </div>
+
+  <!-- Ready -->
+  <sc-if value="{{ ready }}" hint-placeholder-val="{{ false }}">
+    <a href="RsPlay.dc.html" class="rlo-anim" style="position: absolute; left: calc(50% - 160px); top: calc(50% + 50px); width: 320px; text-align: center; font-size: 15px; font-weight: 700; letter-spacing: 0.12em; color: #f2ecdf; text-decoration: none; animation: rlo-pulse 2s ease-in-out infinite">PRESS ANY KEY TO CONTINUE</a>
+  </sc-if>
+
+  <button onClick="{{ advance }}" style="position: absolute; right: 14px; top: 14px; height: 28px; padding: 0 12px; border-radius: 14px; border: 1px dashed #5a6066; background: rgba(20,23,25,0.6); color: #8f8a80; font: 600 12px 'Source Sans 3', sans-serif; cursor: pointer">{{ mockLabel }}</button>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"vw":{"editor":"int","default":1280},"vh":{"editor":"int","default":720},"$preview":{"width":1280,"height":720}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { stage: 1, tip: 0 };
+  }
+  renderVals() { var v = this.screenVals(); v.vw = this.props.vw || 1280; v.vh = this.props.vh || 720; return v; }
+  screenVals() {
+    var self = this, st = this.state;
+    // Stage names and percentages are sample values; every tip is a fact from world.json or the server README.
+    var STAGES = [['Connecting', 15], ['Loading the land', 55], ['Placing residents', 85], ['Ready', 100]];
+    var B = '/_blob/';
+    var TIPS = [
+      { img: B + '3955b404008d471a774f980683bcf91a', text: 'Fresh bread from the Copper Kettle restores 25 health. Eat it mid-fight.' },
+      { img: B + '6b87de216257594ee7e59fe1b7556fdc', text: 'Smelt two copper ore with a log to make a bar. Forge two bars into a sword.' },
+      { img: B + 'e123f81a62c4cbb61e476f3e3b250040', text: 'The tempered sword needs Combat level 2. The Warden blade needs level 5.' },
+      { img: B + '437f760b2c7602c8616964df7a7f25a5', text: 'Your backpack holds 28 items. Only coins share a slot.' },
+      { img: B + 'ea460d42ff256c2b155ebb9d1280a7dc', text: 'Falling in battle sends you back to the village. You keep everything you carry.' }
+    ];
+    var s = Math.min(st.stage, STAGES.length - 1), pct = STAGES[s][1], ready = s === STAGES.length - 1;
+    var n = TIPS.length, t = ((st.tip % n) + n) % n;
+    return {
+      pct: pct, busy: !ready, ready: ready,
+      stageLabel: ready ? 'Ready' : STAGES[s][0] + '…',
+      nodes: STAGES.map(function (g, i) {
+        var done = i <= s;
+        return { title: g[0], style: 'position: absolute; top: 50%; left: ' + g[1] + '%; width: 14px; height: 14px; margin: -7px 0 0 -7px; transform: rotate(45deg); ' + (done ? 'background: #7fe3d4; box-shadow: 0 0 8px #7fe3d4, 0 0 0 2px #0d0f10' : 'background: #23272a; box-shadow: 0 0 0 2px #0d0f10, inset 0 0 0 1px #5a6066') };
+      }),
+      tip: TIPS[t], tipNo: t + 1, tipCount: n,
+      prevTip: function () { self.setState({ tip: self.state.tip - 1 }); },
+      nextTip: function () { self.setState({ tip: self.state.tip + 1 }); },
+      mockLabel: ready ? 'Mockup: restart loading' : 'Mockup: next stage',
+      advance: function () { var c = self.state.stage; self.setState({ stage: c >= STAGES.length - 1 ? 0 : c + 1 }); }
+    };
+  }
+}
+</script>
+</body>
+</html>

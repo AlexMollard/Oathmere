@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Runestone achievements</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&amp;family=Source+Sans+3:wght@400;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.ra-world{background:url(/_blob/b8644891b23e35ae11d8b0690dbd23eb) center/132% auto no-repeat #2b2a22}
+.ra-hover:hover{filter:brightness(1.2)}
+</style>
+</helmet>
+<div class="ra-world" style="width: {{ vw }}px; height: {{ vh }}px; position: relative; overflow: hidden; font-family: 'Source Sans 3', sans-serif; color: #e8e3d8">
+  <div aria-hidden="true" style="position: absolute; inset: 0; background: rgba(5,7,8,0.55)"></div>
+  <div style="position: absolute; right: 14px; bottom: 18px">
+    <dc-import name="RsRibbon" active="journal" hint-size="52px,420px"></dc-import>
+  </div>
+
+  <section aria-label="Achievements" style="position: absolute; left: calc(50% - 510px); top: calc(50% - 315px); width: 980px; height: 630px; box-sizing: border-box; display: flex; border-radius: 4px; background: linear-gradient(170deg, rgba(70,75,80,0.97) 0%, rgba(36,40,43,0.98) 100%); box-shadow: inset 0 1px 0 rgba(255,255,255,0.14), 0 0 0 1px #0d0f10, 0 0 0 3px #4a5055, 0 0 0 4px #0d0f10, 0 18px 40px rgba(0,0,0,0.75)">
+
+    <!-- ===== Category rail ===== -->
+    <nav aria-label="Categories" style="width: 92px; flex: none; box-sizing: border-box; padding: 14px 10px; display: flex; flex-direction: column; gap: 8px; border-right: 1px solid #2c3034; background: rgba(13,15,16,0.35)">
+      <sc-for list="{{ cats }}" as="c" hint-placeholder-count="6">
+        <button class="ra-hover" aria-pressed="{{ c.on }}" aria-label="{{ c.aria }}" title="{{ c.aria }}" onClick="{{ c.pick }}" style="{{ c.style }}">
+          <span aria-hidden="true" style="position: relative; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center">
+            <svg width="44" height="44" viewBox="0 0 44 44" style="position: absolute; inset: 0; transform: rotate(-90deg)"><circle cx="22" cy="22" r="19" fill="none" stroke="#23272a" stroke-width="4"></circle><circle cx="22" cy="22" r="19" fill="none" stroke="#7fe3d4" stroke-width="4" stroke-linecap="round" stroke-dasharray="{{ c.dash }}"></circle></svg>
+            <img src="{{ c.img }}" alt="" style="width: 26px; height: 26px; object-fit: contain">
+          </span>
+          <span style="font-size: 11px; font-weight: 700; color: {{ c.labelColor }}">{{ c.label }}</span>
+        </button>
+      </sc-for>
+    </nav>
+
+    <div style="flex: 1; min-width: 0; box-sizing: border-box; padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 12px">
+      <!-- Header + summary -->
+      <div style="display: flex; align-items: center; gap: 14px">
+        <h2 style="margin: 0; font-family: Cinzel, serif; font-size: 20px; font-weight: 700; letter-spacing: 0.12em; color: #f2ecdf">ACHIEVEMENTS</h2>
+        <span title="Achievement points" style="display: flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px 0 8px; border-radius: 15px; background: #121416; box-shadow: inset 0 0 0 1px #f2c86a55; font-size: 15px; font-weight: 700; color: #f2c86a"><svg width="18" height="18" viewBox="0 0 24 24" fill="#f2c86a" aria-hidden="true"><path d="M12 2l3 7 7 .5-5.5 4.5 2 7L12 17l-6.5 4 2-7L2 9.5 9 9z"></path></svg>{{ points }} / {{ maxPoints }}</span>
+        <span style="font-size: 13px; color: #8f8a80">{{ doneCount }} of {{ total }} done</span>
+        <span style="flex: 1"></span>
+        <div role="tablist" aria-label="Show" style="display: flex; gap: 2px; padding: 2px; border-radius: 3px; background: #121416">
+          <sc-for list="{{ filters }}" as="f" hint-placeholder-count="3">
+            <button role="tab" aria-selected="{{ f.on }}" onClick="{{ f.pick }}" style="{{ f.style }}">{{ f.label }}</button>
+          </sc-for>
+        </div>
+        <button aria-label="Close achievements" style="width: 28px; height: 28px; padding: 0; border-radius: 3px; border: 1px solid #2c3034; background: linear-gradient(180deg, #33383c, #232629); cursor: pointer; display: flex; align-items: center; justify-content: center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#c9c4b9" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12 M18 6L6 18"></path></svg></button>
+      </div>
+
+      <!-- Nearly there: closest unfinished, icons first -->
+      <div style="display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 3px; background: rgba(127,227,212,0.06); box-shadow: inset 0 0 0 1px rgba(127,227,212,0.2)">
+        <span style="font-size: 11px; font-weight: 700; letter-spacing: 0.16em; color: #7fe3d4; white-space: nowrap">NEARLY THERE</span>
+        <sc-for list="{{ nearly }}" as="n" hint-placeholder-count="3">
+          <button class="ra-hover" onClick="{{ n.pick }}" title="{{ n.title }}" style="flex: 1; min-width: 0; height: 36px; padding: 0 8px; display: flex; align-items: center; gap: 8px; border-radius: 3px; border: 1px solid #2c3034; background: #15181a; color: inherit; font: inherit; cursor: pointer">
+            <img src="{{ n.img }}" alt="" style="width: 24px; height: 24px; object-fit: contain">
+            <span style="flex: 1; min-width: 0; font-size: 12px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: left">{{ n.name }}</span>
+            <span style="font-size: 12px; color: #7fe3d4">{{ n.left }}</span>
+          </button>
+        </sc-for>
+      </div>
+
+      <!-- Cards -->
+      <div role="list" style="flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: 1fr 1fr; align-content: start; gap: 8px; padding-right: 2px">
+        <sc-for list="{{ cards }}" as="a" hint-placeholder-count="10">
+          <div role="listitem" style="{{ a.style }}">
+            <span aria-hidden="true" style="width: 56px; height: 56px; flex: none; display: flex; align-items: center; justify-content: center; clip-path: polygon(30% 0, 70% 0, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0 70%, 0 30%); background: {{ a.tileBg }}">
+              <sc-if value="{{ a.secret }}" hint-placeholder-val="{{ false }}"><span style="font: 700 26px Cinzel, serif; color: #5a6066">?</span></sc-if>
+              <sc-if value="{{ a.shown }}" hint-placeholder-val="{{ true }}"><img src="{{ a.img }}" alt="" style="{{ a.imgStyle }}"></sc-if>
+            </span>
+            <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px">
+              <div style="display: flex; align-items: center; gap: 6px">
+                <span style="flex: 1; min-width: 0; font-size: 15px; font-weight: 700; color: {{ a.nameColor }}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ a.name }}</span>
+                <span title="Points" style="display: flex; align-items: center; gap: 3px; font-size: 12px; font-weight: 700; color: {{ a.ptsColor }}"><svg width="12" height="12" viewBox="0 0 24 24" fill="{{ a.ptsColor }}" aria-hidden="true"><path d="M12 2l3 7 7 .5-5.5 4.5 2 7L12 17l-6.5 4 2-7L2 9.5 9 9z"></path></svg>{{ a.pts }}</span>
+              </div>
+              <div style="font-size: 12px; line-height: 16px; color: #b9b4aa">{{ a.desc }}</div>
+              <sc-if value="{{ a.hasBar }}" hint-placeholder-val="{{ true }}">
+                <div style="display: flex; align-items: center; gap: 8px">
+                  <div aria-hidden="true" style="flex: 1; height: 6px; border-radius: 3px; background: #121416; overflow: hidden"><div style="width: {{ a.pct }}%; height: 100%; background: linear-gradient(90deg, #3fae9f, #7fe3d4)"></div></div>
+                  <span style="font-size: 11px; font-weight: 700; color: #c9c4b9">{{ a.count }}</span>
+                </div>
+              </sc-if>
+              <div style="display: flex; align-items: center; gap: 6px; min-height: 22px">
+                <sc-if value="{{ a.hasReward }}" hint-placeholder-val="{{ false }}">
+                  <span title="Reward" style="display: flex; align-items: center; gap: 4px; height: 20px; padding: 0 8px 0 4px; border-radius: 10px; background: rgba(242,200,106,0.12); font-size: 11px; font-weight: 700; color: #f2c86a"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#f2c86a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10h16v10H4z M12 10v10 M3 6h18v4H3z M12 6c-2-4-6-3-5 0 M12 6c2-4 6-3 5 0"></path></svg>{{ a.reward }}</span>
+                </sc-if>
+                <span style="flex: 1"></span>
+                <sc-if value="{{ a.done }}" hint-placeholder-val="{{ false }}"><span style="display: flex; align-items: center; gap: 4px; font-size: 11px; color: #7fe3d4"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#7fe3d4" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg>{{ a.when }}</span></sc-if>
+                <sc-if value="{{ a.trackable }}" hint-placeholder-val="{{ true }}">
+                  <button class="ra-hover" aria-pressed="{{ a.trackPressed }}" aria-label="{{ a.trackLabel }}" title="{{ a.trackLabel }}" onClick="{{ a.track }}" style="{{ a.trackStyle }}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="{{ a.trackStroke }}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z M12 9a3 3 0 1 0 .1 0"></path></svg>{{ a.trackText }}</button>
+                </sc-if>
+              </div>
+            </div>
+          </div>
+        </sc-for>
+        <sc-if value="{{ empty }}" hint-placeholder-val="{{ false }}"><div style="grid-column: 1 / -1; padding: 40px; text-align: center; font-size: 14px; color: #8f8a80">Nothing here yet.</div></sc-if>
+      </div>
+      <div style="font-size: 12px; color: #5a6066">{{ trackNote }}</div>
+    </div>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"vw":{"editor":"int","default":1280},"vh":{"editor":"int","default":720},"$preview":{"width":1280,"height":720}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    // Achievements are a proposal built on real content (skills, items, Mire Warden, village stories). Progress is sample data.
+    this.state = { cat: 'all', show: 'all', tracked: { a4: true }, flash: '' };
+  }
+  renderVals() { var v = this.screenVals(); v.vw = this.props.vw || 1280; v.vh = this.props.vh || 720; return v; }
+  screenVals() {
+    var self = this, st = this.state, B = '/_blob/';
+    var IMG = { log: B + 'fdae62ace4cc8423d6addd22eeb3ed48', ore: B + '2d6c3d5489bf6b307dd5615299a3b8bf', bar: B + '6b87de216257594ee7e59fe1b7556fdc', axe: B + 'ce6dd7bf0056ca0e370813eca4566b21', pick: B + '8add2a58eeed501610b96a64ee6f41f7', hammer: B + 'e123f81a62c4cbb61e476f3e3b250040', sword: B + 'a6358264c556fdcfd287e72f164fbccc', copper: B + 'fd1f231a9c29603bae3e8b20ddaf29bf', warden: B + 'a7ccd0239fc15d1b2b746956c11b4903', bread: B + '3955b404008d471a774f980683bcf91a', body: B + 'ea460d42ff256c2b155ebb9d1280a7dc', coin: B + '437f760b2c7602c8616964df7a7f25a5', hood: B + 'b929dfcaa3de669431c19215fe51672e' };
+    var CATS = [
+      { id: 'all', label: 'All', img: IMG.coin },
+      { id: 'skills', label: 'Skills', img: IMG.axe },
+      { id: 'combat', label: 'Combat', img: IMG.copper },
+      { id: 'stories', label: 'Stories', img: IMG.bread },
+      { id: 'collect', label: 'Collect', img: IMG.hood }
+    ];
+    var A = [
+      { id: 'a1', cat: 'skills', img: IMG.log, name: 'First felling', desc: 'Cut your first logs.', have: 1, need: 1, pts: 5, when: '12 Nov' },
+      { id: 'a2', cat: 'skills', img: IMG.log, name: 'Timber stack', desc: 'Cut 500 logs.', have: 342, need: 500, pts: 15 },
+      { id: 'a3', cat: 'skills', img: IMG.ore, name: 'Copper seam', desc: 'Mine 100 copper ore.', have: 100, need: 100, pts: 10, when: '27 Nov' },
+      { id: 'a4', cat: 'skills', img: IMG.bar, name: 'Hot work', desc: 'Smelt 50 copper bars.', have: 46, need: 50, pts: 15, reward: 'Title: the Smelter' },
+      { id: 'a5', cat: 'skills', img: IMG.pick, name: 'Steady hands', desc: 'Reach level 10 in every skill.', have: 2, need: 4, pts: 30, reward: 'Title: the Steady' },
+      { id: 'c1', cat: 'combat', img: IMG.sword, name: 'Slime season', desc: 'Defeat 50 Meadow Slimes.', have: 37, need: 50, pts: 10 },
+      { id: 'c2', cat: 'combat', img: IMG.warden, name: 'Mire breaker', desc: 'Defeat the Mire Warden.', have: 0, need: 1, pts: 20, reward: 'Title: Wardenbane' },
+      { id: 'c3', cat: 'combat', img: IMG.warden, name: 'Untouched', desc: 'Defeat the Mire Warden without eating.', have: 0, need: 1, pts: 30, secret: true },
+      { id: 's1', cat: 'stories', img: IMG.bread, name: 'An Empty Hearth', desc: 'Finish Mara’s story at the inn.', have: 0, need: 1, pts: 10, reward: 'Emote: Dance' },
+      { id: 's2', cat: 'stories', img: IMG.bar, name: 'Every story told', desc: 'Finish all three village stories.', have: 0, need: 3, pts: 25 },
+      { id: 'k1', cat: 'collect', img: IMG.body, name: 'Ranger’s garb', desc: 'Wear the full ranger set.', have: 4, need: 4, pts: 10, when: '29 Nov' },
+      { id: 'k2', cat: 'collect', img: IMG.coin, name: 'Full pack', desc: 'Fill all 28 backpack slots.', have: 22, need: 28, pts: 5 }
+    ];
+    var MAX_TRACK = 3;
+    var isDone = function (a) { return a.have >= a.need; };
+    var trackedIds = Object.keys(st.tracked).filter(function (k) { return st.tracked[k]; });
+    var inCat = function (c) { return A.filter(function (a) { return c === 'all' || a.cat === c; }); };
+    var list = inCat(st.cat).filter(function (a) { return st.show === 'all' || (st.show === 'done' ? isDone(a) : !isDone(a)); });
+    var points = A.filter(isDone).reduce(function (s, a) { return s + a.pts; }, 0), maxPoints = A.reduce(function (s, a) { return s + a.pts; }, 0);
+    var pickA = function (a) { return function () { self.setState({ cat: a.cat, show: 'all' }); }; };
+    var pill = function (on) { return 'height: 24px; padding: 0 10px; border: 0; border-radius: 2px; cursor: pointer; font: 700 12px \'Source Sans 3\', sans-serif; ' + (on ? 'background: #3a3f43; color: #f2ecdf' : 'background: transparent; color: #8f8a80'); };
+    return {
+      points: points, maxPoints: maxPoints, doneCount: A.filter(isDone).length, total: A.length,
+      cats: CATS.map(function (c) {
+        var items = inCat(c.id), d = items.filter(isDone).length, on = st.cat === c.id, circ = 2 * Math.PI * 19;
+        return { label: c.label, img: c.img, aria: c.label + ', ' + d + ' of ' + items.length + ' done', on: on ? 'true' : 'false', labelColor: on ? '#f2ecdf' : '#8f8a80',
+          dash: (items.length ? circ * d / items.length : 0).toFixed(1) + ' ' + circ.toFixed(1),
+          pick: function () { self.setState({ cat: c.id }); },
+          style: 'padding: 6px 0; display: flex; flex-direction: column; align-items: center; gap: 3px; border-radius: 3px; border: 0; cursor: pointer; ' + (on ? 'background: rgba(127,227,212,0.12); box-shadow: inset 2px 0 0 #7fe3d4' : 'background: transparent') };
+      }),
+      filters: [['all', 'All'], ['open', 'In progress'], ['done', 'Done']].map(function (f) { var on = st.show === f[0]; return { label: f[1], on: on ? 'true' : 'false', style: pill(on), pick: function () { self.setState({ show: f[0] }); } }; }),
+      nearly: A.filter(function (a) { return !isDone(a) && !a.secret; }).sort(function (x, y) { return y.have / y.need - x.have / x.need; }).slice(0, 3).map(function (a) {
+        return { name: a.name, img: a.img, title: a.name + ': ' + a.desc, left: (a.need - a.have) + ' to go', pick: pickA(a) };
+      }),
+      cards: list.map(function (a) {
+        var done = isDone(a), hidden = a.secret && !done, tracked = !!st.tracked[a.id], full = !tracked && trackedIds.length >= MAX_TRACK;
+        return {
+          name: hidden ? 'Secret achievement' : a.name, desc: hidden ? 'Keep exploring the Mire to reveal it.' : a.desc,
+          img: a.img, secret: hidden, shown: !hidden, pts: a.pts, done: done, when: a.when || '',
+          imgStyle: 'width: 42px; height: 42px; object-fit: contain; ' + (done ? '' : 'filter: grayscale(0.6) brightness(0.8)'),
+          tileBg: done ? 'radial-gradient(circle at 50% 40%, rgba(127,227,212,0.35), #121416 75%)' : 'radial-gradient(circle at 50% 40%, #2a2e31, #121416 80%)',
+          nameColor: done ? '#f2ecdf' : hidden ? '#8f8a80' : '#e8e3d8', ptsColor: done ? '#f2c86a' : '#5a6066',
+          hasBar: !done && !hidden && a.need > 1, pct: Math.round(a.have / a.need * 100), count: a.have + ' / ' + a.need,
+          hasReward: !!a.reward && !hidden, reward: a.reward || '',
+          trackable: !done && !hidden, trackPressed: tracked ? 'true' : 'false',
+          trackLabel: tracked ? 'Stop tracking ' + a.name : full ? 'You can track ' + MAX_TRACK + ' at once' : 'Track ' + a.name + ' on the HUD',
+          trackText: tracked ? 'Tracked' : 'Track', trackStroke: tracked ? '#7fe3d4' : full ? '#4a5055' : '#b9b4aa',
+          trackStyle: 'height: 22px; padding: 0 8px; display: flex; align-items: center; gap: 4px; border-radius: 3px; font: 600 11px \'Source Sans 3\', sans-serif; cursor: ' + (full ? 'not-allowed' : 'pointer') + '; ' + (tracked ? 'border: 1px solid #7fe3d4; background: rgba(127,227,212,0.15); color: #7fe3d4' : full ? 'border: 1px solid #2c3034; background: #1b1e20; color: #4a5055' : 'border: 1px solid #3a3f43; background: #23272a; color: #b9b4aa'),
+          track: function () { if (full) return; var t = Object.assign({}, self.state.tracked); t[a.id] = !t[a.id]; self.setState({ tracked: t }); },
+          style: 'display: flex; gap: 12px; padding: 10px; border-radius: 3px; ' + (done ? 'background: linear-gradient(90deg, rgba(127,227,212,0.1), rgba(18,20,22,0.6)); box-shadow: inset 0 0 0 1px rgba(127,227,212,0.35)' : tracked ? 'background: rgba(18,20,22,0.6); box-shadow: inset 0 0 0 1px #7fe3d4' : 'background: rgba(18,20,22,0.6); box-shadow: inset 0 0 0 1px #23272a')
+        };
+      }),
+      empty: !list.length,
+      trackNote: 'Tracking ' + trackedIds.length + ' of ' + MAX_TRACK + '. Tracked achievements show under your story tracker.'
+    };
+  }
+}
+</script>
+</body>
+</html>

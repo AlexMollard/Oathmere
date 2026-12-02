@@ -1,0 +1,386 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Runestone mail</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&amp;family=Source+Sans+3:wght@400;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.rm-world{background:url(/_blob/b8644891b23e35ae11d8b0690dbd23eb) center/132% auto no-repeat #2b2a22}
+.rm-hover:hover{filter:brightness(1.2)}
+.rm-row:hover{background:rgba(127,227,212,0.06) !important}
+</style>
+</helmet>
+<div class="rm-world" style="width: {{ vw }}px; height: {{ vh }}px; position: relative; overflow: hidden; font-family: 'Source Sans 3', sans-serif; color: #e8e3d8">
+  <div aria-hidden="true" style="position: absolute; inset: 0; background: rgba(5,7,8,0.55)"></div>
+  <div style="position: absolute; right: 14px; bottom: 18px">
+    <dc-import name="RsRibbon" active="none" hint-size="52px,420px"></dc-import>
+  </div>
+
+  <sc-if value="{{ toast }}" hint-placeholder-val="{{ false }}">
+    <div role="status" style="position: absolute; left: 50%; top: 8px; transform: translateX(-50%); z-index: 2; height: 30px; padding: 0 14px; display: flex; align-items: center; border-radius: 15px; background: rgba(20,23,25,0.95); box-shadow: 0 0 0 1px #0d0f10, 0 0 0 2px #3fae9f; font-size: 13px; color: #f2ecdf; white-space: nowrap">{{ toast }}</div>
+  </sc-if>
+
+  <section aria-label="Mail" style="position: absolute; left: calc(50% - 510px); top: calc(50% - 315px); width: 980px; height: 630px; box-sizing: border-box; display: flex; flex-direction: column; border-radius: 4px; background: linear-gradient(170deg, rgba(70,75,80,0.97) 0%, rgba(36,40,43,0.98) 100%); box-shadow: inset 0 1px 0 rgba(255,255,255,0.14), 0 0 0 1px #0d0f10, 0 0 0 3px #4a5055, 0 0 0 4px #0d0f10, 0 18px 40px rgba(0,0,0,0.75)">
+
+    <!-- ===== Header ===== -->
+    <div style="height: 52px; flex: none; box-sizing: border-box; padding: 0 14px 0 16px; display: flex; align-items: center; gap: 12px; border-bottom: 1px solid #2c3034; background: rgba(13,15,16,0.3)">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#7fe3d4" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="filter: drop-shadow(0 0 4px rgba(127,227,212,0.6))"><path d="M3 11a5 5 0 0 1 10 0v8H3z M8 6h9a4 4 0 0 1 4 4v9h-8 M8 19v3 M16 11V3h4v3h-4"></path></svg>
+      <h2 style="margin: 0; font-family: Cinzel, serif; font-size: 18px; font-weight: 700; letter-spacing: 0.14em; color: #f2ecdf">WILLOWMERE POST</h2>
+      <span style="flex: 1"></span>
+      <span title="Coins in your backpack" style="height: 30px; padding: 0 10px 0 6px; display: flex; align-items: center; gap: 6px; border-radius: 15px; background: #121416; font-size: 14px; font-weight: 700; color: #f2e27a"><img src="/_blob/437f760b2c7602c8616964df7a7f25a5" alt="Coins" style="width: 22px; height: 22px; object-fit: contain">{{ coins }}</span>
+      <span title="Backpack space used" style="height: 30px; padding: 0 10px 0 8px; display: flex; align-items: center; gap: 6px; border-radius: 15px; background: #121416; font-size: 14px; font-weight: 700; color: {{ usedColor }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#c9c4b9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-label="Backpack"><path d="M6 8h12l1 13H5z M9 8V6a3 3 0 0 1 6 0v2"></path></svg>{{ used }} / 28</span>
+      <button aria-label="Close mail" style="width: 28px; height: 28px; padding: 0; border-radius: 3px; border: 1px solid #2c3034; background: linear-gradient(180deg, #33383c, #232629); cursor: pointer; display: flex; align-items: center; justify-content: center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#c9c4b9" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12 M18 6L6 18"></path></svg></button>
+    </div>
+
+    <div style="flex: 1; min-height: 0; display: flex">
+      <!-- ===== Left: folders and letters ===== -->
+      <div style="width: 340px; flex: none; display: flex; flex-direction: column; border-right: 1px solid #2c3034; background: rgba(13,15,16,0.2)">
+        <div style="padding: 12px 12px 8px; display: flex; align-items: center; gap: 8px">
+          <div role="tablist" aria-label="Mail folders" style="display: flex; gap: 2px; padding: 2px; border-radius: 3px; background: #121416">
+            <sc-for list="{{ tabs }}" as="t" hint-placeholder-count="2">
+              <button role="tab" aria-selected="{{ t.on }}" onClick="{{ t.pick }}" style="{{ t.style }}">{{ t.label }}<sc-if value="{{ t.badge }}" hint-placeholder-val="{{ false }}"><span aria-label="{{ t.badgeLabel }}" style="min-width: 18px; height: 18px; padding: 0 5px; box-sizing: border-box; border-radius: 9px; background: #7fe3d4; color: #0d0f10; font-size: 11px; display: inline-flex; align-items: center; justify-content: center">{{ t.badge }}</span></sc-if></button>
+            </sc-for>
+          </div>
+          <span style="flex: 1"></span>
+          <button class="rm-hover" onClick="{{ compose }}" style="{{ composeStyle }}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#7fe3d4" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l4-1 11-11-3-3L5 16z M14 7l3 3"></path></svg>Write</button>
+        </div>
+        <div role="list" style="flex: 1; min-height: 0; overflow-y: auto; padding: 0 8px 8px; display: flex; flex-direction: column; gap: 2px">
+          <sc-for list="{{ list }}" as="m" hint-placeholder-count="6">
+            <div role="listitem">
+              <button class="rm-row" aria-current="{{ m.current }}" aria-label="{{ m.aria }}" onClick="{{ m.pick }}" style="{{ m.style }}">
+                <span aria-hidden="true" style="{{ m.tile }}">
+                  <sc-if value="{{ m.hasIcon }}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="{{ m.iconStroke }}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="{{ m.icon }}"></path></svg></sc-if>
+                  <sc-if value="{{ m.noIcon }}" hint-placeholder-val="{{ true }}">{{ m.initial }}</sc-if>
+                </span>
+                <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+                  <span style="display: flex; align-items: center; gap: 6px">
+                    <span style="flex: 1; min-width: 0; font-size: 14px; font-weight: 700; color: {{ m.whoColor }}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ m.who }}</span>
+                    <span style="font-size: 11px; color: #8f8a80; white-space: nowrap">{{ m.age }}</span>
+                  </span>
+                  <span style="display: flex; align-items: center; gap: 4px">
+                    <span style="flex: 1; min-width: 0; font-size: 13px; color: {{ m.subjectColor }}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ m.subject }}</span>
+                    <sc-for list="{{ m.thumbs }}" as="th" hint-placeholder-count="2"><img src="{{ th.img }}" alt="" style="width: 20px; height: 20px; object-fit: contain"></sc-for>
+                  </span>
+                </span>
+                <sc-if value="{{ m.unread }}" hint-placeholder-val="{{ false }}"><span aria-hidden="true" style="position: absolute; left: 4px; top: 50%; width: 6px; height: 6px; margin-top: -3px; border-radius: 50%; background: #7fe3d4; box-shadow: 0 0 6px #7fe3d4"></span></sc-if>
+              </button>
+            </div>
+          </sc-for>
+          <sc-if value="{{ listEmpty }}" hint-placeholder-val="{{ false }}">
+            <div style="padding: 30px 12px; text-align: center; font-size: 13px; color: #8f8a80">No letters here.</div>
+          </sc-if>
+        </div>
+        <div style="padding: 8px 14px; border-top: 1px solid #2c3034; font-size: 12px; color: #8f8a80">Letters with items go back to the sender after 7 days.</div>
+      </div>
+
+      <!-- ===== Right: reading ===== -->
+      <sc-if value="{{ reading }}" hint-placeholder-val="{{ true }}">
+        <article style="flex: 1; min-width: 0; box-sizing: border-box; padding: 18px 20px 16px; display: flex; flex-direction: column; gap: 12px">
+          <div style="display: flex; gap: 12px; align-items: flex-start">
+            <div style="flex: 1; min-width: 0">
+              <h3 style="margin: 0; font-family: Cinzel, serif; font-size: 20px; font-weight: 700; color: #f2ecdf">{{ cur.subject }}</h3>
+              <div style="margin-top: 4px; font-size: 13px; color: #b9b4aa">{{ cur.whoLabel }} <b style="color: #f2ecdf">{{ cur.who }}</b> · {{ cur.age }}</div>
+            </div>
+            <span style="{{ cur.keepStyle }}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12 M6 21h12 M7 3c0 5 10 5 10 9s-10 4-10 9 M17 3c0 5-10 5-10 9s10 4 10 9"></path></svg>{{ cur.keep }}</span>
+          </div>
+          <p style="flex: 1; min-height: 0; overflow-y: auto; margin: 0; padding: 14px 16px; border-radius: 3px; background: #121416; box-shadow: inset 0 0 0 1px #23272a; font-size: 15px; line-height: 22px; color: #e8e3d8; white-space: pre-wrap">{{ cur.body }}</p>
+          <sc-if value="{{ cur.hasAtt }}" hint-placeholder-val="{{ true }}">
+            <div style="display: flex; flex-direction: column; gap: 8px">
+              <div style="display: flex; align-items: center; gap: 8px; font-size: 11px; font-weight: 700; letter-spacing: 0.16em; color: #8f8a80">ATTACHED<span style="flex: 1"></span><span style="font-size: 12px; font-weight: 600; letter-spacing: 0; color: {{ cur.spaceColor }}">{{ cur.spaceNote }}</span></div>
+              <div style="display: flex; align-items: center; gap: 8px">
+                <sc-for list="{{ cur.att }}" as="a" hint-placeholder-count="2">
+                  <button class="rm-hover" title="{{ a.title }}" aria-label="{{ a.title }}" aria-disabled="{{ a.disabled }}" onClick="{{ a.take }}" style="{{ a.style }}"><img src="{{ a.img }}" alt="" style="width: 40px; height: 40px; object-fit: contain"><span style="position: absolute; right: 4px; bottom: 2px; font-size: 12px; font-weight: 700; color: #f2e27a; text-shadow: 0 1px 0 #000">{{ a.count }}</span></button>
+                </sc-for>
+                <span style="flex: 1"></span>
+                <sc-if value="{{ cur.canTake }}" hint-placeholder-val="{{ true }}">
+                  <button class="rm-hover" onClick="{{ cur.takeAll }}" style="{{ primary }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#7fe3d4" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11 M7 10l5 5 5-5 M5 20h14"></path></svg>Take all</button>
+                </sc-if>
+              </div>
+            </div>
+          </sc-if>
+          <div style="display: flex; align-items: center; gap: 8px; padding-top: 10px; border-top: 1px solid #2c3034">
+            <sc-for list="{{ cur.actions }}" as="b" hint-placeholder-count="3">
+              <button class="rm-hover" title="{{ b.title }}" aria-disabled="{{ b.disabled }}" onClick="{{ b.run }}" style="{{ b.style }}">{{ b.label }}</button>
+            </sc-for>
+            <span style="flex: 1; text-align: right; font-size: 12px; color: #5a6066">{{ cur.note }}</span>
+          </div>
+        </article>
+      </sc-if>
+
+      <sc-if value="{{ nothing }}" hint-placeholder-val="{{ false }}">
+        <div style="flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; color: #8f8a80; font-size: 14px">
+          <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#4a5055" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18v12H3z M3 6l9 7 9-7"></path></svg>
+          Pick a letter to read it.
+        </div>
+      </sc-if>
+
+      <!-- ===== Right: writing ===== -->
+      <sc-if value="{{ composing }}" hint-placeholder-val="{{ false }}">
+        <div role="form" aria-label="New letter" style="flex: 1; min-width: 0; box-sizing: border-box; padding: 16px 20px; display: flex; flex-direction: column; gap: 10px">
+          <h3 style="margin: 0; font-family: Cinzel, serif; font-size: 18px; font-weight: 700; color: #f2ecdf">New letter</h3>
+          <div style="display: flex; align-items: center; gap: 10px">
+            <label for="rm-to" style="width: 58px; font-size: 12px; font-weight: 700; letter-spacing: 0.12em; color: #8f8a80">TO</label>
+            <input id="rm-to" value="{{ d.to }}" onInput="{{ typeTo }}" autocomplete="off" spellcheck="false" style="{{ toStyle }}">
+            <sc-for list="{{ friends }}" as="f" hint-placeholder-count="3">
+              <button class="rm-hover" title="Send to {{ f.name }}" onClick="{{ f.pick }}" style="height: 26px; padding: 0 9px; border-radius: 13px; border: 1px solid #3a3f43; background: #23272a; color: #c9c4b9; font: 600 12px 'Source Sans 3', sans-serif; cursor: pointer">{{ f.name }}</button>
+            </sc-for>
+          </div>
+          <div style="display: flex; align-items: center; gap: 10px">
+            <label for="rm-subject" style="width: 58px; font-size: 12px; font-weight: 700; letter-spacing: 0.12em; color: #8f8a80">SUBJECT</label>
+            <input id="rm-subject" value="{{ d.subject }}" onInput="{{ typeSubject }}" maxlength="64" placeholder="(No subject)" autocomplete="off" style="flex: 1; height: 34px; box-sizing: border-box; padding: 0 10px; border: 0; border-radius: 3px; background: #121416; box-shadow: inset 0 0 0 1px #3a3f43; font: 14px 'Source Sans 3', sans-serif; color: #e8e3d8; outline: none">
+          </div>
+          <textarea aria-label="Letter" onInput="{{ typeBody }}" maxlength="500" placeholder="Write your letter…" style="flex: 1; min-height: 0; resize: none; padding: 10px 12px; border: 0; border-radius: 3px; background: #121416; box-shadow: inset 0 0 0 1px #3a3f43; font: 15px/22px 'Source Sans 3', sans-serif; color: #e8e3d8; outline: none">{{ d.body }}</textarea>
+          <div style="margin-top: -6px; text-align: right; font-size: 11px; color: #5a6066">{{ d.bodyLen }} / 500</div>
+
+          <div style="display: flex; align-items: center; gap: 10px">
+            <span style="width: 58px; font-size: 12px; font-weight: 700; letter-spacing: 0.12em; color: #8f8a80">ITEMS</span>
+            <sc-for list="{{ slots }}" as="s" hint-placeholder-count="6">
+              <button class="rm-hover" title="{{ s.title }}" aria-label="{{ s.title }}" onClick="{{ s.remove }}" style="{{ s.style }}"><sc-if value="{{ s.has }}" hint-placeholder-val="{{ false }}"><img src="{{ s.img }}" alt="" style="width: 34px; height: 34px; object-fit: contain"></sc-if></button>
+            </sc-for>
+            <span style="font-size: 12px; color: #8f8a80">{{ d.attCount }} / 6</span>
+          </div>
+          <div style="display: flex; align-items: center; gap: 6px; padding-left: 68px">
+            <span style="font-size: 12px; color: #8f8a80; margin-right: 4px">Backpack</span>
+            <sc-for list="{{ backpack }}" as="p" hint-placeholder-count="5">
+              <button class="rm-hover" title="{{ p.title }}" aria-label="{{ p.title }}" aria-disabled="{{ p.disabled }}" onClick="{{ p.add }}" style="{{ p.style }}"><img src="{{ p.img }}" alt="" style="width: 26px; height: 26px; object-fit: contain"><span style="position: absolute; right: 2px; bottom: 0; font-size: 11px; font-weight: 700; color: #f2e27a; text-shadow: 0 1px 0 #000">{{ p.n }}</span></button>
+            </sc-for>
+          </div>
+
+          <div style="display: flex; align-items: center; gap: 10px">
+            <label for="rm-coins" style="width: 58px; font-size: 12px; font-weight: 700; letter-spacing: 0.12em; color: #8f8a80">COINS</label>
+            <span style="position: relative; display: flex; align-items: center">
+              <img src="/_blob/437f760b2c7602c8616964df7a7f25a5" alt="" style="position: absolute; left: 6px; width: 22px; height: 22px; object-fit: contain">
+              <input id="rm-coins" value="{{ d.coins }}" onInput="{{ typeCoins }}" inputmode="numeric" placeholder="0" autocomplete="off" style="width: 110px; height: 34px; box-sizing: border-box; padding: 0 10px 0 34px; border: 0; border-radius: 3px; background: #121416; box-shadow: inset 0 0 0 1px #3a3f43; font: 700 14px 'Source Sans 3', sans-serif; color: #f2e27a; outline: none">
+            </span>
+            <span style="font-size: 13px; color: #b9b4aa">+ postage <b style="color: #f2ecdf">{{ postage }}</b> <span style="color: #8f8a80">(1 + 1 per item)</span></span>
+          </div>
+
+          <sc-if value="{{ hasErr }}" hint-placeholder-val="{{ false }}">
+            <div role="alert" style="font-size: 13px; color: #e0a39a">{{ err }}</div>
+          </sc-if>
+          <div style="display: flex; align-items: center; gap: 8px; padding-top: 10px; border-top: 1px solid #2c3034">
+            <button class="rm-hover" onClick="{{ discard }}" style="{{ plain }}">Discard</button>
+            <span style="flex: 1"></span>
+            <span style="font-size: 12px; color: #8f8a80">The letter arrives straight away.</span>
+            <button class="rm-hover" onClick="{{ send }}" style="{{ primary }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#7fe3d4" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l18-8-7 18-3-7z M11 14l10-11"></path></svg>{{ sendLabel }}</button>
+          </div>
+        </div>
+      </sc-if>
+    </div>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"vw":{"editor":"int","default":1280},"vh":{"editor":"int","default":720},"$preview":{"width":1280,"height":720}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    // Mail is a proposal. Every move of letters, coins and items would be a server request; this mockup only shows the flow.
+    this.state = {
+      tab: 'inbox', sel: 'm2', mode: 'read', coins: 248, used: 22, toast: '', err: '',
+      inbox: [
+        { id: 'm1', kind: 'post', from: 'Trading post', subject: 'Sold: Copper sword', body: 'Your Copper sword sold for 42 coins.\nThe trading post kept its 5% cut (2 coins).', age: '12 min ago', keep: 'Deleted in 30 days', unread: true, att: [{ id: 'coin', n: 40 }] },
+        { id: 'm2', kind: 'player', from: 'Maelis', subject: 'For the Warden run', body: 'Brought you a spare pickaxe and some bread from the bakery. Eat before we go in, the Warden hits hard.\n\nFountain at sundown!', age: '2 hours ago', keep: 'Returned in 6 days', unread: false, att: [{ id: 'bronze_pickaxe', n: 1 }, { id: 'bread', n: 3 }] },
+        { id: 'm3', kind: 'post', from: 'Trading post', subject: 'Bought: Logs ×10', body: 'You bought 10 Logs from Torvin for 30 coins.', age: 'Yesterday', keep: 'Deleted in 29 days', unread: true, att: [{ id: 'log', n: 10 }] },
+        { id: 'm4', kind: 'post', from: 'Trading post', subject: 'Expired: Ranger hood', body: 'Nobody bought your Ranger hood within 48 hours, so it has come back to you.\nThe listing deposit isn’t refunded.', age: '2 days ago', keep: 'Deleted in 28 days', unread: false, att: [{ id: 'ranger_hood', n: 1 }] },
+        { id: 'm5', kind: 'guild', from: 'Ember Oath', subject: 'Palisade week', body: 'Maelis wrote to the guild:\n\nGive your logs to the weekly project before Sunday. Every 100 logs raises another section of the palisade.', age: '3 days ago', keep: 'Deleted in 27 days', unread: false, att: [] },
+        { id: 'm6', kind: 'player', from: 'Torvin', subject: 'Re: Copper bars', body: 'Got them, thanks. I owe you one.', age: '5 days ago', keep: 'Deleted in 25 days', unread: false, att: [] }
+      ],
+      sent: [
+        { id: 's1', kind: 'player', to: 'Juniper', subject: 'Spare ore', body: 'For your smithing. Make something shiny.', age: '4 days ago', keep: 'Delivered', att: [{ id: 'ore', n: 5 }] }
+      ],
+      pack: { copper_bar: 4, ore: 5, log: 3, bread: 2, bronze_axe: 1 },
+      draft: { to: '', subject: '', body: '', att: [], coins: '' }
+    };
+  }
+  renderVals() { var v = this.screenVals(); v.vw = this.props.vw || 1280; v.vh = this.props.vh || 720; return v; }
+  items() {
+    var B = '/_blob/';
+    return {
+      log: { name: 'Logs', img: B + 'fdae62ace4cc8423d6addd22eeb3ed48' },
+      ore: { name: 'Copper ore', img: B + '2d6c3d5489bf6b307dd5615299a3b8bf' },
+      coin: { name: 'Coins', img: B + '437f760b2c7602c8616964df7a7f25a5' },
+      copper_bar: { name: 'Copper bar', img: B + '6b87de216257594ee7e59fe1b7556fdc' },
+      bread: { name: 'Fresh bread', img: B + '3955b404008d471a774f980683bcf91a' },
+      bronze_axe: { name: 'Bronze axe', img: B + 'ce6dd7bf0056ca0e370813eca4566b21' },
+      bronze_pickaxe: { name: 'Bronze pickaxe', img: B + '8add2a58eeed501610b96a64ee6f41f7' },
+      ranger_hood: { name: 'Ranger hood', img: B + 'b929dfcaa3de669431c19215fe51672e' }
+    };
+  }
+  screenVals() {
+    var self = this, st = this.state, ME = 'Ashlin', CAP = 28, MAX_ATT = 6;
+    var IT = this.items();
+    var BLANK = { to: '', subject: '', body: '', att: [], coins: '' };
+    var set = function (s) { self.setState(s); };
+    var btn = function (kind, disabled) {
+      var look = disabled ? 'border: 1px solid #2c3034; background: #1b1e20; color: #4a5055'
+        : kind === 'primary' ? 'border: 1px solid #7fe3d4; background: radial-gradient(circle at 50% 30%, rgba(127,227,212,0.3), rgba(127,227,212,0.08) 80%); color: #f2ecdf'
+        : kind === 'danger' ? 'border: 1px solid #5a3a36; background: #2a2220; color: #e0a39a'
+        : 'border: 1px solid #3a3f43; background: linear-gradient(180deg, #33383c, #232629); color: #e8e3d8';
+      return 'height: 34px; padding: 0 12px; display: inline-flex; align-items: center; gap: 7px; border-radius: 3px; font: 700 13px \'Source Sans 3\', sans-serif; cursor: ' + (disabled ? 'not-allowed' : 'pointer') + '; ' + look;
+    };
+    var bytes = function (s) { return new TextEncoder().encode(s).length; };
+    var label = function (a) { return a.id === 'coin' ? a.n + ' coins' : IT[a.id].name + (a.n > 1 ? ' ×' + a.n : ''); };
+    var group = function (ids) { var c = {}; ids.forEach(function (id) { c[id] = (c[id] || 0) + 1; }); return Object.keys(c).map(function (id) { return { id: id, n: c[id] }; }); };
+    // Items attached to a draft are held out of the backpack list; leaving the draft puts them back.
+    var restore = function () { var s = self.state, pack = Object.assign({}, s.pack); s.draft.att.forEach(function (id) { pack[id] = (pack[id] || 0) + 1; }); return pack; };
+    var leaveDraft = function (extra) { set(Object.assign({ pack: restore(), draft: BLANK, err: '' }, extra)); };
+    var setDraft = function (p) { set({ draft: Object.assign({}, self.state.draft, p), err: '' }); };
+
+    var take = function (mid, only) {
+      var s = self.state, used = s.used, coins = s.coins, pack = Object.assign({}, s.pack), got = [], full = false;
+      var inbox = s.inbox.map(function (m) {
+        if (m.id !== mid) return m;
+        var att = [];
+        m.att.forEach(function (a, i) {
+          if (only !== undefined && only !== i) { att.push(a); return; }
+          // shortcut: coins join the coin stack already in the backpack; an empty pack would need a free slot first.
+          if (a.id === 'coin') { coins += a.n; got.push(label(a)); return; }
+          var k = Math.min(a.n, CAP - used);
+          if (k > 0) { used += k; pack[a.id] = (pack[a.id] || 0) + k; got.push(label({ id: a.id, n: k })); }
+          if (k < a.n) { full = true; att.push({ id: a.id, n: a.n - k }); }
+        });
+        return Object.assign({}, m, { att: att });
+      });
+      set({ inbox: inbox, used: used, coins: coins, pack: pack,
+        toast: [got.length ? 'Took ' + got.join(', ') + '.' : '', full ? 'Your backpack is full.' : ''].join(' ').trim() });
+    };
+
+    var send = function () {
+      var s = self.state, dd = s.draft, to = dd.to.trim(), gift = dd.coins === '' ? 0 : parseInt(dd.coins, 10), postage = 1 + dd.att.length, err = '';
+      // The server would also reject unknown names; the mockup can't know them.
+      if (!to) err = 'Enter who the letter is for.';
+      else if (bytes(to) > 32) err = 'Names are 32 bytes at most.';
+      else if (to.toLowerCase() === ME.toLowerCase()) err = 'You can’t send mail to yourself.';
+      else if (gift + postage > s.coins) err = 'Not enough coins: this letter needs ' + (gift + postage) + '.';
+      if (err) { set({ err: err }); return; }
+      var att = group(dd.att); if (gift) att.push({ id: 'coin', n: gift });
+      var id = 's' + (s.sent.length + 1);
+      set({
+        sent: [{ id: id, kind: 'player', to: to, subject: dd.subject.trim() || '(No subject)', body: dd.body, age: 'Just now', keep: 'Delivered', att: att }].concat(s.sent),
+        coins: s.coins - gift - postage, used: s.used - dd.att.length, draft: BLANK, mode: 'read', tab: 'sent', sel: id, err: '',
+        toast: 'Sent to ' + to + '. Postage: ' + postage + (postage > 1 ? ' coins.' : ' coin.')
+      });
+    };
+
+    var KIND = {
+      post: { icon: 'M12 3v18 M6 21h12 M4 7h16 M7 7l-3 7a3 3 0 0 0 6 0z M17 7l-3 7a3 3 0 0 0 6 0z', tile: '#2c4a46', stroke: '#7fe3d4' },
+      guild: { icon: 'M5 4h14v8c0 5-3.5 8-7 9.5C8.5 20 5 17 5 12z M12 8l1.4 3 3 .3-2.3 2 .7 3L12 14.8 9.2 16.3l.7-3-2.3-2 3-.3z', tile: '#3a3f43', stroke: '#f2c86a' },
+      player: { icon: '', tile: '#3a3f43', stroke: '' }
+    };
+    var inboxTab = st.tab === 'inbox';
+    var box = inboxTab ? st.inbox : st.sent;
+    var curMail = st.mode === 'read' ? box.filter(function (m) { return m.id === st.sel; })[0] : null;
+    var unread = st.inbox.filter(function (m) { return m.unread; }).length;
+
+    var list = box.map(function (m) {
+      var on = curMail === m, k = KIND[m.kind], who = m.from || m.to;
+      return {
+        who: who, subject: m.subject, age: m.age, unread: !!m.unread, current: on ? 'true' : 'false',
+        aria: (m.unread ? 'Unread. ' : '') + who + ': ' + m.subject + (m.att.length ? ', with attachments' : ''),
+        hasIcon: !!k.icon, noIcon: !k.icon, icon: k.icon, iconStroke: k.stroke, initial: who[0],
+        tile: 'width: 36px; height: 36px; flex: none; clip-path: polygon(30% 0, 70% 0, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0 70%, 0 30%); display: flex; align-items: center; justify-content: center; font: 700 15px Cinzel, serif; color: #f2ecdf; background: ' + k.tile,
+        whoColor: m.unread ? '#f2ecdf' : '#c9c4b9', subjectColor: m.unread ? '#e8e3d8' : '#8f8a80',
+        thumbs: m.att.slice(0, 3).map(function (a) { return { img: IT[a.id].img }; }),
+        style: 'position: relative; width: 100%; padding: 8px 10px 8px 14px; display: flex; align-items: center; gap: 10px; border: 0; border-radius: 3px; color: inherit; font: inherit; text-align: left; cursor: pointer; ' + (on ? 'background: rgba(127,227,212,0.1); box-shadow: inset 2px 0 0 #7fe3d4' : 'background: transparent'),
+        pick: function () { leaveDraft({ sel: m.id, mode: 'read', inbox: self.state.inbox.map(function (x) { return x.id === m.id ? Object.assign({}, x, { unread: false }) : x; }) }); }
+      };
+    });
+
+    var cur = null;
+    if (curMail) {
+      var m = curMail, free = CAP - st.used, player = m.kind === 'player';
+      var needs = m.att.reduce(function (t, a) { return a.id === 'coin' ? t : t + a.n; }, 0);
+      var act = function (lbl, title, run, disabled, kind) { return { label: lbl, title: title, run: disabled ? function () {} : run, disabled: disabled ? 'true' : 'false', style: btn(kind, disabled) }; };
+      var gone = function () { return self.state.inbox.filter(function (x) { return x.id !== m.id; }); };
+      cur = {
+        subject: m.subject, whoLabel: inboxTab ? 'From' : 'To', who: m.from || m.to, age: m.age, keep: m.keep, body: m.body,
+        keepStyle: 'flex: none; height: 26px; padding: 0 10px; display: flex; align-items: center; gap: 6px; border-radius: 13px; font-size: 12px; white-space: nowrap; ' + (/^Returned/.test(m.keep) ? 'background: rgba(242,200,106,0.12); color: #f2c86a' : 'background: #121416; color: #8f8a80'),
+        hasAtt: m.att.length > 0, canTake: inboxTab && m.att.length > 0,
+        spaceNote: !inboxTab || !needs ? '' : needs <= free ? 'Needs ' + needs + ' of your ' + free + ' free slots' : 'Needs ' + needs + ' slots, you have ' + free + ' free',
+        spaceColor: needs > free ? '#f2c86a' : '#8f8a80',
+        att: m.att.map(function (a, i) {
+          var blocked = inboxTab && a.id !== 'coin' && free === 0;
+          return {
+            img: IT[a.id].img, count: a.id === 'coin' || a.n > 1 ? a.n : '',
+            title: !inboxTab ? label(a) : blocked ? label(a) + ': your backpack is full' : 'Take ' + label(a),
+            disabled: !inboxTab || blocked ? 'true' : 'false',
+            take: function () { if (inboxTab && !blocked) take(m.id, i); },
+            style: 'position: relative; width: 52px; height: 52px; padding: 0; display: flex; align-items: center; justify-content: center; border-radius: 3px; background: radial-gradient(circle at 50% 35%, #3a3f43, #1b1e20 80%); border: 1px solid ' + (inboxTab && !blocked ? '#3fae9f' : '#2c3034') + '; cursor: ' + (inboxTab && !blocked ? 'pointer' : 'default')
+          };
+        }),
+        takeAll: function () { take(m.id); },
+        actions: !inboxTab ? [] : [
+          player ? act('Reply', 'Write back to ' + m.from, function () { leaveDraft({ mode: 'compose', draft: Object.assign({}, BLANK, { to: m.from, subject: /^Re: /.test(m.subject) ? m.subject : 'Re: ' + m.subject }) }); }) : null,
+          player && m.att.length ? act('Return to sender', 'Send it back to ' + m.from + ' with everything attached', function () { set({ inbox: gone(), toast: 'Returned to ' + m.from + '.' }); }) : null,
+          act('Delete', m.att.length ? 'Take the attachments first' : 'Delete this letter', function () { set({ inbox: gone(), toast: 'Letter deleted.' }); }, m.att.length > 0, 'danger')
+        ].filter(Boolean),
+        note: inboxTab ? (m.att.length ? 'Take the attachments before deleting.' : '') : 'Sent letters can’t be recalled.'
+      };
+    }
+
+    var d = st.draft, gift = d.coins === '' ? 0 : parseInt(d.coins, 10), postage = 1 + d.att.length;
+    var tab = function (id, lbl, badge) {
+      var on = st.tab === id;
+      return {
+        label: lbl, badge: badge || '', badgeLabel: badge + ' unread', on: on ? 'true' : 'false',
+        pick: function () { var b = id === 'inbox' ? self.state.inbox : self.state.sent; leaveDraft({ tab: id, mode: 'read', sel: b[0] ? b[0].id : '' }); },
+        style: 'height: 26px; padding: 0 12px; display: flex; align-items: center; gap: 6px; border: 0; border-radius: 2px; cursor: pointer; font: 700 13px \'Source Sans 3\', sans-serif; ' + (on ? 'background: #3a3f43; color: #f2ecdf' : 'background: transparent; color: #8f8a80')
+      };
+    };
+    var full = d.att.length >= MAX_ATT;
+    return {
+      toast: st.toast, coins: st.coins, used: st.used, usedColor: st.used >= CAP ? '#e0675a' : st.used >= 24 ? '#f2c86a' : '#e8e3d8',
+      tabs: [tab('inbox', 'Inbox', unread), tab('sent', 'Sent', 0)],
+      compose: function () { if (self.state.mode !== 'compose') leaveDraft({ mode: 'compose' }); },
+      composeStyle: btn(st.mode === 'compose' ? 'primary' : 'plain', false).replace('height: 34px', 'height: 30px'),
+      list: list, listEmpty: list.length === 0,
+      reading: !!cur, nothing: st.mode === 'read' && !cur, composing: st.mode === 'compose',
+      cur: cur || { subject: '', whoLabel: '', who: '', age: '', keep: '', body: '', keepStyle: '', hasAtt: false, canTake: false, spaceNote: '', spaceColor: '', att: [], actions: [], note: '', takeAll: function () {} },
+      primary: btn('primary', false), plain: btn('plain', false),
+      d: { to: d.to, subject: d.subject, body: d.body, coins: d.coins, bodyLen: d.body.length, attCount: d.att.length },
+      toStyle: 'width: 180px; height: 34px; box-sizing: border-box; padding: 0 10px; border: 0; border-radius: 3px; background: #121416; font: 600 14px \'Source Sans 3\', sans-serif; color: #e8e3d8; outline: none; box-shadow: inset 0 0 0 1px ' + (st.err && /name|letter is for|yourself/.test(st.err) ? '#e0675a' : '#3a3f43'),
+      friends: ['Maelis', 'Torvin', 'Juniper'].map(function (n) { return { name: n, pick: function () { setDraft({ to: n }); } }; }),
+      typeTo: function (e) { setDraft({ to: e.target.value }); },
+      typeSubject: function (e) { setDraft({ subject: e.target.value.slice(0, 64) }); },
+      typeBody: function (e) { setDraft({ body: e.target.value.slice(0, 500) }); },
+      typeCoins: function (e) { setDraft({ coins: e.target.value.replace(/[^0-9]/g, '').replace(/^0+(?=[0-9])/, '').slice(0, 6) }); },
+      slots: [0, 1, 2, 3, 4, 5].map(function (i) {
+        var id = d.att[i];
+        return {
+          has: !!id, img: id ? IT[id].img : '', title: id ? 'Remove ' + IT[id].name : 'Empty item slot',
+          remove: function () {
+            if (!id) return;
+            var s = self.state, att = s.draft.att.slice(), pack = Object.assign({}, s.pack);
+            att.splice(i, 1); pack[id] = (pack[id] || 0) + 1;
+            set({ pack: pack, draft: Object.assign({}, s.draft, { att: att }) });
+          },
+          style: 'width: 44px; height: 44px; padding: 0; display: flex; align-items: center; justify-content: center; border-radius: 3px; cursor: ' + (id ? 'pointer' : 'default') + '; ' + (id ? 'border: 1px solid #3fae9f; background: radial-gradient(circle at 50% 35%, #3a3f43, #1b1e20 80%)' : 'border: 1px dashed #3a3f43; background: #121416')
+        };
+      }),
+      backpack: Object.keys(st.pack).filter(function (id) { return st.pack[id] > 0; }).map(function (id) {
+        return {
+          img: IT[id].img, n: st.pack[id] > 1 ? st.pack[id] : '', title: full ? 'All 6 item slots are used' : 'Attach ' + IT[id].name, disabled: full ? 'true' : 'false',
+          add: function () {
+            var s = self.state; if (s.draft.att.length >= MAX_ATT || !s.pack[id]) return;
+            var pack = Object.assign({}, s.pack); pack[id] -= 1;
+            set({ pack: pack, draft: Object.assign({}, s.draft, { att: s.draft.att.concat([id]) }) });
+          },
+          style: 'position: relative; width: 36px; height: 36px; padding: 0; display: flex; align-items: center; justify-content: center; border-radius: 3px; border: 1px solid #2c3034; background: #1b1e20; cursor: ' + (full ? 'not-allowed' : 'pointer') + '; opacity: ' + (full ? 0.45 : 1)
+        };
+      }),
+      postage: postage, err: st.err, hasErr: !!st.err,
+      sendLabel: 'Send · ' + (gift + postage) + ' coins',
+      send: send,
+      discard: function () { leaveDraft({ mode: 'read' }); }
+    };
+  }
+}
+</script>
+</body>
+</html>

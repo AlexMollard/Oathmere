@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Minimap option: riveted plate</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&amp;family=Source+Sans+3:wght@400;600;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div style="position: relative; width: 236px; height: 204px; font-family: 'Source Sans 3', sans-serif; color: #e8e3d8">
+  <svg width="236" height="150" viewBox="0 0 236 150" role="img" aria-label="Minimap of Willowmere, you are near the square" style="position: absolute; left: 0; top: 0">
+    <defs>
+      <clipPath id="mpClip"><rect x="10" y="10" width="216" height="130" rx="4"></rect></clipPath>
+      <linearGradient id="mpIron" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#5a6066"></stop><stop offset="50%" stop-color="#33383c"></stop><stop offset="100%" stop-color="#17191b"></stop></linearGradient>
+    </defs>
+    <rect x="1" y="1" width="234" height="148" rx="6" fill="url(#mpIron)" stroke="#0d0f10" stroke-width="2"></rect>
+    <rect x="8" y="8" width="220" height="134" rx="5" fill="#0d0f10"></rect>
+    <g clip-path="url(#mpClip)">
+      <g transform="translate(3 -42) scale(1.4)">
+        <rect width="164" height="164" fill="#3f5a33"></rect>
+        <circle cx="30" cy="30" r="16" fill="#36502b"></circle>
+        <circle cx="140" cy="140" r="20" fill="#36502b"></circle>
+        <path d="M0 106 L68 86 L164 66" stroke="#9c8a66" stroke-width="10" fill="none"></path>
+        <path d="M82 0 L78 86 L92 164" stroke="#9c8a66" stroke-width="9" fill="none"></path>
+        <rect x="100" y="74" width="48" height="32" fill="#7d8384"></rect>
+        <rect x="44" y="18" width="28" height="20" fill="#6e5440"></rect>
+        <rect x="114" y="24" width="24" height="18" fill="#6e5440"></rect>
+        <rect x="20" y="118" width="20" height="16" fill="#6e5440"></rect>
+        <circle cx="122" cy="90" r="7" fill="#4f9fbf"></circle>
+        <circle cx="104" cy="56" r="2.8" fill="#f5d34a"></circle>
+        <circle cx="112" cy="64" r="2.8" fill="#f5d34a"></circle>
+        <circle cx="58" cy="118" r="2.8" fill="#f5d34a"></circle>
+        <path d="M118 40 l4 -7 l4 7 z" fill="#7fe3d4"></path>
+      </g>
+    </g>
+    <rect x="10" y="10" width="216" height="130" rx="4" fill="none" stroke="#7fe3d4" stroke-opacity="0.35"></rect>
+    <path d="M118 66 L124 82 L118 78 L112 82 Z" fill="#f2ecdf" stroke="#0d0f10" stroke-width="1.2" stroke-linejoin="round"></path>
+    <circle cx="5" cy="5" r="2.4" fill="#8f8a80" stroke="#0d0f10"></circle>
+    <circle cx="231" cy="5" r="2.4" fill="#8f8a80" stroke="#0d0f10"></circle>
+    <circle cx="5" cy="145" r="2.4" fill="#8f8a80" stroke="#0d0f10"></circle>
+    <circle cx="231" cy="145" r="2.4" fill="#8f8a80" stroke="#0d0f10"></circle>
+  </svg>
+  <button aria-label="Compass: facing north. Click to face north." style="position: absolute; right: 16px; top: 16px; width: 24px; height: 24px; padding: 0; border-radius: 50%; border: 2px solid #7fe3d4; background: radial-gradient(circle at 40% 35%, #3d4246, #1a1d1f); box-shadow: 0 0 0 1px #0d0f10, 0 0 8px rgba(127,227,212,0.5); cursor: pointer; font: 700 11px Cinzel, serif; color: #f2ecdf">N</button>
+
+  <div style="position: absolute; left: 0; top: 154px; width: 236px; height: 20px; display: flex; align-items: center; gap: 8px">
+    <span style="flex: 1; height: 1px; background: linear-gradient(90deg, transparent, rgba(127,227,212,0.6))"></span>
+    <span style="font: 700 11px Cinzel, serif; letter-spacing: 0.14em; color: #e8e3d8; text-shadow: 0 1px 2px #000">WILLOWMERE</span>
+    <span style="flex: 1; height: 1px; background: linear-gradient(90deg, rgba(127,227,212,0.6), transparent)"></span>
+    <button aria-label="World map (M)" title="World map (M)" style="width: 20px; height: 20px; padding: 0; border-radius: 3px; border: 1px solid #5a6066; background: #1a1d1f; cursor: pointer; display: flex; align-items: center; justify-content: center"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#c9c4b9" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z M9 4v14 M15 6v14"></path></svg></button>
+  </div>
+
+  <div style="position: absolute; left: 0; top: 178px; width: 236px; display: flex; flex-direction: column; gap: 3px; font-size: 11px; font-weight: 700">
+    <div role="img" aria-label="Health 100 of 100" style="display: flex; align-items: center; gap: 6px">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="#e0675a" aria-hidden="true"><path d="M12 21s-8-5-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 6-8 11-8 11z"></path></svg>
+      <span style="flex: 1; height: 7px; border-radius: 4px; background: rgba(224,103,90,0.22); box-shadow: 0 0 0 1px #0d0f10; overflow: hidden"><span style="display: block; width: 100%; height: 100%; background: linear-gradient(180deg, #f0a99f, #e0675a)"></span></span>
+      <span style="width: 30px; text-align: right; color: #f2ecdf">100</span>
+    </div>
+    <div role="img" aria-label="Running, run energy 72%" style="display: flex; align-items: center; gap: 6px">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="rgba(127,227,212,0.35)" stroke="#7fe3d4" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M13 3l-2 7h5l-6 11 2-8H7z"></path></svg>
+      <span style="flex: 1; height: 7px; border-radius: 4px; background: rgba(127,227,212,0.2); box-shadow: 0 0 0 1px #0d0f10; overflow: hidden"><span style="display: block; width: 72%; height: 100%; background: linear-gradient(180deg, #b5f2e8, #7fe3d4)"></span></span>
+      <span style="width: 30px; text-align: right; color: #f2ecdf">72%</span>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":236,"height":204}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

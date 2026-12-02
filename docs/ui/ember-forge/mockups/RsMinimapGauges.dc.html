@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Minimap gauges</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&amp;family=Source+Sans+3:wght@400;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.mg-world{background:url(/_blob/b8644891b23e35ae11d8b0690dbd23eb) 70% 20%/260% auto no-repeat #2b2a22}
+</style>
+</helmet>
+<div style="width: 1920px; height: 640px; box-sizing: border-box; padding: 22px 20px; background: #17191b; font-family: 'Source Sans 3', sans-serif; color: #e8e3d8; display: flex; flex-direction: column; gap: 18px">
+  <div style="display: flex; align-items: baseline; gap: 16px">
+    <h2 style="margin: 0; font-family: Cinzel, serif; font-size: 26px; font-weight: 700; letter-spacing: 0.12em; color: #f2ecdf">FORGED RING · HEALTH AND RUN</h2>
+    <span style="font-size: 15px; color: #b9b4aa">Same ring, five ways to show health and run energy. Click the run gauge in any of them to switch walking and running.</span>
+  </div>
+  <div style="display: flex; gap: 24px">
+    <sc-for list="{{ cells }}" as="c" hint-placeholder-count="5">
+      <div style="width: 356px; display: flex; flex-direction: column; gap: 10px">
+        <div class="mg-world" style="position: relative; width: 356px; height: 320px; border-radius: 4px; overflow: hidden; box-shadow: 0 0 0 1px #0d0f10, 0 0 0 2px #3a3f43">
+          <div style="position: absolute; left: 1px; top: 7px; width: 236px; height: 204px; transform: scale(1.5); transform-origin: 0 0">
+            <sc-if value="{{ c.a }}" hint-placeholder-val="{{ false }}"><dc-import name="RsMinimap" gauges="arcs" hint-size="236px,204px"></dc-import></sc-if>
+            <sc-if value="{{ c.b }}" hint-placeholder-val="{{ false }}"><dc-import name="RsMinimap" gauges="channels" hint-size="236px,204px"></dc-import></sc-if>
+            <sc-if value="{{ c.c }}" hint-placeholder-val="{{ false }}"><dc-import name="RsMinimap" gauges="sockets" hint-size="236px,204px"></dc-import></sc-if>
+            <sc-if value="{{ c.d }}" hint-placeholder-val="{{ false }}"><dc-import name="RsMinimap" gauges="vials" hint-size="236px,204px"></dc-import></sc-if>
+            <sc-if value="{{ c.e }}" hint-placeholder-val="{{ false }}"><dc-import name="RsMinimap" gauges="chips" hint-size="236px,204px"></dc-import></sc-if>
+          </div>
+        </div>
+        <div style="display: flex; align-items: baseline; gap: 10px">
+          <span style="width: 30px; height: 30px; flex: none; display: inline-flex; align-items: center; justify-content: center; clip-path: polygon(30% 0, 70% 0, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0 70%, 0 30%); background: #7fe3d4; color: #0d0f10; font: 700 15px Cinzel, serif">{{ c.n }}</span>
+          <h3 style="margin: 0; font-family: Cinzel, serif; font-size: 19px; font-weight: 700; color: #f2ecdf">{{ c.name }}</h3>
+        </div>
+        <p style="margin: 0; font-size: 15px; line-height: 21px; color: #c9c4b9">{{ c.desc }}</p>
+        <div style="font-size: 14px; line-height: 20px"><b style="color: #7fe3d4">Strength:</b> <span style="color: #e8e3d8">{{ c.plus }}</span></div>
+        <div style="font-size: 14px; line-height: 20px"><b style="color: #f2c86a">Trade-off:</b> <span style="color: #b9b4aa">{{ c.minus }}</span></div>
+      </div>
+    </sc-for>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1920,"height":640}}'>
+class Component extends DCLogic {
+  renderVals() { var v = this.screenVals(); return v; }
+  screenVals() {
+    var O = [
+      { k: 'a', name: 'Thin arcs', desc: 'The current version: two slim arcs outside the ring with the numbers beside them.', plus: 'Barely adds weight to the ring.', minus: 'Easy to overlook; the arcs feel stuck on.' },
+      { k: 'b', name: 'Forged channels', desc: 'The arcs become thick bars set into an iron channel along the ring, with riveted ends.', plus: 'Same layout, but the gauges look built into the metal.', minus: 'The heaviest look; the ring gets busier.' },
+      { k: 'c', name: 'Gem sockets', desc: 'Two gems sit in sockets on the ring’s left side and drain from the top, with the value printed on the gem.', plus: 'Reads as part of the ring; fits the rune and stone language.', minus: 'Small, so the drain is subtle until it gets low.' },
+      { k: 'd', name: 'Potion vials', desc: 'Two upright vials stand beside the ring, filled to the current level.', plus: 'The fill level is the clearest of the five.', minus: 'Separate objects; the corner gets wider-looking.' },
+      { k: 'e', name: 'Stone chips', desc: 'Two small plates with an icon and number, and a thin fill line along the bottom.', plus: 'The exact number reads instantly; very quiet.', minus: 'Least sense of a draining gauge.' }
+    ];
+    return {
+      cells: O.map(function (o, i) {
+        return { n: i + 1, name: o.name, desc: o.desc, plus: o.plus, minus: o.minus, a: o.k === 'a', b: o.k === 'b', c: o.k === 'c', d: o.k === 'd', e: o.k === 'e' };
+      })
+    };
+  }
+}
+</script>
+</body>
+</html>

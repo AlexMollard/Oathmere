@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Runestone trade</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&amp;family=Source+Sans+3:wght@400;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.rtr-world{background:url(/_blob/b8644891b23e35ae11d8b0690dbd23eb) center/132% auto no-repeat #2b2a22}
+.rtr-hover:hover{filter:brightness(1.25)}
+</style>
+</helmet>
+<div class="rtr-world" style="width: {{ vw }}px; height: {{ vh }}px; position: relative; overflow: hidden; font-family: 'Source Sans 3', sans-serif; color: #e8e3d8">
+
+  <div style="position: absolute; left: 14px; top: 16px">
+    <dc-import name="RsQuest" hint-size="330px,196px"></dc-import>
+  </div>
+  <div style="position: absolute; right: 14px; top: 14px">
+    <dc-import name="RsMinimap" hint-size="236px,204px"></dc-import>
+  </div>
+  <div style="position: absolute; right: 74px; bottom: 18px">
+    <dc-import name="RsBag" hint-size="240px,422px"></dc-import>
+  </div>
+  <div style="position: absolute; right: 14px; bottom: 18px">
+    <dc-import name="RsRibbon" active="bag" hint-size="52px,420px"></dc-import>
+  </div>
+
+  <!-- Chat collapses during a trade, but the partner's lines stay readable -->
+  <section aria-label="Chat, collapsed" style="position: absolute; left: 18px; bottom: 18px; width: 314px; display: flex; flex-direction: column; gap: 6px">
+    <div style="display: flex; flex-direction: column; gap: 2px; font-size: 14px; line-height: 19px; text-shadow: 0 1px 2px #000, 0 0 6px rgba(0,0,0,0.8)">
+      <p style="margin: 0; opacity: 0.7"><span style="color: #9ccaf0; font-weight: 700">Wren:</span> sword for ore?</p>
+      <p style="margin: 0"><span style="color: #9ccaf0; font-weight: 700">Wren:</span> throwing in bread too</p>
+    </div>
+    <label style="display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 10px; border-radius: 15px; background: rgba(20,23,25,0.6); box-shadow: 0 0 0 1px rgba(127,227,212,0.25); font-size: 13px; color: #8f8a80; cursor: text">
+      <input aria-label="Message Wren" placeholder="Message Wren" style="flex: 1; min-width: 0; border: 0; background: transparent; font: inherit; color: #e8e3d8; outline: none">
+    </label>
+  </section>
+
+  <!-- ===== Trade window ===== -->
+  <section aria-label="Trade with Wren" style="position: absolute; right: 330px; bottom: 18px; width: 596px; box-sizing: border-box; padding: 14px 16px; border-radius: 4px; display: flex; flex-direction: column; gap: 10px; background: radial-gradient(circle at 18% 8%, rgba(255,255,255,0.07), transparent 38%), repeating-linear-gradient(115deg, rgba(255,255,255,0.012) 0 2px, rgba(0,0,0,0.02) 2px 5px), linear-gradient(170deg, #464b50 0%, #2f3337 55%, #24282b 100%); box-shadow: inset 0 1px 0 rgba(255,255,255,0.16), inset 0 -2px 0 rgba(0,0,0,0.45), 0 0 0 1px #0d0f10, 0 0 0 3px #4a5055, 0 0 0 4px #0d0f10, 0 12px 26px rgba(0,0,0,0.65)">
+    <span aria-hidden="true" style="position: absolute; left: -5px; top: -5px; width: 8px; height: 8px; transform: rotate(45deg); background: #7fe3d4; box-shadow: 0 0 6px #7fe3d4"></span>
+    <span aria-hidden="true" style="position: absolute; left: -5px; bottom: -5px; width: 8px; height: 8px; transform: rotate(45deg); background: #7fe3d4; box-shadow: 0 0 6px #7fe3d4"></span>
+    <span aria-hidden="true" style="position: absolute; right: -5px; bottom: -5px; width: 8px; height: 8px; transform: rotate(45deg); background: #7fe3d4; box-shadow: 0 0 6px #7fe3d4"></span>
+
+    <!-- Header with step tracker -->
+    <div style="display: flex; align-items: center; gap: 10px">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#7fe3d4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h13l-3-3 M20 16H7l3 3"></path></svg>
+      <div style="flex: 1; min-width: 0">
+        <h2 style="margin: 0; font-family: Cinzel, serif; font-size: 18px; font-weight: 700; color: #f2ecdf">Trade with Wren</h2>
+        <div style="font-size: 12px; color: #b9b4aa">Combat 4 · standing next to you</div>
+      </div>
+      <ol aria-label="Trade steps" style="list-style: none; margin: 0; padding: 0; display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700">
+        <li style="{{ step1Style }}"><span style="{{ dot1Style }}">1</span>Offer</li>
+        <li aria-hidden="true" style="width: 14px; height: 1px; background: #5a6066"></li>
+        <li style="{{ step2Style }}"><span style="{{ dot2Style }}">2</span>Confirm</li>
+      </ol>
+      <button aria-label="Decline and close" title="Decline and close" onClick="{{ decline }}" style="width: 28px; height: 28px; padding: 0; border-radius: 3px; border: 1px solid #2c3034; background: linear-gradient(180deg, #33383c, #232629); cursor: pointer; display: flex; align-items: center; justify-content: center"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#b9b4aa" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+    </div>
+
+    <sc-if value="{{ warn }}" hint-placeholder-val="{{ false }}">
+      <div role="alert" style="display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-radius: 3px; background: rgba(224,103,90,0.16); box-shadow: inset 0 0 0 1px rgba(224,103,90,0.6); font-size: 13px; color: #f2c9c2">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#e0675a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l10 18H2z M12 10v5 M12 18v.01"></path></svg>{{ warnText }}
+      </div>
+    </sc-if>
+
+    <!-- Two offers -->
+    <div style="flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 12px">
+      <sc-for list="{{ sides }}" as="sd" hint-placeholder-count="2">
+        <div style="display: flex; flex-direction: column; gap: 6px; min-width: 0">
+          <div style="display: flex; align-items: center; gap: 6px">
+            <span style="font-family: Cinzel, serif; font-size: 14px; font-weight: 700; letter-spacing: 0.08em; color: #f2ecdf">{{ sd.title }}</span>
+            <span style="{{ sd.badgeStyle }}">{{ sd.badge }}</span>
+          </div>
+          <div role="list" aria-label="{{ sd.title }}" style="{{ sd.gridStyle }}">
+            <sc-for list="{{ sd.slots }}" as="s" hint-placeholder-count="15">
+              <button class="rtr-hover" role="listitem" aria-label="{{ s.aria }}" title="{{ s.aria }}" onClick="{{ s.pick }}" style="{{ s.style }}">
+                <sc-if value="{{ s.full }}" hint-placeholder-val="{{ true }}">
+                  <img src="{{ s.img }}" alt="" style="width: 36px; height: 36px; object-fit: contain; filter: drop-shadow(0 2px 2px rgba(0,0,0,0.7))">
+                  <span style="position: absolute; left: 3px; top: 1px; font-size: 11px; font-weight: 700; color: #f2e27a; text-shadow: 0 1px 1px #000">{{ s.countText }}</span>
+                </sc-if>
+              </button>
+            </sc-for>
+          </div>
+          <div style="display: flex; justify-content: space-between; font-size: 12px; color: #b9b4aa">
+            <span>{{ sd.summary }}</span>
+            <span style="display: flex; align-items: center; gap: 3px; color: #f2e27a"><img src="/_blob/437f760b2c7602c8616964df7a7f25a5" alt="" style="width: 14px; height: 14px; object-fit: contain">≈ {{ sd.value }} est. value</span>
+          </div>
+        </div>
+      </sc-for>
+    </div>
+
+    <!-- Step 1: add from backpack -->
+    <sc-if value="{{ offering }}" hint-placeholder-val="{{ true }}">
+      <div style="display: flex; align-items: center; gap: 6px; padding: 6px; border-radius: 3px; background: #121416">
+        <span style="font-size: 12px; font-weight: 700; color: #8f8a80; width: 46px; line-height: 14px">Add from pack</span>
+        <sc-for list="{{ pack }}" as="p" hint-placeholder-count="6">
+          <button class="rtr-hover" aria-label="{{ p.aria }}" title="{{ p.aria }}" onClick="{{ p.add }}" aria-disabled="{{ p.none }}" style="{{ p.style }}">
+            <img src="{{ p.img }}" alt="" style="width: 30px; height: 30px; object-fit: contain">
+            <span style="position: absolute; left: 3px; top: 0; font-size: 10px; font-weight: 700; color: #f2e27a; text-shadow: 0 1px 1px #000">{{ p.left }}</span>
+          </button>
+        </sc-for>
+      </div>
+    </sc-if>
+
+    <!-- Step 2: plain-language summary -->
+    <sc-if value="{{ confirming }}" hint-placeholder-val="{{ false }}">
+      <div style="display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; padding: 8px 10px; border-radius: 3px; background: #121416; font-size: 13px">
+        <span style="font-weight: 700; color: #e0a39a">You give</span><span>{{ giveText }}</span>
+        <span style="font-weight: 700; color: #7fe3d4">You get</span><span>{{ getText }}</span>
+      </div>
+    </sc-if>
+
+    <!-- Actions -->
+    <div style="display: flex; align-items: center; gap: 8px">
+      <span style="flex: 1; font-size: 12px; line-height: 16px; color: #8f8a80">{{ hint }}</span>
+      <button class="rtr-hover" onClick="{{ decline }}" style="height: 40px; padding: 0 16px; border-radius: 3px; border: 1px solid #5a6066; background: linear-gradient(180deg, #3d4246, #26292c); color: #e8e3d8; font: 600 14px 'Source Sans 3', sans-serif; cursor: pointer">Decline</button>
+      <button class="rtr-hover" onClick="{{ accept }}" aria-disabled="{{ acceptDisabled }}" style="{{ acceptStyle }}">{{ acceptLabel }}</button>
+    </div>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"vw":{"editor":"int","default":1280},"vh":{"editor":"int","default":720},"$preview":{"width":1280,"height":720}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    // Sample trade. Only coins stack in the backpack (world.json), so other items take one slot each.
+    this.state = { step: 1, mine: { ore: 5, coin: 40 }, theirs: { copper_sword: 1, bread: 2 }, iAccepted: false, theyAccepted: true, changed: false, done: false, declined: false };
+  }
+  renderVals() { var v = this.screenVals(); v.vw = this.props.vw || 1280; v.vh = this.props.vh || 720; return v; }
+  screenVals() {
+    var self = this, st = this.state;
+    var I = {
+      log: { name: 'Logs', img: '/_blob/fdae62ace4cc8423d6addd22eeb3ed48', value: 1 },
+      ore: { name: 'Copper ore', img: '/_blob/2d6c3d5489bf6b307dd5615299a3b8bf', value: 2 },
+      copper_bar: { name: 'Copper bar', img: '/_blob/6b87de216257594ee7e59fe1b7556fdc', value: 5 },
+      bread: { name: 'Fresh bread', img: '/_blob/3955b404008d471a774f980683bcf91a', value: 2 },
+      bronze_axe: { name: 'Bronze axe', img: '/_blob/ce6dd7bf0056ca0e370813eca4566b21', value: 4 },
+      copper_sword: { name: 'Copper sword', img: '/_blob/fd1f231a9c29603bae3e8b20ddaf29bf', value: 18 },
+      coin: { name: 'Coins', img: '/_blob/437f760b2c7602c8616964df7a7f25a5', value: 1, stacks: true }
+    };
+    var PACK = { log: 12, ore: 7, copper_bar: 2, bread: 4, bronze_axe: 1, coin: 248 };
+    var COIN_STEP = 10;
+    var offering = st.step === 1 && !st.done && !st.declined;
+    var toSlots = function (offer, mineSide) {
+      var out = [];
+      Object.keys(offer).forEach(function (id) {
+        var n = offer[id]; if (!n) return;
+        var it = I[id];
+        var each = it.stacks ? [n] : Array.apply(null, Array(n)).map(function () { return 1; });
+        each.forEach(function (c) {
+          out.push({ full: true, img: it.img, countText: c > 1 ? String(c) : '', aria: (mineSide && offering ? 'Remove ' : '') + it.name + (c > 1 ? ' ×' + c : ''),
+            pick: mineSide && offering ? function () {
+              var m = Object.assign({}, self.state.mine); m[id] = it.stacks ? Math.max(0, m[id] - COIN_STEP) : m[id] - 1;
+              self.setState({ mine: m, iAccepted: false, theyAccepted: false, changed: 'you' });
+            } : function () {},
+            style: 'position: relative; padding: 0; border-radius: 3px; display: flex; align-items: center; justify-content: center; border: 1px solid #23272a; background: radial-gradient(circle at 50% 40%, #24282b, #15181a 80%); cursor: ' + (mineSide && offering ? 'pointer' : 'default') });
+        });
+      });
+      while (out.length < 15) out.push({ full: false, img: '', countText: '', aria: 'Empty offer slot', pick: function () {}, style: 'padding: 0; border-radius: 3px; border: 1px solid #1d2023; background: #17191b; cursor: default' });
+      return out;
+    };
+    var value = function (offer) { var v = 0; for (var k in offer) v += offer[k] * I[k].value; return v; };
+    var describe = function (offer) {
+      var parts = Object.keys(offer).filter(function (k) { return offer[k]; }).map(function (k) { return offer[k] + ' × ' + I[k].name.toLowerCase(); });
+      return parts.length ? parts.join(', ') : 'nothing';
+    };
+    var count = function (offer) { var n = 0; for (var k in offer) if (offer[k]) n += I[k].stacks ? 1 : offer[k]; return n; };
+    var badge = function (ok) {
+      return { text: ok ? 'Accepted' : 'Waiting', style: 'height: 20px; padding: 0 8px; border-radius: 10px; font-size: 11px; font-weight: 700; line-height: 20px; ' + (ok ? 'background: rgba(127,227,212,0.18); color: #7fe3d4' : 'background: #121416; color: #8f8a80') };
+    };
+    var locked = !offering;
+    var gridStyle = function (accepted) {
+      return 'display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); grid-auto-rows: 48px; gap: 4px; padding: 6px; border-radius: 3px; background: #121416; box-shadow: inset 0 2px 5px rgba(0,0,0,0.75)' + (accepted ? ', 0 0 0 1px rgba(127,227,212,0.6)' : '') + (locked ? '; opacity: 0.85' : '');
+    };
+    var bMine = badge(st.iAccepted), bTheirs = badge(st.theyAccepted);
+    var sides = [
+      { title: 'Your offer', slots: toSlots(st.mine, true), badge: bMine.text, badgeStyle: bMine.style, gridStyle: gridStyle(st.iAccepted), summary: count(st.mine) + ' of 15 slots', value: value(st.mine) },
+      { title: "Wren's offer", slots: toSlots(st.theirs, false), badge: bTheirs.text, badgeStyle: bTheirs.style, gridStyle: gridStyle(st.theyAccepted), summary: count(st.theirs) + ' of 15 slots', value: value(st.theirs) }
+    ];
+    var pack = Object.keys(PACK).map(function (id) {
+      var it = I[id], left = PACK[id] - (st.mine[id] || 0), add = it.stacks ? Math.min(COIN_STEP, left) : 1;
+      return { img: it.img, left: left, none: left ? 'false' : 'true', aria: 'Offer ' + (it.stacks ? add + ' ' : '') + it.name.toLowerCase() + ' (' + left + ' left)',
+        add: function () {
+          if (!left) return;
+          var m = Object.assign({}, self.state.mine); m[id] = (m[id] || 0) + add;
+          self.setState({ mine: m, iAccepted: false, theyAccepted: false, changed: 'you' });
+        },
+        style: 'position: relative; width: 40px; height: 40px; padding: 0; border-radius: 3px; display: flex; align-items: center; justify-content: center; border: 1px solid #23272a; background: radial-gradient(circle at 50% 40%, #24282b, #15181a 80%); cursor: pointer; ' + (left ? '' : 'opacity: 0.35') };
+    });
+    var stepStyle = function (on) { return 'display: flex; align-items: center; gap: 4px; color: ' + (on ? '#f2ecdf' : '#8f8a80'); };
+    var dotStyle = function (on) { return 'width: 18px; height: 18px; display: flex; align-items: center; justify-content: center; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); font-size: 10px; background: ' + (on ? '#7fe3d4; color: #0f1f1d' : '#4a5055; color: #e8e3d8'); };
+    var hint, label, disabled = false;
+    if (st.declined) { hint = 'You declined. Nothing changed hands.'; label = 'Closed'; disabled = true; }
+    else if (st.done) { hint = 'Trade complete. Items are in both backpacks.'; label = 'Done'; disabled = true; }
+    else if (st.step === 1) { hint = st.iAccepted ? 'Waiting for Wren to accept.' : 'Both players accept, then both confirm. Any change resets acceptance.'; label = st.iAccepted ? 'Accepted' : 'Accept offer'; disabled = st.iAccepted; }
+    else { hint = 'Last check. Read the summary before you confirm.'; label = 'Confirm trade'; }
+    var primary = !disabled;
+    return {
+      sides: sides, pack: pack, offering: offering, confirming: st.step === 2 && !st.done && !st.declined,
+      warn: !!st.changed && st.step === 1 && !st.declined,
+      warnText: st.changed === 'you' ? 'You changed your offer, so both acceptances were reset.' : 'Wren changed their offer. Check it again.',
+      giveText: describe(st.mine), getText: describe(st.theirs),
+      step1Style: stepStyle(st.step === 1), step2Style: stepStyle(st.step === 2), dot1Style: dotStyle(st.step >= 1), dot2Style: dotStyle(st.step === 2),
+      hint: hint, acceptLabel: label, acceptDisabled: disabled ? 'true' : 'false',
+      acceptStyle: 'height: 40px; min-width: 132px; padding: 0 16px; border-radius: 3px; font: 700 14px \'Source Sans 3\', sans-serif; cursor: pointer; ' + (primary ? 'border: 1px solid #7fe3d4; background: radial-gradient(circle at 50% 30%, rgba(127,227,212,0.3), rgba(127,227,212,0.08) 80%); color: #f2ecdf; box-shadow: 0 0 12px rgba(127,227,212,0.3)' : 'border: 1px solid #3a3f43; background: #17191b; color: #8f8a80'),
+      accept: function () {
+        var s = self.state;
+        if (s.done || s.declined) return;
+        if (s.step === 1) {
+          if (s.iAccepted) return;
+          // Mock partner: Wren re-accepts a moment after you, then both move to the confirm step.
+          if (s.theyAccepted) self.setState({ iAccepted: true, step: 2, changed: false });
+          else self.setState({ iAccepted: true, theyAccepted: true, step: 2, changed: false });
+        } else self.setState({ done: true });
+      },
+      decline: function () { self.setState({ declined: true }); }
+    };
+  }
+}
+</script>
+</body>
+</html>

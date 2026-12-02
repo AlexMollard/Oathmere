@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Runestone backpack</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&amp;family=Source+Sans+3:wght@400;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<section aria-label="Backpack" style="position: relative; width: 240px; height: 422px; box-sizing: border-box; padding: 12px; border-radius: 4px; font-family: 'Source Sans 3', sans-serif; color: #e8e3d8; background: radial-gradient(circle at 20% 10%, rgba(255,255,255,0.06), transparent 40%), radial-gradient(circle at 85% 95%, rgba(0,0,0,0.3), transparent 50%), linear-gradient(170deg, #464b50 0%, #2f3337 55%, #24282b 100%); box-shadow: inset 0 1px 0 rgba(255,255,255,0.16), inset 0 -2px 0 rgba(0,0,0,0.45), 0 0 0 1px #0d0f10, 0 0 0 3px #4a5055, 0 0 0 4px #0d0f10, 0 10px 22px rgba(0,0,0,0.6); display: flex; flex-direction: column; gap: 8px">
+  <span aria-hidden="true" style="position: absolute; left: -5px; top: -5px; width: 8px; height: 8px; transform: rotate(45deg); background: #7fe3d4; box-shadow: 0 0 6px #7fe3d4"></span>
+  <span aria-hidden="true" style="position: absolute; left: -5px; bottom: -5px; width: 8px; height: 8px; transform: rotate(45deg); background: #7fe3d4; box-shadow: 0 0 6px #7fe3d4"></span>
+  <span aria-hidden="true" style="position: absolute; right: -5px; bottom: -5px; width: 8px; height: 8px; transform: rotate(45deg); background: #7fe3d4; box-shadow: 0 0 6px #7fe3d4"></span>
+
+  <div style="display: flex; align-items: center; gap: 8px">
+    <span aria-hidden="true" style="flex: 1; height: 1px; background: linear-gradient(90deg, transparent, rgba(127,227,212,0.6))"></span>
+    <h2 style="margin: 0; font-family: Cinzel, serif; font-size: 14px; font-weight: 700; letter-spacing: 0.2em; color: #f2ecdf; text-shadow: 0 -1px 0 #000, 0 1px 0 rgba(255,255,255,0.12)">BACKPACK</h2>
+    <span aria-hidden="true" style="flex: 1; height: 1px; background: linear-gradient(90deg, rgba(127,227,212,0.6), transparent)"></span>
+    <button aria-label="Close backpack (B)" onClick="{{ close }}" style="width: 24px; height: 24px; padding: 0; border-radius: 3px; border: 1px solid #2c3034; background: linear-gradient(180deg, #33383c, #232629); cursor: pointer; display: flex; align-items: center; justify-content: center"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#b9b4aa" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+  </div>
+
+  <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px">
+    <sc-for list="{{ slots }}" as="s" hint-placeholder-count="28">
+      <button aria-label="{{ s.label }}" style="position: relative; width: 100%; height: 44px; padding: 0; border-radius: 3px; cursor: pointer; background: radial-gradient(circle at 50% 40%, #24282b, #17191b 80%); border: 1px solid #0d0f10; box-shadow: inset 0 2px 4px rgba(0,0,0,0.7), 0 1px 0 rgba(255,255,255,0.07)">
+        <sc-if value="{{ s.has }}" hint-placeholder-val="{{ false }}">
+          <img src="{{ s.src }}" alt="" style="position: absolute; left: 8px; top: 5px; width: 34px; height: 34px; object-fit: contain; filter: drop-shadow(0 2px 2px rgba(0,0,0,0.7))">
+          <span style="position: absolute; left: 4px; top: 1px; font-size: 13px; font-weight: 700; color: #f2e27a; text-shadow: 0 1px 1px #000, 0 0 2px #000">{{ s.count }}</span>
+        </sc-if>
+      </button>
+    </sc-for>
+  </div>
+
+  <div style="display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: #b9b4aa">
+    <span style="display: flex; align-items: center; gap: 4px"><img src="/_blob/437f760b2c7602c8616964df7a7f25a5" alt="" style="width: 16px; height: 16px; object-fit: contain"><span style="color: #f2e27a; font-weight: 700">248</span></span>
+    <span><span style="color: #e8e3d8; font-weight: 700">8</span> / 28</span>
+  </div>
+</section>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"onClose":{"editor":null},"$preview":{"width":240,"height":422}}'>
+class Component extends DCLogic {
+  renderVals() {
+    var tabBase = 'position: relative; height: 34px; padding: 0; border-radius: 2px; display: flex; align-items: center; justify-content: center; cursor: pointer; ';
+    var tabOn = tabBase + 'border: 1px solid #7fe3d4; background: radial-gradient(circle at 50% 80%, rgba(127,227,212,0.35), rgba(127,227,212,0.06) 70%); box-shadow: 0 0 8px rgba(127,227,212,0.4)';
+    var tabOff = tabBase + 'border: 1px solid #2c3034; background: linear-gradient(180deg, #33383c, #232629)';
+    var tabs = [
+      { label: 'Backpack', key: 'B', on: true, d: 'M6 8h12l1 12H5z M9 8V6a3 3 0 0 1 6 0v2 M9 13h6' },
+      { label: 'Skills', key: 'K', on: false, d: 'M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.5 6.7 19.4l1.2-6L3.4 9.3l6-.7z' },
+      { label: 'Gear', key: 'G', on: false, d: 'M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z' },
+      { label: 'Journal', key: 'J', on: false, d: 'M5 4h10a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z M5 17a3 3 0 0 1 3-3h10' },
+      { label: 'Party', key: 'P', on: false, d: 'M6 8a3 3 0 1 0 6 0a3 3 0 1 0 -6 0 M3 19c0-3 2.7-5 6-5s6 2 6 5 M15 6.5a2.5 2.5 0 1 1 0 5 M17 14c2.5.5 4 2.2 4 5' },
+      { label: 'Menu', key: 'Esc', on: false, d: 'M4 7h16 M4 12h16 M4 17h16' }
+    ].map(function (t) { return { label: t.label, key: t.key, d: t.d, pressed: t.on ? 'true' : 'false', stroke: t.on ? '#7fe3d4' : '#b9b4aa', style: t.on ? tabOn : tabOff }; });
+    var items = [
+      { src: '/_blob/fdae62ace4cc8423d6addd22eeb3ed48', count: '12', label: 'Willow logs, 12' },
+      { src: '/_blob/2d6c3d5489bf6b307dd5615299a3b8bf', count: '7', label: 'Copper ore, 7' },
+      { src: '/_blob/6b87de216257594ee7e59fe1b7556fdc', count: '2', label: 'Copper bar, 2' },
+      { src: '/_blob/3955b404008d471a774f980683bcf91a', count: '4', label: 'Bread, 4' },
+      { src: '/_blob/ce6dd7bf0056ca0e370813eca4566b21', count: '', label: 'Bronze axe' },
+      { src: '/_blob/8add2a58eeed501610b96a64ee6f41f7', count: '', label: 'Bronze pickaxe' },
+      { src: '/_blob/a6358264c556fdcfd287e72f164fbccc', count: '', label: 'Bronze sword' },
+      { src: '/_blob/437f760b2c7602c8616964df7a7f25a5', count: '248', label: 'Coins, 248' }
+    ];
+    var slots = [];
+    for (var i = 0; i < 28; i++) {
+      var it = items[i];
+      slots.push(it ? { has: true, src: it.src, count: it.count, label: it.label } : { has: false, src: '', count: '', label: 'Empty slot' });
+    }
+    var self = this;
+    return { tabs: tabs, slots: slots, close: function () { if (self.props.onClose) self.props.onClose(); } };
+  }
+}
+</script>
+</body>
+</html>

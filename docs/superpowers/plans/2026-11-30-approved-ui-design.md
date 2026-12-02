@@ -1,5 +1,8 @@
 # Approved Oathmere UI implementation
 
+> Superseded on 2 December 2026 by `docs/superpowers/plans/2026-12-02-ember-forge-ui-port.md`.
+> Kept for history.
+
 Approved reference: `docs/ui/2026-11-30-ui-mockups.md` and its two image boards.
 Alex requested a shorter/wider, more useful chat box and smaller persistent
 elements. This is a normal UI behavior/design pass with real input qualification.

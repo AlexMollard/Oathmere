@@ -690,7 +690,7 @@ public sealed partial class OathmereClient : EntityScript
 		canvas=Ui.CreateCanvas();ConfigureHudCanvas(canvas);if(!Ui.SetCanvasSortBias(canvas,0))throw new InvalidOperationException("HUD canvas layer is unavailable");
 		topPanel=FramedPanel(new(0,0),16,16,350,130);
 		titleText=TextElement(new(0,0),32,27,320,32,"WILLOWMERE",16,Gold);
-		Ui.SetFont(titleText,"Cinzel");
+		Ui.SetFont(titleText,HudTheme.HeadingFont);
 		subtitleText=TextElement(new(0,0),32,62,310,24,"Willowmere / The village by the mere",16,Cream);
 		statusText=TextElement(new(0,0),32,94,310,42,Status,15,Cream);
 		statsPanel=FramedPanel(new(1,0),-276,16,260,292);

@@ -68,6 +68,7 @@ web.additional_assets = [
     'project://assets/ui/items/ranger_body.png',
     'project://assets/ui/items/ranger_legs.png',
     'project://assets/ui/items/ranger_boots.png',
+    'project://assets/ui/ember/hammered_iron.png',
     'project://assets/vendor/quaternius/import-manifest.json',
     'project://assets/vendor/quaternius/Q_a43635628d95.png',
     'project://assets/vendor/quaternius/Q_0019ae4ae3f1.png',

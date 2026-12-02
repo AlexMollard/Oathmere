@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Runestone minimal HUD</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&amp;family=Source+Sans+3:wght@400;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.rs9-world{background:url(/_blob/b8644891b23e35ae11d8b0690dbd23eb) center/132% auto no-repeat #2b2a22}
+</style>
+</helmet>
+<div class="rs9-world" style="width: {{ vw }}px; height: {{ vh }}px; position: relative; overflow: hidden; font-family: 'Source Sans 3', sans-serif; color: #e8e3d8">
+
+  <div style="position: absolute; left: 14px; top: 16px">
+    <dc-import name="RsQuest" hint-size="330px,196px"></dc-import>
+  </div>
+  <div style="position: absolute; right: 14px; top: 14px">
+    <dc-import name="RsMinimap" hint-size="236px,204px"></dc-import>
+  </div>
+  <div style="position: absolute; right: 14px; bottom: 18px">
+    <dc-import name="RsRibbon" active="none" hint-size="52px,420px"></dc-import>
+  </div>
+
+  <!-- Collapsed chat: recent lines fade over the world, input on demand -->
+  <section aria-label="Chat, collapsed" style="position: absolute; left: 18px; bottom: 18px; width: 440px; display: flex; flex-direction: column; gap: 6px">
+    <div style="display: flex; flex-direction: column; gap: 2px; font-size: 15px; line-height: 20px; text-shadow: 0 1px 2px #000, 0 0 6px rgba(0,0,0,0.8)">
+      <p style="margin: 0; opacity: 0.55"><span style="color: #9ccaf0; font-weight: 700">[World] Wren:</span> anyone heading to the Copper Scar?</p>
+      <p style="margin: 0; opacity: 0.8; color: #c9c4b9">You get some willow logs. <span style="color: #7fe3d4">+10 Woodcutting XP</span></p>
+      <p style="margin: 0"><span style="color: #f2e27a; font-weight: 700">◆ Woodcutting level 2.</span> You now chop faster.</p>
+    </div>
+    <div style="display: flex; align-items: center; gap: 6px">
+      <button aria-label="Expand chat" style="width: 32px; height: 32px; padding: 0; border-radius: 3px; border: 1px solid #2c3034; background: linear-gradient(180deg, rgba(51,56,60,0.9), rgba(35,38,41,0.9)); cursor: pointer; display: flex; align-items: center; justify-content: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#b9b4aa" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"></path></svg></button>
+      <label style="flex: 1; display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 10px; border-radius: 16px; background: rgba(20,23,25,0.6); box-shadow: 0 0 0 1px rgba(127,227,212,0.25); font-size: 14px; color: #8f8a80; cursor: text">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#8f8a80" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"></path></svg>
+        <input aria-label="Chat message" placeholder="Press Enter to chat" style="flex: 1; min-width: 0; border: 0; background: transparent; font: inherit; color: #e8e3d8; outline: none">
+      </label>
+      <span title="Party chat has 2 unread" style="display: flex; align-items: center; gap: 4px; height: 32px; padding: 0 8px; border-radius: 16px; background: rgba(20,23,25,0.6); font-size: 12px; font-weight: 700; color: #e8e3d8"><span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; background: #e0675a"></span>Party 2</span>
+    </div>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"vw":{"editor":"int","default":1280},"vh":{"editor":"int","default":720},"$preview":{"width":1280,"height":720}}'>
+class Component extends DCLogic {
+  renderVals() { var v = this.screenVals(); v.vw = this.props.vw || 1280; v.vh = this.props.vh || 720; return v; }
+  screenVals() { return {}; }
+}
+</script>
+</body>
+</html>

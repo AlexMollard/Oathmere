@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Runestone chat</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&amp;family=Source+Sans+3:wght@400;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<section aria-label="Chat" style="position: relative; width: 500px; height: 236px; box-sizing: border-box; display: flex; flex-direction: column; font-family: 'Source Sans 3', sans-serif; color: #e8e3d8; border-radius: 4px; background: radial-gradient(circle at 15% 10%, rgba(255,255,255,0.05), transparent 45%), linear-gradient(170deg, rgba(58,63,68,0.94) 0%, rgba(40,44,48,0.94) 55%, rgba(30,33,36,0.94) 100%); box-shadow: inset 0 1px 0 rgba(255,255,255,0.14), inset 0 -2px 0 rgba(0,0,0,0.45), 0 0 0 1px #0d0f10, 0 0 0 3px #4a5055, 0 0 0 4px #0d0f10, 0 10px 22px rgba(0,0,0,0.6)">
+  <span aria-hidden="true" style="position: absolute; left: -5px; top: -5px; width: 8px; height: 8px; transform: rotate(45deg); background: #7fe3d4; box-shadow: 0 0 6px #7fe3d4"></span>
+  <span aria-hidden="true" style="position: absolute; right: -5px; top: -5px; width: 8px; height: 8px; transform: rotate(45deg); background: #7fe3d4; box-shadow: 0 0 6px #7fe3d4"></span>
+
+  <nav aria-label="Chat channels" style="display: flex; align-items: stretch; border-bottom: 1px solid #0d0f10; box-shadow: 0 1px 0 rgba(255,255,255,0.06); padding: 0 6px">
+    <button aria-pressed="true" style="position: relative; padding: 8px 14px 7px; border: 0; border-bottom: 2px solid #7fe3d4; background: linear-gradient(180deg, transparent, rgba(127,227,212,0.14)); color: #f2ecdf; font: 700 14px 'Source Sans 3', sans-serif; cursor: pointer">All</button>
+    <button style="padding: 8px 14px 7px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: #b9b4aa; font: 600 14px 'Source Sans 3', sans-serif; cursor: pointer">Near</button>
+    <button style="padding: 8px 14px 7px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: #b9b4aa; font: 600 14px 'Source Sans 3', sans-serif; cursor: pointer">World</button>
+    <button aria-label="Party, 2 unread" style="display: flex; align-items: center; gap: 6px; padding: 8px 14px 7px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: #b9b4aa; font: 600 14px 'Source Sans 3', sans-serif; cursor: pointer">Party <span style="min-width: 16px; height: 16px; border-radius: 8px; background: #e0675a; color: #1a0d0b; font-size: 11px; font-weight: 700; line-height: 16px; text-align: center">2</span></button>
+    <span style="flex: 1"></span>
+    <button aria-label="Collapse chat" style="width: 36px; border: 0; background: transparent; cursor: pointer; display: flex; align-items: center; justify-content: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#b9b4aa" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></button>
+  </nav>
+
+  <div style="flex: 1; min-height: 0; padding: 6px 12px; font-size: 15px; line-height: 20px; display: flex; flex-direction: column; justify-content: flex-end; gap: 1px">
+    <p style="margin: 0; color: #c9c4b9">Tamsin: <span style="color: #e8e3d8">Elowen keeps the village together.</span></p>
+    <p style="margin: 0"><span style="color: #f0a99f; font-weight: 700">[System]</span> Welcome to Willowmere. Meet Guide Elowen beside the fountain.</p>
+    <p style="margin: 0"><span style="color: #9ccaf0; font-weight: 700">[World] Wren:</span> anyone heading to the Copper Scar?</p>
+    <p style="margin: 0; color: #c9c4b9">You get some willow logs. <span style="color: #7fe3d4">+10 Woodcutting XP</span></p>
+    <p style="margin: 0; color: #c9c4b9">You get some willow logs. <span style="color: #7fe3d4">+10 Woodcutting XP</span></p>
+    <p style="margin: 0"><span style="color: #f2e27a; font-weight: 700">◆ Woodcutting level 2.</span> You now chop faster.</p>
+  </div>
+
+  <div style="display: flex; align-items: center; gap: 8px; margin: 0 8px 8px; padding: 6px 10px; background: #15181a; border-radius: 3px; box-shadow: inset 0 2px 4px rgba(0,0,0,0.7), 0 1px 0 rgba(255,255,255,0.06); font-size: 15px">
+    <span style="font: 700 12px 'Source Sans 3', sans-serif; color: #7fe3d4; border: 1px solid rgba(127,227,212,0.45); border-radius: 3px; padding: 0 5px">NEAR</span>
+    <label for="rs-chat-input" style="font-weight: 700">Traveller:</label>
+    <input id="rs-chat-input" placeholder="Press Enter to chat" style="flex: 1; min-width: 0; border: 0; background: transparent; font: inherit; color: #e8e3d8; outline: none">
+  </div>
+</section>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":500,"height":236}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

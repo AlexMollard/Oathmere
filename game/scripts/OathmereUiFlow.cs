@@ -21,7 +21,7 @@ public sealed partial class OathmereClient
 	private void LayoutSessionHud()
 	{
 		HudLayout layout=HudLayout.Calculate(HudWidth,HudHeight);Vector4 p=layout.Session,t=layout.SessionToggle,b=layout.Bottom;
-		StylePrimary(reconnectButton);Ui.SetFont(sessionTitle,"Cinzel");
+		StylePrimary(reconnectButton);StyleDanger(disconnectButton);Ui.SetFont(sessionTitle,HudTheme.HeadingFont);
 		Place(sessionToggle,Vector2.Zero,t.X,t.Y,t.Z,t.W);SessionToggleX=(t.X+t.Z/2)*HudScale;SessionToggleY=(t.Y+t.W/2)*HudScale;
 		Place(sessionPanel,Vector2.Zero,p.X,p.Y,p.Z,p.W);
 		bool compact=layout.Compact;Vector4 name=layout.Control(0);

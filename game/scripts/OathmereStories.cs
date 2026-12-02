@@ -46,7 +46,7 @@ public sealed partial class OathmereClient
 		Entity original=canvas;dialogueCanvas=hudWidgets.Own(Ui.CreateCanvas());ConfigureHudCanvas(dialogueCanvas);
 		if(!Ui.SetCanvasSortBias(dialogueCanvas,15))throw new InvalidOperationException("Conversation layer is unavailable");
 		canvas=dialogueCanvas;
-		dialoguePanel=FramedPanel(Vector2.Zero,0,0,1,1);dialogueTitle=TextElement(Vector2.Zero,0,0,1,1,"",20,Gold);Ui.SetFont(dialogueTitle,"Cinzel");
+		dialoguePanel=FramedPanel(Vector2.Zero,0,0,1,1);dialogueTitle=TextElement(Vector2.Zero,0,0,1,1,"",20,Gold);Ui.SetFont(dialogueTitle,HudTheme.HeadingFont);
 		dialogueRole=TextElement(Vector2.Zero,0,0,1,1,"",12,HudTheme.Muted);dialogueStory=TextElement(Vector2.Zero,0,0,1,1,"",13,Gold);
 		dialogueText=TextElement(Vector2.Zero,0,0,1,1,"",14,Cream);Ui.SetClip(dialogueText,true);
 		dialoguePrevious=Button("Previous",Vector2.Zero,0,0,1,1);dialogueNext=Button("Next",Vector2.Zero,0,0,1,1);

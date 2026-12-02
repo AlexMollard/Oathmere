@@ -1,6 +1,7 @@
 # Oathmere UI concept 01
 
-Status: approved visual direction; implementation in progress.
+Status: superseded on 2 December 2026 by the Ember forge direction
+(`docs/ui/2026-12-02-ember-forge.md`). Kept for history.
 
 Alex approved the designs, with two corrections: the chat box should be more
 compact and show more messages, and persistent elements should occupy less of

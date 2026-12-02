@@ -43,7 +43,7 @@ public sealed partial class OathmereClient
 	private void BuildSkillsHud()
 	{
 		skillHudState=null;
-		detailPanel=FramedPanel(Vector2.Zero,0,0,1,1);detailTitle=TextElement(Vector2.Zero,0,0,1,1,"SKILLS",20,Gold);Ui.SetFont(detailTitle,"Cinzel");detailClose=Button("X",Vector2.Zero,0,0,28,28);
+		detailPanel=FramedPanel(Vector2.Zero,0,0,1,1);detailTitle=TextElement(Vector2.Zero,0,0,1,1,"SKILLS",20,Gold);Ui.SetFont(detailTitle,HudTheme.HeadingFont);detailClose=Button("X",Vector2.Zero,0,0,28,28);
 		bagToggle=Button("Bag",Vector2.Zero,0,0,70,22);skillsToggle=Button("Skills",Vector2.Zero,0,0,90,22);journalToggle=Button("Journal",Vector2.Zero,0,0,90,22);
 		for(int i=0;i<4;i++)
 		{
@@ -57,7 +57,7 @@ public sealed partial class OathmereClient
 			Ui.SetClip(skillGuideRows[i],true);skillGuideRules[i]=Panel(Vector2.Zero,0,0,1,1);Ui.SetImageColor(skillGuideRules[i],HudTheme.Trim);
 		}
 		skillGuidePrevious=Button("<",Vector2.Zero,0,0,24,20);skillGuideNext=Button(">",Vector2.Zero,0,0,24,20);skillGuidePageText=TextElement(Vector2.Zero,0,0,1,1,"",10,Gold);
-		skillHeadingText=TextElement(Vector2.Zero,0,0,1,1,"",20,Gold);Ui.SetFont(skillHeadingText,"Cinzel");
+		skillHeadingText=TextElement(Vector2.Zero,0,0,1,1,"",20,Gold);Ui.SetFont(skillHeadingText,HudTheme.HeadingFont);
 		skillDetailText=TextElement(Vector2.Zero,0,0,1,1,"",14,Cream);
 		skillExperienceTrack=Panel(Vector2.Zero,0,0,1,1);Ui.SetImageColor(skillExperienceTrack,HudTheme.Inset);skillExperienceFill=Panel(Vector2.Zero,0,0,1,1);Ui.SetImageColor(skillExperienceFill,HudTheme.Health);skillExperienceText=TextElement(Vector2.Zero,0,0,1,1,"",14,Cream);Ui.SetTextAlign(skillExperienceText,UiHAlign.Center,UiVAlign.Middle);
 		journalBodyText=TextElement(Vector2.Zero,0,0,1,1,"",12,Cream);

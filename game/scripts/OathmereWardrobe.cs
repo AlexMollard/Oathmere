@@ -72,7 +72,7 @@ public sealed partial class OathmereClient
 		suppliesPanel=FramedPanel(Vector2.Zero,0,0,1,1);suppliesTitle=TextElement(Vector2.Zero,0,0,1,1,"ELOWEN'S SUPPLIES",12,Gold);suppliesClose=Button("Close",Vector2.Zero,0,0,1,1);
 		for(int i=0;i<4;i++){shopIcons[i]=ItemImage(canvas);shopLabels[i]=TextElement(Vector2.Zero,0,0,1,1,"",10,Cream);shopButtons[i]=Button("Buy",Vector2.Zero,0,0,1,1);}
 		shopStatus=TextElement(Vector2.Zero,0,0,1,1,"",10,Cream);shopWalk=Button("Walk to Elowen",Vector2.Zero,0,0,1,1);
-		foreach(Entity title in new[]{gearTitle,appearanceTitle,suppliesTitle})Ui.SetFont(title,"Cinzel");
+		foreach(Entity title in new[]{gearTitle,appearanceTitle,suppliesTitle})Ui.SetFont(title,HudTheme.HeadingFont);
 		wardrobeReady=true;LayoutWardrobeHud();UpdateWardrobeHud();
 	}
 	private void WardrobeRect(Entity entity,Vector4 r)=>Place(entity,Vector2.Zero,r.X,r.Y,r.Z,r.W);
@@ -83,9 +83,12 @@ public sealed partial class OathmereClient
 		WardrobeRect(gearToggle,wardrobeLayout.GearButton);
 		foreach(Entity panel in new[]{gearPanel,appearancePanel,suppliesPanel})WardrobeRect(panel,p);
 		bool compact=wardrobeLayout.Compact;float padding=wardrobeLayout.Padding;
+		// The heading face is wider than its row in compact; shrink all three titles to fit the longest
+		float titleSize=compact ? 15 : 20,titleRoom=p.Z-padding*2-62;Ui.SetFontSize(suppliesTitle,titleSize);
+		float titleWidth=Ui.MeasureTextWidth(suppliesTitle,"ELOWEN'S SUPPLIES");if(titleWidth>titleRoom)titleSize*=titleRoom/titleWidth;
 		foreach(Entity title in new[]{gearTitle,appearanceTitle,suppliesTitle})
 		{
-			WardrobeRect(title,new(p.X+padding,p.Y+padding+2,p.Z-padding*2-62,compact ? 28 : 34));Ui.SetFontSize(title,compact ? 15 : 20);Ui.SetTextWrap(title,false);
+			WardrobeRect(title,new(p.X+padding,p.Y+padding+2,titleRoom,compact ? 28 : 34));Ui.SetFontSize(title,titleSize);Ui.SetTextWrap(title,false);
 		}
 		WardrobeRect(gearClose,wardrobeLayout.Close);WardrobeRect(suppliesClose,wardrobeLayout.Close);
 		for(int i=0;i<5;i++)
@@ -101,6 +104,8 @@ public sealed partial class OathmereClient
 		for(int i=0;i<4;i++)
 		{
 			Vector4 r=wardrobeLayout.Slot(i);float icon=MathF.Min(compact ? 26 : 36,r.W-4),button=compact ? 56 : 64;
+			// Fit the widest buy state ("Need coins") so no label overflows its button
+			if(hudSkins.TryGetValue(shopButtons[i],out HudSkin? buySkin))button=MathF.Max(button,Ui.MeasureTextWidth(buySkin.Label,"Need coins")+16);
 			WardrobeRect(shopIcons[i],new(r.X,r.Y+2,icon,icon));WardrobeRect(shopLabels[i],new(r.X+icon+8,r.Y+1,r.Z-icon-button-16,r.W-2));WardrobeRect(shopButtons[i],new(r.X+r.Z-button,r.Y+2,button,r.W-4));Ui.SetFontSize(shopLabels[i],compact ? 12 : 14);Ui.SetTextLineHeight(shopLabels[i],compact ? 14 : 18);
 		}
 		Vector4 status=wardrobeLayout.Slot(4);WardrobeRect(shopStatus,status);WardrobeRect(shopWalk,wardrobeLayout.Supplies);

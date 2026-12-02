@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Runestone inventory</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&amp;family=Source+Sans+3:wght@400;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.ri-world{background:url(/_blob/b8644891b23e35ae11d8b0690dbd23eb) center/132% auto no-repeat #2b2a22}
+.ri-hover:hover{filter:brightness(1.2)}
+.ri-slot:hover{box-shadow:inset 0 0 0 1px #7fe3d4 !important}
+</style>
+</helmet>
+<div class="ri-world" style="width: {{ vw }}px; height: {{ vh }}px; position: relative; overflow: hidden; font-family: 'Source Sans 3', sans-serif; color: #e8e3d8">
+  <div style="position: absolute; right: 14px; top: 14px">
+    <dc-import name="RsMinimap" hint-size="236px,204px"></dc-import>
+  </div>
+  <div style="position: absolute; left: 18px; bottom: 18px">
+    <dc-import name="RsChat" hint-size="500px,236px"></dc-import>
+  </div>
+  <div style="position: absolute; right: 14px; bottom: 18px">
+    <dc-import name="RsRibbon" active="bag" hint-size="52px,420px"></dc-import>
+  </div>
+
+  <!-- Use mode: the game's own hint text -->
+  <sc-if value="{{ using }}" hint-placeholder-val="{{ false }}">
+    <div role="status" style="position: absolute; left: 50%; top: 20px; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 8px 0 10px; border-radius: 3px; background: rgba(20,23,25,0.9); box-shadow: 0 0 0 1px #0d0f10, 0 0 0 2px #3fae9f, 0 0 14px rgba(127,227,212,0.3)">
+      <img src="{{ useImg }}" alt="" style="width: 28px; height: 28px; object-fit: contain">
+      <span style="font-size: 14px">Use <b style="color: #7fe3d4">{{ useName }}</b> on a world target</span>
+      <button class="ri-hover" onClick="{{ cancelUse }}" style="height: 26px; padding: 0 8px; border-radius: 3px; border: 1px solid #3a3f43; background: #23272a; color: #b9b4aa; font: 600 12px 'Source Sans 3', sans-serif; cursor: pointer">Esc · cancel</button>
+    </div>
+  </sc-if>
+
+  <!-- Toast after Eat / Equip / Drop -->
+  <sc-if value="{{ toast }}" hint-placeholder-val="{{ false }}">
+    <div role="status" style="position: absolute; left: 50%; top: 70px; transform: translateX(-50%); height: 34px; padding: 0 14px; display: flex; align-items: center; gap: 8px; border-radius: 17px; background: rgba(20,23,25,0.88); box-shadow: 0 0 0 1px #3a3f43; font-size: 14px; color: #f2ecdf">{{ toast }}</div>
+  </sc-if>
+
+  <!-- ===== Inventory window ===== -->
+  <section aria-label="Inventory" style="position: absolute; right: 80px; bottom: 18px; width: 640px; height: 470px; box-sizing: border-box; padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 10px; border-radius: 4px; background: linear-gradient(170deg, rgba(70,75,80,0.96) 0%, rgba(36,40,43,0.97) 100%); box-shadow: inset 0 1px 0 rgba(255,255,255,0.14), 0 0 0 1px #0d0f10, 0 0 0 3px #4a5055, 0 0 0 4px #0d0f10, 0 14px 30px rgba(0,0,0,0.7)">
+    <span aria-hidden="true" style="position: absolute; left: -5px; top: -5px; width: 8px; height: 8px; transform: rotate(45deg); background: #7fe3d4; box-shadow: 0 0 6px #7fe3d4"></span>
+    <span aria-hidden="true" style="position: absolute; right: -5px; top: -5px; width: 8px; height: 8px; transform: rotate(45deg); background: #7fe3d4; box-shadow: 0 0 6px #7fe3d4"></span>
+
+    <!-- Header: title, capacity, sort, close -->
+    <div style="display: flex; align-items: center; gap: 10px">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#7fe3d4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8h12l1 13H5z M9 8V6a3 3 0 0 1 6 0v2 M9 13h6"></path></svg>
+      <h2 style="margin: 0; font-family: Cinzel, serif; font-size: 18px; font-weight: 700; letter-spacing: 0.16em; color: #f2ecdf">BACKPACK</h2>
+      <span title="Slots used" style="display: flex; align-items: center; gap: 6px; font-size: 13px; color: #b9b4aa"><span aria-hidden="true" style="width: 80px; height: 6px; border-radius: 3px; background: #121416; overflow: hidden"><span style="display: block; width: {{ fillPct }}%; height: 100%; background: {{ fillColor }}"></span></span>{{ used }} / 28</span>
+      <span style="flex: 1"></span>
+      <button class="ri-hover" onClick="{{ sort }}" title="Sort by type" aria-label="Sort by type" style="height: 28px; padding: 0 10px; display: flex; align-items: center; gap: 6px; border-radius: 3px; border: 1px solid #3a3f43; background: linear-gradient(180deg, #33383c, #232629); color: #c9c4b9; font: 600 12px 'Source Sans 3', sans-serif; cursor: pointer"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#c9c4b9" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v16 M3 16l4 4 4-4 M14 6h7 M14 12h5 M14 18h3"></path></svg>Sort</button>
+      <button aria-label="Close inventory (B)" style="width: 28px; height: 28px; padding: 0; border-radius: 3px; border: 1px solid #2c3034; background: linear-gradient(180deg, #33383c, #232629); cursor: pointer; display: flex; align-items: center; justify-content: center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#c9c4b9" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12 M18 6L6 18"></path></svg></button>
+    </div>
+
+    <div style="flex: 1; min-height: 0; display: flex; gap: 14px">
+      <!-- Left: worn strip + 4x7 grid -->
+      <div style="width: 276px; flex: none; display: flex; flex-direction: column; gap: 8px">
+        <div style="display: flex; align-items: center; gap: 4px; padding: 4px; border-radius: 3px; background: rgba(13,15,16,0.45)">
+          <span style="font-size: 10px; font-weight: 700; letter-spacing: 0.14em; color: #8f8a80; writing-mode: vertical-rl; transform: rotate(180deg)">WORN</span>
+          <sc-for list="{{ worn }}" as="w" hint-placeholder-count="5">
+            <button class="ri-slot" aria-label="{{ w.label }}" title="{{ w.label }}" onClick="{{ w.pick }}" style="{{ w.style }}"><img src="{{ w.img }}" alt="" style="{{ w.imgStyle }}"></button>
+          </sc-for>
+        </div>
+        <div role="grid" aria-label="Backpack slots" style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px">
+          <sc-for list="{{ slots }}" as="s" hint-placeholder-count="28">
+            <button class="ri-slot" aria-label="{{ s.label }}" aria-pressed="{{ s.pressed }}" onClick="{{ s.pick }}" style="{{ s.style }}">
+              <img src="{{ s.img }}" alt="" style="{{ s.imgStyle }}">
+              <span style="position: absolute; left: 4px; top: 1px; font-size: 11px; font-weight: 700; color: #f2e27a; text-shadow: 0 1px 1px #000">{{ s.count }}</span>
+            </button>
+          </sc-for>
+        </div>
+      </div>
+
+      <!-- Right: selected item -->
+      <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 3px; background: rgba(13,15,16,0.45); box-shadow: inset 0 0 0 1px #23272a">
+        <sc-if value="{{ hasSel }}" hint-placeholder-val="{{ true }}">
+          <div style="display: flex; gap: 12px; align-items: center">
+            <span aria-hidden="true" style="width: 76px; height: 76px; flex: none; display: flex; align-items: center; justify-content: center; clip-path: polygon(30% 0, 70% 0, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0 70%, 0 30%); background: radial-gradient(circle at 50% 40%, rgba(127,227,212,0.25), #121416 75%)"><img src="{{ sel.img }}" alt="" style="width: 60px; height: 60px; object-fit: contain"></span>
+            <div style="min-width: 0">
+              <div style="font-size: 11px; font-weight: 700; letter-spacing: 0.16em; color: #8f8a80">{{ sel.kind }}</div>
+              <h3 style="margin: 2px 0 0; font-family: Cinzel, serif; font-size: 22px; font-weight: 700; color: #f2ecdf">{{ sel.name }}</h3>
+              <div style="font-size: 12px; color: {{ sel.whereColor }}">{{ sel.where }}</div>
+            </div>
+          </div>
+          <div style="display: flex; flex-wrap: wrap; gap: 6px">
+            <sc-for list="{{ sel.stats }}" as="t" hint-placeholder-count="2">
+              <span title="{{ t.title }}" style="{{ t.style }}"><img src="{{ t.img }}" alt="" style="width: 18px; height: 18px; object-fit: contain">{{ t.text }}</span>
+            </sc-for>
+          </div>
+          <p style="margin: 0; font-size: 14px; line-height: 20px; color: #c9c4b9; font-style: italic">“{{ sel.desc }}”</p>
+          <span style="flex: 1"></span>
+          <!-- The game's own item actions, in its order -->
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px">
+            <sc-for list="{{ sel.actions }}" as="a" hint-placeholder-count="4">
+              <button class="ri-hover" onClick="{{ a.run }}" style="{{ a.style }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="{{ a.stroke }}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ a.icon }}"></path></svg>{{ a.label }}</button>
+            </sc-for>
+          </div>
+          <div style="font-size: 12px; color: #5a6066">Right-click a slot for the same actions in the world.</div>
+        </sc-if>
+        <sc-if value="{{ noSel }}" hint-placeholder-val="{{ false }}">
+          <div style="flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; color: #8f8a80; font-size: 14px; text-align: center">
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#3a3f43" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8h12l1 13H5z M9 8V6a3 3 0 0 1 6 0v2"></path></svg>
+            Pick an item to see what it does.
+          </div>
+        </sc-if>
+      </div>
+    </div>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"vw":{"editor":"int","default":1280},"vh":{"editor":"int","default":720},"$preview":{"width":1280,"height":720}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    // One entry per slot: only coins stack (world.json). Sample backpack.
+    var pack = ['bronze_axe', 'bronze_pickaxe', 'tempered_sword', 'ranger_hood', 'coin', 'bread', 'bread', 'bread', 'bread', 'log', 'log', 'log', 'log', 'log', 'log', 'ore', 'ore', 'ore', 'ore', 'ore', 'copper_bar', 'copper_bar'];
+    this.state = { pack: pack, coins: 248, worn: { weapon: 'copper_sword', head: '', body: 'ranger_body', legs: 'ranger_legs', feet: 'ranger_boots' }, sel: 4, selWorn: '', using: '', toast: '' };
+  }
+  renderVals() { var v = this.screenVals(); v.vw = this.props.vw || 1280; v.vh = this.props.vh || 720; return v; }
+  screenVals() {
+    var self = this, st = this.state;
+    // Names, descriptions, values, attack/defense and requirements are copied from world.json.
+    var I = {
+      log: ['Logs', 'fdae62ace4cc8423d6addd22eeb3ed48', 'Freshly cut timber for fuel, repairs and village craftwork.', 2, 0, 0, 0, '', 'MATERIAL'],
+      ore: ['Copper ore', '2d6c3d5489bf6b307dd5615299a3b8bf', 'A piece of copper-bearing rock. A smith could make use of it.', 3, 0, 0, 0, '', 'MATERIAL'],
+      coin: ['Coins', '437f760b2c7602c8616964df7a7f25a5', 'Bronze trade coins used throughout the settlements of Oathmere.', 1, 0, 0, 0, '', 'CURRENCY'],
+      bronze_axe: ['Bronze axe', 'ce6dd7bf0056ca0e370813eca4566b21', 'A simple axe for felling trees. It can also serve as a weapon.', 10, 4, 0, 0, 'weapon', 'TOOL · WEAPON'],
+      bronze_pickaxe: ['Bronze pickaxe', '8add2a58eeed501610b96a64ee6f41f7', 'A sturdy bronze pick for working ore veins.', 12, 3, 0, 0, 'weapon', 'TOOL · WEAPON'],
+      copper_bar: ['Copper bar', '6b87de216257594ee7e59fe1b7556fdc', 'A warm copper bar smelted from two ore with a log. Forge two bars into a sword.', 6, 0, 0, 0, '', 'MATERIAL'],
+      copper_sword: ['Copper sword', 'fd1f231a9c29603bae3e8b20ddaf29bf', 'A freshly forged village blade. Equip it before challenging the Mire Warden.', 25, 10, 0, 0, 'weapon', 'WEAPON'],
+      bread: ['Fresh bread', '3955b404008d471a774f980683bcf91a', 'A crusty loaf from the Copper Kettle. Eat to restore 25 health.', 2, 0, 0, 0, '', 'FOOD'],
+      tempered_sword: ['Tempered sword', 'e123f81a62c4cbb61e476f3e3b250040', 'A carefully tempered village blade. Requires Combat level 2 to wield.', 40, 14, 0, 2, 'weapon', 'WEAPON'],
+      ranger_hood: ['Ranger hood', 'b929dfcaa3de669431c19215fe51672e', 'Weathered ranger leather. Provides 1 defense.', 8, 0, 1, 0, 'head', 'ARMOUR · HEAD'],
+      ranger_body: ['Ranger body', 'ea460d42ff256c2b155ebb9d1280a7dc', 'Weathered ranger leather. Provides 2 defense.', 14, 0, 2, 0, 'body', 'ARMOUR · BODY'],
+      ranger_legs: ['Ranger legs', '084348b25f83fa267c541dac9070763f', 'Weathered ranger leather. Provides 1 defense.', 10, 0, 1, 0, 'legs', 'ARMOUR · LEGS'],
+      ranger_boots: ['Ranger boots', '430fdb732c1314e96290ff5ca1dfb92a', 'Weathered ranger leather. Provides 1 defense.', 6, 0, 1, 0, 'feet', 'ARMOUR · FEET']
+    };
+    var ORDER = ['bronze_axe', 'bronze_pickaxe', 'bronze_sword', 'log', 'ore', 'coin', 'copper_bar', 'copper_sword', 'bread', 'tempered_sword', 'warden_blade', 'ranger_hood', 'ranger_body', 'ranger_legs', 'ranger_boots'];
+    var SLOTS = ['weapon', 'head', 'body', 'legs', 'feet'];
+    var GHOST = { weapon: 'copper_sword', head: 'ranger_hood', body: 'ranger_body', legs: 'ranger_legs', feet: 'ranger_boots' };
+    var blob = function (id) { return '/_blob/' + I[id][1]; };
+    var ICON = {
+      equip: 'M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6z', eat: 'M6 3v8a3 3 0 0 0 6 0V3 M9 3v18 M17 3c-2 2-2 6 0 8v10',
+      use: 'M4 20l8-8 M14 4l6 6-6 6-6-6z', drop: 'M12 4v12 M7 11l5 5 5-5 M5 20h14', examine: 'M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0-14z M16 16l5 5', unequip: 'M12 20V8 M7 13l5-5 5 5 M5 4h14'
+    };
+    var btn = function (primary) { return 'height: 38px; display: flex; align-items: center; justify-content: center; gap: 8px; border-radius: 3px; cursor: pointer; font: 700 14px \'Source Sans 3\', sans-serif; ' + (primary ? 'border: 1px solid #7fe3d4; background: radial-gradient(circle at 50% 30%, rgba(127,227,212,0.3), rgba(127,227,212,0.08) 80%); color: #f2ecdf' : 'border: 1px solid #3a3f43; background: linear-gradient(180deg, #33383c, #232629); color: #e8e3d8'); };
+    var act = function (label, icon, run, primary) { return { label: label, icon: ICON[icon], run: run, style: btn(primary), stroke: primary ? '#7fe3d4' : '#b9b4aa' }; };
+    var set = function (s) { self.setState(s); };
+    var removeAt = function (pack, i) { return pack.slice(0, i).concat(pack.slice(i + 1)); };
+    var full = st.pack.length >= 28;
+
+    var selId = st.selWorn ? st.worn[st.selWorn] : st.pack[st.sel];
+    var sel = null;
+    if (selId) {
+      var d = I[selId], stats = [];
+      var coinImg = blob('coin');
+      if (selId === 'coin') stats.push({ title: 'Amount', img: coinImg, text: st.coins.toLocaleString('en-GB') });
+      else stats.push({ title: 'Value', img: coinImg, text: d[3] + ' coins' });
+      if (d[4]) stats.push({ title: 'Attack', img: blob('copper_sword'), text: '+' + d[4] + ' attack' });
+      if (d[5]) stats.push({ title: 'Defense', img: blob('ranger_body'), text: '+' + d[5] + ' defense' });
+      if (d[6]) stats.push({ title: 'Requirement', img: blob('tempered_sword'), text: 'Combat ' + d[6] });
+      stats.forEach(function (t) { t.style = 'height: 28px; padding: 0 10px 0 6px; display: flex; align-items: center; gap: 6px; border-radius: 14px; background: #121416; box-shadow: inset 0 0 0 1px #2c3034; font-size: 13px; font-weight: 600; color: #e8e3d8'; });
+      var actions = [];
+      if (st.selWorn) {
+        var slotName = st.selWorn;
+        actions.push(act('Unequip', 'unequip', function () {
+          var s = self.state; if (s.pack.length >= 28) { set({ toast: 'Your backpack is full.' }); return; }
+          var w = Object.assign({}, s.worn); var id = w[slotName]; w[slotName] = '';
+          set({ worn: w, pack: s.pack.concat([id]), selWorn: '', sel: s.pack.length, toast: 'Unequipped ' + I[id][0] });
+        }, true));
+      } else {
+        var idx = st.sel;
+        if (d[7]) actions.push(act('Equip', 'equip', function () {
+          var s = self.state, id = s.pack[idx], slot = I[id][7], w = Object.assign({}, s.worn), old = w[slot];
+          w[slot] = id; var pack = removeAt(s.pack, idx); if (old) pack.splice(idx, 0, old);
+          set({ worn: w, pack: pack, sel: old ? idx : Math.min(idx, pack.length - 1), toast: 'Equipped ' + I[id][0] });
+        }, true));
+        if (selId === 'bread') actions.push(act('Eat', 'eat', function () {
+          var s = self.state, pack = removeAt(s.pack, idx);
+          set({ pack: pack, sel: Math.min(idx, pack.length - 1), toast: 'You eat the bread. +25 health' });
+        }, true));
+        actions.push(act('Use', 'use', function () { set({ using: self.state.pack[idx] }); }, false));
+        actions.push(act('Drop one', 'drop', function () {
+          var s = self.state;
+          if (s.pack[idx] === 'coin' && s.coins > 1) { set({ coins: s.coins - 1, toast: 'Dropped 1 coin' }); return; }
+          var pack = removeAt(s.pack, idx); set({ pack: pack, sel: Math.min(idx, pack.length - 1), toast: 'Dropped ' + I[s.pack[idx]][0] });
+        }, false));
+        if (selId === 'coin' && st.coins > 1) actions.push(act('Drop stack', 'drop', function () {
+          var s = self.state, pack = removeAt(s.pack, idx); set({ pack: pack, sel: Math.min(idx, pack.length - 1), toast: 'Dropped ' + s.coins + ' coins' });
+        }, false));
+        actions.push(act('Examine', 'examine', function () { set({ toast: I[self.state.pack[idx]][2] }); }, false));
+      }
+      sel = { name: d[0], img: blob(selId), desc: d[2], kind: d[8], stats: stats, actions: actions,
+        where: st.selWorn ? 'Worn · ' + st.selWorn : 'In backpack', whereColor: st.selWorn ? '#7fe3d4' : '#8f8a80' };
+    }
+
+    var slots = [];
+    for (var k = 0; k < 28; k++) {
+      (function (k) {
+        var id = st.pack[k], on = !st.selWorn && k === st.sel && !!id;
+        slots.push({
+          label: id ? I[id][0] + (id === 'coin' ? ' ×' + st.coins : '') : 'Empty slot',
+          pressed: on ? 'true' : 'false', img: id ? blob(id) : '', count: id === 'coin' ? (st.coins >= 1000 ? Math.floor(st.coins / 1000) + 'K' : st.coins) : '',
+          imgStyle: id ? 'width: 36px; height: 36px; object-fit: contain' : 'display: none',
+          pick: id ? function () { set({ sel: k, selWorn: '', using: '' }); } : function () {},
+          style: 'position: relative; height: 44px; padding: 0; border: 0; border-radius: 3px; display: flex; align-items: center; justify-content: center; cursor: ' + (id ? 'pointer' : 'default') + '; background: radial-gradient(circle at 50% 40%, #24282b, #15181a 80%); ' + (on ? 'box-shadow: inset 0 0 0 2px #7fe3d4, 0 0 10px rgba(127,227,212,0.4)' : 'box-shadow: inset 0 0 0 1px #23272a')
+        });
+      })(k);
+    }
+
+    var used = st.pack.length;
+    return {
+      used: used, fillPct: Math.round(used / 28 * 100), fillColor: used >= 28 ? '#e0675a' : used >= 24 ? '#f2c86a' : '#7fe3d4',
+      slots: slots,
+      worn: SLOTS.map(function (slot) {
+        var id = st.worn[slot], on = st.selWorn === slot;
+        return { label: id ? slot + ': ' + I[id][0] : slot + ': empty', img: blob(id || GHOST[slot]),
+          imgStyle: 'width: 36px; height: 36px; object-fit: contain; ' + (id ? '' : 'filter: grayscale(1) brightness(0.35); opacity: 0.5'),
+          pick: id ? function () { set({ selWorn: slot, using: '' }); } : function () {},
+          style: 'flex: 1; height: 46px; padding: 0; border: 0; border-radius: 3px; display: flex; align-items: center; justify-content: center; cursor: ' + (id ? 'pointer' : 'default') + '; background: radial-gradient(circle at 50% 40%, #24282b, #15181a 80%); ' + (on ? 'box-shadow: inset 0 0 0 2px #7fe3d4, 0 0 10px rgba(127,227,212,0.4)' : 'box-shadow: inset 0 0 0 1px ' + (id ? '#3fae9f' : '#23272a')) };
+      }),
+      hasSel: !!sel, noSel: !sel, sel: sel || { stats: [], actions: [] },
+      using: !!st.using, useName: st.using ? I[st.using][0] : '', useImg: st.using ? blob(st.using) : '',
+      cancelUse: function () { set({ using: '' }); },
+      toast: st.toast,
+      sort: function () {
+        var s = self.state, cur = s.pack[s.sel];
+        var pack = s.pack.slice().sort(function (a, b) { return ORDER.indexOf(a) - ORDER.indexOf(b); });
+        set({ pack: pack, sel: Math.max(0, pack.indexOf(cur)), toast: 'Sorted by type' });
+      },
+      full: full
+    };
+  }
+}
+</script>
+</body>
+</html>

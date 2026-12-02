@@ -27,6 +27,22 @@ static class HudChecks
 		for(int stage=0;stage<5;stage++) Check(HudLayout.ObjectiveCopy(stage).Split('\n').Length==2 && HudLayout.ObjectiveCopy(stage).Length<70,"objective is concise and distinct from full journal");
 		Check(!HudLayout.ShowWorldLabel(601,0) && HudLayout.ShowWorldLabel(601,601) && HudLayout.ShowWorldLabel(202,0,true),"props are hover-only and active combat can show enemy health");
 		Check(HudTheme.Body!=HudTheme.Inset && HudTheme.Trim!=HudTheme.Accent && HudTheme.Text!=HudTheme.Muted && HudTheme.Health!=HudTheme.Error,"theme retains visible surface and state distinctions");
+		Check(HudTheme.Accent==new Vector4(250/255f,140/255f,66/255f,1) && HudTheme.Text==new Vector4(233/255f,227/255f,220/255f,1),"palette is the Ember forge ember accent and ash text");
+		foreach(Vector4 panel in new[]{new Vector4(0,0,180,90),new Vector4(12.5f,40,300,420),new Vector4(5,5,6,6)})
+		{
+			static bool Inside(Vector4 inner,Vector4 outer)=>inner.X>=outer.X && inner.Y>=outer.Y && inner.X+inner.Z<=outer.X+outer.Z && inner.Y+inner.W<=outer.Y+outer.W;
+			Vector4 trim=HudTheme.PanelTrim(panel),body=HudTheme.PanelBody(panel),grain=HudTheme.PanelGrain(panel);
+			Check(Inside(trim,panel) && Inside(body,trim) && Inside(grain,body) && Inside(HudTheme.PanelHighlight(panel),body),"skin layers nest inside the panel's hit rectangle "+panel);
+			if(panel.Z>8)Check(trim.X-panel.X==1 && body.X-trim.X==2 && grain.X-body.X==1,"outline stack is 1 dark, 2 iron, 1 dark "+panel);
+			for(int corner=0;corner<4;corner++){Vector2 stud=HudTheme.StudCenter(panel,corner);Check(MathF.Abs(stud.X-panel.X-(corner is 1 or 2 ? panel.Z : 0))==HudTheme.BodyInset && MathF.Abs(stud.Y-panel.Y-(corner>=2 ? panel.W : 0))==HudTheme.BodyInset,"stud "+corner+" sits on its own corner");}
+		}
+		Check(HudTheme.HasStuds(new(0,0,180,90)) && !HudTheme.HasStuds(new(0,0,60,60)),"only window-sized panels carry rune studs");
+		Vector4 button=new(10,10,120,24);Check(HudTheme.ButtonBody(button)==new Vector4(11,11,118,22) && HudTheme.ButtonLabel(button)==new Vector4(13,13,114,18),"button stroke and label inset");
+		Vector4 track=new(0,0,300,32),previous=default;
+		for(int i=0;i<3;i++){Vector4 segment=HudTheme.Segment(track,3,i);Check(segment.Z>0 && segment.Y==3 && segment.W==26,"segment fills its track height");if(i>0)Check(MathF.Abs(segment.X-previous.X-previous.Z-3)<.001f,"segments keep a 3 unit gap");previous=segment;}
+		Check(MathF.Abs(previous.X+previous.Z-297)<.001f,"last segment ends at the track's inner padding");
+		Check(HudTheme.ProgressFill(track,.5f)==new Vector4(0,0,150,32) && HudTheme.ProgressFill(track,2).Z==300 && HudTheme.ProgressFill(track,float.NaN).Z==0,"progress fill clamps to its track");
+		Check(HudTheme.Octagon.X==8 && HudTheme.PillRadius(new(0,0,40,16))==8,"octagon slots and pill chips");
 		foreach(float width in new[]{900f,1017f,1280f})foreach(float height in new[]{568f,570f,572f,620f,635f,636f,640f,656f,659f,660f,664f})
 		{
 			HudLayout fit=HudLayout.Calculate(width,height);Check(!Overlap(fit.Map,fit.Sidebar),"minimap and bag never compete for the same screen pixels "+width+"x"+height);
