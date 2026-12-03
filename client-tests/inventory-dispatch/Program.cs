@@ -49,7 +49,7 @@ public sealed partial class OathmereClient
 			Check(connection.Sent.Count==before+1 && connection.Sent[^1].Contains("\"reorder\""),"scaled inventory drag dispatches one authoritative reorder");
 			OpenContext("Logs",new(){new("Examine","examine","log")});
 			Check(ContextX==contextRect.X*HudScale && ContextWidth==contextRect.Z*HudScale && ContextHeaderHeight==contextHeaderHeight*HudScale,"context public geometry remains physical while custom row math remains logical");
-			CloseContext();GearOpen=true;Vector4 gear=wardrobeLayout.Slot(2);Input.MousePosition=HudScreen(new Vector2(gear.X+gear.Z/2,gear.Y+gear.W/2));
+			CloseContext();GearOpen=true;Vector4 gear=wardrobeLayout.Doll(2);Input.MousePosition=HudScreen(new Vector2(gear.X+gear.Z/2,gear.Y+gear.W/2));
 			Check(EquipmentSlotUnderPointer()=="body","scaled wardrobe hit testing uses logical pointer");GearOpen=false;
 		}
 		Ui.CanvasPhysicalSize=new(1280,720);Ui.DisplayScale=1;RefreshHudViewport();RefreshHudViewport();
@@ -275,6 +275,7 @@ public sealed partial class OathmereClient
 	private static void ToggleMuted(int id)=>throw new Exception("Unexpected social dispatch");
 	private string WardenAttackPhase="idle";
 	private bool WardenLocalThreat;
+	private bool socialReady,ribbonShown;private ChatDockLayout socialDock;public float StopActionX,StopActionY;
 	private float WardenAttackRemaining,SocialChatCanvasExtraHeight;
 	private Vector2 minBounds,maxBounds;
 	private Entity canvas,statsPanel,journalText,healthText,questText,inventoryText,hoverText,nameBox,coinsText,levelUpPanel;
@@ -294,6 +295,7 @@ public sealed partial class OathmereClient
 	public readonly Dictionary<uint,(bool Hover,bool Selected)> BagWellStyles=new();
 	private void StyleBagWell(Entity well,bool hover,bool selected)=>BagWellStyles[well.Id]=(hover,selected);
 	private static void StyleTitleRule(Entity rule,bool towardsRight){}
+	private static void StyleStatTile(Entity image){}
 	private static void StyleDropTarget(Entity image){}
 	private static void StyleUsePill(Entity image){}
 	private static Entity GlyphButton(string glyph)=>new(Ui.NextId++);
@@ -336,6 +338,8 @@ namespace AetherCore
 {
 	public enum UiScaleMode {ConstantPixel,ScaleWithReference}
 	public enum UiHAlign {Left,Center,Right}
+	public enum UiGradient {None,Linear,Radial}
+	public enum UiImageShape {Rect,Circle,Polygon,Ring}
 	public enum UiVAlign {Top,Middle,Bottom}
 	public record struct Entity(uint Id) {public string Name {get;set;}=""; public Vector3 Position {get;set;} public bool IsValid=>Id!=0;public bool ActiveInHierarchy=>IsValid&&Visibility.GetValueOrDefault(Id,true);public static readonly Dictionary<uint,bool> Visibility=new();public static readonly Dictionary<uint,List<Entity>> Children=new();public int ChildCount=>Children.TryGetValue(Id,out var children) ? children.Count : 0;public Entity GetChild(int index)=>Children[Id][index];public void SetActive(bool b){Visibility[Id]=b;}}
 	public static class World
@@ -398,6 +402,12 @@ namespace AetherCore
 		public static void SetTextAlign(Entity e,UiHAlign horizontal,UiVAlign vertical){}
 		public static void SetImageTexture(Entity e,string text){}public static void SetTextColor(Entity e,Vector4 c){}public static void SetInteractable(Entity e,bool enabled){}
 		public static void SetImageCornerRadius(Entity e,float radius){}
+		// Ember gear board doubles: shading calls only paint, so the dispatch checks ignore them.
+		public static void SetImageGradient(Entity e,UiGradient kind,Vector4 start,Vector4 end,float angleDegrees=180f){}
+		public static void SetImageGradient(Entity e,UiGradient kind,Vector4 start,Vector4 middle,Vector4 end,float middleStop=.5f,float angleDegrees=180f){}
+		public static void SetImageStroke(Entity e,float width,Vector4 color){}
+		public static void SetImageShadow(Entity e,Vector4 color,Vector2 offset,float blur,float spread=0f,bool inset=false){}
+		public static void SetImageShape(Entity e,UiImageShape shape,Vector4 parameters=default){}
 		public static readonly Dictionary<uint,TextColorRun[]> RunColors=new();
 		public static void SetTextShadow(Entity e,Vector4 color,Vector2 offset){}
 		public static void SetTextRunColors(Entity e,ReadOnlySpan<TextColorRun> runs)=>RunColors[e.Id]=runs.ToArray();

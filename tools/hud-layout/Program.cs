@@ -20,6 +20,15 @@ if(!float.IsFinite(w) || !float.IsFinite(h) || !float.IsFinite(scale) || w<=0 ||
 HudLayout hud=HudLayout.Calculate(w/scale,h/scale);
 SkillPanelLayout skills=SkillPanelLayout.Calculate(hud);
 ActivityLayout activity=ActivityUiLogic.Calculate(hud,false);
+// Ember chat pass: desktop Stop moved into the activity card's slot; older sources keep the control row.
+#if CHAT_COLLAPSE
+Vector4 stopRect=ActivityUiLogic.StopButton(hud);
+// Under a desktop modal the docked chat bar carries Stop instead.
+float[] modalStop=Center(ChatUiLogic.Dock(hud,ChatUiLogic.Layout(w/scale,h/scale,false),true).Stop);
+#else
+Vector4 stopRect=hud.Control(3);
+float[] modalStop=Center(hud.Control(3));
+#endif
 VillageMapLayout map=VillageMapLayout.Calculate(w/scale,h/scale,true);
 float[]? worldPoint=null;
 if(request.RootElement.TryGetProperty("point",out _))
@@ -45,9 +54,12 @@ if(request.RootElement.TryGetProperty("recipe",out JsonElement recipeRequest))
 partyToggleRect=Rect(PartyPanelLayout.Calculate(hud,ChatUiLogic.Layout(w/scale,h/scale,false)).Button);
 #endif
 #if APPROVED_HUD
-object Chat(bool expanded,bool reading=false)
+object Chat(bool expanded,bool reading=false,bool collapsed=false)
 {
-#if CHAT_READER
+#if CHAT_COLLAPSE
+	ChatLayout layout=ChatUiLogic.Layout(w/scale,h/scale,expanded,reading,collapsed);
+	return new{collapsed=layout.Collapsed,chevron=Rect(layout.Chevron),chevronCenter=Center(layout.Chevron),panel=Rect(layout.Panel),log=Rect(layout.Log),input=Rect(layout.Input),expand=Rect(layout.Expand),older=Rect(layout.Older),newer=Rect(layout.Newer),latest=Rect(layout.Latest),olderCenter=Center(layout.Older),newerCenter=Center(layout.Newer),latestCenter=Center(layout.Latest),inputCenter=Center(layout.Input),expandCenter=Center(layout.Expand),channels=Enumerable.Range(0,4).Select(i=>new{rect=Rect(layout.Channel(i)),center=Center(layout.Channel(i)),name=ChatUiLogic.Channel(i).Label}).ToArray(),rows=layout.Lines,font=layout.Font*scale,lineHeight=layout.LineHeight*scale,rowRects=Enumerable.Range(0,layout.Collapsed ? 0 : layout.Lines).Select(i=>Rect(new(layout.Log.X,layout.Log.Y+i*layout.LineHeight,layout.Log.Z,layout.LineHeight))).ToArray()};
+#elif CHAT_READER
 	ChatLayout layout=ChatUiLogic.Layout(w/scale,h/scale,expanded,reading);
 	return new{panel=Rect(layout.Panel),log=Rect(layout.Log),input=Rect(layout.Input),expand=Rect(layout.Expand),older=Rect(layout.Older),newer=Rect(layout.Newer),latest=Rect(layout.Latest),olderCenter=Center(layout.Older),newerCenter=Center(layout.Newer),latestCenter=Center(layout.Latest),inputCenter=Center(layout.Input),expandCenter=Center(layout.Expand),channels=Enumerable.Range(0,4).Select(i=>new{rect=Rect(layout.Channel(i)),center=Center(layout.Channel(i)),name=ChatUiLogic.Channel(i).Label}).ToArray(),rows=layout.Lines,font=layout.Font*scale,lineHeight=layout.LineHeight*scale,rowRects=Enumerable.Range(0,layout.Lines).Select(i=>Rect(new(layout.Log.X,layout.Log.Y+i*layout.LineHeight,layout.Log.Z,layout.LineHeight))).ToArray()};
 #else
@@ -55,11 +67,11 @@ object Chat(bool expanded,bool reading=false)
 	return new{panel=Rect(layout.Panel),log=Rect(layout.Log),input=Rect(layout.Input),expand=Rect(layout.Expand),inputCenter=Center(layout.Input),expandCenter=Center(layout.Expand),channels=Enumerable.Range(0,4).Select(i=>new{rect=Rect(layout.Channel(i)),center=Center(layout.Channel(i)),name=ChatUiLogic.Channel(i).Label}).ToArray(),rows=layout.Lines,font=layout.Font*scale,lineHeight=layout.LineHeight*scale,rowRects=Enumerable.Range(0,layout.Lines).Select(i=>Rect(new(layout.Log.X,layout.Log.Y+i*layout.LineHeight,layout.Log.Z,layout.LineHeight))).ToArray()};
 #endif
 }
-chat=new{normal=Chat(false),expanded=Chat(true),normalReading=Chat(false,true),expandedReading=Chat(true,true)};vitals=Rect(hud.Vitals);detail=Rect(hud.Detail);health=Rect(hud.HealthBar);
+chat=new{normal=Chat(false),expanded=Chat(true),normalReading=Chat(false,true),expandedReading=Chat(true,true),collapsed=Chat(false,false,true)};vitals=Rect(hud.Vitals);detail=Rect(hud.Detail);health=Rect(hud.HealthBar);
 journeyTrack=Center(StoryPanelLayout.Journal(hud.Content,hud.Compact,1,1).Action);
 Vector4 detailPanel=hud.Detail;detailClose=Center(new(detailPanel.X+detailPanel.Z-44,detailPanel.Y+8,28,28));
 WardrobeLayout wardrobe=WardrobeUiLogic.Layout(w/scale,h/scale);
-gear=new{panel=Rect(wardrobe.Panel),slotRects=Enumerable.Range(0,5).Select(i=>Rect(wardrobe.Slot(i))).ToArray(),slots=Enumerable.Range(0,5).Select(i=>Center(wardrobe.Slot(i))).ToArray(),weapon=Center(wardrobe.Slot(0)),close=Center(wardrobe.Close),supplies=Center(wardrobe.Supplies),shopClose=Center(wardrobe.Close),appearance=Center(wardrobe.Appearance),choices=Enumerable.Range(0,6).Select(i=>Center(wardrobe.Choice(i))).ToArray(),cancel=Center(wardrobe.Cancel)};
+gear=new{panel=Rect(wardrobe.Board),slotRects=Enumerable.Range(0,5).Select(i=>Rect(wardrobe.Doll(i))).ToArray(),slots=Enumerable.Range(0,5).Select(i=>Center(wardrobe.Doll(i))).ToArray(),weapon=Center(wardrobe.Doll(0)),close=Center(wardrobe.BoardClose),tries=Enumerable.Range(0,WardrobeLayout.Tries).Select(i=>Center(wardrobe.Try(i))).ToArray(),tryRects=Enumerable.Range(0,WardrobeLayout.Tries).Select(i=>Rect(wardrobe.Try(i))).ToArray(),statRects=Enumerable.Range(0,4).Select(i=>Rect(wardrobe.Stat(i))).ToArray(),supplies=Center(wardrobe.GearSupplies),shopPanel=Rect(wardrobe.Panel),shopClose=Center(wardrobe.Close),appearance=Center(wardrobe.GearAppearance),choices=Enumerable.Range(0,6).Select(i=>Center(wardrobe.Choice(i))).ToArray(),cancel=Center(wardrobe.Cancel)};
 if(request.RootElement.TryGetProperty("dialogue",out JsonElement copy))
 {
 	string Text(string name)=>copy.GetProperty(name).GetString() ?? "";
@@ -104,7 +116,7 @@ Console.WriteLine(JsonSerializer.Serialize(new {
 	equipmentRect=Rect(hud.Equipment),weapon=Center(hud.Equipment),tabs=new{bag=Center(hud.Tab(0)),skills=Center(hud.Tab(1)),journal=Center(hud.Tab(2)),gear=Center(hud.Tab(3))},tabRects=Enumerable.Range(0,4).Select(i=>Rect(hud.Tab(i))).ToArray(),vitals,detail,detailClose,journeyTrack,health,chat,context,gear,dialogue,session=Rect(hud.Session),sessionToggle=Center(hud.SessionToggle),sessionToggleRect=Rect(hud.SessionToggle),
 	map=Rect(hud.Map),mapTitle,minimap,expandedMap=Rect(map.Panel),mapViewport=Rect(map.Viewport),mapControls=Enumerable.Range(0,6).Select(i=>Center(map.Control(i))).ToArray(),worldPoint,mapClose=new[]{(map.Panel.X+map.Panel.Z-37)*scale,(map.Panel.Y+15)*scale},
 	region=Rect(hud.Region),objectiveRect=Rect(hud.Objective),ribbon=Rect(hud.Ribbon),xpPill=Rect(hud.XpPill),objective=Center(hud.Objective),bottom=Rect(hud.Bottom),content=Rect(hud.Content),controlRects=Enumerable.Range(0,4).Select(i=>Rect(hud.Control(i))).ToArray(),
-	name=Center(hud.Control(0)),reconnect=Center(hud.Control(1)),disconnect=Center(hud.Control(2)),stop=Center(hud.Control(3)),activity=Rect(activity.Panel),run=Center(activity.Run),
+	name=Center(hud.Control(0)),reconnect=Center(hud.Control(1)),disconnect=Center(hud.Control(2)),stop=Center(stopRect),modalStop,activity=Rect(activity.Panel),run=Center(activity.Run),
 	skillTileRects=Enumerable.Range(0,4).Select(i=>Rect(skills.Tile(i))).ToArray(),skillGuidePrevious=Center(skills.Previous),skillGuideNext=Center(skills.Next),skillGuidePages=skills.PageCount,
 	skillGuideRects=Enumerable.Range(0,skills.GuideRows).Select(i=>Rect(skills.Guide(i))).ToArray()
 }));

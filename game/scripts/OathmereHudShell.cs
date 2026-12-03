@@ -178,10 +178,12 @@ public sealed partial class OathmereClient
 	}
 	public int ChatRunCount;
 	public string ChatRunSummary="";
-	private Entity chatTabRule,chatUnderline,chatWell,chatChip,chatChipText,chatSpeaker;
+	private Entity chatTabRule,chatTabGlint,chatUnderline,chatWell,chatChip,chatChipText,chatSpeaker;
 	private Vector4 chatTextRect;
+	// Near speakers are RsChat's #c9c4b9 in Ember, a lighter grey than the muted tabs.
+	private static readonly Vector4 NearSpeaker=new(207/255f,194/255f,179/255f,1);
 	// RsChat colours the channel tag and speaker, and system lines, as runs over the one chat text.
-	private static Vector4 ChatToneColor(ChatTone tone)=>tone switch {ChatTone.System=>HudTheme.DangerText,ChatTone.World=>HudTheme.Mana,ChatTone.Party=>PartyCyan,_=>HudTheme.Muted};
+	private static Vector4 ChatToneColor(ChatTone tone)=>tone switch {ChatTone.System=>HudTheme.DangerText,ChatTone.World=>HudTheme.Mana,ChatTone.Party=>PartyCyan,ChatTone.Nearby=>NearSpeaker,_=>HudTheme.Muted};
 	private void ApplyChatRuns(List<ChatRun> runs)
 	{
 		TextColorRun[] colored=new TextColorRun[runs.Count];
@@ -193,6 +195,7 @@ public sealed partial class OathmereClient
 	private void BuildChatChrome()
 	{
 		chatTabRule=Panel(Vector2.Zero,0,0,1,1);Ui.SetImageColor(chatTabRule,HudTheme.Outer);
+		chatTabGlint=Panel(Vector2.Zero,0,0,1,1);Ui.SetImageColor(chatTabGlint,new(1,1,1,.06f));
 		chatUnderline=Panel(Vector2.Zero,0,0,1,1);Ui.SetImageColor(chatUnderline,HudTheme.Accent);
 		chatWell=Panel(Vector2.Zero,0,0,1,1);Ui.SetImageColor(chatWell,HudTheme.Pressed);Ui.SetImageCornerRadius(chatWell,3);Ui.SetImageShadow(chatWell,new(0,0,0,.7f),new(0,2),4,0,true);
 		chatChip=Panel(Vector2.Zero,0,0,1,1);Ui.SetImageColor(chatChip,Vector4.Zero);Ui.SetImageCornerRadius(chatChip,3);Ui.SetImageStroke(chatChip,1,new(HudTheme.Accent.X,HudTheme.Accent.Y,HudTheme.Accent.Z,.45f));
@@ -205,20 +208,26 @@ public sealed partial class OathmereClient
 		Vector4 input=socialDock.Input;if(input.Z<=0){chatTextRect=input;return;}
 		bool compact=CompactHud;
 		string chip=ChatChannel switch {"world"=>"WORLD","party"=>"PARTY",_=>"NEAR"};Ui.SetText(chatChipText,chip);Ui.SetFontSize(chatChipText,12);
-		float chipWidth=compact ? 0 : MathF.Max(36,Ui.MeasureTextWidth(chatChipText,chip)+12);
+		// RsChat's chip: 12 unit caps, 5 unit padding inside a 1 unit border, 19 high, 10 in from the well.
+		float chipWidth=compact ? 0 : MathF.Max(36,Ui.MeasureTextWidth(chatChipText,chip)+12),pad=compact ? 8 : 10;
 		string speaker=compact ? "" : ChatUiLogic.Clip(DisplayName,16)+":";Ui.SetText(chatSpeaker,speaker);Ui.SetFontSize(chatSpeaker,chatLayout.Font);
-		float speakerWidth=speaker.Length==0 ? 0 : MathF.Max(0,Ui.MeasureTextWidth(chatSpeaker,speaker))+6;
+		float speakerWidth=speaker.Length==0 ? 0 : MathF.Max(0,Ui.MeasureTextWidth(chatSpeaker,speaker))+8;
 		// The text box keeps at least half the row, so a route's centre click always reaches it.
-		float gap=chipWidth>0 ? 8 : 0,lead=MathF.Min(chipWidth+gap+speakerWidth,input.Z/2-8);
+		float gap=chipWidth>0 ? 8 : 0,lead=MathF.Min(chipWidth+gap+speakerWidth,input.Z/2-pad);
 		Place(chatWell,Vector2.Zero,input.X,input.Y,input.Z,input.W);
-		Place(chatChip,Vector2.Zero,input.X+8,input.Y+(input.W-18)/2,chipWidth,18);Place(chatChipText,Vector2.Zero,input.X+8,input.Y+(input.W-18)/2,chipWidth,18);
+		Place(chatChip,Vector2.Zero,input.X+pad,input.Y+(input.W-19)/2,chipWidth,19);Place(chatChipText,Vector2.Zero,input.X+pad,input.Y+(input.W-19)/2,chipWidth,19);
 		if(chipWidth<=0){chatChip.SetActive(false);chatChipText.SetActive(false);}
-		Place(chatSpeaker,Vector2.Zero,input.X+8+chipWidth+gap,input.Y,MathF.Max(0,lead-chipWidth-gap),input.W);
-		chatTextRect=new(input.X+lead+(lead>0 ? 4 : 0),input.Y,input.Z-lead-(lead>0 ? 4 : 0),input.W);
+		Place(chatSpeaker,Vector2.Zero,input.X+pad+chipWidth+gap,input.Y,MathF.Max(0,lead-chipWidth-gap),input.W);
+		// The engine text box insets its own text by 8 units; start the box that much early so the text lands where RsChat puts the field.
+		float start=input.X+pad+lead-TextBoxPadding;
+		chatTextRect=new(start,input.Y,input.X+input.Z-start,input.W);
 		Place(chatInput,Vector2.Zero,chatTextRect.X,chatTextRect.Y,chatTextRect.Z,chatTextRect.W);
 		ChatInputX=(chatTextRect.X+chatTextRect.Z/2)*HudScale;ChatInputY=(chatTextRect.Y+chatTextRect.W/2)*HudScale;
-		Vector4 header=socialDock.Panel;Place(chatTabRule,Vector2.Zero,header.X+6,header.Y+31,MathF.Max(0,header.Z-12),1);
+		// The tab strip's divider and, on desktop, its 6% highlight run the full board width.
+		Vector4 panel=socialDock.Panel;float divider=chatLayout.Divider-chatLayout.Panel.Y+panel.Y,inset=ChatLayout.Outline;
+		Place(chatTabRule,Vector2.Zero,panel.X+inset,divider,MathF.Max(0,panel.Z-2*inset),1);Place(chatTabGlint,Vector2.Zero,panel.X+inset,divider+1,MathF.Max(0,panel.Z-2*inset),1);
 	}
+	private const float TextBoxPadding=8;
 	private bool AnyHudLayerOpen=>SessionOpen || SkillsOpen || JournalOpen || GearOpen || AppearanceOpen || SuppliesOpen || RecipeOpen || DialogueOpen || MapExpanded || ContextOpen || PartyRosterOpen || inventoryGesture.Active || SelectedItem.Length>0 || CompactHud && BackpackOpen;
 	private void SetUiHidden(bool hidden)
 	{

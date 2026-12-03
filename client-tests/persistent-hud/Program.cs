@@ -17,11 +17,19 @@ foreach(Vector2 size in new[]{new Vector2(1280,720),new Vector2(1374,773),new Ve
 var normal=HudLayout.Calculate(1280,720);var chat=ChatUiLogic.Layout(1280,720,false);
 // Ember forge (was Region 260, Objective 260x60): the region name keeps 260 units and RsQuest's 330 unit story rail sits below it.
 Check(normal.Region.Z==260&&normal.Objective.Z==330&&normal.Objective.W==HudLayout.TrackerMaximum,"normal tracker follows the RsQuest rail");
-// Ember forge (was 568x200 at 14/18): RsChat's 500 unit panel with 15/20 type and the same framing.
-Check(chat.Panel.Z==500&&chat.Panel.W==214&&chat.Log.Y-chat.Panel.Y==32&&chat.Input.W==30,"normal chat follows RsChat's width and type");
+// Ember forge (was 568x200 at 14/18, then 500x214): RsChat's 500x236 board plus the skin's inward 4 unit outline, 15/20 type, 35 unit well.
+Check(chat.Panel.Z==508&&chat.Panel.W==244&&chat.Log.Y-chat.Panel.Y==4+38+2&&chat.Input.W==35,"normal chat follows RsChat's board and type");
 // The minimap counts its ring and sockets, not the transparent corners of its 236x204 box.
 float area=normal.Sidebar.Z*normal.Sidebar.W+chat.Panel.Z*chat.Panel.W+MinimapLayout.For(normal).OpaqueArea+normal.Vitals.Z*normal.Vitals.W+normal.Ribbon.Z*normal.Ribbon.W+normal.XpPill.Z*normal.XpPill.W;
 Check(area/(1280*720)<=.32f,"opaque persistent area remains within the Ember 32 percent budget");
+// The chat's text tabs and More/Less fit their labels at every tier, open or collapsed. RsChat's widths come from
+// Source Sans 3 with 14 unit padding; Roboto is wider, so the shipped glyphs keep at least 8 units a side on desktop.
+foreach(Vector2 size in new[]{new Vector2(1280,720),new Vector2(834,469),new Vector2(640,360),new Vector2(574,323),new Vector2(416,234)})foreach(bool collapsed in new[]{false,true})
+{
+ var tabs=ChatUiLogic.Layout(size.X,size.Y,false,false,collapsed);bool small=!tabs.Desktop;float tabFont=small ? 12 : 14;
+ for(int i=0;i<4;i++)Check(font.Width(ChatUiLogic.TabLabel(i,small),tabFont)+(small ? 8 : 16)<=tabs.Channel(i).Z,$"chat tab label fits {ChatUiLogic.TabLabel(i,small)} {size}");
+ if(!collapsed)foreach(string label in new[]{"More","Less"})Check(font.Width(label,tabFont)+8<=tabs.Expand.Z,$"{label} fits {size}");
+}
 var metrics=QuestTracker.For(false);float rowWidth=normal.Objective.Z-30-22;
 foreach(int stage in Enumerable.Range(0,5))foreach(bool hasBlade in new[]{false,true})foreach(int supply in new[]{0,2})
 {
@@ -49,7 +57,8 @@ foreach(Vector2 size in new[]{new Vector2(1280,720),new Vector2(834,469),new Vec
  Check(layout.Input.Z>=24&&!Overlap(layout.Input,layout.Latest)&&!Overlap(layout.Latest,layout.Expand)&&!Overlap(layout.Input,layout.Expand),"reading footer never collides or hides draft target");
  Check((layout.Latest.Z>0)==reading&&(layout.Older.Z>0)==expanded&&(layout.Newer.Z>0)==expanded,"history targets are absent in unsupported modes");
  if(expanded){Check(!Overlap(layout.Log,layout.Older)&&!Overlap(layout.Log,layout.Newer),"page rail never covers message text");foreach(string label in new[]{"Older","Newer"})Check(font.Width(label,12)+6<=layout.Older.Z,"labelled page controls fit shipped glyphs");}
- else Check(layout.Log.Z==layout.Panel.Z-16,"default history retains full text width");
+ // RsChat pads its lines 12 units inside the outline on desktop (was 8 for every tier); compact keeps 8.
+ else Check(layout.Log.Z==layout.Panel.Z-2*ChatLayout.Outline-(layout.Desktop ? 24 : 8),"default history retains full text width");
  if(reading)Check(font.Width("Latest +64",12)+6<=layout.Latest.Z,"maximum unread Latest label fits without shrinking");
 }
 var messages=Enumerable.Range(1,20).Select(i=>new SocialMessage((ulong)i,0,"chat","nearby",7,"Mara","A short message "+i,0)).ToList();
@@ -64,7 +73,7 @@ foreach(float width in new[]{240f,112f,504f})
 {
  var reflow=ChatUiLogic.HistoryRows(longMessages,"all",_=>false,1,width,text=>font.Width(text,width==112 ? 12 : 14),1);var reader=ChatUiLogic.PreserveReader(previous,reflow,previousRows,6,previousOffset,position);var top=reflow[reflow.Count-reader.Rows-reader.Offset];
  Check(top.Message==position.Message&&top.Start<=position.Start&&top.Start+top.Text.Length>=position.Start,"resize/expansion retains logical character position within repeated emoji prose");
- Check(top.Start>=0&&!char.IsLowSurrogate(("[N] Mara: "+repeated)[top.Start]),"stable character offsets never split emoji surrogate pairs");
+ Check(top.Start>=0&&!char.IsLowSurrogate(("Mara: "+repeated)[top.Start]),"stable character offsets never split emoji surrogate pairs");
  previous=reflow;previousRows=reader.Rows;previousOffset=reader.Offset;
 }
 var evicted=wrapped.Where(row=>row.Message!=position.Message).ToList();var fallback=ChatUiLogic.PreserveReader(wrapped,evicted,3,6,offset);Check(fallback.Offset==Math.Max(0,evicted.Count-6),"evicted anchor falls back to oldest retained page");

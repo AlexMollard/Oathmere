@@ -9,6 +9,8 @@ public static class HudTheme
 	public static readonly Vector4 PanelTop=Rgb(0x423c39),PanelBottom=Rgb(0x231f1e),Ember=Rgb(0xd55805),Selected=Rgb(0x4e382a),Gold=Rgb(0xf2c86a),Mana=Rgb(0x9ccaf0),Danger=Rgb(0x4a2a26),DangerEdge=Rgb(0x7a3a33),DangerText=Rgb(0xf0a99f),Tile=Rgb(0x1c1918),TileEdge=Rgb(0x2b2624);
 	// RsBag slot wells and the coin count (#24282b to #17191b, #f2e27a in the tokens table)
 	public static readonly Vector4 WellCentre=Rgb(0x231f1e),WellEdge=Rgb(0x161413),CoinGold=Rgb(0xf2e27a);
+	// Active text tab (#f2ecdf in the mockups)
+	public static readonly Vector4 TextBright=Rgb(0xede9e4);
 	// Grain tints the grey noise tile down to the iron's own value, so it mottles without lightening
 	public static readonly Vector4 Grain=new(.36f,.33f,.31f,.22f),PanelShadow=new(0,0,0,.6f),InsetShade=new(0,0,0,.45f);
 	public const string HeadingFont="Metamorphous",IronTexture="project://assets/ui/ember/hammered_iron.png";

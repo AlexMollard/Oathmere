@@ -8,16 +8,17 @@ static class ContextSocialChecks
 }
 public sealed partial class OathmereClient
 {
- private bool socialReady=true,socialCaptureFrame,socialHeaderPassFrame,partyLayoutEmpty,ChatEditing,ChatExpanded,keyboardUiMode;
+ // socialReady and socialDock come from the inventory-dispatch doubles this harness links.
+ private bool socialCaptureFrame,socialHeaderPassFrame,partyLayoutEmpty,ChatEditing,ChatExpanded,ChatCollapsed,keyboardUiMode;
  private bool SocialKeyboardCaptured=>ChatUiLogic.KeyboardCaptured(socialHeaderPassFrame,socialCaptureFrame,chatInput.IsValid&&Ui.IsEditing(chatInput));
  private bool SocialModalOpen=>RecipeOpen||SkillsOpen||JournalOpen||DialogueOpen||SessionOpen||MapExpanded||AppearanceOpen||SuppliesOpen||GearOpen||CompactHud&&BackpackOpen;
  private Entity chatInput=new(70001),chatExpand=new(70002),partyToggle=new(70003),partyLeave=new(70004),partyAccept=new(70005),partyDecline=new(70006),partyNext=new(70007);
- private Entity chatOlder=new(70012),chatNewer=new(70013),chatLatest=new(70014);
+ private Entity chatOlder=new(70012),chatNewer=new(70013),chatLatest=new(70014),chatCollapse=new(70015);
  private int chatPinnedRows;private ChatVisualRow? chatReadingAnchor;
  private bool ChatReaderActive=>chatScroll>0||chatReadingAnchor.HasValue;
  private int ChatReaderRows=>ChatReaderActive&&chatPinnedRows>0?chatPinnedRows:chatLayout.Lines;
  private readonly Entity[] chatChannels={new(70008),new(70009),new(70010),new(70011)};
- private ChatLayout chatLayout;private ChatDockLayout socialDock;private int chatUnread,chatScroll,chatFilter,partyInviteIndex,ServerTick;
+ private ChatLayout chatLayout;private int chatUnread,chatScroll,chatFilter,partyInviteIndex,ServerTick;
  private string ChatChannel="nearby";private Vector4 partyRect;
  private readonly List<string> socialVisualLines=new();private readonly List<(string Type,string Extra)> socialCommands=new();
  private readonly List<ChatVisualRow> socialVisualRows=new();
@@ -33,7 +34,7 @@ public sealed partial class OathmereClient
  public void CheckIntegratedContextSocial()
  {
   static void Check(bool value,string message){if(!value)throw new Exception(message);}
-  canvas=Ui.CreateCanvas();Connected=itemHudReady=recordContextCommands=true;connection=new();BuildItemHud();HudWidth=574;HudHeight=323;
+  socialReady=true;canvas=Ui.CreateCanvas();Connected=itemHudReady=recordContextCommands=true;connection=new();BuildItemHud();HudWidth=574;HudHeight=323;
   Input.Left=Input.Right=Input.Held=Input.Released=Input.Escape=Input.K=Input.J=false;Ui.Editing=false;Input.PressedKeys.Clear();Input.ScrollDelta=default;
   foreach(bool gear in new[]{false,true})
   {

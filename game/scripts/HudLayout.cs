@@ -78,13 +78,14 @@ public readonly record struct HudLayout(float Width,float Height,Vector4 Sidebar
 	public const float TrackerWidth=330,TrackerMaximum=184;
 	public Vector4 Region=>Tiny ? default : new(Compact ? 8 : NormalMargin,Compact ? 8 : NormalMargin,MathF.Min(260,MathF.Max(160,Vitals.X-24)),28);
 	public Vector4 Objective=>Tiny ? default : Compact ? new(Region.X,Region.Y+Region.W+8,Region.Z,72) : new(Region.X,Region.Y+Region.W+6,MathF.Min(TrackerWidth,MathF.Max(Region.Z,Vitals.X-24)),TrackerMaximum);
-	public Vector4 Bottom {get {float width=MathF.Min(Compact ? 512 : 500,Compact ? Width-Sidebar.Z-32 : Sidebar.X-2*NormalMargin),height=Compact ? 123 : 210;return new(Compact ? 8 : 12,Height-(Compact ? 8 : 12)-height,width,height);}}
+	// Desktop is RsChat's 500x236 board plus the 4 unit outline the skin draws inward (was 500x210).
+	public Vector4 Bottom {get {float width=MathF.Min(Compact ? 512 : 508,Compact ? Width-Sidebar.Z-32 : Sidebar.X-2*NormalMargin),height=Compact ? 123 : 244;return new(Compact ? 8 : 12,Height-(Compact ? 8 : 12)-height,width,height);}}
 	public Vector4 Detail=>new(MathF.Max(8,(Width-MathF.Min(520,Width-16))/2),MathF.Max(8,(Height-MathF.Min(560,Height-16))/2),MathF.Min(520,Width-16),MathF.Min(560,Height-16));
 	public Vector4 Content=>new(Detail.X+16,Detail.Y+44,Detail.Z-32,Detail.W-60);
 	public Vector4 Session=>new(MathF.Max(8,(Width-MathF.Min(460,Width-24))/2),MathF.Max(8,(Height-236)/2),MathF.Min(460,Width-24),MathF.Min(236,Height-16));
 	public Vector4 SessionToggle=>HasRibbon ? RibbonSlot(6) : HeaderToggle;
-	// The chat header slot the menu used before the ribbon; Stop stays beside it.
-	private Vector4 HeaderToggle=>Tiny ? new(Sidebar.X+104,Height-72,52,24) : new(Bottom.X+(Compact ? MathF.Min(Bottom.Z,MathF.Max(340,Width*.42f)) : Bottom.Z)-108,Bottom.Y+4,52,24);
+	// Without a ribbon, Party, Menu and Stop share a row above the dock tabs, so RsChat's header keeps only its tabs (was the chat header on compact).
+	private Vector4 HeaderToggle=>new(Sidebar.X+104,Height-72,52,24);
 	public Vector4 Control(int index)
 	{
 		Vector4 panel=Session;float h=32,pad=16,gap=8;

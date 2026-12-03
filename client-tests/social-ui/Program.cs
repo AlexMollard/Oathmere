@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Numerics;
 using System.Text.Json;
 using AetherCore;
@@ -13,6 +14,7 @@ new OathmereClient().CheckChatReaderReflow();
 new OathmereClient().CheckShortReaderNavigation();
 new OathmereClient().CheckLastLineReaderReflow();
 new OathmereClient().CheckChatRunsFollowPage();
+new OathmereClient().CheckChatCollapse();
 
 public sealed partial class OathmereClient
 {
@@ -28,6 +30,41 @@ public sealed partial class OathmereClient
 		ScrollChat(3);UpdateSocial(0);Check(appliedRuns.Count==applied+1 && appliedRuns[^1].Count==7,"scrolling the page reapplies runs for the new rows");
 		Console.WriteLine("Chat colour runs follow every page rewrite.");
 	}
+	// RsChat's chevron: a client-only collapse to tabs and well, at every tier, without eating world clicks above it.
+	public void CheckChatCollapse()
+	{
+		static void Check(bool value,string message){if(!value)throw new Exception(message);}
+		foreach(Vector2 size in new[]{new Vector2(1280,720),new Vector2(834,469),new Vector2(640,360),new Vector2(416,234)})
+		{
+			HudWidth=size.X;HudHeight=size.Y;ChatExpanded=true;ChatCollapsed=false;chatScroll=chatUnread=0;LayoutSocialHud();Ui.ClearFocus();
+			social.NewConnection();for(ulong id=1;id<=30;id++)social.Add(new(id,id,"chat","nearby",7,"Mara","Message "+id,0));UpdateSocial(0);
+			void Click(Entity button){Ui.Activated=button.Id;HandleSocialInput();Ui.Activated=null;UpdateSocial(0);}
+			ScrollChat(4);UpdateSocial(0);Check(ChatReading,"reader active before collapse "+size);
+			Vector4 open=chatLayout.Panel,openLog=chatLayout.Log;
+			Click(chatCollapse);
+			Check(ChatCollapsed && chatLayout.Collapsed && !ChatReading && chatScroll==0,"chevron collapses and returns to latest "+size);
+			Check(!Ui.ActiveValues[chatLog.Id] && !Ui.ActiveValues[chatExpand.Id] && !Ui.ActiveValues[chatOlder.Id] && !Ui.ActiveValues[chatNewer.Id] && !Ui.ActiveValues[chatLatest.Id],"collapsed hides the log, More, the rail and Latest "+size);
+			Check(Ui.ActiveValues[chatCollapse.Id] && Ui.ActiveValues[chatInput.Id] && chatChannels.All(tab=>Ui.ActiveValues[tab.Id]),"collapsed keeps the chevron, tabs and input "+size);
+			// A click in the strip the log used to cover belongs to the world.
+			// The top of the old board and the middle of the strip it gave back (on tiny the old log mostly sits behind the header).
+			foreach(Vector2 freed in new[]{new Vector2(open.X+open.Z/2,open.Y+2),new Vector2(openLog.X+openLog.Z/2,(open.Y+chatLayout.Panel.Y)/2)})
+			{
+				Input.MousePosition=freed;Input.MousePressed=true;bool swallowed=HandleSocialInput();Input.MousePressed=false;
+				Check(!swallowed && !SocialContainsPointer(),"freed space passes world clicks "+size+" at "+freed+" swallowed "+swallowed+" dock "+socialDock.Panel+" party "+Ui.RectValues.GetValueOrDefault(partyToggle.Id));
+				Input.ScrollDelta=new(0,1);HandleSocialInput();Input.ScrollDelta=default;UpdateSocial(0);Check(chatScroll==0,"no hidden log scrolling while collapsed "+size);
+			}
+			Input.MousePosition=new(-100,-100);
+			Click(chatExpand);Check(ChatExpanded && ChatCollapsed,"hidden More cannot act while collapsed "+size);
+			Click(chatChannels[1]);Check(chatFilter==1 && ChatCollapsed,"tabs still switch channels collapsed "+size);
+			Click(chatChannels[3]);
+			Click(chatCollapse);
+			Check(!ChatCollapsed && chatLayout.Panel==ChatUiLogic.Layout(size.X,size.Y,true).Panel && Ui.ActiveValues[chatLog.Id] && Ui.ActiveValues[chatOlder.Id],"expanding restores the log and More's size "+size);
+			Check(ChatPreview.Replace('\n',' ').Contains("Message 30"),"restored log shows the newest line "+size);
+			Check(sentCommands.Count==0 && socialCommands.Count==0,"collapse is client-only "+size);
+		}
+		ChatCollapsed=false;
+		Console.WriteLine("Chat collapse hides the log, keeps tabs and input, passes freed-space clicks and restores at every tier.");
+	}
 	public void CheckShortReaderNavigation()
 	{
 		static void Check(bool value,string message){if(!value)throw new Exception(message);}
@@ -36,9 +73,10 @@ public sealed partial class OathmereClient
 		void Click(Entity button){Ui.Activated=button.Id;HandleSocialInput();Ui.Activated=null;UpdateSocial(0);}
 		void Start(){ScrollChat(0);ChatExpanded=false;LayoutSocialHud();UpdateSocial(0);ScrollChat(3);UpdateSocial(0);Click(chatExpand);}
 		Start();Check(ChatReading&&ChatDisplayedRows==9&&ChatHistoryOffset==1&&ChatCanOlder,"11-row expanded reader retains first row1 and enables Older for row0");
-		Click(chatOlder);Check(ChatReading&&ChatPreview.StartsWith("[N] Mara: Row 1",StringComparison.Ordinal),"Older reaches row0 instead of jumping to latest");
+		// Near speech is RsChat's plain "Name:" (was "[N] Name:").
+		Click(chatOlder);Check(ChatReading&&ChatPreview.StartsWith("Mara: Row 1",StringComparison.Ordinal),"Older reaches row0 instead of jumping to latest");
 		Start();social.Add(new(12,12,"chat","nearby",7,"Mara","Fresh short arrival",0));UpdateSocial(0);int unread=chatUnread;Check(unread>0,"short reader actually receives unread data before wheel navigation");Input.MousePosition=new(chatLayout.Log.X+2,chatLayout.Log.Y+2);Input.ScrollDelta=new(0,1);HandleSocialInput();Input.ScrollDelta=default;UpdateSocial(0);
-		Check(ChatReading&&chatUnread==unread&&ChatPreview.StartsWith("[N] Mara: Row 1",StringComparison.Ordinal),"short-history wheel up reaches row0 without following latest");
+		Check(ChatReading&&chatUnread==unread&&ChatPreview.StartsWith("Mara: Row 1",StringComparison.Ordinal),"short-history wheel up reaches row0 without following latest");
 		Check(!ChatCanOlder&&ChatCanNewer,"reader page eligibility follows actual displayed first row");
 		Click(chatNewer);Check(!ChatReading&&chatScroll==0&&ChatExpanded,"explicit Newer reaches following-latest mode");
 		Console.WriteLine("Short expanded history Older and physical wheel-offset dispatch stay pinned and reach both bounds.");
@@ -51,12 +89,12 @@ public sealed partial class OathmereClient
 		try
 		{
 			HudWidth=416;HudHeight=234;ChatExpanded=true;LayoutSocialHud();Ui.ClearFocus();
-			social.AddSystem("Welcome");social.Add(new(1,1,"chat","nearby",7,"Traveller","MMMMM MMMMM MMMMM MMMMM MMMMM MMMMM",0));UpdateSocial(0);
+			social.AddSystem("Welcome");social.Add(new(1,1,"chat","nearby",7,"Traveller","MMMMM MMMMM MMMMM MMMMM MMMMM MMMMM MMMMM",0));UpdateSocial(0);
 			Check(socialVisualRows.Count==7,"shipped font reproduces welcome plus six narrow message rows");ScrollChat(3);UpdateSocial(0);var anchor=chatReadingAnchor!.Value;
 			// A wide compact chat (512 units, 12 unit type) still fits the message on one row; the Ember
 			// desktop chat (500 units, 15 unit type) wraps it, which is not the zero-tail case under test.
 			HudWidth=1280;HudHeight=600;LayoutSocialHud();UpdateSocial(0);
-			Check(ChatReading&&ChatHistoryOffset==0&&ChatDisplayedRows==1&&ChatPreview.StartsWith("[N] Traveller:",StringComparison.Ordinal),"offset0 pinned final line keeps original message instead of showing older welcome");
+			Check(ChatReading&&ChatHistoryOffset==0&&ChatDisplayedRows==1&&ChatPreview.StartsWith("Traveller:",StringComparison.Ordinal),"offset0 pinned final line keeps original message instead of showing older welcome");
 			Check(chatReadingAnchor?.Message==anchor.Message&&ChatCanOlder&&ChatCanNewer&&Ui.ActiveValues[chatLatest.Id]&&chatLayout.Reading&&chatLayout.Latest.Z>0,"zero-tail reader still exposes actual local navigation and Latest geometry");
 			social.Add(new(2,2,"chat","nearby",7,"Traveller","New unread",0));UpdateSocial(0);Check(ChatReading&&chatUnread==1&&!ChatPreview.Contains("New unread"),"arrival while zero-tail pinned remains unread and hidden");
 			Ui.Activated=chatLatest.Id;HandleSocialInput();Ui.Activated=null;UpdateSocial(0);Check(!ChatReading&&chatUnread==0&&ChatPreview.Contains("New unread"),"explicit Latest exits pinned final-line intent");
@@ -80,7 +118,8 @@ public sealed partial class OathmereClient
 			Check(Ui.TextValues[expandLabel.Id]=="Less","unread does not rename size control");int unread=chatUnread;
 			Click(chatExpand);Check(!ChatExpanded&&SamePosition()&&chatUnread==unread,"Less changes size without going to latest or clearing unread");
 			Click(chatExpand);Check(ChatExpanded&&SamePosition()&&chatUnread==unread,"More restores size without losing reading position");
-			Click(chatLatest);Check(ChatExpanded&&chatScroll==0&&chatUnread==0&&ChatPreview.Contains("Fresh arrival"),"independent Latest follows newest without collapsing");
+			// The untagged near line ("Mara: Fresh arrival", was "[N] Mara: ...") may wrap between its words on the tiny tier.
+			Click(chatLatest);Check(ChatExpanded&&chatScroll==0&&chatUnread==0&&ChatPreview.Replace('\n',' ').Contains("Fresh arrival"),"independent Latest follows newest without collapsing");
 			Click(chatNewer);Check(chatScroll==0,"Newer stops at latest");
 			for(int i=0;i<=socialVisualLines.Count;i++)Click(chatOlder);Check(chatScroll==Math.Max(0,socialVisualLines.Count-chatLayout.Lines),"Older stops at oldest retained page");
 			Check(Ui.GetTextBoxText(chatInput)=="A draft kept while reading","history controls never discard the draft");
@@ -210,7 +249,7 @@ public sealed partial class OathmereClient
 	private float storyPending;
 	private ChatDockLayout socialDock;
 	private readonly List<string> sentCommands=new(),dependencyCalls=new();private readonly List<(string Type,string Extra)> socialCommands=new();
-	private bool ChatEditing,ChatExpanded,PartyRosterOpen,Connected=true;
+	private bool ChatEditing,ChatExpanded,ChatCollapsed,PartyRosterOpen,Connected=true;
 	private int PlayerId=1,ServerTick,ChatMessageCount,partyInviteIndex;
 	private float HudWidth=1280,HudHeight=720;
 	private float HudScale=>1;
@@ -233,7 +272,7 @@ public sealed partial class OathmereClient
 	private static bool Contains(Vector4 rect,Vector2 point)=>point.X>=rect.X && point.Y>=rect.Y && point.X<rect.X+rect.Z && point.Y<rect.Y+rect.W;
 	private bool SocialContainsPointer()=>socialReady && socialDock.Visible && (Contains(socialDock.Panel,HudPointer) || socialDock.HistoryVisible && (PartyRosterOpen && Contains(partyRect,HudPointer) || Ui.Contains(partyToggle,Input.MousePosition)));
 	private static bool IsSocialPartyMember(int id)=>false;
-	private void LayoutSocialHud(){chatLayout=ChatUiLogic.Layout(HudWidth,HudHeight,ChatExpanded,ChatReaderActive);Ui.SetFontSize(chatLog,chatLayout.Font);socialDockModal=SocialModalOpen;socialDockFullscreen=MapExpanded || AppearanceOpen;socialDock=ChatUiLogic.Dock(HudLayout.Calculate(HudWidth,HudHeight),chatLayout,socialDockModal,socialDockFullscreen);hudSkins[chatExpand]=new(){Label=expandLabel};partyLayoutEmpty=social.Members.Count==0 && social.Invites.Count==0;partyRect=PartyPanelLayout.Calculate(HudLayout.Calculate(HudWidth,HudHeight),chatLayout,partyLayoutEmpty).Panel;Place(partyText,Vector2.Zero,partyRect.X+8,partyRect.Y+6,partyRect.Z-16,partyRect.W-12);}
+	private void LayoutSocialHud(){chatLayout=ChatUiLogic.Layout(HudWidth,HudHeight,ChatExpanded,ChatReaderActive,ChatCollapsed);Ui.SetFontSize(chatLog,chatLayout.Font);socialDockModal=SocialModalOpen;socialDockFullscreen=MapExpanded || AppearanceOpen;socialDock=ChatUiLogic.Dock(HudLayout.Calculate(HudWidth,HudHeight),chatLayout,socialDockModal,socialDockFullscreen);hudSkins[chatExpand]=new(){Label=expandLabel};partyLayoutEmpty=social.Members.Count==0 && social.Invites.Count==0;partyRect=PartyPanelLayout.Calculate(HudLayout.Calculate(HudWidth,HudHeight),chatLayout,partyLayoutEmpty).Panel;Place(partyText,Vector2.Zero,partyRect.X+8,partyRect.Y+6,partyRect.Z-16,partyRect.W-12);}
 	// Recording doubles for the other gameplay partials; the real social partial
 	// remains linked by the project and owns the call order and focus behavior.
 	private void SendCommand(string type,int target=0,Vector2 ground=default)=>sentCommands.Add(type);
@@ -248,7 +287,12 @@ public sealed partial class OathmereClient
 	private void ReleaseSocialFocus(){Ui.ClearFocus();keyboardUiMode=false;}
 	// Ember chat chrome lives in the HUD shell partial; these doubles record only what the social partial asks of it.
 	private bool ribbonShown;private Vector4 chatTextRect;
-	private readonly Entity chatTabRule=new(40),chatUnderline=new(41),chatWell=new(42),chatChip=new(43),chatChipText=new(44),chatSpeaker=new(45);
+	private readonly Entity chatTabRule=new(40),chatUnderline=new(41),chatWell=new(42),chatChip=new(43),chatChipText=new(44),chatSpeaker=new(45),chatTabGlint=new(46),activityStop=new(47),chatCollapse=new(48),chatCollapseIcon=new(49);
+	private const float TextBoxPadding=8;
+	// Targets the production LayoutSocialHud writes when tools/tests/test_party_layout_dispatch.py links it in.
+	private float ChatCollapseX,ChatCollapseY;private string ChatTabCentres="";
+	private static void PlaceTurned(Entity e,Vector2 center,float width,float height,float degrees)=>Ui.RectValues[e.Id]=new(center.X-width/2,center.Y-height/2,width,height);
+	private bool StopAvailable=>Connected && !SessionOpen && socialDock.HeaderVisible;
 	private readonly List<List<ChatRun>> appliedRuns=new();
 	private void ApplyChatRuns(List<ChatRun> runs)=>appliedRuns.Add(runs);
 	private void LayoutChatInputRow()=>chatTextRect=socialDock.Input;
@@ -264,7 +308,7 @@ public sealed partial class OathmereClient
 
 namespace AetherCore
 {
-	public readonly record struct Entity(uint Id){public bool IsValid=>Id>0;public void SetActive(bool active)=>Ui.ActiveValues[Id]=active;}
+	public readonly record struct Entity(uint Id){public bool IsValid=>Id>0;public void SetActive(bool active)=>Ui.ActiveValues[Id]=active;public bool ActiveInHierarchy=>Ui.ActiveValues.GetValueOrDefault(Id);}
 	public sealed class WorldLabel {public void SetColor(Vector4 color){}}
 	public readonly record struct TextColorRun(int Start,int Length,Vector4 Color);
 	public enum Key {Enter,Escape}

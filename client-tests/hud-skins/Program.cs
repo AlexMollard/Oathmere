@@ -140,5 +140,7 @@ namespace AetherCore
 		public static void SetImageShape(Entity e,UiImageShape shape,Vector4 parameters=default){}
 		public static void SetRotation(Entity e,float degrees)=>Rotations[e]=degrees;
 		public static void SetTextShadow(Entity e,Vector4 color,Vector2 offset){}
+		public static readonly HashSet<Entity> Selectable=new();
+		public static void SetSelectable(Entity e,bool selectable=true){if(selectable)Selectable.Add(e);else Selectable.Remove(e);}
 	}
 }

@@ -31,7 +31,7 @@ public sealed partial class OathmereClient
 	private bool ActivityBrief=>!ActivityWorking || !Connected || WardenCombatNearby && WardenAttackPhase!="idle" || LevelUpFeedback.Length>0 || RecoveryFeedback.Length>0 || Health>0 && HudLayout.HealthFill(Health,MaxHealth)<=.25f;
 	private ActivityLayout CurrentActivityLayout()
 	{
-		ActivityLayout layout=ActivityUiLogic.Calculate(HudLayout.Calculate(HudWidth,HudHeight),ActivityExpanded,ActivityBrief);
+		ActivityLayout layout=ActivityUiLogic.Calculate(HudLayout.Calculate(HudWidth,HudHeight),ActivityExpanded,ActivityBrief,StopAvailable);
 		float offset=MathF.Min(SocialChatCanvasExtraHeight,MathF.Max(0,layout.Panel.Y-8));
 		Vector4 AboveChat(Vector4 rect)=>rect.Z>0 && rect.W>0 ? new(rect.X,rect.Y-offset,rect.Z,rect.W) : rect;
 		if(CompactHud || ActivityUiLogic.BottomCentre(HudLayout.Calculate(HudWidth,HudHeight)).Z>0)return layout;
@@ -52,18 +52,37 @@ public sealed partial class OathmereClient
 	{
 		if(!activityHudReady) return;ActivityLayout layout=CurrentActivityLayout();
 		void Rect(Entity entity,Vector4 rect)=>Place(entity,Vector2.Zero,rect.X,rect.Y,rect.Z,rect.W);
-		Rect(activityPanel,layout.Panel);Rect(activityIcon,layout.Icon);Rect(activityTitle,layout.Title);Rect(activityDetail,layout.Detail);Rect(activityTrack,layout.Progress);Rect(activityReceipt,layout.Receipt);Rect(runToggle,layout.Run);Rect(runEnergyText,layout.Energy);Rect(activityStop,layout.Stop);Rect(activityProgressText,layout.ProgressLabel);
+		Rect(activityPanel,layout.Panel);Rect(activityIcon,layout.Icon);Rect(activityTitle,layout.Title);Rect(activityDetail,layout.Detail);Rect(activityTrack,layout.Progress);Rect(activityReceipt,layout.Receipt);Rect(runToggle,layout.Run);Rect(runEnergyText,layout.Energy);Rect(activityStop,ActivityStopRect);Rect(activityProgressText,layout.ProgressLabel);
+		// The one writer of StopActionX/Y: whichever Stop this tier shows.
+		Vector4 stop=HudLayout.Calculate(HudWidth,HudHeight).HasRibbon ? ActivityStopRect : HudLayout.Calculate(HudWidth,HudHeight).Control(3);
+		StopActionX=(stop.X+stop.Z/2)*HudScale;StopActionY=(stop.Y+stop.W/2)*HudScale;
+		if(hudSkins.TryGetValue(activityStop,out HudSkin? stopSkin))Ui.SetFontSize(stopSkin.Label,13);
 		ActivityX=(layout.Panel.X)*HudScale;ActivityY=(layout.Panel.Y)*HudScale;ActivityWidth=(layout.Panel.Z)*HudScale;ActivityHeight=(layout.Panel.W)*HudScale;
 		RunToggleX=(layout.Run.X+layout.Run.Z/2)*HudScale;RunToggleY=(layout.Run.Y+layout.Run.W/2)*HudScale;
 		bool compact=HudLayout.Calculate(HudWidth,HudHeight).Compact;
 		Ui.SetFontSize(activityTitle,16);Ui.SetFontSize(activityDetail,14);Ui.SetTextLineHeight(activityDetail,18);Ui.SetTextWrap(activityDetail,true);Ui.SetFontSize(activityReceipt,12);Ui.SetTextWrap(activityReceipt,false);Ui.SetClip(activityReceipt,true);Ui.SetFontSize(activityProgressText,12);
 		bool tiny=HudLayout.Calculate(HudWidth,HudHeight).Tiny;Ui.SetTextWrap(activityTitle,!tiny);Ui.SetClip(activityTitle,tiny);
 	}
-	private bool ActivityContainsPointer()=>activityHudReady && ActivityExpanded && Contains(CurrentActivityLayout().Panel,HudPointer);
+	// Stop shows whenever an action can be stopped (as the chat header's Stop did): the card's button on desktop, the row beside Menu elsewhere.
+	private bool StopAvailable=>Connected && !SessionOpen && CurrentAction is not ("idle" or "") && (!socialReady || socialDock.HeaderVisible);
+	// The desktop Stop keeps the card's slot even when no card is up (walking, combat, an open panel), so it never moves.
+	private Vector4 ActivityStopRect
+	{
+		get
+		{
+			HudLayout hud=HudLayout.Calculate(HudWidth,HudHeight);Vector4 stop=ActivityUiLogic.StopButton(hud);
+			// Under a desktop modal the docked chat bar carries Stop, clear of every modal board.
+			if(hud.HasRibbon && socialReady && socialDock.Stop.Z>0)return socialDock.Stop;
+			if(!hud.HasRibbon || ActivityUiLogic.BottomCentre(hud).Z>0)return stop;
+			float offset=MathF.Min(SocialChatCanvasExtraHeight,MathF.Max(0,ActivityUiLogic.Calculate(hud,true,false,true).Panel.Y-8));
+			return new(stop.X,stop.Y-offset,stop.Z,stop.W);
+		}
+	}
+	private bool ActivityContainsPointer()=>activityHudReady && (ActivityExpanded && Contains(CurrentActivityLayout().Panel,HudPointer) || activityStop.ActiveInHierarchy && Contains(ActivityStopRect,HudPointer));
 	private bool HandleActivityInput()
 	{
 		if(!activityHudReady || ContextOpen || inventoryGesture.Active) return false;
-		if(!CompactOverlay && CurrentActivityLayout().Stop.Z>0 && Ui.WasActivated(activityStop)){SendCommand("stop");return true;}
+		if(!CompactOverlay && activityStop.ActiveInHierarchy && Ui.WasActivated(activityStop)){SendCommand("stop");return true;}
 		if(!CompactOverlay && Ui.WasActivated(runToggle)) {SendRunCommand(!RunEnabled);return true;}
 		return ActivityContainsPointer() && (Input.IsMousePressed(MouseButton.Left) || Input.IsMouseReleased(MouseButton.Left));
 	}
@@ -92,7 +111,7 @@ public sealed partial class OathmereClient
 		ActivityLayout layout=CurrentActivityLayout();
 		bool tiny=HudLayout.Calculate(HudWidth,HudHeight).Tiny;
 		bool expanded=ActivityExpanded && !(tiny && CompactOverlay) && !RecipeOpen && !SessionOpen && !DialogueOpen && !MapExpanded && !SkillsOpen && !JournalOpen && !GearOpen && !AppearanceOpen && !SuppliesOpen;
-		SetHudActive(activityPanel,expanded);activityTitle.SetActive(expanded && layout.Title.Z>0 && layout.Title.W>0);activityDetail.SetActive(expanded && layout.Detail.Z>0 && layout.Detail.W>0);activityReceipt.SetActive(false);runEnergyText.SetActive(false);SetHudActive(runToggle,!CompactOverlay && !MapExpanded);SetHudActive(activityStop,false);activityProgressText.SetActive(false);
+		SetHudActive(activityPanel,expanded);activityTitle.SetActive(expanded && layout.Title.Z>0 && layout.Title.W>0);activityDetail.SetActive(expanded && layout.Detail.Z>0 && layout.Detail.W>0);activityReceipt.SetActive(false);runEnergyText.SetActive(false);SetHudActive(runToggle,!CompactOverlay && !MapExpanded);SetHudActive(activityStop,ribbonShown && StopAvailable && !CompactOverlay);activityProgressText.SetActive(false);
 		if(SessionOpen){activityIcon.SetActive(false);activityTrack.SetActive(false);activityFill.SetActive(false);activityProgressText.SetActive(false);return;}
 		ActivityProgress=Connected ? ActivityUiLogic.Progress(ActionPhase,ActionProgressTicks,ActionTotalTicks) : 0;
 		bool active=expanded && layout.Progress.Z>0 && layout.Progress.W>0 && Connected && ActionPhase=="active" && ActionTotalTicks>0 && CurrentAction is "gather" or "work" or "interact";activityTrack.SetActive(active);activityFill.SetActive(active);

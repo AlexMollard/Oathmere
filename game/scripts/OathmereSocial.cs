@@ -11,16 +11,19 @@ public sealed partial class OathmereClient
 	private readonly DisplayNameState displayIdentity=new();
 	public string DisplayName="Traveller";
 	public int SocialOnlineCount,SocialNearbyCount,ChatMessageCount,PartyMemberCount,PartyInviteCount;
-	public bool ChatEditing,ChatExpanded,PartyRosterOpen;
+	public bool ChatEditing,ChatExpanded,ChatCollapsed,PartyRosterOpen;
+	public float ChatCollapseX,ChatCollapseY;
 	public bool ChatReading,ChatCanOlder,ChatCanNewer;
 	public int ChatHistoryOffset,ChatUnreadCount,ChatHistoryRows,ChatVisibleRows,ChatDisplayedRows;
 	public float ChatOlderX,ChatOlderY,ChatNewerX,ChatNewerY,ChatLatestX,ChatLatestY;
 	public string ChatChannel="nearby",ChatPreview="",PartySummary="";
+	// Screen centres of the chat tabs in index order (Near|World|Party|All), for ordinary-input QA routes.
+	public string ChatTabCentres="";
 	public float ChatInputX,ChatInputY,ChatExpandX,ChatExpandY,PartyToggleX,PartyToggleY,PartyAcceptX,PartyAcceptY,PartyDeclineX,PartyDeclineY,PartyLeaveX,PartyLeaveY;
 	private bool socialCaptureFrame,socialReady,socialHeaderPassFrame;
 	private int socialProfile,partyInviteIndex;
 	private string socialLastFeedback="";
-	private Entity chatLog,chatInput,chatExpand,chatOlder,chatNewer,chatLatest,partyToggle,partyPanel,partyText,partyAccept,partyDecline,partyNext,partyLeave;
+	private Entity chatLog,chatInput,chatExpand,chatCollapse,chatCollapseIcon,chatOlder,chatNewer,chatLatest,partyToggle,partyPanel,partyText,partyAccept,partyDecline,partyNext,partyLeave;
 	private readonly Entity[] chatChannels=new Entity[4];
 	private ChatLayout chatLayout;
 	private ChatDockLayout socialDock;
@@ -32,19 +35,27 @@ public sealed partial class OathmereClient
 	private readonly Dictionary<int,(uint Entity,bool Party)> socialNameColors=new();
 	private sealed class Speech {public required WorldLabel Label;public string Text="";public float Remaining;}
 	public bool SocialKeyboardCaptured=>ChatUiLogic.KeyboardCaptured(socialHeaderPassFrame,socialCaptureFrame,chatInput.IsValid && Ui.IsEditing(chatInput));
-	private float SocialChatCanvasExtraHeight=>ChatExpanded ? ChatUiLogic.Layout(HudWidth,HudHeight,true).Panel.W-ChatUiLogic.Layout(HudWidth,HudHeight,false).Panel.W : 0;
+	private float SocialChatCanvasExtraHeight=>ChatExpanded && !ChatCollapsed ?ChatUiLogic.Layout(HudWidth,HudHeight,true).Panel.W-ChatUiLogic.Layout(HudWidth,HudHeight,false).Panel.W : 0;
 	public float SocialChatExtraHeight=>SocialChatCanvasExtraHeight*HudScale;
 	public float SocialPanelTop=>chatLayout.Panel.Y*HudScale;
-	private bool SocialContainsPointer()=>socialReady && socialDock.Visible && (Contains(socialDock.Panel,HudPointer) || socialDock.HistoryVisible && (PartyRosterOpen && Contains(partyRect,HudPointer) || Ui.Contains(partyToggle,Input.MousePosition)));
+	private bool SocialContainsPointer()=>socialReady && socialDock.Visible && (Contains(socialDock.Panel,HudPointer) || socialDock.HistoryVisible && (PartyRosterOpen && Contains(partyRect,HudPointer) || partyToggle.ActiveInHierarchy && Ui.Contains(partyToggle,Input.MousePosition)));
 	private void BuildSocialHud()
 	{
 		RestorePreferredName();
 		BuildChatChrome();
-		chatLog=TextElement(Vector2.Zero,0,0,1,1,"",12,Cream);Ui.SetClip(chatLog,true);Ui.SetTextWrap(chatLog,false);
-		chatInput=hudWidgets.Own(Ui.CreateTextBox(canvas));Ui.SetPlaceholder(chatInput,"[Nearby] Enter to chat...");Ui.SetMaxLength(chatInput,240);Ui.SetContentType(chatInput,UiContentType.Any);Ui.SetFontSize(chatInput,12);Ui.SetTextColor(chatInput,Cream);
-		chatExpand=Button("More",Vector2.Zero,0,0,1,1);
-		chatOlder=Button("Older",Vector2.Zero,0,0,1,1);chatNewer=Button("Newer",Vector2.Zero,0,0,1,1);chatLatest=Button("Latest",Vector2.Zero,0,0,1,1);
-		for(int i=0;i<4;i++){chatChannels[i]=Button(ChatUiLogic.Channel(i).Label,Vector2.Zero,0,0,1,1);StyleFlat(chatChannels[i]);}
+		// The hover/action hint shows in the input row; creation order is draw order, so it is rebuilt above the new well.
+		hoverText.SetActive(false);hoverText=TextElement(new(0,1),32,-85,675,22,"",15,Gold);hoverText.SetActive(false);
+		// RsChat anchors the newest line just above the input well.
+		chatLog=TextElement(Vector2.Zero,0,0,1,1,"",12,Cream);Ui.SetClip(chatLog,true);Ui.SetTextWrap(chatLog,false);Ui.SetTextAlign(chatLog,UiHAlign.Left,UiVAlign.Bottom);
+		// The ChatField prefab carries RsChat's transparent field and #757575 placeholder (no script setters exist); the stock box is the fallback.
+		Entity field=Scene.Instantiate("ChatField");if(field.IsValid)field.SetParent(canvas);
+		chatInput=hudWidgets.Own(field.IsValid ? field : Ui.CreateTextBox(canvas));Ui.SetPlaceholder(chatInput,"[Nearby] Enter to chat...");Ui.SetMaxLength(chatInput,240);Ui.SetContentType(chatInput,UiContentType.Any);Ui.SetFontSize(chatInput,12);Ui.SetTextColor(chatInput,Cream);
+		StyleChatPanel(bottomPanel);Ui.SetTextAlign(hoverText,UiHAlign.Left,UiVAlign.Middle);
+		chatExpand=FlatButton("More");
+		// RsChat's header chevron: a client-only collapse to the tabs and well. The glyph is a separate label so it can turn about its centre.
+		chatCollapse=FlatButton("");chatCollapseIcon=ShellText(OathmereIcons.ChevronDown,16,HudTheme.Muted,OathmereIcons.Family);Ui.SetTextAlign(chatCollapseIcon,UiHAlign.Center,UiVAlign.Middle);
+		chatOlder=Button("Older",Vector2.Zero,0,0,1,1);chatNewer=Button("Newer",Vector2.Zero,0,0,1,1);chatLatest=FlatButton("Latest");
+		for(int i=0;i<4;i++)chatChannels[i]=FlatButton(ChatUiLogic.Channel(i).Label);
 		partyToggle=Button("Party",Vector2.Zero,0,0,1,1);partyPanel=FramedPanel(Vector2.Zero,0,0,1,1);partyText=TextElement(Vector2.Zero,0,0,1,1,"",12,Cream);
 		partyAccept=Button("Accept",Vector2.Zero,0,0,1,1);partyDecline=Button("Decline",Vector2.Zero,0,0,1,1);partyNext=Button("Next",Vector2.Zero,0,0,1,1);partyLeave=Button("Leave",Vector2.Zero,0,0,1,1);
 		socialReady=true;LayoutSocialHud();
@@ -52,23 +63,31 @@ public sealed partial class OathmereClient
 	private void LayoutSocialHud()
 	{
 		if(!socialReady)return;
-		chatLayout=ChatUiLogic.Layout(HudWidth,HudHeight,ChatExpanded,ChatReaderActive);
+		chatLayout=ChatUiLogic.Layout(HudWidth,HudHeight,ChatExpanded,ChatReaderActive,ChatCollapsed);
 		socialDockModal=SocialModalOpen;socialDockFullscreen=MapExpanded || AppearanceOpen;socialDock=ChatUiLogic.Dock(HudLayout.Calculate(HudWidth,HudHeight),chatLayout,socialDockModal,socialDockFullscreen);
 		void Put(Entity entity,Vector4 rect)=>Place(entity,Vector2.Zero,rect.X,rect.Y,rect.Z,rect.W);
 		Put(bottomPanel,socialDock.Panel);Put(chatLog,chatLayout.Log);Put(chatInput,socialDock.Input);Put(chatExpand,chatLayout.Expand);
-		Put(chatOlder,chatLayout.Older);Put(chatNewer,chatLayout.Newer);Put(chatLatest,chatLayout.Latest);
-		foreach(Entity control in new[]{chatExpand,chatOlder,chatNewer,chatLatest})if(hudSkins.TryGetValue(control,out HudSkin? label))Ui.SetFontSize(label.Label,12);
+		Put(chatOlder,chatLayout.Older);Put(chatNewer,chatLayout.Newer);Put(chatLatest,chatLayout.Latest);Put(chatCollapse,chatLayout.Chevron);
+		Vector4 chevron=chatLayout.Chevron;PlaceTurned(chatCollapseIcon,new(chevron.X+chevron.Z/2,chevron.Y+chevron.W/2),chevron.Z,chevron.W,ChatCollapsed ? 180 : 0);
+		ChatCollapseX=(chevron.X+chevron.Z/2)*HudScale;ChatCollapseY=(chevron.Y+chevron.W/2)*HudScale;
+		foreach(Entity control in new[]{chatExpand,chatOlder,chatNewer,chatLatest})if(hudSkins.TryGetValue(control,out HudSkin? label))Ui.SetFontSize(label.Label,control==chatExpand && !CompactHud ? 14 : 12);
 		Vector2 Center(Vector4 r)=>r.Z>0 && r.W>0 ? HudScreen(new Vector2(r.X+r.Z/2,r.Y+r.W/2)) : default;
 		Vector2 older=Center(chatLayout.Older),newer=Center(chatLayout.Newer),latest=Center(chatLayout.Latest);
 		ChatOlderX=older.X;ChatOlderY=older.Y;ChatNewerX=newer.X;ChatNewerY=newer.Y;ChatLatestX=latest.X;ChatLatestY=latest.Y;
 		Ui.SetFontSize(chatLog,chatLayout.Font);Ui.SetFontSize(chatInput,chatLayout.Font);Ui.SetTextWrap(chatLog,false);Ui.SetTextLineHeight(chatLog,chatLayout.LineHeight);
-		for(int i=0;i<4;i++){Put(chatChannels[i],chatLayout.Channel(i));if(hudSkins.TryGetValue(chatChannels[i],out HudSkin? skin)){Ui.SetFontSize(skin.Label,CompactHud ? 12 : 14);Ui.SetText(skin.Label,CompactHud ? new[]{"N","W","P","All"}[i] : new[]{"Near","World","Party","All"}[i]);}}
+		List<string> tabCentres=new();
+		for(int i=0;i<4;i++)
+		{
+			Vector4 tab=chatLayout.Channel(i);Put(chatChannels[i],tab);tabCentres.Add(string.Create(CultureInfo.InvariantCulture,$"{(tab.X+tab.Z/2)*HudScale:0.#},{(tab.Y+tab.W/2)*HudScale:0.#}"));
+			if(hudSkins.TryGetValue(chatChannels[i],out HudSkin? skin)){Ui.SetFontSize(skin.Label,CompactHud ? 12 : 14);Ui.SetText(skin.Label,ChatUiLogic.TabLabel(i,CompactHud));}
+		}
+		ChatTabCentres=string.Join("|",tabCentres);
 		ChatInputX=(socialDock.Input.X+socialDock.Input.Z/2)*HudScale;ChatInputY=(socialDock.Input.Y+socialDock.Input.W/2)*HudScale;ChatExpandX=(chatLayout.Expand.X+chatLayout.Expand.Z/2)*HudScale;ChatExpandY=(chatLayout.Expand.Y+chatLayout.Expand.W/2)*HudScale;
-		// Keep the existing Stop and connection controls in the chat's header.
-		// On the desktop the menu moves to the ribbon (RsRibbon); Stop keeps its place in the chat header.
-		HudLayout hud=HudLayout.Calculate(HudWidth,HudHeight);Vector4 toggle=hud.SessionToggle;if(!hud.Tiny)toggle=new(socialDock.Panel.X+socialDock.Panel.Z-108,socialDock.Panel.Y+4,52,24);
-		Vector4 menu=hud.HasRibbon ? hud.SessionToggle : toggle;Put(sessionToggle,menu);SessionToggleX=(menu.X+menu.Z/2)*HudScale;SessionToggleY=(menu.Y+menu.W/2)*HudScale;
-		Place(stopButton,Vector2.Zero,toggle.X+56,toggle.Y,44,toggle.W);StopActionX=(toggle.X+78)*HudScale;StopActionY=(toggle.Y+toggle.W/2)*HudScale;
+		// RsChat's header holds only the tabs, More and the chevron's space: Menu is on the ribbon, or in the row above the
+		// dock tabs with Party and Stop when there is no ribbon; the desktop Stop lives in the activity card (LayoutActivityHud).
+		HudLayout hud=HudLayout.Calculate(HudWidth,HudHeight);Vector4 menu=hud.SessionToggle;
+		Put(sessionToggle,menu);SessionToggleX=(menu.X+menu.Z/2)*HudScale;SessionToggleY=(menu.Y+menu.W/2)*HudScale;
+		Put(stopButton,hud.HasRibbon ? default : hud.Control(3));
 		bool compact=CompactHud;
 		partyLayoutEmpty=social.Members.Count==0 && social.Invites.Count==0;
 		PartyPanelLayout party=PartyPanelLayout.Calculate(HudLayout.Calculate(HudWidth,HudHeight),chatLayout,partyLayoutEmpty);

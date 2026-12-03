@@ -17,7 +17,8 @@ static class ApprovedHudChecks
 		Check(hud.Objective.X<24 && hud.Objective.Y<120,"objectives belong in upper left");
 		ChatLayout chat=ChatUiLogic.Layout(1280,720,false),expanded=ChatUiLogic.Layout(1280,720,true);
 		Check(chat.Lines>=7 && expanded.Lines>=12 && chat.Font>=12,"chat shows useful readable history");
-		Check(chat.Panel.Z>=480 && chat.Panel.W<=224,"default chat is short and wide");
+		// RsChat's 500x236 board plus the inward 4 unit outline (was W<=224).
+		Check(chat.Panel.Z>=480 && chat.Panel.W<=244,"default chat is short and wide");
 		Check(!Overlap(chat.Panel,hud.Sidebar) && !Overlap(hud.Map,hud.Sidebar),"persistent docks have disjoint bounds");
 		foreach(Vector2 size in new[]{new Vector2(574,323),new Vector2(640,360),new Vector2(1280,720),new Vector2(2560,1440)})
 		{

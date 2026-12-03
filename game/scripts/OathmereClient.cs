@@ -743,7 +743,6 @@ public sealed partial class OathmereClient : EntityScript
 		ReconnectX=ReconnectPoint.X; ReconnectY=ReconnectPoint.Y;
 		DisconnectX=DisconnectPoint.X; DisconnectY=DisconnectPoint.Y;
 		NameX=(layout.Name.X+layout.Name.Z/2)*HudScale; NameY=(layout.Name.Y+layout.Name.W/2)*HudScale;
-		StopActionX=(layout.Stop.X+layout.Stop.Z/2)*HudScale;StopActionY=(layout.Stop.Y+layout.Stop.W/2)*HudScale;
 		LayoutItemHud();
 		LayoutAdventure();
 		LayoutActivityHud();

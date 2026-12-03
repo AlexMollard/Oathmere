@@ -11,6 +11,8 @@
     <DefineConstants Condition="Exists('$(GameScripts)/StationRecipeLayout.cs')">$(DefineConstants);STATION_RECIPES</DefineConstants>
     <ChatReaderParameter Condition="Exists('$(GameScripts)/ChatUiLogic.cs')">$([System.IO.File]::ReadAllText('$(GameScripts)/ChatUiLogic.cs').Contains('bool reading=false'))</ChatReaderParameter>
     <DefineConstants Condition="'$(ChatReaderParameter)' == 'True'">$(DefineConstants);CHAT_READER</DefineConstants>
+    <ChatCollapseParameter Condition="Exists('$(GameScripts)/ChatUiLogic.cs')">$([System.IO.File]::ReadAllText('$(GameScripts)/ChatUiLogic.cs').Contains('bool collapsed=false'))</ChatCollapseParameter>
+    <DefineConstants Condition="'$(ChatCollapseParameter)' == 'True'">$(DefineConstants);CHAT_COLLAPSE</DefineConstants>
     <ContextHintParameter>$([System.IO.File]::ReadAllText('$(GameScripts)/InventoryUiLogic.cs').Contains('int hintRows=0'))</ContextHintParameter>
     <DefineConstants Condition="'$(ContextHintParameter)' == 'True'">$(DefineConstants);CONTEXT_HINTS</DefineConstants>
     <DefineConstants Condition="Exists('$(GameScripts)/PerspectiveCameraMath.cs')">$(DefineConstants);CAMERA_MATH</DefineConstants>

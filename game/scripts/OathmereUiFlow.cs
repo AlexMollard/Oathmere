@@ -31,7 +31,6 @@ public sealed partial class OathmereClient
 		Ui.SetFontSize(sessionTitle,compact ? 14 : 18);Ui.SetFontSize(sessionDetail,compact ? 12 : 14);Ui.SetFontSize(sessionNameLabel,12);
 		Ui.SetFontSize(feedbackHeading,compact ? 12 : 15);Ui.SetFontSize(messageText,compact ? 12 : 14);
 		Place(feedbackHeading,Vector2.Zero,b.X+10,b.Y+8,MathF.Max(20,b.Z-184),layout.Compact ? 17 : 22);
-		Place(stopButton,Vector2.Zero,t.X-76,t.Y,70,t.W);StopActionX=(t.X-41)*HudScale;StopActionY=(t.Y+t.W/2)*HudScale;
 	}
 	private bool HandleSessionInput()
 	{
@@ -56,7 +55,6 @@ public sealed partial class OathmereClient
 		SetHudActive(sessionPanel,SessionOpen);sessionTitle.SetActive(SessionOpen);sessionDetail.SetActive(SessionOpen);sessionNameLabel.SetActive(SessionOpen);nameBox.SetActive(SessionOpen);
 		SetHudActive(reconnectButton,SessionOpen);SetHudActive(disconnectButton,SessionOpen && (Connected || AutoReconnectPending));
 		if(hudSkins.TryGetValue(reconnectButton,out HudSkin? primary))Ui.SetText(primary.Label,Connected ? "Apply name" : "Reconnect");
-		SetHudActive(stopButton,Connected && !SessionOpen && CurrentAction is not ("idle" or ""));
 		if(hudSkins.TryGetValue(sessionToggle,out HudSkin? toggle))Ui.SetText(toggle.Label,ribbonShown ? "" : SessionOpen ? "Close" : "Menu");
 		Ui.SetText(sessionDetail,Connected ? SocialOnlineCount+" travellers online / "+SocialNearbyCount+" nearby\nYour progress saves with this world." : AutoReconnectPending ? "Reconnecting in "+MathF.Ceiling(ReconnectIn)+"s\nDisconnect to stop retries." : "You are offline.\nReconnect to your saved character.");
 		int colon=Feedback.IndexOf(':');bool speaker=colon>0 && colon<28 && (Feedback.StartsWith("Elowen:",StringComparison.Ordinal) || Feedback.StartsWith("Mara:",StringComparison.Ordinal));

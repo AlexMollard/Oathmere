@@ -72,7 +72,7 @@ public sealed partial class OathmereClient
 	{
 		if(!RecipeOpen)return false;
 		if(Input.IsKeyPressed(Key.Escape) || Ui.WasActivated(recipeClose)){CloseStationRecipes();Ui.ClearFocus();return true;}
-		if(Ui.WasActivated(sessionToggle) || Ui.WasActivated(stopButton) || Ui.WasActivated(bagToggle) || Ui.WasActivated(skillsToggle) || Ui.WasActivated(journalToggle) || Ui.WasActivated(gearToggle) || Input.IsKeyPressed(Key.K) || Input.IsKeyPressed(Key.J) || Input.IsKeyPressed(Key.M))
+		if(Ui.WasActivated(sessionToggle) || Ui.WasActivated(stopButton) || Ui.WasActivated(activityStop) || Ui.WasActivated(bagToggle) || Ui.WasActivated(skillsToggle) || Ui.WasActivated(journalToggle) || Ui.WasActivated(gearToggle) || Input.IsKeyPressed(Key.K) || Input.IsKeyPressed(Key.J) || Input.IsKeyPressed(Key.M))
 		{CloseStationRecipes();return false;}
 		if(RecipePending)return true;
 		if(Ui.WasActivated(recipeBack)){RecipeDetail=false;RecipePage=0;UpdateStationRecipeHud();return true;}

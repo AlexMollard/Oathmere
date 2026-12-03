@@ -269,7 +269,7 @@ public sealed partial class OathmereClient
 	private void UpdateTooltip()
 	{
 		int slot=SlotUnderPointer();HoverItem=slot>=0 ? displayedSlots[slot].Item : !CompactOverlay && Contains(backpackLayout.Weapon,HudPointer) ? EquippedWeapon : "";
-		string gearSlot=EquipmentSlotUnderPointer();if(GearOpen && gearSlot.Length>0 && Contains(wardrobeLayout.Panel,HudPointer))HoverItem=EquipmentAt(gearSlot);
+		string gearSlot=EquipmentSlotUnderPointer();if(GearOpen && gearSlot.Length>0 && Contains(wardrobeLayout.Board,HudPointer))HoverItem=EquipmentAt(gearSlot);
 		if(HoverItem!=previousHover || slot!=previousHoverSlot) {previousHover=HoverItem;previousHoverSlot=slot;hoverStarted=inventoryUiClock;tooltipScroll=0;}
 		InventoryActionHint=HoverItem.Length==0 || ContextOpen || inventoryGesture.Active ? "" : (slot<0 ? "Unequip" : InventoryUiLogic.IsEquipment(HoverItem) ? "Equip" : InventoryUiLogic.IsFood(HoverItem) ? "Eat" : "Use")+" "+ItemName(HoverItem)+" / right-click for more";
 		if(InventoryActionHint.Length>0) Ui.SetText(hoverText,InventoryActionHint);
@@ -292,7 +292,9 @@ public sealed partial class OathmereClient
 		if(overflow)rows=Math.Max(1,rows-1);
 		rows=Math.Min(rows,tooltipBodyLines.Count);tooltipScroll=Math.Clamp(tooltipScroll,0,Math.Max(0,tooltipBodyLines.Count-rows));
 		float height=titleHeight+36+rows*20+(overflow ? 20 : 0);
-		Vector2 tooltipAt=new(MathF.Max(8,backpackLayout.Panel.X-width-12),Math.Clamp(HudPointer.Y+16,8,MathF.Max(8,HudHeight-height-8)));
+		// Worn gear tips sit left of the Gear board, as the RsGear weapon tooltip does
+		float tipRight=slot<0 && GearOpen && Contains(wardrobeLayout.Board,HudPointer) ? wardrobeLayout.Board.X : backpackLayout.Panel.X;
+		Vector2 tooltipAt=new(MathF.Max(8,tipRight-width-12),Math.Clamp(HudPointer.Y+16,8,MathF.Max(8,HudHeight-height-8)));
 		Vector4 rect=InventoryUiLogic.ClampPopup(tooltipAt,new(width,height),new(HudWidth,HudHeight));
 		Place(tooltipPanel,Vector2.Zero,rect.X,rect.Y,rect.Z,rect.W);
 		Place(tooltipTitle,Vector2.Zero,rect.X+14,rect.Y+12,rect.Z-28,titleHeight);

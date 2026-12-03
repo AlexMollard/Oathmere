@@ -93,6 +93,16 @@ public sealed partial class OathmereClient
 		Drag(new(HeadSlotX,HeadSlotY),Bag(5));Check(connection.Sent.Count==2,"armor drags into empty bag");
 		using(var packet=JsonDocument.Parse(connection.Sent[^1]))Check(packet.RootElement.GetProperty("equipment").GetString()=="head" && packet.RootElement.GetProperty("slot").GetInt32()==5,"armor unequip preserves gear source and bag destination");
 		Input.MousePosition=new(HeadSlotX,HeadSlotY);Input.Right=true;HandleWardrobeInput();Input.Right=false;Check(ContextOpen && contextActions[0].Equipment=="head","head menu addresses head equipment");CloseContext();
+		// Try from backpack: an unlocked weapon sends one ordinary equip with its bag slot; a locked one sends nothing.
+		connection.Sent.Clear();CombatLevel=1;
+		itemCatalog["bronze_sword"]=new ItemInfo{Id="bronze_sword",Name="Bronze sword",Damage=6,RequiredCombatLevel=1};
+		itemCatalog["tempered_sword"]=new ItemInfo{Id="tempered_sword",Name="Tempered sword",Damage=9,RequiredCombatLevel=5};
+		inventory["bronze_sword"]=1;inventory["tempered_sword"]=1;authoritativeBagSlots[3]="bronze_sword";authoritativeBagSlots[4]="tempered_sword";RefreshDisplayedSlots();
+		tryItems.Clear();tryItems.AddRange(new[]{"bronze_sword","tempered_sword"});
+		void Try(int index){Vector4 r=wardrobeLayout.Try(index);Input.MousePosition=new(r.X+r.Z/2,r.Y+r.W/2);Input.Left=true;HandleWardrobeInput();Input.Left=false;}
+		Try(1);Check(connection.Sent.Count==0,"locked try weapon sends no request");
+		Try(0);Check(connection.Sent.Count==1,"try weapon dispatches one equip");
+		using(var packet=JsonDocument.Parse(connection.Sent[^1]))Check(packet.RootElement.GetProperty("type").GetString()=="equip" && packet.RootElement.GetProperty("item").GetString()=="bronze_sword" && packet.RootElement.GetProperty("slot").GetInt32()==3,"try equip names the item and its authoritative bag slot");
 		ResetWardrobe();Console.WriteLine("Actual armor drag matching, occupied/empty bag and context slot checks passed.");
 	}
 }

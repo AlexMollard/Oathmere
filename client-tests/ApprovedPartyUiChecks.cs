@@ -18,8 +18,9 @@ static class ApprovedPartyUiChecks
 			Check(!Overlap(party.Panel,chat.Panel) && !Overlap(party.Panel,hud.Map),"roster remains beside chat and below compact minimap");
 			Check(party.Panel.X>=8 && party.Panel.Y>=8 && party.Panel.X+party.Panel.Z<=size.X-8 && party.Panel.Y+party.Panel.W<=size.Y-8,"roster fits supported normal, compact and fractional-DPI canvases");
 			for(int i=0;i<4;i++)Check(!Overlap(party.Button,chat.Channel(i)),"party button never covers a chat audience tab");
-			Vector4 menu=hud.SessionToggle;menu.X=chat.Panel.X+chat.Panel.Z-108;menu.Y=chat.Panel.Y+4;
-			Check(!Overlap(party.Button,menu) && party.Button.Z>=84,"full Party4/4 label has dedicated width before Menu");
+			// Ember forge: desktop Party is the ribbon button; without a ribbon Party n/4 and Menu share the row above the dock tabs (was the chat header).
+			if(hud.HasRibbon)Check(party.Button==default,"desktop Party lives on the ribbon");
+			else Check(!Overlap(party.Button,hud.SessionToggle) && party.Button.Z>=84,"full Party4/4 label has dedicated width before Menu");
 			if(hud.Compact)for(int i=0;i<4;i++)Check(!Overlap(party.Panel,hud.Tab(i)),"compact party roster leaves dock actions accessible");
 		}
 		Console.WriteLine("Party roster warning priority, compact column, header audience controls and readable button bounds passed.");

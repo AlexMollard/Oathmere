@@ -138,7 +138,8 @@ foreach(var size in new[]{new Vector2(640,360),new Vector2(1280,720),new Vector2
 {
  var layout=VillagePresentation.Layout(size.X,size.Y);
  Check(layout.Top.Z<=280 && layout.Top.W==28,"compact branding leaves the world readable");
- Check(layout.Bottom.W<=214 && layout.Stop.Y+layout.Stop.W<=size.Y,"seven-row chat preserves controls within viewport");
+ // RsChat's 236 unit board plus the inward 4 unit outline (was 214).
+ Check(layout.Bottom.W<=244 &&layout.Stop.Y+layout.Stop.W<=size.Y,"seven-row chat preserves controls within viewport");
  var map=VillagePresentation.MapRect(size.X,size.Y);
  Check(map.X>=0 && map.Y>=0 && map.X+map.Z<size.X && map.Y+map.W<layout.Bottom.Y,"minimap stays above action controls");
  Vector2 north=VillagePresentation.MapPoint(new(0,40),new(-40,-40),new(40,40),map);

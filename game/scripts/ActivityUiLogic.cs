@@ -5,12 +5,28 @@ using System.Numerics;
 public readonly record struct ActivityLayout(Vector4 Panel,Vector4 Run,Vector4 Energy,Vector4 Icon,Vector4 Title,Vector4 Detail,Vector4 Progress,Vector4 Receipt,Vector4 Stop=default,Vector4 ProgressLabel=default);
 public static class ActivityUiLogic
 {
-	public static ActivityLayout Calculate(HudLayout hud,bool expanded=true,bool brief=false)
+	// RsHud's Stop: 52x32, 10 from the card's right edge and 8 from its bottom; text and bar make room for it.
+	public const float StopWidth=52,StopHeight=32,StopReserve=StopWidth+10;
+	public static ActivityLayout Calculate(HudLayout hud,bool expanded=true,bool brief=false,bool stop=false)
 	{
 		Vector4 run=hud.RunControl;
 		if(!expanded)return new(default,run,default,default,default,default,default,default);
 		if(hud.Tiny){Vector4 warning=hud.Status;return new(warning,run,default,default,new(warning.X+4,warning.Y,warning.Z-8,warning.W),default,default,default);}
-		float width=MathF.Min(brief || hud.Compact ? 300 : 320,hud.Bottom.Z),height=brief ? 76 : 108;
+		// Only the desktop card carries Stop; compact and tiny keep it in the row above the dock tabs.
+		stop&=hud.HasRibbon;
+		ActivityLayout card=Card(hud,brief,stop);
+		if(!stop)return card;
+		Vector4 p=card.Panel;float trim=StopReserve;
+		static Vector4 Narrow(Vector4 r,float by)=>r.Z>0 ? new(r.X,r.Y,MathF.Max(0,r.Z-by),r.W) : r;
+		return card with {Title=Narrow(card.Title,trim),Detail=Narrow(card.Detail,trim),Progress=Narrow(card.Progress,trim),Receipt=Narrow(card.Receipt,trim),ProgressLabel=Narrow(card.ProgressLabel,trim),Stop=new(p.X+p.Z-10-StopWidth,p.Y+p.W-8-StopHeight,StopWidth,StopHeight)};
+	}
+	// Where Stop sits whenever it can act: in the desktop card's slot (shown alone when no card is up), else beside Menu.
+	public static Vector4 StopButton(HudLayout hud)=>hud.HasRibbon ? Calculate(hud,true,false,true).Stop : hud.Control(3);
+	private static ActivityLayout Card(HudLayout hud,bool brief,bool stop)
+	{
+		Vector4 run=hud.RunControl;
+		// A card with Stop keeps the full width so the button never moves between brief and working cards.
+		float width=MathF.Min(brief && !stop || hud.Compact ? 300 : 320,hud.Bottom.Z),height=brief ? 76 : 108;
 		float x=hud.Compact ? 8 : hud.Bottom.X,y=hud.Compact ? 8 : MathF.Max(8,hud.Bottom.Y-height-8);
 		Vector4 centre=BottomCentre(hud);
 		if(centre.Z>0){width=MathF.Min(width,centre.Z);x=Math.Clamp(hud.Width/2-56,centre.X,centre.X+centre.Z-width);y=hud.Height-12-height;}

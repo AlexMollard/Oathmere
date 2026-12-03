@@ -3,12 +3,26 @@ using System.Numerics;
 using System.Text;
 using System.Collections.Generic;
 
-public readonly record struct ChatLayout(Vector4 Panel,Vector4 Log,Vector4 Input,Vector4 Expand,int Lines,float Font,bool Expanded=false,bool Reading=false,Vector4 Older=default,Vector4 Newer=default,Vector4 Latest=default)
+public readonly record struct ChatLayout(Vector4 Panel,Vector4 Log,Vector4 Input,Vector4 Expand,int Lines,float Font,bool Expanded=false,bool Reading=false,Vector4 Older=default,Vector4 Newer=default,Vector4 Latest=default,Vector4 Chevron=default,bool Collapsed=false)
 {
-	public float LineHeight=>Font>=15 ? 20 : Font>=14 ? 18 : 17;
+	// RsChat: 15/20 lines with a 1 unit gap; the smaller tiers keep their approved pitch.
+	public float LineHeight=>Font>=15 ? 21 : Font>=14 ? 19 : 17;
+	public bool Desktop=>Font>=14;
+	// The skin draws RsChat's outline inside the panel, so the mockup's board starts this far in.
+	public const float Outline=4,DesktopTab=37,CompactTab=27;
+	public float TabHeight=>Desktop ? DesktopTab : CompactTab;
+	// The tab strip's 1 unit divider; desktop draws its highlight on the row beneath.
+	public float Divider=>Panel.Y+Outline+TabHeight;
 	// RsChat shows All first; the index keeps its wire audience (Channel(3) is All), only the slot moves.
 	public static int ChannelSlot(int index)=>index==3 ? 0 : index+1;
-	public Vector4 Channel(int index){float width=Panel.Z<400 ? 32 : 56;return new(Panel.X+8+ChannelSlot(index)*width,Panel.Y+4,width-3,24);}
+	// Slot widths are RsChat's 14 unit text tabs with 14 unit padding (All, Near, World, Party); compact keeps N/W/P at 12 units.
+	private static readonly float[] DesktopTabs={44,57,64,60},CompactTabs={36,30,32,30};
+	public Vector4 Channel(int index)
+	{
+		float[] widths=Desktop ? DesktopTabs : CompactTabs;int slot=ChannelSlot(index);float x=Panel.X+Outline+(Desktop ? 6 : 4);
+		for(int i=0;i<slot;i++)x+=widths[i];
+		return new(x,Panel.Y+Outline,widths[slot],TabHeight);
+	}
 }
 public static class ChatUiLogic
 {
@@ -17,7 +31,10 @@ public static class ChatUiLogic
 		if(!modal)return new(chat.Panel,chat.Input,true,true,true);
 		if(hud.Compact || fullScreen)return new(default,default,false,false,false);
 		Vector4 panel=new(chat.Panel.X,hud.Height-50,chat.Panel.Z,38);
-		return new(panel,new(panel.X+8,panel.Y+4,panel.Z-132,30),true,false,true);
+		// Menu lives on the ribbon (was in this bar, Z-132). A desktop modal can cover the activity card's slot,
+		// so Stop keeps the bar's right end while one is open; the well spans the rest.
+		Vector4 stop=new(panel.X+panel.Z-8-52,panel.Y+3,52,32);
+		return new(panel,new(panel.X+8,panel.Y+4,panel.Z-16-56,30),true,false,true,stop);
 	}
 	public static bool ResumeFromModal(bool modal,bool enter,bool click,bool nameEditing,bool submitted)=>modal && (enter || click) && !nameEditing && !submitted;
 	private static readonly ChatChannelOption[] Channels={new("Near","nearby","nearby"),new("World","world","world"),new("Party","party","party"),new("All","nearby","all")};
@@ -40,27 +57,43 @@ public static class ChatUiLogic
 	public static bool OpenOnEnter(bool pressed,bool anotherEditor,bool blocked)=>pressed && !anotherEditor && !blocked;
 	public static bool CaptureKeys(bool wasEditing,bool opened,bool submitted,bool cancelled)=>wasEditing || opened || submitted || cancelled;
 	public static bool HeaderPassThrough(bool menuActivated,bool stopActivated)=>menuActivated || stopActivated;
+	// Which tab label each tier shows (compact abbreviates), in index order.
+	public static string TabLabel(int index,bool compact)=>compact ? new[]{"N","W","P","All"}[index] : Channels[index].Label;
 	public static bool KeyboardCaptured(bool headerPassThrough,bool capturedFrame,bool stillEditing)=>!headerPassThrough && (capturedFrame || stillEditing);
 	public static bool LabelHit(Vector2 pointer,Vector2 center,float width,float height)=>float.IsFinite(center.X) && float.IsFinite(center.Y) && center!=new Vector2(-1,-1) && MathF.Abs(pointer.X-center.X)<=width/2 && MathF.Abs(pointer.Y-center.Y)<=height/2;
-	public static ChatLayout Layout(float width,float height,bool expanded,bool reading=false)
+	public static ChatLayout Layout(float width,float height,bool expanded,bool reading=false,bool collapsed=false)
 	{
+		// Collapsed (the chevron, client-only) keeps the tab header and the well; the log, More, the page rail and Latest go away.
+		if(collapsed){expanded=false;reading=false;}
 		HudLayout hud=HudLayout.Calculate(width,height);Vector4 bottom=hud.Bottom;
 		if(hud.Compact && !hud.Tiny && !expanded)bottom.Z=MathF.Min(bottom.Z,MathF.Max(340,width*.42f));
-		float font=hud.Compact ? 12 : hud.HasRibbon ? 15 : 14,line=hud.Compact ? 17 : hud.HasRibbon ? 20 : 18,inputHeight=30;
+		float font=hud.Compact ? 12 : hud.HasRibbon ? 15 : 14;
+		bool desktop=font>=14;
+		// RsChat (desktop): 37 unit tabs, divider and highlight, 2 above the rows, 6 below, a 35 unit well 8 from the edges, 12 unit text margins.
+		// Compact keeps its approved 32 unit header, 30 unit well and 8 unit margins.
+		float inset=ChatLayout.Outline,header=(desktop ? ChatLayout.DesktopTab : ChatLayout.CompactTab)+1,rowsTop=desktop ? 2 : 0,rowsGap=desktop ? 6 : 4;
+		float inputHeight=desktop ? 35 : 30,wellMargin=desktop ? 8 : 4,textMargin=desktop ? 12 : 4;
+		float line=font>=15 ? 21 : font>=14 ? 19 : 17;
 		int requested=hud.Small ? expanded ? 6 : 3 : expanded ? 12 : 7;
 		// Compact work/danger feedback occupies y8..140; leave it an eight-unit gap.
 		int available=hud.Compact ? Math.Max(3,(int)((height-8-148-82)/line)) : requested;
+		// Lines keeps the open row count while collapsed so the wrapped history and reader anchor survive the toggle.
 		int rows=Math.Min(requested,available);
-		float panelHeight=32+rows*line+4+inputHeight+8;
+		float panelHeight=collapsed ? inset+header+wellMargin+inputHeight+wellMargin+inset : inset+header+rowsTop+rows*line+rowsGap+inputHeight+wellMargin+inset;
 		Vector4 panel=new(bottom.X,height-(hud.Compact ? 8 : 12)-panelHeight,bottom.Z,panelHeight);
-		float latestWidth=reading ? panel.Z<300 ? 72 : 90 : 0,expandWidth=MathF.Min(64,panel.Z-16-(reading ? latestWidth+4 : 0)-28);
-		float inputWidth=panel.Z-16-expandWidth-4-(reading ? latestWidth+4 : 0);
-		Vector4 input=new(panel.X+8,panel.Y+panel.W-inputHeight-8,MathF.Max(24,inputWidth),inputHeight);
+		float left=panel.X+inset,board=panel.Z-2*inset,top=panel.Y+inset;
+		// More/Less is a text tab beside the collapse chevron's 36 units; Latest takes the well's right end while reading.
+		// The tiny board cannot fit tabs, More and the chevron in one row, so its chevron narrows to 28 and More joins the well's row.
+		float edge=desktop ? 6 : 4,tabs=edge+(desktop ? 225 : 128),expandWidth=desktop ? 58 : 46;
+		bool narrow=board<tabs+expandWidth+36+edge;float chevronWidth=narrow ? 28 : 36,rowExpand=narrow && !collapsed ? 44 : 0;
+		Vector4 chevron=new(left+board-edge-chevronWidth,top,chevronWidth,desktop ? ChatLayout.DesktopTab : ChatLayout.CompactTab);
+		float latestWidth=reading ? panel.Z<300 ? 72 : 90 : 0;
+		Vector4 input=new(left+wellMargin,top+panelHeight-2*inset-wellMargin-inputHeight,MathF.Max(24,board-2*wellMargin-(reading ? latestWidth+4 : 0)-(rowExpand>0 ? rowExpand+4 : 0)),inputHeight);
 		Vector4 latest=reading ? new(input.X+input.Z+4,input.Y,latestWidth,inputHeight) : default;
-		Vector4 expand=new(panel.X+panel.Z-8-expandWidth,input.Y,expandWidth,inputHeight);
-		Vector4 log=new(panel.X+8,panel.Y+32,panel.Z-16-(expanded ? 48 : 0),rows*line);
-		Vector4 older=expanded ? new(panel.X+panel.Z-52,log.Y,44,24) : default,newer=expanded ? new(older.X,older.Y+27,44,24) : default;
-		return new(panel,log,input,expand,rows,font,expanded,reading,older,newer,latest);
+		Vector4 expand=collapsed ? default : narrow ? new(left+board-wellMargin-rowExpand,input.Y,rowExpand,inputHeight) : new(chevron.X-expandWidth,top,expandWidth,chevron.W);
+		Vector4 log=collapsed ? new(left+textMargin,input.Y,board-2*textMargin,0) : new(left+textMargin,input.Y-rowsGap-rows*line,board-2*textMargin-(expanded ? 48 : 0),rows*line);
+		Vector4 older=expanded ? new(left+board-textMargin-44,log.Y,44,24) : default,newer=expanded ? new(older.X,older.Y+27,44,24) : default;
+		return new(panel,log,input,expand,rows,font,expanded,reading,older,newer,latest,chevron,collapsed);
 	}
 	public static string Clip(string text,int characters)
 	{
@@ -83,7 +116,8 @@ public static class ChatUiLogic
 		{
 			SocialMessage message=messages[index];
 			if(muted(message.Player) || message.Kind!="system" && filter!="all" && message.Channel!=filter)continue;
-			string tag=message.Kind=="system" ? "[System]" : message.Kind=="greet" ? "" : "["+(message.Channel=="nearby" ? "N" : message.Channel=="world" ? "W" : "P")+"] "+message.Name+":";
+			// RsChat: "[World] Wren:" and "[Party] Wren:" carry their channel; near speech is a plain "Wren:".
+			string tag=message.Kind=="system" ? "[System]" : message.Kind=="greet" ? "" : (message.Channel=="nearby" ? "" : message.Channel=="world" ? "[World] " : "[Party] ")+message.Name+":";
 			ChatTone tone=message.Kind=="system" ? ChatTone.System : message.Kind=="greet" ? ChatTone.Greet : message.Channel=="world" ? ChatTone.World : message.Channel=="party" ? ChatTone.Party : ChatTone.Nearby;
 			string text=message.Kind=="system" ? tag+" "+message.Text : message.Kind=="greet" ? message.Name+" greets "+(message.Target==self ? "you." : "a traveller.") : tag+" "+message.Text;
 			var wrapped=WrapMeasured(text,width,measure);int next=0;
@@ -156,7 +190,7 @@ public static class ChatUiLogic
 public enum ChatTone {Plain,System,Nearby,World,Party,Greet}
 public readonly record struct ChatRun(int Start,int Length,ChatTone Tone);
 public readonly record struct ChatChannelOption(string Label,string Wire,string Filter);
-public readonly record struct ChatDockLayout(Vector4 Panel,Vector4 Input,bool Visible,bool HistoryVisible,bool HeaderVisible);
+public readonly record struct ChatDockLayout(Vector4 Panel,Vector4 Input,bool Visible,bool HistoryVisible,bool HeaderVisible,Vector4 Stop=default);
 public readonly record struct ChatPage(string Text,int Offset,int TotalLines);
 public readonly record struct ChatVisualRow(ulong Message,int Part,string Text,int Start=-1,ChatTone Tone=ChatTone.Plain,int TagLength=0);
 public readonly record struct ChatReaderAnchor(int Offset,int Rows);
