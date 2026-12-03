@@ -63,7 +63,7 @@ static class ApprovedHudChecks
 			for(int i=0;i<28;i++)
 			{
 				Vector4 slot=layout.Slot(i);
-				Check(slot.Z==slot.W && slot.Z>=24,"inventory keeps legible square cells");
+				Check(slot.W==layout.SlotSize && slot.Z>=slot.W && slot.W>=24,"inventory keeps legible RsBag wells, a little wider than tall");
 				Check(slot.Y>=layout.Sidebar.Y+layout.Header && slot.Y+slot.W<=layout.Sidebar.Y+layout.Sidebar.W-24,"all seven inventory rows precede separate footer");
 				for(int tab=0;tab<4;tab++)Check(!Overlap(slot,layout.Tab(tab)),"four dock actions never cover item cells");
 			}

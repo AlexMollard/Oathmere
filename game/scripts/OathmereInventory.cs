@@ -10,8 +10,8 @@ public sealed partial class OathmereClient
 	public int InventorySlotsUsed, PendingCoins, BackpackPage, GroundItemCount;
 	public bool ContextOpen;
 	public float ContextX, ContextY, ContextWidth, ContextHeight, FirstSlotX, FirstSlotY, WeaponX, WeaponY;
-	public float SlotStepX,SlotStepY;
-	public bool BackpackOpen;
+	public float SlotStepX,SlotStepY,BagCloseX,BagCloseY,UseCancelX,UseCancelY;
+	public bool BackpackOpen,UsePillShown;
 	private bool BackpackVisible=>!RecipeOpen && !SkillsOpen && !JournalOpen && (!CompactHud || BackpackOpen || GearOpen && !AppearanceOpen && !SuppliesOpen);
 	public float ContextHeaderHeight=32,ContextRowHeight=28;
 	private Vector4 contextRect;
@@ -55,8 +55,12 @@ public sealed partial class OathmereClient
 	private readonly UiWidgetOwnership<Entity> hudWidgets=new(),contextWidgets=new();
 	private readonly List<BackpackSlot> displayedSlots=new();
 	private readonly List<MenuAction> contextActions=new();
-	private readonly Entity[] slotBackground=new Entity[28],slotInset=new Entity[28],slotIcon=new Entity[28],slotCount=new Entity[28];
+	private readonly Entity[] slotBackground=new Entity[28],slotIcon=new Entity[28],slotCount=new Entity[28];
+	// Last painted well state per slot (0 rest, 1 hover, 2 selected), so wells restyle only when it changes.
+	private readonly int[] slotWellState=new int[28];
 	private Entity weaponIcon,weaponText,bagPageText,bagPrevious,bagNext,tooltipPanel,tooltipTitle,tooltipText,contextPanel,contextHover,tooltipCanvas;
+	private Entity bagRuleLeft,bagRuleRight,bagClose,coinIcon,usePanel,useIcon,useText,useCancel;
+	private string capacityCopy="",useCopy="";
 	private BackpackLayout backpackLayout;
 	private Vector2 contextGround;
 	private bool itemHudReady;
@@ -119,18 +123,27 @@ public sealed partial class OathmereClient
 	{
 		iconTextures.Clear();
 		BuildPlayerHeader();
+		// Ember forge backpack (RsBag): heading between ember hairlines, slot wells, coin and capacity footer.
+		Ui.SetFont(journalText,HudTheme.HeadingFont);Ui.SetTextColor(journalText,HudTheme.Text);Ui.SetTextAlign(journalText,UiHAlign.Center,UiVAlign.Middle);
+		Ui.SetTextWrap(journalText,false);Ui.SetTextShadow(journalText,new(0,0,0,1),new(0,-1));
+		bagRuleLeft=Panel(Vector2.Zero,0,0,1,1);StyleTitleRule(bagRuleLeft,true);bagRuleRight=Panel(Vector2.Zero,0,0,1,1);StyleTitleRule(bagRuleRight,false);
+		bagClose=GlyphButton(OathmereIcons.Close);
 		for(int i=0;i<28;i++)
 		{
-			slotBackground[i]=hudWidgets.Own(Ui.CreateImage(canvas));Ui.SetImageColor(slotBackground[i],HudTheme.SlotEdge);
-			slotInset[i]=hudWidgets.Own(Ui.CreateImage(canvas));Ui.SetImageColor(slotInset[i],HudTheme.Inset);
-			Ui.SetImageCornerRadius(slotBackground[i],4);Ui.SetImageCornerRadius(slotInset[i],3);
+			slotBackground[i]=hudWidgets.Own(Ui.CreateImage(canvas));StyleBagWell(slotBackground[i],false,false);slotWellState[i]=0;
 			slotIcon[i]=ItemImage(canvas);
-			slotCount[i]=TextElement(Vector2.Zero,0,0,30,16,"",11,Gold);
+			slotCount[i]=TextElement(Vector2.Zero,0,0,30,16,"",13,HudTheme.CoinGold);Ui.SetTextWrap(slotCount[i],false);Ui.SetTextShadow(slotCount[i],new(0,0,0,1),new(0,1));
 		}
+		coinIcon=ItemImage(canvas);
 		weaponIcon=ItemImage(canvas);
 		weaponText=TextElement(Vector2.Zero,0,0,120,34,"Unarmed\nDamage 2",12,Cream);
 		bagPageText=TextElement(Vector2.Zero,0,0,100,18,"",11,Gold);
 		bagPrevious=Button("<",Vector2.Zero,0,0,22,18);bagNext=Button(">",Vector2.Zero,0,0,22,18);
+		// RsInventory's use-mode banner over the world, beneath the XP pill and target frame.
+		usePanel=Panel(Vector2.Zero,0,0,1,1);StyleUsePill(usePanel);useIcon=ItemImage(canvas);
+		useText=TextElement(Vector2.Zero,0,0,1,1,"",14,HudTheme.Text);Ui.SetTextWrap(useText,false);Ui.SetClip(useText,true);Ui.SetTextAlign(useText,UiHAlign.Left,UiVAlign.Middle);
+		useCancel=Button("Esc · cancel",Vector2.Zero,0,0,1,1);
+		SetHudActive(usePanel,false);useIcon.SetActive(false);useText.SetActive(false);SetHudActive(useCancel,false);
 		Entity gameplayCanvas=canvas;tooltipCanvas=hudWidgets.Own(Ui.CreateCanvas());ConfigureHudCanvas(tooltipCanvas);
 		if(!Ui.SetCanvasSortBias(tooltipCanvas,10))throw new InvalidOperationException("Tooltip canvas layer is unavailable");
 		try {canvas=tooltipCanvas;tooltipPanel=FramedPanel(Vector2.Zero,0,0,260,94);tooltipTitle=TextElement(Vector2.Zero,0,0,240,22,"",15,Gold);tooltipText=TextElement(Vector2.Zero,0,0,240,82,"",13,Cream);}
@@ -148,26 +161,31 @@ public sealed partial class OathmereClient
 		HudLayout themeLayout=HudLayout.Calculate(HudWidth,HudHeight);
 		void Rect(Entity entity,Vector4 rect)=>Place(entity,Vector2.Zero,rect.X,rect.Y,rect.Z,rect.W);
 		Rect(statsPanel,panel);
-		Rect(journalText,new(panel.X+12,panel.Y+(themeLayout.Compact ? 10 : 44),panel.Z-24,24));Ui.SetFontSize(journalText,16);Ui.SetTextWrap(journalText,false);
+		Ui.SetFontSize(journalText,backpackLayout.TitleFont);
+		float titleWidth=Ui.MeasureTextWidth(journalText,"BACKPACK");titleWidth=titleWidth>0 ? titleWidth+4 : backpackLayout.TitleFont*7;
+		Rect(journalText,backpackLayout.Title(titleWidth));Rect(bagRuleLeft,backpackLayout.LeftRule(titleWidth));Rect(bagRuleRight,backpackLayout.RightRule(titleWidth));
+		if(backpackLayout.HasClose)
+		{
+			Rect(bagClose,backpackLayout.Close);Vector4 close=HudScreen(backpackLayout.Close);BagCloseX=close.X+close.Z/2;BagCloseY=close.Y+close.W/2;
+		}
+		else BagCloseX=BagCloseY=0;
 		Vector4 vitals=themeLayout.Vitals;
 		Rect(healthText,new(vitals.X+48,vitals.Y+24,vitals.Z-60,16));Ui.SetFontSize(healthText,13);Ui.SetTextWrap(healthText,false);
 		questText.SetActive(false);weaponText.SetActive(false);
-		float footerY=panel.Y+panel.W-24;
-		Rect(inventoryText,new(panel.X+12,footerY,panel.Z/2-12,18));Ui.SetFontSize(inventoryText,12);
-		Rect(coinsText,new(panel.X+panel.Z/2,footerY,panel.Z/2-12,18));Ui.SetFontSize(coinsText,13);Ui.SetTextAlign(coinsText,UiHAlign.Right,UiVAlign.Top);
+		Rect(coinIcon,backpackLayout.CoinIcon);
+		Rect(coinsText,backpackLayout.Coins);Ui.SetFontSize(coinsText,backpackLayout.FooterFont);Ui.SetTextColor(coinsText,HudTheme.CoinGold);Ui.SetTextAlign(coinsText,UiHAlign.Left,UiVAlign.Middle);
+		Rect(inventoryText,backpackLayout.Capacity);Ui.SetFontSize(inventoryText,backpackLayout.FooterFont);Ui.SetTextColor(inventoryText,HudTheme.Muted);Ui.SetTextAlign(inventoryText,UiHAlign.Right,UiVAlign.Middle);Ui.SetTextWrap(inventoryText,false);
 		Rect(weaponIcon,backpackLayout.Weapon);
 		for(int i=0;i<28;i++)
 		{
-			Vector4 cell=backpackLayout.Slot(i);Rect(slotBackground[i],cell);
-			Rect(slotInset[i],new(cell.X+1,cell.Y+1,cell.Z-2,cell.W-2));
-			float iconSize=cell.Z-4;Rect(slotIcon[i],new(cell.X+2,cell.Y+2,iconSize,iconSize));
-			Rect(slotCount[i],new(cell.X+2,cell.Y+cell.W-16,cell.Z-4,16));Ui.SetFontSize(slotCount[i],12);Ui.SetTextAlign(slotCount[i],UiHAlign.Right,UiVAlign.Top);
+			Rect(slotBackground[i],backpackLayout.Slot(i));Rect(slotIcon[i],backpackLayout.Icon(i));
+			Rect(slotCount[i],backpackLayout.Count(i));Ui.SetFontSize(slotCount[i],backpackLayout.CountFont);Ui.SetTextAlign(slotCount[i],UiHAlign.Left,UiVAlign.Top);
 		}
-		Rect(bagPageText,new(panel.X+42,footerY,panel.Z-84,18));Ui.SetFontSize(bagPageText,12);
-		Rect(bagPrevious,new(panel.X+12,footerY-2,24,22));Rect(bagNext,new(panel.X+panel.Z-36,footerY-2,24,22));
+		Rect(bagPageText,backpackLayout.PageText);Ui.SetFontSize(bagPageText,12);Ui.SetTextAlign(bagPageText,UiHAlign.Center,UiVAlign.Middle);
+		Rect(bagPrevious,backpackLayout.PagePrevious);Rect(bagNext,backpackLayout.PageNext);
 		Vector4 first=backpackLayout.Slot(0);FirstSlotX=(first.X+first.Z/2)*HudScale;FirstSlotY=(first.Y+first.W/2)*HudScale;
 		WeaponX=(backpackLayout.Weapon.X+backpackLayout.Weapon.Z/2)*HudScale;WeaponY=(backpackLayout.Weapon.Y+backpackLayout.Weapon.W/2)*HudScale;
-		SlotStepX=SlotStepY=backpackLayout.Cell*HudScale;
+		SlotStepX=backpackLayout.StepX*HudScale;SlotStepY=backpackLayout.Cell*HudScale;
 		LayoutSkillsHud();
 		LayoutPlayerHeader();UpdateDockVisibility();
 	}
@@ -181,25 +199,33 @@ public sealed partial class OathmereClient
 		int total=InventoryUiLogic.SlotCount(inventory);
 		int pages=(int)Math.Max(1,((long)total+27)/28);BackpackPage=Math.Clamp(BackpackPage,0,pages-1);
 		RefreshDisplayedSlots();
+		// The armed Use item lights its own authoritative slot, not every copy of the item.
+		int selectedSlot=SelectedItem.Length==0 ? -1 : selectedItemSlot>=0 ? BackpackPage==0 ? selectedItemSlot : -1 : displayedSlots.FindIndex(slot=>slot.Item==SelectedItem);
 		for(int i=0;i<28;i++)
 		{
 			string item=displayedSlots[i].Item;
 			SetIcon(slotIcon[i],item);Ui.SetText(slotCount[i],displayedSlots[i].Count>1 ? CompactCount(displayedSlots[i].Count) : "");
 			bool source=inventoryGesture.Active && !DragFromEquipment && DragSourceSlot==i;
 			bool hover=!ContextOpen && !InventoryDragging && item.Length>0 && Contains(backpackLayout.Slot(i),HudPointer);
-			Ui.SetImageColor(slotBackground[i],source ? HudTheme.Outer : hover || SelectedItem==item && item.Length>0 ? HudTheme.Accent : item.Length>0 ? HudTheme.Trim : HudTheme.SlotEdge);
+			int well=i==selectedSlot && item.Length>0 ? 2 : hover && !source ? 1 : 0;
+			if(slotWellState[i]!=well){slotWellState[i]=well;StyleBagWell(slotBackground[i],well==1,well==2);}
 			Ui.SetImageColor(slotIcon[i],source && InventoryDragging ? new(1,1,1,.35f) : Vector4.One);
-			slotBackground[i].SetActive(BackpackVisible);slotInset[i].SetActive(BackpackVisible);slotIcon[i].SetActive(BackpackVisible && item.Length>0);slotCount[i].SetActive(BackpackVisible);
+			slotBackground[i].SetActive(BackpackVisible);slotIcon[i].SetActive(BackpackVisible && item.Length>0);slotCount[i].SetActive(BackpackVisible);
 		}
 		SetHudActive(statsPanel,BackpackVisible);journalText.SetActive(BackpackVisible);Ui.SetText(journalText,"BACKPACK");weaponText.SetActive(false);
+		bagRuleLeft.SetActive(BackpackVisible);bagRuleRight.SetActive(BackpackVisible);SetHudActive(bagClose,BackpackVisible && backpackLayout.HasClose && CompactHud && BackpackOpen);
 		BackpackItems=string.Join("|",displayedSlots.ConvertAll(slot=>slot.Item));
 		SetIcon(weaponIcon,EquippedWeapon);
 		Ui.SetImageColor(weaponIcon,InventoryDragging && DragFromEquipment && draggedEquipmentSlot=="weapon" ? new(1,1,1,.35f) : Vector4.One);
 		Ui.SetText(weaponText,EquippedWeapon.Length>0 ? ItemName(EquippedWeapon)+"\nEquipped" : "Unarmed\nWeapon slot");
 		Ui.SetText(bagPageText,pages>1 ? $"{BackpackPage+1}/{pages}"+(BackpackPage>0 ? " / no drag" : "") : "");
 		SetHudActive(bagPrevious,BackpackVisible && pages>1);SetHudActive(bagNext,BackpackVisible && pages>1);bagPageText.SetActive(BackpackVisible && pages>1);inventoryText.SetActive(pages==1 && BackpackVisible);coinsText.SetActive(pages==1 && BackpackVisible);
-		if(PendingCoins>0) Ui.SetText(coinsText,$"{CompactCount(Coins)} +{CompactCount(PendingCoins)} pending");
+		SetIcon(coinIcon,"coin");if(pages>1 || !BackpackVisible)coinIcon.SetActive(false);
+		Ui.SetText(coinsText,PendingCoins>0 ? $"{CompactCount(Coins)} +{CompactCount(PendingCoins)} held" : CompactCount(Coins));
+		string capacity=$"{InventorySlotsUsed} / 28";
+		if(capacity!=capacityCopy){capacityCopy=capacity;Ui.SetText(inventoryText,capacity);Ui.SetTextRunColors(inventoryText,[new TextColorRun(0,capacity.IndexOf(' '),HudTheme.Text)]);}
 		if(SelectedItem.Length>0) Ui.SetText(hoverText,"Use "+ItemName(SelectedItem)+" on a world target / Esc: cancel");
+		UpdateUsePill();
 		foreach(GroundDrop drop in groundItems.Values)
 		{
 			Vector2 screen=Camera.WorldToScreen(drop.Position+Vector3.UnitY*.35f);
@@ -213,6 +239,21 @@ public sealed partial class OathmereClient
 		LayoutPlayerHeader();UpdateDockVisibility();
 	}
 	private bool Contains(Vector4 rect,Vector2 point)=>point.X>=rect.X && point.Y>=rect.Y && point.X<rect.X+rect.Z && point.Y<rect.Y+rect.W;
+	private Vector4 usePillRect;
+	private void UpdateUsePill()
+	{
+		UsePillShown=SelectedItem.Length>0 && Connected && !CompactFullModal && !MapExpanded && !DialogueOpen;
+		SetHudActive(usePanel,UsePillShown);useText.SetActive(UsePillShown);SetHudActive(useCancel,UsePillShown);
+		if(!UsePillShown){useIcon.SetActive(false);usePillRect=default;UseCancelX=UseCancelY=0;return;}
+		string name=ItemName(SelectedItem),copy="Use "+name+" on a world target";
+		if(copy!=useCopy){useCopy=copy;Ui.SetText(useText,copy);Ui.SetTextRunColors(useText,[new TextColorRun(4,System.Text.Encoding.UTF8.GetByteCount(name),HudTheme.Accent)]);}
+		float width=Ui.MeasureTextWidth(useText,copy);
+		UsePillLayout pill=UsePillLayout.For(HudLayout.Calculate(HudWidth,HudHeight),width>0 ? width+4 : copy.Length*8);usePillRect=pill.Panel;
+		void Rect(Entity entity,Vector4 rect)=>Place(entity,Vector2.Zero,rect.X,rect.Y,rect.Z,rect.W);
+		Rect(usePanel,pill.Panel);Rect(useIcon,pill.Icon);Rect(useText,pill.Text);Rect(useCancel,pill.Cancel);SetIcon(useIcon,SelectedItem);
+		Vector4 cancel=HudScreen(pill.Cancel);UseCancelX=cancel.X+cancel.Z/2;UseCancelY=cancel.Y+cancel.W/2;
+	}
+	private bool UsePillContainsPointer()=>UsePillShown && Contains(usePillRect,HudPointer);
 	private int SlotUnderPointer()
 	{
 		if(!BackpackVisible)return -1;
@@ -294,6 +335,9 @@ public sealed partial class OathmereClient
 			return true;
 		}
 		if(HandleSkillsInput()) return true;
+		// Both mirror existing keys: the pill's cancel is Esc, the compact sheet's close is its Bag tab.
+		if(UsePillShown && Ui.WasActivated(useCancel)) {SelectedItem="";selectedItemSlot=-1;return true;}
+		if(CompactHud && BackpackOpen && Ui.WasActivated(bagClose)) {CancelInventoryGesture();BackpackOpen=false;return true;}
 		if(!SkillsOpen && !JournalOpen && Ui.WasActivated(bagPrevious)) {CancelInventoryGesture();BackpackPage=Math.Max(0,BackpackPage-1);RefreshDisplayedSlots();return true;}
 		if(!SkillsOpen && !JournalOpen && Ui.WasActivated(bagNext)) {CancelInventoryGesture();BackpackPage++;RefreshDisplayedSlots();return true;}
 		int slot=SlotUnderPointer();bool weapon=!CompactOverlay && Contains(backpackLayout.Weapon,HudPointer) && EquippedWeapon.Length>0;

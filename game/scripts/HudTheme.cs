@@ -7,6 +7,8 @@ public static class HudTheme
 	private static Vector4 Rgb(int value,float alpha=1)=>new(((value>>16)&255)/255f,((value>>8)&255)/255f,(value&255)/255f,alpha);
 	public static readonly Vector4 Outer=Rgb(0x0d0c0b),Body=Rgb(0x2d2826),Inset=Rgb(0x12100f),Trim=Rgb(0x463f3c),SlotEdge=Rgb(0x554c48),Accent=Rgb(0xfa8c42),Text=Rgb(0xe9e3dc),Muted=Rgb(0xc3b3a0),Health=Rgb(0x9fd36b),Error=Rgb(0xe0675a),Hover=Rgb(0x3a3431),Pressed=Rgb(0x151312),Primary=Rgb(0x5a3e2c),Highlight=Rgb(0xffffff,.16f);
 	public static readonly Vector4 PanelTop=Rgb(0x423c39),PanelBottom=Rgb(0x231f1e),Ember=Rgb(0xd55805),Selected=Rgb(0x4e382a),Gold=Rgb(0xf2c86a),Mana=Rgb(0x9ccaf0),Danger=Rgb(0x4a2a26),DangerEdge=Rgb(0x7a3a33),DangerText=Rgb(0xf0a99f),Tile=Rgb(0x1c1918),TileEdge=Rgb(0x2b2624);
+	// RsBag slot wells and the coin count (#24282b to #17191b, #f2e27a in the tokens table)
+	public static readonly Vector4 WellCentre=Rgb(0x231f1e),WellEdge=Rgb(0x161413),CoinGold=Rgb(0xf2e27a);
 	// Grain tints the grey noise tile down to the iron's own value, so it mottles without lightening
 	public static readonly Vector4 Grain=new(.36f,.33f,.31f,.22f),PanelShadow=new(0,0,0,.6f),InsetShade=new(0,0,0,.45f);
 	public const string HeadingFont="Metamorphous",IronTexture="project://assets/ui/ember/hammered_iron.png";

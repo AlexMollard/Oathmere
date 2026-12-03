@@ -18,7 +18,7 @@ public sealed partial class OathmereClient
 	private int previousHoverSlot=-2;
 	private void BuildInventoryGestureHud()
 	{
-		dragTargetHighlight=Panel(Vector2.Zero,0,0,1,1);Ui.SetImageColor(dragTargetHighlight,new(.82f,.67f,.27f,.35f));
+		dragTargetHighlight=Panel(Vector2.Zero,0,0,1,1);StyleDropTarget(dragTargetHighlight);
 		dragGhost=ItemImage(canvas);dragGhostCount=TextElement(Vector2.Zero,0,0,42,16,"",11,Gold);
 		dragGhost.SetActive(false);dragGhostCount.SetActive(false);dragTargetHighlight.SetActive(false);
 	}

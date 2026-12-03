@@ -19,14 +19,19 @@ public readonly record struct HudLayout(float Width,float Height,Vector4 Sidebar
 	{
 		width=MathF.Max(320,width);height=MathF.Max(180,height);
 		bool compact=height<MinimumDesktopHeight,small=height<400,ribbon=!compact && !(width<560 || height<320);float margin=compact ? 8 : NormalMargin;
-		float panelWidth=compact ? 212 : 224,gap=small ? 2 : NormalGap,header=small ? 48 : compact ? 60 : NormalHeader,footer=compact ? 26 : NormalFooter;
+		// Ember title row (RsBag): pad, 24 unit row, gap. The tab row without a ribbon keeps the old header; the tier threshold above keeps it too.
+		float panelWidth=compact ? 212 : 224,gap=small ? 2 : NormalGap,header=ribbon || compact ? (small ? 40 : BagHeader) : NormalHeader,footer=compact ? 26 : NormalFooter;
 		float available=height-2*margin-(compact ? 36 : 0);
 		float slot=MathF.Min(compact ? 32 : NormalSlot,MathF.Floor((available-header-footer-6*gap)/7));
 		slot=MathF.Max(16,slot);float panelHeight=header+7*slot+6*gap+footer;
 		float right=width-margin-(ribbon ? RibbonWidth+RibbonDockGap : 0);
 		return new(width,height,new(right-panelWidth,height-margin-(compact ? 36 : 0)-panelHeight,panelWidth,panelHeight),header,slot,slot+gap);
 	}
-	public Vector4 Slot(int index)=>new(Sidebar.X+(Sidebar.Z-(3*Pitch+SlotSize))/2+(index%4)*Pitch,Sidebar.Y+Header+(index/4)*Pitch,SlotSize,SlotSize);
+	// RsBag fills the panel with four columns of 51x44 wells; a well keeps that ratio where the panel is wider.
+	public const float BagPad=12,BagHeader=44;
+	public float SlotGap=>Pitch-SlotSize;
+	public float SlotWidth=>MathF.Min(MathF.Floor((Sidebar.Z-2*BagPad-3*SlotGap)/4),MathF.Round(SlotSize*51/44));
+	public Vector4 Slot(int index)=>new(Sidebar.X+(Sidebar.Z-(4*SlotWidth+3*SlotGap))/2+(index%4)*(SlotWidth+SlotGap),Sidebar.Y+Header+(index/4)*Pitch,SlotWidth,SlotSize);
 	public Vector4 Ribbon=>HasRibbon ? new(Width-NormalMargin-RibbonWidth,Height-NormalMargin-RibbonHeight,RibbonWidth,RibbonHeight) : default;
 	// 0 Backpack, 1 Skills, 2 Gear, 3 Journal, 4 Party, 5 Atlas, 6 Game menu, 7 Close all, 8 Hide UI (mockup order)
 	public Vector4 RibbonSlot(int index)

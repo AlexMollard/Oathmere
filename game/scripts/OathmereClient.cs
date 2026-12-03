@@ -771,7 +771,7 @@ public sealed partial class OathmereClient : EntityScript
 		PlaceSkin(e,anchor,x,y,w,h);
 	}
 	private bool PointerOnHud() => HudShortcuts.PointerOnHud(UiHidden,PointerOnRestore(),VisibleHudPointer());
-	private bool VisibleHudPointer() => PointerOnHudShell() || RecipeOpen || SkillsOpen || JournalOpen || DialogueOpen || SessionOpen || PointerOnWardrobe() || MapExpanded || SocialContainsPointer() || ActivityContainsPointer() || ContextOpen || sessionToggle.IsValid && sessionToggle.ActiveInHierarchy && Ui.Contains(sessionToggle,Input.MousePosition) || stopButton.IsValid && stopButton.ActiveInHierarchy && Ui.Contains(stopButton,Input.MousePosition) || Ui.Contains(topPanel,Input.MousePosition) || BackpackVisible && Ui.Contains(statsPanel,Input.MousePosition) || vitalsPanel.ActiveInHierarchy && Ui.Contains(vitalsPanel,Input.MousePosition) || Ui.Contains(bottomPanel,Input.MousePosition) || (adventurePanel.IsValid && Ui.Contains(adventurePanel,Input.MousePosition)) || MinimapContainsPointer();
+	private bool VisibleHudPointer() => PointerOnHudShell() || RecipeOpen || SkillsOpen || JournalOpen || DialogueOpen || SessionOpen || PointerOnWardrobe() || MapExpanded || SocialContainsPointer() || ActivityContainsPointer() || ContextOpen || sessionToggle.IsValid && sessionToggle.ActiveInHierarchy && Ui.Contains(sessionToggle,Input.MousePosition) || stopButton.IsValid && stopButton.ActiveInHierarchy && Ui.Contains(stopButton,Input.MousePosition) || Ui.Contains(topPanel,Input.MousePosition) || BackpackVisible && Ui.Contains(statsPanel,Input.MousePosition) || UsePillContainsPointer() || vitalsPanel.ActiveInHierarchy && Ui.Contains(vitalsPanel,Input.MousePosition) || Ui.Contains(bottomPanel,Input.MousePosition) || (adventurePanel.IsValid && Ui.Contains(adventurePanel,Input.MousePosition)) || MinimapContainsPointer();
 	private static (int Hp,int MaxHp) PresentedHealth(Actor actor)
 	{
 		return actor.CombatObserved ? (actor.CombatFrame.Hp,actor.CombatFrame.MaxHp) : (actor.Hp,actor.MaxHp);
@@ -797,7 +797,6 @@ public sealed partial class OathmereClient : EntityScript
 		var hp=LocalPresentedHealth();
 		Ui.SetText(healthText,Connected ? hp.MaxHp>0 ? $"{hp.Hp} / {hp.MaxHp} HP" : "Loading health..." : "Disconnected");
 		Ui.SetTextColor(healthText,danger ? HudTheme.Error : HudTheme.Text);
-		Ui.SetText(inventoryText,$"Bag {InventorySlotsUsed}/28");
 		Ui.SetText(questText,Connected ? $"Total level {TotalLevel}  /  Combat {CombatLevel}" : "Your progress is saved by the world");
 		Feedback=InventoryUiLogic.EquipmentFeedback(commandNotice.TextFor(saveWarning.Length > 0 ? saveWarning : LastMessage),ItemName);
 		Ui.SetText(hoverText,hoverName.Length > 0 ? hoverName+"  /  LEFT CLICK" : "Click to walk / interact  |  Wheel to zoom");

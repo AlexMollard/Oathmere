@@ -18,6 +18,7 @@ new OathmereClient().CheckApprovedMenuOverflow();
 new OathmereClient().CheckCompactModalVisibility();
 new OathmereClient().CheckStationRecipeDispatch();
 new OathmereClient().CheckContextKeyboardDispatch();
+new OathmereClient().CheckEmberBackpack();
 Console.WriteLine("Actual inventory input/menu command dispatch checks passed.");
 
 public sealed partial class OathmereClient
@@ -289,6 +290,13 @@ public sealed partial class OathmereClient
 	private void SetTrackerActive(bool active)=>adventureText.SetActive(active);
 	private Entity hiddenCanvas;
 	private static void StylePrimary(Entity entity){}
+	// Ember backpack skin doubles (OathmereHudTheme.cs): wells, hairlines, drop target, use pill and glyph close.
+	public readonly Dictionary<uint,(bool Hover,bool Selected)> BagWellStyles=new();
+	private void StyleBagWell(Entity well,bool hover,bool selected)=>BagWellStyles[well.Id]=(hover,selected);
+	private static void StyleTitleRule(Entity rule,bool towardsRight){}
+	private static void StyleDropTarget(Entity image){}
+	private static void StyleUsePill(Entity image){}
+	private static Entity GlyphButton(string glyph)=>new(Ui.NextId++);
 	private static void UpdateHudSkins(){}
 	private static void SetHudActive(Entity entity,bool active)=>entity.SetActive(active);
 	private static void SetHudInteractable(Entity entity,bool enabled)=>Ui.SetInteractable(entity,enabled);
@@ -390,5 +398,9 @@ namespace AetherCore
 		public static void SetTextAlign(Entity e,UiHAlign horizontal,UiVAlign vertical){}
 		public static void SetImageTexture(Entity e,string text){}public static void SetTextColor(Entity e,Vector4 c){}public static void SetInteractable(Entity e,bool enabled){}
 		public static void SetImageCornerRadius(Entity e,float radius){}
+		public static readonly Dictionary<uint,TextColorRun[]> RunColors=new();
+		public static void SetTextShadow(Entity e,Vector4 color,Vector2 offset){}
+		public static void SetTextRunColors(Entity e,ReadOnlySpan<TextColorRun> runs)=>RunColors[e.Id]=runs.ToArray();
 	}
+	public readonly record struct TextColorRun(int Start,int Length,Vector4 Color);
 }

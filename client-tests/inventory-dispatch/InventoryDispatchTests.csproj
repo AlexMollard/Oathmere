@@ -9,6 +9,7 @@
     <Compile Include="../../game/scripts/ActivityUiLogic.cs" Link="ActivityUiLogic.cs" />
     <Compile Include="../../game/scripts/OathmereActivityHud.cs" Link="OathmereActivityHud.cs" />
     <Compile Include="../../game/scripts/HudTheme.cs" Link="HudTheme.cs" />
+    <Compile Include="../../game/scripts/OathmereIcons.cs" Link="OathmereIcons.cs" />
     <Compile Include="../../game/scripts/OathmereClientSkills.cs" Link="OathmereClientSkills.cs" />
     <Compile Include="../../game/scripts/SkillUiLogic.cs" Link="SkillUiLogic.cs" />
     <Compile Include="../../game/scripts/VillageProtocol.cs" Link="VillageProtocol.cs" />

@@ -15,6 +15,68 @@ public readonly record struct BackpackLayout(HudLayout Hud)
 	public float SlotSize=>Hud.SlotSize;
 	public Vector4 Slot(int index)=>Hud.Slot(index);
 	public Vector4 Weapon=>Hud.Equipment;
+	// Ember forge backpack (RsBag) parts, relative to the docked panel the tiers already place.
+	public float SlotWidth=>Hud.SlotWidth;
+	public float StepX=>Hud.SlotWidth+Hud.SlotGap;
+	public float TitleFont=>Hud.Small ? 13 : 14;
+	public float FooterFont=>Hud.Compact ? 12 : 13;
+	public float CountFont=>Hud.Compact ? 11 : 13;
+	// Only the compact sheet can be closed; the desktop dock has no closed state.
+	public bool HasClose=>Hud.Compact;
+	public Vector4 TitleRow=>new(Panel.X+HudLayout.BagPad,Panel.Y+(Hud.Small ? 8 : HudLayout.BagPad),Panel.Z-2*HudLayout.BagPad,24);
+	public Vector4 Close=>HasClose ? new(TitleRow.X+TitleRow.Z-24,TitleRow.Y,24,24) : default;
+	// Rule, gap, title, gap, rule, then the close button: the title is centred between the row start and the close.
+	public Vector4 Title(float textWidth)
+	{
+		float end=HasClose ? Close.X-8 : TitleRow.X+TitleRow.Z,width=MathF.Min(MathF.Max(0,textWidth),end-TitleRow.X);
+		return new(TitleRow.X+(end-TitleRow.X-width)/2,TitleRow.Y,width,TitleRow.W);
+	}
+	public Vector4 LeftRule(float textWidth)
+	{
+		Vector4 title=Title(textWidth);return new(TitleRow.X,TitleRow.Y+TitleRow.W/2,MathF.Max(0,title.X-8-TitleRow.X),1);
+	}
+	public Vector4 RightRule(float textWidth)
+	{
+		Vector4 title=Title(textWidth);float start=title.X+title.Z+8,end=HasClose ? Close.X-8 : TitleRow.X+TitleRow.Z;
+		return new(start,TitleRow.Y+TitleRow.W/2,MathF.Max(0,end-start),1);
+	}
+	public float GridBottom=>Slot(27).Y+Slot(27).W;
+	public Vector4 Footer=>new(Panel.X+HudLayout.BagPad,GridBottom+MathF.Max(0,(Panel.Y+Panel.W-GridBottom-18)/2),Panel.Z-2*HudLayout.BagPad,18);
+	public Vector4 CoinIcon=>new(Footer.X,Footer.Y+1,16,16);
+	public Vector4 Coins=>new(Footer.X+20,Footer.Y,Footer.Z*.6f-20,Footer.W);
+	public Vector4 Capacity=>new(Footer.X+Footer.Z*.6f,Footer.Y,Footer.Z*.4f,Footer.W);
+	public Vector4 PagePrevious=>new(Footer.X,Footer.Y-2,24,22);
+	public Vector4 PageNext=>new(Footer.X+Footer.Z-24,Footer.Y-2,24,22);
+	public Vector4 PageText=>new(Footer.X+30,Footer.Y,Footer.Z-60,Footer.W);
+	// RsBag: a 34 unit icon in a 44 unit well, and the count badge in the top-left corner.
+	public Vector4 Icon(int index)
+	{
+		Vector4 cell=Slot(index);float size=MathF.Round(cell.W*34/44);return new(cell.X+(cell.Z-size)/2,cell.Y+(cell.W-size)/2,size,size);
+	}
+	public Vector4 Count(int index)
+	{
+		Vector4 cell=Slot(index);return new(cell.X+4,cell.Y+1,MathF.Max(0,cell.Z-8),16);
+	}
+}
+// RsInventory's use-mode banner: the armed item and an Esc cancel, beneath the XP pill and the combat target frame.
+public readonly record struct UsePillLayout(Vector4 Panel,Vector4 Icon,Vector4 Text,Vector4 Cancel)
+{
+	public const float Height=40,CancelWidth=104,CancelHeight=26;
+	public static UsePillLayout For(HudLayout hud,float textWidth)
+	{
+		// Centred over the world left of the compact backpack sheet, then pushed below whatever top furniture it meets.
+		float right=hud.Compact ? hud.Sidebar.X-8 : hud.Width-8,width=MathF.Min(10+28+10+MathF.Max(0,textWidth)+10+CancelWidth+8,right-8);
+		Vector4 target=hud.CombatTarget;
+		Vector4 panel=new(8+(right-8-width)/2,target.Y+target.W+8,width,Height);
+		Vector4[] above={hud.XpPill,target,hud.Vitals,hud.Map,hud.Status,hud.Region,hud.Objective};
+		for(bool moved=true;moved;)
+		{
+			moved=false;
+			foreach(Vector4 other in above)if(other.Z>0 && other.W>0 && panel.X<other.X+other.Z && other.X<panel.X+panel.Z && panel.Y<other.Y+other.W && other.Y<panel.Y+panel.W){panel.Y=other.Y+other.W+8;moved=true;}
+		}
+		Vector4 cancel=new(panel.X+panel.Z-8-CancelWidth,panel.Y+(Height-CancelHeight)/2,CancelWidth,CancelHeight);
+		return new(panel,new(panel.X+10,panel.Y+6,28,28),new(panel.X+48,panel.Y,MathF.Max(0,cancel.X-10-panel.X-48),Height),cancel);
+	}
 }
 public static class InventoryUiLogic
 {

@@ -80,6 +80,8 @@ public sealed partial class OathmereClient
 	private static readonly Vector4 Gold=HudTheme.Accent;
 	private Entity Panel(Vector2 a,float x,float y,float w,float h){Entity e=hudWidgets.Own(Ui.CreateImage(canvas));Place(e,a,x,y,w,h);return e;}
 	private Entity TextElement(Vector2 a,float x,float y,float w,float h,string text,float size,Vector4 color){Entity e=hudWidgets.Own(Ui.CreateText(canvas,text));Place(e,a,x,y,w,h);Ui.SetFontSize(e,size);return e;}
+	// Mirrors OathmereClient.Button for the glyph button helper; the image stands in for the native UIButton.
+	private Entity Button(string label,Vector2 a,float x,float y,float w,float h){Entity e=hudWidgets.Own(Ui.CreateImage(canvas));Skin(e,true,label);Place(e,a,x,y,w,h);return e;}
 	private static string CompactCount(int count)=>count.ToString();
 	private void Place(Entity e,Vector2 anchor,float x,float y,float w,float h)
 	{

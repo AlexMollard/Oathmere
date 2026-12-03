@@ -188,6 +188,35 @@ public sealed partial class OathmereClient
 	{
 		Ui.SetImageColor(image,HudTheme.Accent);Ui.SetImageCornerRadius(image,HudTheme.PillRadius(rect));Ui.SetImageShadow(image,new(HudTheme.Accent.X,HudTheme.Accent.Y,HudTheme.Accent.Z,.6f),Vector2.Zero,6);
 	}
+	// RsBag slot well: a dark radial pit with an inner shadow; hover rings it in ember and the armed item glows (RsInventory).
+	private static void StyleBagWell(Entity well,bool hover,bool selected)
+	{
+		Ui.SetImageColor(well,Vector4.One);Ui.SetImageCornerRadius(well,3);
+		Ui.SetImageGradient(well,UiGradient.Radial,HudTheme.WellCentre,HudTheme.WellEdge);
+		Ui.SetImageStroke(well,selected ? 2 : 1,selected || hover ? HudTheme.Accent : HudTheme.Outer);
+		Ui.SetImageShadow(well,selected ? new(HudTheme.Accent.X,HudTheme.Accent.Y,HudTheme.Accent.Z,.4f) : new(0,0,0,.7f),selected ? Vector2.Zero : new(0,2),selected ? 10 : 4,0,!selected);
+	}
+	private static void StyleDropTarget(Entity image)
+	{
+		Ui.SetImageColor(image,new(HudTheme.Accent.X,HudTheme.Accent.Y,HudTheme.Accent.Z,.18f));Ui.SetImageCornerRadius(image,3);Ui.SetImageStroke(image,2,HudTheme.Accent);
+	}
+	// The title's hairlines fade in from the panel edge towards the heading.
+	private static void StyleTitleRule(Entity rule,bool towardsRight)
+	{
+		Vector4 lit=new(HudTheme.Accent.X,HudTheme.Accent.Y,HudTheme.Accent.Z,.6f),clear=new(lit.X,lit.Y,lit.Z,0);
+		Ui.SetImageColor(rule,Vector4.One);Ui.SetImageGradient(rule,UiGradient.Linear,towardsRight ? clear : lit,towardsRight ? lit : clear,90);
+	}
+	private static void StyleUsePill(Entity image)
+	{
+		Ui.SetImageColor(image,new(18/255f,11/255f,9/255f,.9f));Ui.SetImageCornerRadius(image,3);Ui.SetImageStroke(image,2,HudTheme.Ember);
+		Ui.SetImageShadow(image,new(HudTheme.Accent.X,HudTheme.Accent.Y,HudTheme.Accent.Z,.3f),Vector2.Zero,14);
+	}
+	private Entity GlyphButton(string glyph)
+	{
+		Entity button=Button("",Vector2.Zero,0,0,1,1);
+		if(hudSkins.TryGetValue(button,out HudSkin? skin)){Ui.SetText(skin.Label,glyph);Ui.SetFont(skin.Label,OathmereIcons.Family);}
+		return button;
+	}
 	private void BuildPlayerHeader()
 	{
 		vitalsPanel=FramedPanel(Vector2.Zero,0,0,1,1);
@@ -201,14 +230,12 @@ public sealed partial class OathmereClient
 	}
 	private void LayoutPlayerHeader()
 	{
-		HudLayout layout=HudLayout.Calculate(HudWidth,HudHeight);Vector4 panel=layout.Sidebar,bar=layout.HealthBar,socket=layout.Equipment;
+		HudLayout layout=HudLayout.Calculate(HudWidth,HudHeight);Vector4 bar=layout.HealthBar,socket=layout.Equipment;
 		Vector4 vitals=layout.Vitals;Place(vitalsPanel,Vector2.Zero,vitals.X,vitals.Y,vitals.Z,vitals.W);
 		Place(playerNameText,Vector2.Zero,vitals.X+48,vitals.Y+6,MathF.Max(0,vitals.Z-60),18);Ui.SetFontSize(playerNameText,layout.Compact ? 13 : 14);
 		var hp=LocalPresentedHealth();
 		Place(healthTrack,Vector2.Zero,bar.X,bar.Y,bar.Z,bar.W);Place(healthFill,Vector2.Zero,bar.X,bar.Y,bar.Z*HudLayout.HealthFill(hp.Hp,hp.MaxHp),bar.W);
 		Ui.SetImageColor(healthFill,Health>0 && HudLayout.HealthFill(Health,MaxHealth)<=.25f ? HudTheme.Error : HudTheme.Health);
 		Place(weaponSocket,Vector2.Zero,socket.X-2,socket.Y-2,socket.Z+4,socket.W+4);
-		Place(coinsText,Vector2.Zero,panel.X+panel.Z/2,panel.Y+panel.W-28,panel.Z/2-12,24);
-		Ui.SetText(coinsText,PendingCoins>0 ? $"{CompactCount(Coins)} +{CompactCount(PendingCoins)} held" : $"Coins {CompactCount(Coins)}");Ui.SetFontSize(coinsText,layout.Compact ? 12 : 13);
 	}
 }

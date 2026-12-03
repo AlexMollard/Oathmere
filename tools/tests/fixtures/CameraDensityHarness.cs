@@ -72,6 +72,8 @@ public sealed class OathmereClient
 	private bool PointerOnRestore()=>false;
 	private bool PointerOnHudShell()=>false;
 	private bool MinimapContainsPointer()=>false;
+	// The backpack's use-mode pill (OathmereInventory.cs) is absent until an item is armed.
+	private bool UsePillContainsPointer()=>false;
 	/* ACTUAL_POINTER_ON_HUD */
 	/* ACTUAL_VISIBLE_HUD_POINTER */
 	/* ACTUAL_UPDATE_CAMERA */

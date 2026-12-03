@@ -3,6 +3,7 @@
  <ItemGroup>
   <Compile Include="../../game/scripts/OathmereHudTheme.cs" Link="OathmereHudTheme.cs" />
   <Compile Include="../../game/scripts/HudTheme.cs" Link="HudTheme.cs" />
+  <Compile Include="../../game/scripts/OathmereIcons.cs" Link="OathmereIcons.cs" />
   <Compile Include="../../game/scripts/HudLayout.cs" Link="HudLayout.cs" />
   <Compile Include="../../game/scripts/VillageMapLayout.cs" Link="VillageMapLayout.cs" />
   <Compile Include="../../game/scripts/UiWidgetOwnership.cs" Link="UiWidgetOwnership.cs" />

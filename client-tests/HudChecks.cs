@@ -14,7 +14,8 @@ static class HudChecks
 			Check(!Overlap(layout.Sidebar,layout.Bottom) && !Overlap(layout.Sidebar,layout.Objective) && !Overlap(layout.Map,layout.Region) && !Overlap(layout.Map,layout.Objective),"major panels do not overlap "+size);
 			for(int i=0;i<28;i++)
 			{
-				Vector4 slot=layout.Slot(i);Check(slot.Z==slot.W && slot.Z-4>=22,"square readable inventory icon "+size);
+				// Ember wells (RsBag) are 51:44 and hold a square icon; the old square cell kept a 22 unit icon.
+				Vector4 slot=layout.Slot(i);Check(slot.W==layout.SlotSize && slot.Z>=slot.W && bag.Icon(i).Z==bag.Icon(i).W && bag.Icon(i).Z>=20,"readable inventory icon in an RsBag well "+size);
 				Check(bag.Slot(i)==slot,"slot render/input and qualification geometry agree");
 				Check(slot.X>=layout.Sidebar.X && slot.X+slot.Z<=layout.Sidebar.X+layout.Sidebar.Z && slot.Y+slot.W<=layout.Sidebar.Y+layout.Sidebar.W,"all28 slots fit "+size);
 				for(int tab=0;tab<3;tab++) Check(!Overlap(slot,layout.Tab(tab)),"tabs never overlap item hit targets");

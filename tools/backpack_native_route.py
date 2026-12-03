@@ -67,7 +67,8 @@ def qualify(api):
         wait(lambda s: s['InventoryDragging'])
         destination = point(9)
         if cancel == 'hud':
-            destination = [before['HudWidth']-10, before['WeaponY']]
+            # Non-slot HUD: the backpack title row, one row step above slot 0 (physical pixels at any HudScale).
+            destination = [before['FirstSlotX'], before['FirstSlotY']-before['SlotStepY']]
             move(destination)
         elif cancel == 'escape':
             key('escape', .1)
