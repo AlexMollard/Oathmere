@@ -5,6 +5,8 @@ public static class PerspectiveCameraMath
 {
 	private const float Radians = MathF.PI / 180;
 	public const float DefaultYaw=225,DefaultPitch=42,DefaultDistance=18,DefaultFov=45;
+	// The minimap's N stud: looking along +z, the map's top
+	public const float NorthYaw=180;
 	public static float ClampPitch(float value) => float.IsFinite(value) ? Math.Clamp(value,15,70) : DefaultPitch;
 	public static float ClampDistance(float value) => float.IsFinite(value) ? Math.Clamp(value,10,40) : DefaultDistance;
 	public static float WrapYaw(float value) => float.IsFinite(value) ? value % 360 : DefaultYaw;

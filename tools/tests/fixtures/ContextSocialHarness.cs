@@ -27,6 +27,7 @@ public sealed partial class OathmereClient
  private void SendSocial(string type,string extra="")=>socialCommands.Add((type,extra));
  private void ClearAllMuted()=>social.ClearMuted();
  /* ACTUAL_SOCIAL_INPUT */
+ /* ACTUAL_CLOSE_ALL_PANELS */
  /* ACTUAL_RESUME_CHAT */
  /* ACTUAL_SCROLL_CHAT */
  public void CheckIntegratedContextSocial()

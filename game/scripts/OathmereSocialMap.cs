@@ -35,9 +35,10 @@ public sealed partial class OathmereClient
 		{
 			bool show=Connected && i<social.Members.Count && social.Members[i].Online && social.Members[i].Id!=(ulong)PlayerId;
 			Vector4 rect=default;if(show)show=view.Feature(social.Members[i].Position,Vector2.Zero,viewport,7,out rect);
-			if(!partyMapMarkers[i].IsValid && show){partyMapMarkers[i]=Panel(Vector2.Zero,0,0,1,1);Ui.SetImageColor(partyMapMarkers[i],new(.4f,.88f,.98f,1));}
+			// Party markers live on the map disc and share its round clip.
+			if(!partyMapMarkers[i].IsValid && show){partyMapMarkers[i]=Panel(Vector2.Zero,0,0,1,1);partyMapMarkers[i].SetParent(mapPathClip);Ui.SetImageColor(partyMapMarkers[i],new(.4f,.88f,.98f,1));}
 			if(!partyMapMarkers[i].IsValid)continue;
-			partyMapMarkers[i].SetActive(show);if(show)Place(partyMapMarkers[i],Vector2.Zero,rect.X,rect.Y,rect.Z,rect.W);
+			partyMapMarkers[i].SetActive(show);if(show)Place(partyMapMarkers[i],Vector2.Zero,rect.X-viewport.X,rect.Y-viewport.Y,rect.Z,rect.W);
 		}
 	}
 	private bool TrySocialPlayer(out int id,out float nearest)

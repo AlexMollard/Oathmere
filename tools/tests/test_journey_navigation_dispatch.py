@@ -24,7 +24,7 @@ class JourneyNavigationDispatchTests(unittest.TestCase):
         with tempfile.TemporaryDirectory(prefix="journey-navigation-", dir=ROOT / ".temp") as directory:
             target = Path(directory)
             (target / "Program.cs").write_text(fixture)
-            links = "".join(f'<Compile Include="{(ROOT / "game/scripts" / name).as_posix()}" />' for name in ("AdventureUiLogic.cs", "HudLayout.cs", "VillageMapLayout.cs", "WorldMapView.cs"))
+            links = "".join(f'<Compile Include="{(ROOT / "game/scripts" / name).as_posix()}" />' for name in ("AdventureUiLogic.cs", "HudLayout.cs", "VillageMapLayout.cs", "WorldMapView.cs", "PerspectiveCameraMath.cs"))
             (target / "Test.csproj").write_text(f'<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable><NoWarn>CS0649;CS0414</NoWarn></PropertyGroup><ItemGroup>{links}</ItemGroup></Project>')
             result = subprocess.run(["dotnet", "run", "--project", str(target / "Test.csproj"), "--", str(ROOT / "game/assets/world/world.json")], capture_output=True, text=True, timeout=120)
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)

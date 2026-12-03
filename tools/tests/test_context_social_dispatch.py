@@ -14,6 +14,7 @@ class ContextSocialDispatchTests(unittest.TestCase):
         fixture = (ROOT / "tools/tests/fixtures/ContextSocialHarness.cs").read_text(encoding="utf-8")
         social = ROOT / "game/scripts/OathmereSocialUi.cs"
         fixture = fixture.replace("/* ACTUAL_SOCIAL_INPUT */", method(social, "private bool HandleSocialInput("))
+        fixture = fixture.replace("/* ACTUAL_CLOSE_ALL_PANELS */", method(social, "private void CloseAllPanels("))
         fixture = fixture.replace("/* ACTUAL_RESUME_CHAT */", method(social, "private void ResumeSocialChat("))
         fixture = fixture.replace("/* ACTUAL_SCROLL_CHAT */", method(social, "private void ScrollChat("))
         project = ROOT / "client-tests/inventory-dispatch/InventoryDispatchTests.csproj"

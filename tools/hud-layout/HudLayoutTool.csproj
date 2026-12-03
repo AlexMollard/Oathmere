@@ -16,6 +16,8 @@
     <DefineConstants Condition="Exists('$(GameScripts)/PerspectiveCameraMath.cs')">$(DefineConstants);CAMERA_MATH</DefineConstants>
     <CameraDensityParameter Condition="Exists('$(GameScripts)/PerspectiveCameraMath.cs')">$([System.IO.File]::ReadAllText('$(GameScripts)/PerspectiveCameraMath.cs').Contains('OrbitDrag(Vector2 pixels,float displayScale'))</CameraDensityParameter>
     <DefineConstants Condition="'$(CameraDensityParameter)' == 'True'">$(DefineConstants);CAMERA_DENSITY</DefineConstants>
+    <EmberMinimapLayout>$([System.IO.File]::ReadAllText('$(GameScripts)/VillageMapLayout.cs').Contains('struct MinimapLayout'))</EmberMinimapLayout>
+    <DefineConstants Condition="'$(EmberMinimapLayout)' == 'True'">$(DefineConstants);EMBER_MINIMAP</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="$(GameScripts)/PerspectiveCameraMath.cs" Link="PerspectiveCameraMath.cs" Condition="Exists('$(GameScripts)/PerspectiveCameraMath.cs')" />

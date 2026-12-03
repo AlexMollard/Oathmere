@@ -19,7 +19,8 @@ var normal=HudLayout.Calculate(1280,720);var chat=ChatUiLogic.Layout(1280,720,fa
 Check(normal.Region.Z==260&&normal.Objective.Z==330&&normal.Objective.W==HudLayout.TrackerMaximum,"normal tracker follows the RsQuest rail");
 // Ember forge (was 568x200 at 14/18): RsChat's 500 unit panel with 15/20 type and the same framing.
 Check(chat.Panel.Z==500&&chat.Panel.W==214&&chat.Log.Y-chat.Panel.Y==32&&chat.Input.W==30,"normal chat follows RsChat's width and type");
-float area=normal.Sidebar.Z*normal.Sidebar.W+chat.Panel.Z*chat.Panel.W+normal.Map.Z*normal.Map.W+normal.Vitals.Z*normal.Vitals.W+normal.Ribbon.Z*normal.Ribbon.W+normal.XpPill.Z*normal.XpPill.W;
+// The minimap counts its ring and sockets, not the transparent corners of its 236x204 box.
+float area=normal.Sidebar.Z*normal.Sidebar.W+chat.Panel.Z*chat.Panel.W+MinimapLayout.For(normal).OpaqueArea+normal.Vitals.Z*normal.Vitals.W+normal.Ribbon.Z*normal.Ribbon.W+normal.XpPill.Z*normal.XpPill.W;
 Check(area/(1280*720)<=.32f,"opaque persistent area remains within the Ember 32 percent budget");
 var metrics=QuestTracker.For(false);float rowWidth=normal.Objective.Z-30-22;
 foreach(int stage in Enumerable.Range(0,5))foreach(bool hasBlade in new[]{false,true})foreach(int supply in new[]{0,2})

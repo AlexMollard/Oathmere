@@ -67,7 +67,13 @@ public sealed class OathmereClient
 	private bool PointerOnWardrobe()=>false;
 	private bool SocialContainsPointer()=>false;
 	private bool ActivityContainsPointer()=>false;
+	// The HUD shell and minimap own these in production; the camera test only needs them to report "not over".
+	private bool UiHidden;
+	private bool PointerOnRestore()=>false;
+	private bool PointerOnHudShell()=>false;
+	private bool MinimapContainsPointer()=>false;
 	/* ACTUAL_POINTER_ON_HUD */
+	/* ACTUAL_VISIBLE_HUD_POINTER */
 	/* ACTUAL_UPDATE_CAMERA */
 }
 

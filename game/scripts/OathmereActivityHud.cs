@@ -92,7 +92,7 @@ public sealed partial class OathmereClient
 		ActivityLayout layout=CurrentActivityLayout();
 		bool tiny=HudLayout.Calculate(HudWidth,HudHeight).Tiny;
 		bool expanded=ActivityExpanded && !(tiny && CompactOverlay) && !RecipeOpen && !SessionOpen && !DialogueOpen && !MapExpanded && !SkillsOpen && !JournalOpen && !GearOpen && !AppearanceOpen && !SuppliesOpen;
-		SetHudActive(activityPanel,expanded);activityTitle.SetActive(expanded && layout.Title.Z>0 && layout.Title.W>0);activityDetail.SetActive(expanded && layout.Detail.Z>0 && layout.Detail.W>0);activityReceipt.SetActive(false);runEnergyText.SetActive(false);SetHudActive(runToggle,!CompactOverlay);SetHudActive(activityStop,false);activityProgressText.SetActive(false);
+		SetHudActive(activityPanel,expanded);activityTitle.SetActive(expanded && layout.Title.Z>0 && layout.Title.W>0);activityDetail.SetActive(expanded && layout.Detail.Z>0 && layout.Detail.W>0);activityReceipt.SetActive(false);runEnergyText.SetActive(false);SetHudActive(runToggle,!CompactOverlay && !MapExpanded);SetHudActive(activityStop,false);activityProgressText.SetActive(false);
 		if(SessionOpen){activityIcon.SetActive(false);activityTrack.SetActive(false);activityFill.SetActive(false);activityProgressText.SetActive(false);return;}
 		ActivityProgress=Connected ? ActivityUiLogic.Progress(ActionPhase,ActionProgressTicks,ActionTotalTicks) : 0;
 		bool active=expanded && layout.Progress.Z>0 && layout.Progress.W>0 && Connected && ActionPhase=="active" && ActionTotalTicks>0 && CurrentAction is "gather" or "work" or "interact";activityTrack.SetActive(active);activityFill.SetActive(active);
@@ -122,7 +122,7 @@ public sealed partial class OathmereClient
 		EarnedFeedback=RecoveryFeedback.Length>0 ? RecoveryFeedback : receiptNotice.TextFor("");Ui.SetText(activityReceipt,ActivityBrief ? "" : receipt);activityReceipt.SetActive(expanded && layout.Receipt.Z>0 && layout.Receipt.W>0 && receipt.Length>0);
 		Ui.SetText(activityProgressText,active ? $"{ActivityProgress*100:0}% / repeats while supplied" : ActionPhase=="approaching" ? "Approaching target" : "");
 		activityProgressText.SetActive(expanded && layout.ProgressLabel.Z>0 && layout.ProgressLabel.W>0 && (active || ActionPhase=="approaching"));
-		if(hudSkins.TryGetValue(runToggle,out HudSkin? runSkin))Ui.SetText(runSkin.Label,(RunEnabled ? "Run " : "Walk ")+RunEnergy+"%");
+		// The run toggle is the minimap's run gem, which draws the energy and caption itself.
 		Ui.SetText(runEnergyText,$"Energy {RunEnergy}%");
 		Ui.SetTextColor(runEnergyText,RunEnabled && RunEnergy<5 ? HudTheme.Error : Cream);StyleTab(runToggle,RunEnabled);
 		if(tiny){activityDetail.SetActive(false);activityReceipt.SetActive(false);activityIcon.SetActive(false);activityProgressText.SetActive(false);activityTrack.SetActive(false);activityFill.SetActive(false);SetHudActive(activityStop,false);}

@@ -5,6 +5,7 @@
     <Compile Include="../../game/scripts/ChatUiLogic.cs" Link="ChatUiLogic.cs" />
     <Compile Include="../../game/scripts/SocialState.cs" Link="SocialState.cs" />
     <Compile Include="../../game/scripts/HudLayout.cs" Link="HudLayout.cs" />
+    <Compile Include="../../game/scripts/VillageMapLayout.cs" Link="VillageMapLayout.cs" />
     <Compile Include="../../game/scripts/HudTheme.cs" Link="HudTheme.cs" />
     <Compile Include="../../game/scripts/PartyPanelLayout.cs" Link="PartyPanelLayout.cs" />
     <Compile Include="../../tools/hud-layout/FontMetrics.cs" Link="FontMetrics.cs" />

@@ -22,6 +22,7 @@ HudChecks.Run();
 TinyHudChecks.Run();
 ApprovedHudChecks.Run();
 EmberHudChecks.Run();
+MinimapChecks.Run();
 ApprovedStoryUiChecks.Run();
 ApprovedPartyUiChecks.Run();
 MapLabelChecks.Run();

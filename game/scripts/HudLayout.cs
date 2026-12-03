@@ -45,7 +45,8 @@ public readonly record struct HudLayout(float Width,float Height,Vector4 Sidebar
 	}
 	public Vector4 Equipment=>new(Vitals.X+8,Vitals.Y+8,32,32);
 	public Vector4 HealthBar=>new(Vitals.X+48,Vitals.Y+42,Vitals.Z-60,6);
-	public Vector4 RunControl=>new(Vitals.X+8,Vitals.Y+52,Vitals.Z-16,22);
+	// The run toggle is the minimap's run-energy gem (RsMinimap sockets).
+	public Vector4 RunControl=>MinimapLayout.For(this).RunButton;
 	// The XP pill takes the mockup's top-centre spot; the combat target frame sits directly beneath it.
 	public Vector4 CombatTarget=>Tiny ? new(8,8,112,35) : new((Width-156)/2,(Compact ? 8 : 12)+XpPillHeight+8,156,35);
 	public const float XpPillWidth=340,XpPillHeight=46,XpPillMinimum=220;
@@ -59,8 +60,14 @@ public readonly record struct HudLayout(float Width,float Height,Vector4 Sidebar
 			return new(Math.Clamp((Width-width)/2,left,right-width),top,width,XpPillHeight);
 		}
 	}
-	public Vector4 Vitals=>new(Map.X-8-(Compact ? 180 : 212),Compact ? 8 : 12,Compact ? 180 : 212,80);
-	public Vector4 Map {get {float size=Compact ? 88 : NormalMapSize;return new(Width-(Compact ? 8 : NormalMargin)-size,Compact ? 8 : NormalMargin,size,size+MapTitleHeight);}}
+	// Name, weapon socket and exact HP; the run row moved onto the minimap's gem.
+	// Desktop narrows from 212 so the XP pill stays centred beside the wider ring.
+	public const float VitalsHeight=56,VitalsWidth=200,CompactVitalsWidth=180;
+	public Vector4 Vitals=>new(Map.X-8-(Compact ? CompactVitalsWidth : VitalsWidth),Compact ? 8 : 12,Compact ? CompactVitalsWidth : VitalsWidth,VitalsHeight);
+	// Desktop shrinks the ring towards the fit boundary so the status row and gap still clear the docked backpack.
+	public float MinimapScale=>Compact || Tiny ? MinimapLayout.ScaleFor(Compact,Tiny) : MathF.Min(MinimapLayout.ScaleFor(false,false),(Sidebar.Y-DockGap-StatusHeight-StatusGap-NormalMargin)/MinimapLayout.Height);
+	// The forged ring's 236x204 box; the desktop fit boundary above still uses the approved map stack.
+	public Vector4 Map {get {float s=MinimapScale;return new(Width-(Compact ? 8 : NormalMargin)-MinimapLayout.Width*s,Compact ? 8 : NormalMargin,MinimapLayout.Width*s,MinimapLayout.Height*s);}}
 	public Vector4 Status=>new(Map.X-68,Map.Y+Map.W+StatusGap,Map.Z+68,StatusHeight);
 	// Desktop follows RsQuest: a 330 unit rail with the region name above it; compact keeps the approved 260 unit box.
 	public const float TrackerWidth=330,TrackerMaximum=184;

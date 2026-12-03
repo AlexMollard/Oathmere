@@ -4,6 +4,7 @@
     <Compile Include="../../game/scripts/StationRecipeUiLogic.cs" Link="StationRecipeUiLogic.cs" />
     <Compile Include="../../game/scripts/StationRecipeLayout.cs" Link="StationRecipeLayout.cs" />
     <Compile Include="../../game/scripts/HudLayout.cs" Link="HudLayout.cs" />
+    <Compile Include="../../game/scripts/VillageMapLayout.cs" Link="VillageMapLayout.cs" />
     <Compile Include="../../tools/hud-layout/FontMetrics.cs" Link="FontMetrics.cs" />
   </ItemGroup>
 </Project>

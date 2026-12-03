@@ -30,7 +30,8 @@ static class ActivityChecks
 			HudLayout hud=HudLayout.Calculate(size.X,size.Y);ActivityLayout activity=ActivityUiLogic.Calculate(hud);SkillPanelLayout skills=SkillPanelLayout.Calculate(hud);
 			foreach(Vector4 rect in new[]{activity.Panel,activity.Run,activity.Progress,activity.Stop}) Check(rect.X>=0 && rect.Y>=0 && rect.X+rect.Z<=size.X && rect.Y+rect.W<=size.Y,"work and vital widgets fit the canvas "+size);
 			Check(activity.Run==hud.RunControl && activity.Progress.Y+activity.Progress.W<=activity.Receipt.Y,"run has its own vital region and work progress precedes receipt text");
-			Check(activity.Run.Z>=70 && activity.Progress.Z>=120,"compact activity retains usable run/strip");
+			// The run toggle is the minimap's round run gem now (was a 70+ unit row button).
+			Check(activity.Run.Z>=22 && activity.Run.Z==activity.Run.W && activity.Progress.Z>=120,"compact activity retains usable run/strip");
 			for(int i=0;i<4;i++) {Vector4 tile=skills.Tile(i);Check(tile.Y>=hud.Content.Y && tile.Y+tile.W<=skills.Summary.Y,"skill cards fit above guide");}
 			Check(skills.GuideRows>=1 && skills.Next.Y+skills.Next.W<=hud.Content.Y+hud.Content.W,"all-level guide controls fit within content");
 			Check(skills.Guide(skills.GuideRows-1).Y+skills.GuideRowHeight<=skills.Previous.Y,"wrapped guide rows stay above paging controls");

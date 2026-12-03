@@ -2,7 +2,8 @@ using System.Numerics;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
-class Entity {public bool IsValid=true;public Vector3 Position;public void SetActive(bool b){}public void SetParent(Entity p){}}
+// A value type like the engine's: default(Entity) is invalid, and each created entity has its own identity.
+record struct Entity {static int next;public int Id=++next;public bool IsValid=true;public Vector3 Position;public Entity(){}public void SetActive(bool b){}public void SetParent(Entity p){}}
 enum Key {M,Escape}
 enum MouseButton {Left,Right}
 static class Input {public static Vector2 ScrollDelta;public static bool IsKeyPressed(Key k)=>false;public static bool IsMousePressed(MouseButton b)=>false;public static bool IsMouseReleased(MouseButton b)=>false;public static bool IsMouseDown(MouseButton b)=>false;}
@@ -10,7 +11,12 @@ static class Ui {
  public static Entity? Activated;public static Entity CreateImage(Entity p)=>new();
  public static bool WasActivated(Entity e)=>e==Activated;public static bool IsEditing(Entity e)=>false;
  public static void SetImageColor(Entity e,Vector4 c){}public static void SetImageTexture(Entity e,string s){}public static void SetImageCornerRadius(Entity e,float r){}public static void SetClip(Entity e,bool b){}public static void SetTextWrap(Entity e,bool b){}
+ public static void SetImageShape(Entity e,UiImageShape s,Vector4 p=default){}public static void SetImageStroke(Entity e,float w,Vector4 c){}public static void SetImageGradient(Entity e,UiGradient g,Vector4 a,Vector4 b,Vector4 c,float m){}
+ public static void SetAnchors(Entity e,Vector2 min,Vector2 max){}public static void SetOffsets(Entity e,Vector2 min,Vector2 max){}
 }
+enum UiImageShape {Rect,Circle,Polygon,Ring}
+enum UiGradient {Linear,Radial}
+static class HudTheme {public static readonly Vector4 Accent=Vector4.One,Outer=Vector4.Zero;}
 class Widgets {public Entity Own(Entity e)=>e;}
 class Notice {public void Show(string s){}}
 class Harness {
@@ -28,7 +34,10 @@ class Harness {
  bool MapHasDestination,MapPanning,mapPointerHeld,CameraDragging,SkillsOpen,BackpackOpen,MapExpanded,ContextOpen,CompactOverlay,Connected=true;
  string SelectedItem="",MapSelectionName="",MapInspection="",mapSelectionDescription="",MapHoverName="",EquippedWeapon="copper_sword",CurrentAction="idle";int selectedItemSlot,AdventureStage=2,Logs,Ore,CopperBars,CopperSwords,Bread=0,Coins=1;
  bool WardenCombatNearby=false;readonly Dictionary<string,int> inventory=new();readonly List<(string Type,Vector2 Ground)> commands=new();Vector2 HudPointer=>new(-100,-100);
- static readonly Vector4 Gold=Vector4.One,Cream=Vector4.One;
+ static readonly Vector4 Gold=Vector4.One,Cream=Vector4.One,Bright=Vector4.One;
+ // Ember minimap ring: art and sockets are not under test here; the disc children and studs are.
+ Entity mapVignette=new(),mapObjective=new(),mapFacing=new(),mapNorthButton=new(),mapAtlasButton=new();Vector4 mapPlateRect;float targetYaw;
+ void BuildMinimapRing(){}void BuildMinimapSockets(){}
  static float Number(JsonElement e,string k)=>e.GetProperty(k).GetSingle();static int Integer(JsonElement e,string k)=>e.GetProperty(k).GetInt32();static string Text(JsonElement e,string k)=>e.GetProperty(k).GetString()??"";static Vector3 Position(JsonElement e)=>new(Number(e,"x"),0,Number(e,"z"));
  static Entity Panel(Vector2 a,float x,float y,float w,float h)=>new();static Entity FramedPanel(Vector2 a,float x,float y,float w,float h)=>new();static Entity TextElement(Vector2 a,float x,float y,float w,float h,string t,float font,Vector4 c)=>new();static Entity Button(string s,Vector2 a,float x,float y,float w,float h)=>new();
  void UpdateMinimap(){}void CancelInventoryGesture(){}void CloseContext()=>ContextOpen=false;void ResetWardrobe(){}void SetSkillsOpen(bool b)=>SkillsOpen=b;

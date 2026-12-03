@@ -85,6 +85,13 @@ if(request.RootElement.TryGetProperty("context",out JsonElement menu))
 	context=new{panel=Rect(layout.Panel),headerHeight=layout.HeaderHeight*scale,rowHeight=layout.RowHeight*scale,scroll=layout.Scroll,visibleRows=layout.VisibleRows,footerHeight=layout.FooterHeight*scale,rowRects=Enumerable.Range(0,layout.VisibleRows).Select(i=>Rect(layout.Row(i))).ToArray(),rowCenters=Enumerable.Range(0,layout.VisibleRows).Select(i=>Center(layout.Row(i))).ToArray()};
 }
 #endif
+// The Ember ring's title is its region plate; older packages keep the old title strip.
+float[] mapTitle=new[]{(hud.Map.X+20)*scale,(hud.Map.Y+10)*scale};
+object? minimap=null;
+#if EMBER_MINIMAP
+MinimapLayout ring=MinimapLayout.For(hud);mapTitle=Center(ring.Plate(0));
+minimap=new{box=Rect(ring.Box),center=new[]{ring.Center.X*scale,ring.Center.Y*scale},disc=ring.Disc*scale,ring=ring.Ring*scale,north=Center(ring.NorthStud),atlas=Center(ring.AtlasStud),run=Center(ring.RunButton),healthGem=Center(ring.HealthGem),title=Center(ring.Plate(0))};
+#endif
 object? cameraOrbit=null;
 #if CAMERA_DENSITY
 cameraOrbit=new{yawPerPhysicalPixel=PerspectiveCameraMath.OrbitDrag(Vector2.UnitX,density).X,pitchPerPhysicalPixel=PerspectiveCameraMath.OrbitDrag(Vector2.UnitY,density).Y,normalizedToDisplayPoints=true,displayScale=density};
@@ -95,7 +102,7 @@ Console.WriteLine(JsonSerializer.Serialize(new {
 	size=new{w,h,displayScale=density},scale,compact=hud.Compact,cameraOrbit,partyToggleRect,stationRecipe,cell=hud.SlotSize*scale,pitch=hud.Pitch*scale,width=hud.Sidebar.Z*scale,x=hud.Sidebar.X*scale,y=hud.Sidebar.Y*scale,header=hud.Header*scale,
 	sidebar=Rect(hud.Sidebar),slotRects=Enumerable.Range(0,28).Select(i=>Rect(hud.Slot(i))).ToArray(),
 	equipmentRect=Rect(hud.Equipment),weapon=Center(hud.Equipment),tabs=new{bag=Center(hud.Tab(0)),skills=Center(hud.Tab(1)),journal=Center(hud.Tab(2)),gear=Center(hud.Tab(3))},tabRects=Enumerable.Range(0,4).Select(i=>Rect(hud.Tab(i))).ToArray(),vitals,detail,detailClose,journeyTrack,health,chat,context,gear,dialogue,session=Rect(hud.Session),sessionToggle=Center(hud.SessionToggle),sessionToggleRect=Rect(hud.SessionToggle),
-	map=Rect(hud.Map),mapTitle=new[]{(hud.Map.X+20)*scale,(hud.Map.Y+10)*scale},expandedMap=Rect(map.Panel),mapViewport=Rect(map.Viewport),mapControls=Enumerable.Range(0,6).Select(i=>Center(map.Control(i))).ToArray(),worldPoint,mapClose=new[]{(map.Panel.X+map.Panel.Z-37)*scale,(map.Panel.Y+15)*scale},
+	map=Rect(hud.Map),mapTitle,minimap,expandedMap=Rect(map.Panel),mapViewport=Rect(map.Viewport),mapControls=Enumerable.Range(0,6).Select(i=>Center(map.Control(i))).ToArray(),worldPoint,mapClose=new[]{(map.Panel.X+map.Panel.Z-37)*scale,(map.Panel.Y+15)*scale},
 	region=Rect(hud.Region),objectiveRect=Rect(hud.Objective),ribbon=Rect(hud.Ribbon),xpPill=Rect(hud.XpPill),objective=Center(hud.Objective),bottom=Rect(hud.Bottom),content=Rect(hud.Content),controlRects=Enumerable.Range(0,4).Select(i=>Rect(hud.Control(i))).ToArray(),
 	name=Center(hud.Control(0)),reconnect=Center(hud.Control(1)),disconnect=Center(hud.Control(2)),stop=Center(hud.Control(3)),activity=Rect(activity.Panel),run=Center(activity.Run),
 	skillTileRects=Enumerable.Range(0,4).Select(i=>Rect(skills.Tile(i))).ToArray(),skillGuidePrevious=Center(skills.Previous),skillGuideNext=Center(skills.Next),skillGuidePages=skills.PageCount,

@@ -22,6 +22,8 @@ class CameraDensityDispatchTests(unittest.TestCase):
         fixture = (ROOT / "tools/tests/fixtures/CameraDensityHarness.cs").read_text(encoding="utf-8")
         pointer = next(line.strip() for line in source.splitlines() if line.strip().startswith("private bool PointerOnHud()"))
         fixture = fixture.replace("/* ACTUAL_POINTER_ON_HUD */", pointer)
+        visible = next(line.strip() for line in source.splitlines() if line.strip().startswith("private bool VisibleHudPointer()"))
+        fixture = fixture.replace("/* ACTUAL_VISIBLE_HUD_POINTER */", visible)
         self.assertEqual(fixture.count("/* ACTUAL_UPDATE_CAMERA */"), 1)
         temporary_root = ROOT / ".temp"
         temporary_root.mkdir(exist_ok=True)
@@ -30,7 +32,8 @@ class CameraDensityDispatchTests(unittest.TestCase):
             (target / "Program.cs").write_text(fixture.replace("/* ACTUAL_UPDATE_CAMERA */", method), encoding="utf-8")
             math = (ROOT / "game/scripts/PerspectiveCameraMath.cs").as_posix()
             layout = (ROOT / "game/scripts/HudLayout.cs").as_posix()
-            (target / "CameraDispatch.csproj").write_text(f'<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework><Nullable>enable</Nullable><NoWarn>CS0649;CS0414</NoWarn></PropertyGroup><ItemGroup><Compile Include="{math}" /><Compile Include="{layout}" /></ItemGroup></Project>', encoding="utf-8")
+            minimap = (ROOT / "game/scripts/VillageMapLayout.cs").as_posix()
+            (target / "CameraDispatch.csproj").write_text(f'<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework><Nullable>enable</Nullable><NoWarn>CS0649;CS0414</NoWarn></PropertyGroup><ItemGroup><Compile Include="{math}" /><Compile Include="{layout}" /><Compile Include="{minimap}" /></ItemGroup></Project>', encoding="utf-8")
             result = subprocess.run(["dotnet", "run", "--project", str(target / "CameraDispatch.csproj")], capture_output=True, text=True, timeout=120)
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
             self.assertIn("Actual UpdateCamera dispatch", result.stdout)

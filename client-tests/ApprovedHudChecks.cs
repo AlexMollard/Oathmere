@@ -36,7 +36,8 @@ static class ApprovedHudChecks
 		Check(!ChatUiLogic.Dock(hud,chat,true,true).Visible,"full-screen Atlas never receives a chat overlay over route controls");
 		// Ember forge budget (was 30% over bag, chat, map, vitals, region and a 60-unit tracker box): the opaque docks,
 		// now including the ribbon and XP pill, stay within 32%; the story tracker is a fading rail without a backing panel.
-		float area=hud.Sidebar.Z*hud.Sidebar.W+chat.Panel.Z*chat.Panel.W+hud.Map.Z*hud.Map.W+hud.Vitals.Z*hud.Vitals.W+hud.Ribbon.Z*hud.Ribbon.W+hud.XpPill.Z*hud.XpPill.W;
+		// The minimap counts its drawn ring, gems, studs and plate rather than its transparent 236x204 box.
+		float area=hud.Sidebar.Z*hud.Sidebar.W+chat.Panel.Z*chat.Panel.W+MinimapLayout.For(hud).OpaqueArea+hud.Vitals.Z*hud.Vitals.W+hud.Ribbon.Z*hud.Ribbon.W+hud.XpPill.Z*hud.XpPill.W;
 		Check(area/(1280*720)<=.32f,"opaque persistent UI occupies no more than 32 percent of reference viewport");
 		static float Measure(string text)=>text.Sum(c=>c=='W' ? 15f : c=='i' ? 3f : 7f);
 		foreach(string message in new[]{new string('W',80),new string('i',160),"A very long traveller name: WWW iii WWW, all words must stay reachable."})
