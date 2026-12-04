@@ -9,7 +9,9 @@ static class ContextSocialChecks
 public sealed partial class OathmereClient
 {
  // socialReady and socialDock come from the inventory-dispatch doubles this harness links.
- private bool socialCaptureFrame,socialHeaderPassFrame,partyLayoutEmpty,ChatEditing,ChatExpanded,ChatCollapsed,keyboardUiMode;
+ private bool socialCaptureFrame,socialHeaderPassFrame,ChatEditing,ChatExpanded,ChatCollapsed,keyboardUiMode;
+ private string partyLayoutKey="";private string PartyLayoutKey()=>social.Members.Count+"#"+social.Invites.Count;
+ private Entity partyClose=new(70016),partyChat=new(70017);
  private bool SocialKeyboardCaptured=>ChatUiLogic.KeyboardCaptured(socialHeaderPassFrame,socialCaptureFrame,chatInput.IsValid&&Ui.IsEditing(chatInput));
  private bool SocialModalOpen=>RecipeOpen||SkillsOpen||JournalOpen||DialogueOpen||SessionOpen||MapExpanded||AppearanceOpen||SuppliesOpen||GearOpen||CompactHud&&BackpackOpen;
  private Entity chatInput=new(70001),chatExpand=new(70002),partyToggle=new(70003),partyLeave=new(70004),partyAccept=new(70005),partyDecline=new(70006),partyNext=new(70007);
@@ -22,7 +24,7 @@ public sealed partial class OathmereClient
  private string ChatChannel="nearby";private Vector4 partyRect;
  private readonly List<string> socialVisualLines=new();private readonly List<(string Type,string Extra)> socialCommands=new();
  private readonly List<ChatVisualRow> socialVisualRows=new();
- private void LayoutSocialHud(){chatLayout=ChatUiLogic.Layout(HudWidth,HudHeight,false);socialDock=ChatUiLogic.Dock(HudLayout.Calculate(HudWidth,HudHeight),chatLayout,SocialModalOpen,MapExpanded||AppearanceOpen);partyLayoutEmpty=social.Members.Count==0&&social.Invites.Count==0;}
+ private void LayoutSocialHud(){chatLayout=ChatUiLogic.Layout(HudWidth,HudHeight,false);socialDock=ChatUiLogic.Dock(HudLayout.Calculate(HudWidth,HudHeight),chatLayout,SocialModalOpen,MapExpanded||AppearanceOpen);partyLayoutKey=PartyLayoutKey();}
  private bool SocialContainsPointer()=>false;
  private void ReleaseSocialFocus(){Ui.ClearFocus();keyboardUiMode=false;}
  private void SendSocial(string type,string extra="")=>socialCommands.Add((type,extra));

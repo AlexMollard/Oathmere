@@ -48,6 +48,16 @@ export function dialogueGeometry(size,copy,scale=process.env.OATHMERE_HUD_SCALE 
  return {...result,fonts:{title:descriptor.titleFont,body:descriptor.bodyFont}};
 }
 
+// Party board controls for a roster ({names,invites,inParty}); names are measured in the shipped Source Sans 3 Bold.
+export function partyGeometry(size,roster,scale=process.env.OATHMERE_HUD_SCALE || 1){
+ hudGeometry(size,scale);
+ const gameScripts=path.resolve(process.env.OATHMERE_LAYOUT_SCRIPTS || path.join(root,'game/scripts'));
+ const font=path.resolve(gameScripts,'../assets/fonts/SourceSans3-Bold.fontcurves');
+ const result=invoke(size,scale,{party:{...roster,font}}).party;
+ if(!result)throw new Error('The selected package source does not support authored party geometry');
+ return result;
+}
+
 export function recipeGeometry(size,detail=false,scale=process.env.OATHMERE_HUD_SCALE || 1){
  hudGeometry(size,scale);
  const result=invoke(size,scale,{recipe:{detail}}).stationRecipe;

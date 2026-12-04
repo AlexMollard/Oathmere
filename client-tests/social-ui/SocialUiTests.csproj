@@ -8,6 +8,9 @@
     <Compile Include="../../game/scripts/VillageMapLayout.cs" Link="VillageMapLayout.cs" />
     <Compile Include="../../game/scripts/HudTheme.cs" Link="HudTheme.cs" />
     <Compile Include="../../game/scripts/PartyPanelLayout.cs" Link="PartyPanelLayout.cs" />
+    <Compile Include="../../game/scripts/ActivityUiLogic.cs" Link="ActivityUiLogic.cs" />
+    <Compile Include="../../game/scripts/InventoryUiLogic.cs" Link="InventoryUiLogic.cs" />
+    <Compile Include="../../game/scripts/AdventureUiLogic.cs" Link="AdventureUiLogic.cs" />
     <Compile Include="../../tools/hud-layout/FontMetrics.cs" Link="FontMetrics.cs" />
   </ItemGroup>
 </Project>

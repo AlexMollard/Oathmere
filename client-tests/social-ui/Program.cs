@@ -8,6 +8,7 @@ if(args.Contains("--last-line-only")){new OathmereClient().CheckLastLineReaderRe
 new OathmereClient().CheckFeedbackWhileReading();
 new OathmereClient().CheckModalResumeAndHeaderInput();
 new OathmereClient().CheckEmptyPartyToggle();
+new OathmereClient().CheckPartyNames();
 new OathmereClient().CheckContextEnterOwnership();
 new OathmereClient().CheckChatReaderDispatch();
 new OathmereClient().CheckChatReaderReflow();
@@ -178,38 +179,76 @@ public sealed partial class OathmereClient
 	public void CheckEmptyPartyToggle()
 	{
 		static void Check(bool value,string message){if(!value)throw new Exception(message);}
-		FontMetrics font=new(Path.GetFullPath(Path.Combine(AppContext.BaseDirectory,"../../../../../game/assets/fonts/SourceSans3-Regular.fontcurves")));
 		foreach(Vector2 size in new[]{new Vector2(416,234),new Vector2(574,323),new Vector2(640,360),new Vector2(834,469),new Vector2(1280,720)})foreach(bool expanded in new[]{false,true})
 		{
 			HudWidth=size.X;HudHeight=size.Y;ChatExpanded=expanded;LayoutSocialHud();UpdateSocial(0);
 			Ui.Activated=partyToggle.Id;Check(HandleSocialInput(),"empty Party button consumes its ordinary click");Ui.Activated=null;UpdateSocial(0);
-			Check(PartyRosterOpen&&Ui.ActiveValues[partyPanel.Id],"fresh solo party panel closes in the same frame it was opened");
-			Check(partyRect.W<=64,"empty help fits its two readable lines instead of reserving a full roster");
-			HudLayout hud=HudLayout.Calculate(HudWidth,HudHeight);Check(hud.Compact ? partyRect.Y==hud.Map.Y+hud.Map.W+8 : partyRect.Y+partyRect.W==chatLayout.Panel.Y-8,"empty help preserves compact map anchor and normal chat-bottom anchor");
+			Check(PartyRosterOpen&&Ui.ActiveValues[partyPanel.Id],"fresh solo party panel opens in the same frame it was clicked");
+			Check(partyBoard.Members==0&&partyBoard.Slots==1&&!partyBoard.InParty&&partyBoard.Invites==0,"solo board holds one hint slot, not a roster "+size+" slots "+partyBoard.Slots+" panel "+partyRect);
+			HudLayout hud=HudLayout.Calculate(HudWidth,HudHeight);Check(hud.Compact ? partyRect.Y>=hud.Map.Y+hud.Map.W+8 || MathF.Abs(partyRect.Y+partyRect.W-(hud.SessionToggle.Y-8))<.01f : partyRect.Y>=hud.DockedTop-.01f&&partyRect.Y+partyRect.W<=hud.Sidebar.Y+hud.Sidebar.W+.01f,"solo board hangs under the compact map (or rises from the Party row when cramped) and clears the desktop status line "+size);
 			Check(PartySummary.Contains("Right-click",StringComparison.Ordinal)&&PartySummary.Contains("Invite",StringComparison.Ordinal),"empty party explains the existing ordinary invitation path");
-			Vector4 text=Ui.RectValues[partyText.Id];string[] lines=PartySummary.Split('\n');
-			Check(lines.Length==2&&lines.All(line=>font.Width(line,14)<=text.Z)&&lines.Length*18<=text.W,"short explicit empty-party lines fit actual PartyPanelLayout and authored Source Sans 3 14 metrics: "+size);
-			Check(!Ui.ActiveValues[partyLeave.Id]&&!Ui.ActiveValues[partyAccept.Id]&&!Ui.ActiveValues[partyDecline.Id],"empty party hides unavailable leave/accept controls");
-			Input.MousePosition=new(partyRect.X+partyRect.Z/2,partyRect.Y+partyRect.W/2);Input.MousePressed=true;Check(HandleSocialInput()&&PartyRosterOpen,"the actual short panel still owns clicks within its visible bounds");Input.MousePressed=false;Input.MousePosition=new(-100,-100);
-			Ui.Activated=partyToggle.Id;HandleSocialInput();Ui.Activated=null;UpdateSocial(0);Check(!PartyRosterOpen&&!Ui.ActiveValues[partyPanel.Id],"second ordinary Party click closes empty panel");
+			float hint=partyBoard.Compact ? 12 : 13;Check(PartyBold.Width(PartyUiLogic.EmptyHint,hint)<=partyBoard.SlotText(0).Z,"the right-click hint fits its slot in authored Source Sans 3 Bold metrics: "+size);
+			Check(Ui.ActiveValues[partyClose.Id]==partyBoard.Titled&&(partyBoard.Titled||partyBoard.Compact)&&!Ui.ActiveValues[partyLeave.Id]&&!Ui.ActiveValues[partyChat.Id]&&!Ui.ActiveValues[partyAccept.Id]&&!Ui.ActiveValues[partyDecline.Id],"solo party shows Close and hides Leave, Party chat, Accept and Decline");
+			Input.MousePosition=new(partyRect.X+partyRect.Z/2,partyRect.Y+partyRect.W/2);Input.MousePressed=true;Check(HandleSocialInput()&&PartyRosterOpen,"the actual board still owns clicks within its visible bounds");Input.MousePressed=false;Input.MousePosition=new(-100,-100);
+			if(partyBoard.Titled){Ui.Activated=partyClose.Id;Check(HandleSocialInput()&&!PartyRosterOpen,"the close button takes the Esc path");Ui.Activated=null;}else PartyRosterOpen=false;
+			UpdateSocial(0);Check(!Ui.ActiveValues[partyPanel.Id]&&!Ui.ActiveValues[partyClose.Id],"closed board hides itself");
+			PartyRosterOpen=true;UpdateSocial(0);
+			Ui.Activated=partyToggle.Id;HandleSocialInput();Ui.Activated=null;UpdateSocial(0);Check(!PartyRosterOpen&&!Ui.ActiveValues[partyPanel.Id],"second ordinary Party click closes the board");
 			Check(sentCommands.Count==0&&socialCommands.Count==0,"empty party help does not create a party or send commands");
 		}
 		HudWidth=1280;HudHeight=720;ChatExpanded=false;LayoutSocialHud();
 		PartyRosterOpen=true;UpdateSocial(0);Vector4 emptyRect=partyRect,fullRect=PartyPanelLayout.Calculate(HudLayout.Calculate(HudWidth,HudHeight),chatLayout).Panel;
-		Input.MousePosition=new(fullRect.X+fullRect.Z/2,fullRect.Y+20);Input.MousePressed=true;
-		Check(!HandleSocialInput()&&!PartyRosterOpen,"ordinary world click in the removed empty roster area is not swallowed");Input.MousePressed=false;Input.MousePosition=new(-100,-100);
+		Check(fullRect.W>emptyRect.W,"the worst-case roster is taller than the solo hint");
+		Input.MousePosition=new(fullRect.X+fullRect.Z/2,fullRect.Y+8);Input.MousePressed=true;
+		Check(!HandleSocialInput()&&!PartyRosterOpen,"ordinary world click above the solo board is not swallowed");Input.MousePressed=false;Input.MousePosition=new(-100,-100);
 		using(var snapshot=JsonDocument.Parse("{\"party\":{\"id\":1,\"leader\":1,\"members\":[{\"id\":1,\"name\":\"Mara\",\"x\":0,\"z\":0,\"hp\":100,\"maxHp\":100,\"online\":true}]}}"))social.ReadSnapshot(snapshot.RootElement,1);
-		PartyRosterOpen=true;UpdateSocial(0);Check(PartySummary.Contains("Mara")&&!PartySummary.Contains("Right-click")&&Ui.ActiveValues[partyLeave.Id],"populated party retains members/leave instead of empty help");
-		Check(partyRect==fullRect&&partyRect!=emptyRect,"received populated party relayouts the actual hit rectangle without a viewport resize");
+		PartyRosterOpen=true;UpdateSocial(0);Check(PartySummary.Contains("Mara")&&!PartySummary.Contains("Right-click")&&Ui.ActiveValues[partyLeave.Id]&&Ui.ActiveValues[partyChat.Id],"populated party retains members, Leave and Party chat instead of empty help");
+		Check(partyBoard.Members==1&&partyBoard.Slots==3&&partyBoard.InParty&&partyRect!=emptyRect,"received populated party relayouts the actual hit rectangle without a viewport resize, with 3 empty slots");
+		Ui.Activated=partyChat.Id;Check(HandleSocialInput()&&chatFilter==2&&ChatChannel=="party"&&PartyRosterOpen&&socialCommands.Count==0,"Party chat selects the existing Party channel, keeps the board and sends nothing");Ui.Activated=null;
 		Ui.Activated=partyLeave.Id;HandleSocialInput();Ui.Activated=null;Check(socialCommands.Count==1&&socialCommands[0].Type=="party_leave","existing ordinary leave dispatch remains intact");
 		using(var snapshot=JsonDocument.Parse("{\"partyInvites\":[{\"id\":9,\"from\":2,\"name\":\"Oren\",\"expiresTick\":400}]}"))social.ReadSnapshot(snapshot.RootElement,1);
-		UpdateSocial(0);Check(PartySummary.Contains("Invite: Oren")&&!PartySummary.Contains("Right-click")&&Ui.ActiveValues[partyAccept.Id]&&Ui.ActiveValues[partyDecline.Id],"pending invitation retains its original controls/copy");
-		Check(partyRect==fullRect,"invitation controls preserve the full original roster geometry");
+		UpdateSocial(0);Check(PartySummary.Contains("Invite: Oren (20s)")&&!PartySummary.Contains("Right-click")&&Ui.ActiveValues[partyAccept.Id]&&Ui.ActiveValues[partyDecline.Id]&&!Ui.ActiveValues[partyNext.Id],"pending invitation retains its original controls and the 20 second countdown, Next only with several");
+		Check(partyBoard.Invites==1&&partyBoard.InviteCard.Z>0&&!Ui.ActiveValues[partyLeave.Id],"invitation card replaces the footer when not in a party");
 		Ui.Activated=partyAccept.Id;HandleSocialInput();Ui.Activated=null;Check(socialCommands.Count==2&&socialCommands[1]==("party_accept",",\"invite\":9"),"existing invitation acceptance preserves exact identity");
-		using(var snapshot=JsonDocument.Parse("{\"party\":null,\"partyInvites\":[]}"))social.ReadSnapshot(snapshot.RootElement,1);
-		PartyRosterOpen=true;Input.MousePosition=new(fullRect.X+fullRect.Z/2,fullRect.Y+20);Input.MousePressed=true;
-		Check(!HandleSocialInput()&&partyRect==emptyRect,"input relayouts newly empty state before testing the old full roster hitbox");Input.MousePressed=false;Input.MousePosition=new(-100,-100);
-		Console.WriteLine("Actual empty-party open/help/close dispatch passed without fake party creation.");
+		ServerTick=100;using(var snapshot=JsonDocument.Parse("{\"partyInvites\":[{\"id\":9,\"from\":2,\"name\":\"Oren\",\"expiresTick\":400},{\"id\":10,\"from\":3,\"name\":\"Ilse\",\"expiresTick\":430}]}"))social.ReadSnapshot(snapshot.RootElement,1);
+		UpdateSocial(0);Check(PartySummary.Contains("Invite: Oren (15s)")&&Ui.ActiveValues[partyNext.Id]&&partyBoard.InviteButton(2,3).Z>0,"two invitations show Next and the live countdown");
+		Ui.Activated=partyNext.Id;HandleSocialInput();Ui.Activated=null;UpdateSocial(0);Check(partyInviteIndex==1&&PartySummary.Contains("Invite: Ilse (17s)")&&socialCommands.Count==2,"Next cycles the invitation without sending a command");
+		Ui.Activated=partyDecline.Id;HandleSocialInput();Ui.Activated=null;Check(socialCommands.Count==3&&socialCommands[2]==("party_decline",",\"invite\":10"),"decline carries the shown invitation identity");
+		ServerTick=0;using(var snapshot=JsonDocument.Parse("{\"party\":null,\"partyInvites\":[]}"))social.ReadSnapshot(snapshot.RootElement,1);
+		PartyRosterOpen=true;Input.MousePosition=new(fullRect.X+fullRect.Z/2,fullRect.Y+8);Input.MousePressed=true;
+		Check(!HandleSocialInput()&&partyRect==emptyRect,"input relayouts newly empty state before testing the old roster hitbox");Input.MousePressed=false;Input.MousePosition=new(-100,-100);
+		Console.WriteLine("Actual empty-party open/help/close dispatch, Party chat, Close, invite Accept/Decline/Next and countdown passed without fake party creation.");
+	}
+	// The 32 UTF-8 byte nickname limit: the widest legal names wrap onto at most two lines, and only a name that cannot fit two lines is ended in "..."
+	public void CheckPartyNames()
+	{
+		static void Check(bool value,string message){if(!value)throw new Exception(message);}
+		string[] legal={new string('W',32),new string('M',32),new string('i',32),"Wilhelmina Featherstonehaugh","Bartholomew Alexander-Rivers","Élodie-Marguerite Beauchamp-Lé"};
+		foreach(string name in legal)Check(System.Text.Encoding.UTF8.GetByteCount(name)<=32,"the sample is within the 32 byte nickname limit: "+name);
+		foreach(bool compact in new[]{false,true})
+		{
+			float font=compact ? 13 : 14,width=PartyBoardLayout.NameWidth(PartyBoardLayout.Width,compact);float M(string text)=>PartyBold.Width(text,font);
+			foreach(string name in legal)foreach(bool you in new[]{false,true})
+			{
+				string shown=PartyUiLogic.MemberName(name,you);List<string> lines=PartyUiLogic.WrapName(shown,width,PartyBoardLayout.NameLines,M);
+				Check(lines.Count>=1 && lines.Count<=PartyBoardLayout.NameLines && lines.All(l=>M(l)<=width+.01f),$"{shown} wraps inside {width} in at most {PartyBoardLayout.NameLines} lines (compact {compact}): {string.Join("|",lines)}");
+				bool whole=string.Concat(lines).Replace(" ","")==shown.Replace(" ","");
+				Check(whole || lines[^1].EndsWith("..."),$"{shown} is shown whole or visibly ended in an ellipsis: {string.Join("|",lines)}");
+			}
+			List<string> typical=PartyUiLogic.WrapName("Bartholomew Alexander-Rivers (you)",width,PartyBoardLayout.NameLines,M);
+			Check(typical.Count==2 && !typical[^1].EndsWith("..."),"a 28 character name with (you) fits two lines whole (compact "+compact+"): "+string.Join("|",typical));
+			Check(PartyUiLogic.WrapName(new string('W',32),width,PartyBoardLayout.NameLines,M)[^1].EndsWith("..."),"the widest possible name is ended deliberately, never cut silently");
+			Check(PartyUiLogic.WrapName("Mara (you)",width,PartyBoardLayout.NameLines,M).Count==1,"a short name stays on one line");
+			float invite=PartyBoardLayout.Width-2*PartyBoardLayout.Outline-2*(compact ? 8 : 12)-2*(compact ? 8 : 10)-M("Invite:  (20s)");
+			string fitted=PartyUiLogic.Fit(new string('W',32),invite,M);Check(M(fitted)<=invite && fitted.EndsWith("..."),"a 32 byte inviter name is ended in an ellipsis inside the invite line (compact "+compact+")");
+			Check(PartyUiLogic.Fit("Oren",invite,M)=="Oren","a short inviter name is untouched");
+		}
+		Check(PartyUiLogic.Initial("élodie")=="É" && PartyUiLogic.Initial("😀x")=="😀" && PartyUiLogic.Initial("  ")=="?","portrait initial is the first scalar, upper-cased");
+		Check(PartyUiLogic.HpHigh(100) && PartyUiLogic.HpHigh(51) && !PartyUiLogic.HpHigh(50) && !PartyUiLogic.HpHigh(0),"HP ramp is red above half and amber at half or below, as the mockup");
+		Check(PartyUiLogic.HpFraction(62,100)==.62f && PartyUiLogic.HpFraction(5,0)==0,"HP fraction is health over maximum");
+		Check(PartyUiLogic.Where(true,true,"Willowmere")=="Nearby · Willowmere" && PartyUiLogic.Where(true,false,"Slate Hills")=="Slate Hills" && PartyUiLogic.Where(false,true,"Willowmere")=="Reconnecting","location line: Nearby only when visible, reconnecting when offline");
+		Check(PartyUiLogic.Countdown(400,0)==20 && PartyUiLogic.Countdown(400,381)==1 && PartyUiLogic.Countdown(400,400)==0 && PartyUiLogic.Countdown(5000,0)==20,"the invite countdown rounds up to whole seconds and never passes 20");
+		Console.WriteLine("Party names at the 32 byte limit, inviter line, initials, HP ramp, location and countdown passed in authored Source Sans 3 Bold metrics.");
 	}
 	public void CheckFeedbackWhileReading()
 	{
@@ -272,9 +311,9 @@ public sealed partial class OathmereClient
 	private int PlayerId=1,ServerTick,ChatMessageCount,partyInviteIndex;
 	private float HudWidth=1280,HudHeight=720;
 	private float HudScale=>1;
-	private float ChatInputX,ChatInputY,ChatExpandX,ChatExpandY,SessionToggleX,SessionToggleY,StopActionX,StopActionY,PartyToggleX,PartyToggleY,PartyLeaveX,PartyLeaveY,PartyAcceptX,PartyAcceptY,PartyDeclineX,PartyDeclineY;
+	private float ChatInputX,ChatInputY,ChatExpandX,ChatExpandY,SessionToggleX,SessionToggleY,StopActionX,StopActionY,PartyToggleX,PartyToggleY,PartyLeaveX,PartyLeaveY,PartyAcceptX,PartyAcceptY,PartyDeclineX,PartyDeclineY,PartyNextX,PartyNextY,PartyCloseX,PartyCloseY,PartyChatX,PartyChatY;
 	private string ChatChannel="nearby",ChatPreview="",Feedback="",socialLastFeedback="",hoverName="",InventoryActionHint="",DragItem="",SelectedItem="",PartySummary="";
-	private Entity chatInput=new(1),sessionToggle=new(2),stopButton=new(3),chatExpand=new(4),partyToggle=new(5),partyLeave=new(6),partyAccept=new(7),partyDecline=new(8),partyNext=new(9),feedbackHeading=new(10),messageText=new(11),hoverText=new(12),chatLog=new(13),partyPanel=new(14),partyText=new(15),nameBox=new(16),expandLabel=new(17),bottomPanel=new(22),chatOlder=new(23),chatNewer=new(24),chatLatest=new(25);
+	private Entity chatInput=new(1),sessionToggle=new(2),stopButton=new(3),chatExpand=new(4),partyToggle=new(5),partyLeave=new(6),partyAccept=new(7),partyDecline=new(8),partyNext=new(9),feedbackHeading=new(10),messageText=new(11),hoverText=new(12),chatLog=new(13),partyPanel=new(14),partyClose=new(26),partyChat=new(27),nameBox=new(16),expandLabel=new(17),bottomPanel=new(22),chatOlder=new(23),chatNewer=new(24),chatLatest=new(25);
 	private int ChatHistoryOffset,ChatUnreadCount,ChatHistoryRows,ChatVisibleRows,ChatDisplayedRows;private bool ChatReading,ChatCanOlder,ChatCanNewer;
 	private float ChatOlderX,ChatOlderY,ChatNewerX,ChatNewerY,ChatLatestX,ChatLatestY;
 	private readonly Entity[] chatChannels={new(18),new(19),new(20),new(21)};
@@ -291,7 +330,18 @@ public sealed partial class OathmereClient
 	private static bool Contains(Vector4 rect,Vector2 point)=>point.X>=rect.X && point.Y>=rect.Y && point.X<rect.X+rect.Z && point.Y<rect.Y+rect.W;
 	private bool SocialContainsPointer()=>socialReady && socialDock.Visible && (Contains(socialDock.Panel,HudPointer) || socialDock.HistoryVisible && (PartyRosterOpen && Contains(partyRect,HudPointer) || Ui.Contains(partyToggle,Input.MousePosition)));
 	private static bool IsSocialPartyMember(int id)=>false;
-	private void LayoutSocialHud(){chatLayout=ChatUiLogic.Layout(HudWidth,HudHeight,ChatExpanded,ChatReaderActive,ChatCollapsed);Ui.SetFontSize(chatLog,chatLayout.Font);Ui.SetFontSize(chatMeasure,chatLayout.Font);Ui.SetFontSize(chatMeasureBold,chatLayout.Font);socialDockModal=SocialModalOpen;socialDockFullscreen=MapExpanded || AppearanceOpen;socialDock=ChatUiLogic.Dock(HudLayout.Calculate(HudWidth,HudHeight),chatLayout,socialDockModal,socialDockFullscreen);hudSkins[chatExpand]=new(){Label=expandLabel};partyLayoutEmpty=social.Members.Count==0 && social.Invites.Count==0;partyRect=PartyPanelLayout.Calculate(HudLayout.Calculate(HudWidth,HudHeight),chatLayout,partyLayoutEmpty).Panel;Place(partyText,Vector2.Zero,partyRect.X+8,partyRect.Y+6,partyRect.Z-16,partyRect.W-12);}
+	private void LayoutSocialHud(){chatLayout=ChatUiLogic.Layout(HudWidth,HudHeight,ChatExpanded,ChatReaderActive,ChatCollapsed);Ui.SetFontSize(chatLog,chatLayout.Font);Ui.SetFontSize(chatMeasure,chatLayout.Font);Ui.SetFontSize(chatMeasureBold,chatLayout.Font);socialDockModal=SocialModalOpen;socialDockFullscreen=MapExpanded || AppearanceOpen;socialDock=ChatUiLogic.Dock(HudLayout.Calculate(HudWidth,HudHeight),chatLayout,socialDockModal,socialDockFullscreen);hudSkins[chatExpand]=new(){Label=expandLabel};partyLayoutKey=PartyLayoutKey();PartyPanelLayout party=PartyPanelLayout.Calculate(HudLayout.Calculate(HudWidth,HudHeight),chatLayout,PartyRosterNow(),PartyMeasure);partyRect=party.Panel;partyBoard=party.Board;}
+	// The real board is painted by OathmereParty.cs (not linked here); the layout, roster and measures it uses are real, with authored Bold metrics.
+	private PartyBoardLayout partyBoard;private readonly List<bool> partyRendered=new();
+	private void RenderPartyBoard(bool open)=>partyRendered.Add(open);
+	private PartyRoster PartyRosterNow()
+	{
+		List<string> names=new();foreach(SocialMember member in social.Members)names.Add(PartyUiLogic.MemberName(member.Name,member.Id==(ulong)PlayerId));
+		return new(names,social.Invites.Count,social.PartyId>0);
+	}
+	private string PartyLayoutKey()=>string.Join("|",PartyRosterNow().Names)+"#"+social.Invites.Count+"#"+(social.PartyId>0)+"#"+HudWidth+"x"+HudHeight;
+	private static readonly FontMetrics PartyBold=new(Path.GetFullPath(Path.Combine(AppContext.BaseDirectory,"../../../../../game/assets/fonts/SourceSans3-Bold.fontcurves")));
+	private float PartyMeasure(string text,float font)=>PartyBold.Width(text,font);
 	// Recording doubles for the other gameplay partials; the real social partial
 	// remains linked by the project and owns the call order and focus behavior.
 	private void SendCommand(string type,int target=0,Vector2 ground=default)=>sentCommands.Add(type);

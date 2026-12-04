@@ -19,11 +19,12 @@ public sealed partial class OathmereClient
 	public string ChatChannel="nearby",ChatPreview="",PartySummary="";
 	// Screen centres of the chat tabs in index order (Near|World|Party|All), for ordinary-input QA routes.
 	public string ChatTabCentres="";
-	public float ChatInputX,ChatInputY,ChatExpandX,ChatExpandY,PartyToggleX,PartyToggleY,PartyAcceptX,PartyAcceptY,PartyDeclineX,PartyDeclineY,PartyLeaveX,PartyLeaveY;
+	public float ChatInputX,ChatInputY,ChatExpandX,ChatExpandY,PartyToggleX,PartyToggleY,PartyAcceptX,PartyAcceptY,PartyDeclineX,PartyDeclineY,PartyLeaveX,PartyLeaveY,PartyNextX,PartyNextY,PartyCloseX,PartyCloseY,PartyChatX,PartyChatY;
 	private bool socialCaptureFrame,socialReady,socialHeaderPassFrame;
 	private int socialProfile,partyInviteIndex;
 	private string socialLastFeedback="";
-	private Entity chatLog,chatInput,chatExpand,chatCollapse,chatCollapseIcon,chatOlder,chatNewer,chatLatest,partyToggle,partyPanel,partyText,partyAccept,partyDecline,partyNext,partyLeave;
+	private Entity chatLog,chatInput,chatExpand,chatCollapse,chatCollapseIcon,chatOlder,chatNewer,chatLatest,partyToggle,partyPanel,partyAccept,partyDecline,partyNext,partyLeave,partyClose,partyChat;
+	private PartyBoardLayout partyBoard;
 	private readonly Entity[] chatChannels=new Entity[4];
 	private ChatLayout chatLayout;
 	private ChatDockLayout socialDock;
@@ -59,8 +60,8 @@ public sealed partial class OathmereClient
 		chatPartyBadge=Panel(Vector2.Zero,0,0,1,1);Ui.SetImageColor(chatPartyBadge,HudTheme.Error);Ui.SetImageCornerRadius(chatPartyBadge,8);
 		chatPartyBadgeText=ShellText("",11,PartyBadgeInk,HudTheme.BoldFont);Ui.SetText(chatPartyBadgeText,"");Ui.SetTextAlign(chatPartyBadgeText,UiHAlign.Center,UiVAlign.Middle);
 		chatMeasure=ShellText("",15,Vector4.Zero);Ui.SetText(chatMeasure,"");chatMeasureBold=ShellText("",15,Vector4.Zero,HudTheme.BoldFont);Ui.SetText(chatMeasureBold,"");
-		partyToggle=Button("Party",Vector2.Zero,0,0,1,1);partyPanel=FramedPanel(Vector2.Zero,0,0,1,1);partyText=TextElement(Vector2.Zero,0,0,1,1,"",12,Cream);
-		partyAccept=Button("Accept",Vector2.Zero,0,0,1,1);partyDecline=Button("Decline",Vector2.Zero,0,0,1,1);partyNext=Button("Next",Vector2.Zero,0,0,1,1);partyLeave=Button("Leave",Vector2.Zero,0,0,1,1);
+		partyToggle=Button("Party",Vector2.Zero,0,0,1,1);partyPanel=FramedPanel(Vector2.Zero,0,0,1,1);
+		BuildPartyBoard();
 		socialReady=true;LayoutSocialHud();
 	}
 	private static readonly Vector4 PartyBadgeInk=new(26/255f,13/255f,11/255f,1);
@@ -97,15 +98,30 @@ public sealed partial class OathmereClient
 		Put(sessionToggle,menu);SessionToggleX=(menu.X+menu.Z/2)*HudScale;SessionToggleY=(menu.Y+menu.W/2)*HudScale;
 		Put(stopButton,hud.HasRibbon ? default : hud.Control(3));
 		bool compact=CompactHud;
-		partyLayoutEmpty=social.Members.Count==0 && social.Invites.Count==0;
-		PartyPanelLayout party=PartyPanelLayout.Calculate(HudLayout.Calculate(HudWidth,HudHeight),chatLayout,partyLayoutEmpty);
+		partyLayoutKey=PartyLayoutKey();
+		PartyPanelLayout party=PartyPanelLayout.Calculate(HudLayout.Calculate(HudWidth,HudHeight),chatLayout,PartyRosterNow(),PartyMeasure);
 		Vector4 partyButton=party.Button;Put(partyToggle,partyButton);PartyToggleX=(partyButton.X+partyButton.Z/2)*HudScale;PartyToggleY=(partyButton.Y+partyButton.W/2)*HudScale;
 		if(hudSkins.TryGetValue(partyToggle,out HudSkin? partySkin))Ui.SetFontSize(partySkin.Label,12);
-		partyRect=party.Panel;Put(partyPanel,partyRect);
-		Place(partyText,Vector2.Zero,partyRect.X+8,partyRect.Y+6,partyRect.Z-16,partyRect.W-12);Ui.SetFontSize(partyText,14);Ui.SetClip(partyText,true);
-		Place(partyLeave,Vector2.Zero,partyRect.X+partyRect.Z-60,partyRect.Y+4,52,22);PartyLeaveX=(partyRect.X+partyRect.Z-34)*HudScale;PartyLeaveY=(partyRect.Y+15)*HudScale;
-		float y=partyRect.Y+partyRect.W-26,w=(partyRect.Z-24)/3;Place(partyAccept,Vector2.Zero,partyRect.X+6,y,w,22);Place(partyDecline,Vector2.Zero,partyRect.X+12+w,y,w,22);Place(partyNext,Vector2.Zero,partyRect.X+18+w*2,y,w,22);
-		PartyAcceptX=(partyRect.X+6+w/2)*HudScale;PartyAcceptY=(y+11)*HudScale;PartyDeclineX=(partyRect.X+12+w+w/2)*HudScale;PartyDeclineY=(y+11)*HudScale;
+		partyRect=party.Panel;partyBoard=party.Board;Put(partyPanel,partyRect);
+		// Screen centres of the board's controls, for the ordinary-input drivers; the board itself is placed by RenderPartyBoard.
+		Vector2 Centre(Vector4 r)=>r.Z>0 && r.W>0 ? new((r.X+r.Z/2)*HudScale,(r.Y+r.W/2)*HudScale) : default;
+		Vector2 close=Centre(partyBoard.Close),chat=Centre(partyBoard.Chat),leave=Centre(partyBoard.Leave);
+		PartyCloseX=close.X;PartyCloseY=close.Y;PartyChatX=chat.X;PartyChatY=chat.Y;PartyLeaveX=leave.X;PartyLeaveY=leave.Y;
+		int buttons=social.Invites.Count>1 ? 3 : 2;Vector2 accept=Centre(partyBoard.InviteButton(0,buttons)),decline=Centre(partyBoard.InviteButton(1,buttons)),next=social.Invites.Count>1 ? Centre(partyBoard.InviteButton(2,buttons)) : default;
+		if(partyBoard.Invites==0)accept=decline=next=default;
+		PartyAcceptX=accept.X;PartyAcceptY=accept.Y;PartyDeclineX=decline.X;PartyDeclineY=decline.Y;PartyNextX=next.X;PartyNextY=next.Y;
+	}
+	// Names the board shows, self marked "(you)"; the layout wraps and sizes the cards from them
+	private PartyRoster PartyRosterNow()
+	{
+		List<string> names=new();foreach(SocialMember member in social.Members)names.Add(PartyUiLogic.MemberName(member.Name,member.Id==(ulong)PlayerId));
+		return new(names,social.Invites.Count,social.PartyId>0);
+	}
+	private string PartyLayoutKey()=>string.Join("|",PartyRosterNow().Names)+"#"+social.Invites.Count+"#"+(social.PartyId>0)+"#"+PartyMetricsReady+"#"+HudWidth+"x"+HudHeight;
+	// Width of a name in the board's bold weight at a given size; before the font loads, an estimate keeps the layout finite
+	private float PartyMeasure(string text,float font)
+	{
+		Ui.SetFontSize(partyMeasure,font);float width=Ui.MeasureTextWidth(partyMeasure,text);return width>=0 ? width : text.Length*font*.55f;
 	}
 	private void SocialWelcome()
 	{
@@ -126,6 +142,8 @@ public sealed partial class OathmereClient
 	{
 		if(!root.TryGetProperty("type",out JsonElement type))return false;
 		if(type.GetString()=="welcome"){social.NewConnection();return false;}
+		// A refused social command (an invite that expired as it was answered, a busy chat) is a notice, not a protocol violation.
+		if(type.GetString()=="social_error"){if(root.TryGetProperty("message",out JsonElement refusal) && refusal.ValueKind==JsonValueKind.String)commandNotice.Show(refusal.GetString() ?? "");return true;}
 		if(type.GetString()!="social")return false;
 		if(!Connected)return true;
 		if(socialProfile!=PlayerId)SocialWelcome();

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {prepareHudGeometry,hudGeometry,contextGeometry} from '../hud_geometry.mjs';
+import {prepareHudGeometry,hudGeometry,contextGeometry,partyGeometry} from '../hud_geometry.mjs';
 import {contextRect,contextRowPoint,skillModalGeometry,gearWeaponPoint,sessionControls} from '../qualification_geometry.mjs';
 import {qualifySkillsUi} from '../skills_browser_ui.mjs';
 import {qualifyBackpackUi} from '../backpack_browser_ui.mjs';
@@ -108,5 +108,19 @@ test('skills qualification uses centered Detail and bounded Content rather than 
   const geometry=hudGeometry(result[i].canvas,'reference');
   assert.deepEqual(result[i].panel,geometry.skills?.detail??geometry.detail);
   assert.deepEqual(clicks[i*5+1],geometry.skillTile(2));
+ }
+});
+
+test('party board controls come from the compiled layout and stay on the canvas',()=>{
+ for(const size of sizes){
+  const solo=partyGeometry(size,{names:['Alex (you)'],invites:0,inParty:true},'reference');
+  const invited=partyGeometry(size,{names:['Alex (you)','Wren'],invites:2,inParty:true},'reference');
+  for(const party of [solo,invited])for(const key of ['close','chat','leave','button']){
+   if(key==='close'&&!party.titled){assert.equal(party.close,null);continue;}
+   const [x,y]=party[key];
+   assert.ok(x>0&&y>0&&x<size.w&&y<size.h,'party control on canvas: '+key);
+  }
+  assert.equal(solo.accept,null);
+  for(const key of ['accept','decline','next'])assert.ok(invited[key].every(Number.isFinite),'invite control: '+key);
  }
 });

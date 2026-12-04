@@ -18,7 +18,7 @@ public sealed partial class OathmereClient
 	private ulong socialHistoryVersion;
 	private int chatUnread;
 	private int chatFilter=3,chatScroll;
-	private bool partyLayoutEmpty;
+	private string partyLayoutKey="";
 	// RsChat's Party unread pill (client-only); the measures wrap chat rows in the body weights without the log's own font runs
 	public int ChatPartyUnread;
 	private ulong partySeenVersion;
@@ -52,7 +52,7 @@ public sealed partial class OathmereClient
 	private bool HandleSocialInput()
 	{
 		socialCaptureFrame=false;socialHeaderPassFrame=false;if(!socialReady)return false;
-		if(partyLayoutEmpty!=(social.Members.Count==0 && social.Invites.Count==0))LayoutSocialHud();
+		if(partyLayoutKey!=PartyLayoutKey())LayoutSocialHud();
 		if(ChatUiLogic.HeaderPassThrough(Ui.WasActivated(sessionToggle),Ui.WasActivated(stopButton) || Ui.WasActivated(activityStop)))
 		{
 			socialHeaderPassFrame=true;ReleaseSocialFocus();ChatEditing=false;return false;
@@ -87,15 +87,18 @@ public sealed partial class OathmereClient
 		if(socialDock.HistoryVisible && ChatExpanded && Ui.WasActivated(chatOlder)){ScrollChat(chatScroll+ChatReaderRows);ReleaseSocialFocus();return true;}
 		if(socialDock.HistoryVisible && ChatExpanded && Ui.WasActivated(chatNewer)){ScrollChat(chatScroll-ChatReaderRows);ReleaseSocialFocus();return true;}
 		if(socialDock.HistoryVisible && ChatReaderActive && Ui.WasActivated(chatLatest)){ScrollChat(0);ReleaseSocialFocus();return true;}
-		for(int i=0;i<chatChannels.Length;i++)if(Ui.WasActivated(chatChannels[i]))
+		// The board's Party chat button picks the same Party tab (index 2) as the tab itself.
+		int picked=-1;for(int i=0;i<chatChannels.Length;i++)if(Ui.WasActivated(chatChannels[i]))picked=i;
+		if(PartyRosterOpen && Ui.WasActivated(partyChat))picked=2;
+		if(picked>=0)
 		{
-			chatFilter=i;ChatChannel=ChatUiLogic.Channel(i).Wire;chatScroll=chatUnread=chatPinnedRows=0;chatReadingAnchor=null;LayoutSocialHud();
+			chatFilter=picked;ChatChannel=ChatUiLogic.Channel(picked).Wire;chatScroll=chatUnread=chatPinnedRows=0;chatReadingAnchor=null;LayoutSocialHud();
 			Ui.SetPlaceholder(chatInput,"["+ChatChannel+"] Enter to chat...");ReleaseSocialFocus();return true;
 		}
 		if(Ui.WasActivated(partyToggle)){PartyRosterOpen=!PartyRosterOpen;ReleaseSocialFocus();return true;}
 		if(PartyRosterOpen)
 		{
-			if(Input.IsKeyPressed(Key.Escape)){PartyRosterOpen=false;ReleaseSocialFocus();return true;}
+			if(Input.IsKeyPressed(Key.Escape) || Ui.WasActivated(partyClose)){PartyRosterOpen=false;ReleaseSocialFocus();return true;}
 			if(Ui.WasActivated(partyLeave)){SendSocial("party_leave");ReleaseSocialFocus();return true;}
 			if(social.Invites.Count>0)
 			{
@@ -209,17 +212,20 @@ public sealed partial class OathmereClient
 	}
 	private void UpdatePartyUi()
 	{
-		if(partyLayoutEmpty!=(social.Members.Count==0 && social.Invites.Count==0))LayoutSocialHud();
-		bool compact=HudLayout.Calculate(HudWidth,HudHeight).Compact,visible=socialDock.HistoryVisible;
+		if(partyLayoutKey!=PartyLayoutKey())LayoutSocialHud();
+		bool visible=socialDock.HistoryVisible,open=PartyRosterOpen && visible;
 		if(hudSkins.TryGetValue(partyToggle,out HudSkin? toggle))Ui.SetText(toggle.Label,"Party "+social.Members.Count+"/4"+(social.Invites.Count>0 ? " !" : ""));
-		SetHudActive(partyToggle,Connected && visible && !ribbonShown);SetHudActive(partyPanel,PartyRosterOpen && visible);partyText.SetActive(PartyRosterOpen && visible);
-		SetHudActive(partyLeave,PartyRosterOpen && social.PartyId>0 && visible);
-		bool invited=PartyRosterOpen && social.Invites.Count>0 && visible;
+		SetHudActive(partyToggle,Connected && visible && !ribbonShown);SetHudActive(partyPanel,open);SetHudActive(partyClose,open && partyBoard.Titled);
+		// Party chat and Leave only mean something inside a party
+		SetHudActive(partyLeave,open && social.PartyId>0);SetHudActive(partyChat,open && social.PartyId>0);
+		bool invited=open && social.Invites.Count>0;
 		SetHudActive(partyAccept,invited);SetHudActive(partyDecline,invited);SetHudActive(partyNext,invited && social.Invites.Count>1);
+		// Plain-text roster for the QA state API and ordinary-input routes; the board draws the same data.
 		List<string> rows=new(){"PARTY "+social.Members.Count+"/4 (* leader)"};
 		if(social.Members.Count==0 && social.Invites.Count==0)rows.Add("Right-click player: Invite");
-		foreach(SocialMember member in social.Members)rows.Add((member.Id==social.Leader ? "* " : "  ")+ChatUiLogic.Clip(member.Name,compact ? 12 : 18)+" / "+(member.Online ? member.Health+" HP" : "reconnecting"));
-		if(social.Invites.Count>0){SocialInvite invite=social.Invites[partyInviteIndex%social.Invites.Count];ulong now=(ulong)Math.Max(0,ServerTick),remaining=invite.ExpiresTick>now ? Math.Min(400,invite.ExpiresTick-now) : 0;rows.Add("Invite: "+ChatUiLogic.Clip(invite.Name,14)+" ("+((remaining+19)/20)+"s)");}
-		PartySummary=string.Join("\n",rows);Ui.SetText(partyText,PartySummary);
+		foreach(SocialMember member in social.Members)rows.Add((member.Id==social.Leader ? "* " : "  ")+member.Name+" / "+(member.Online ? member.Health+" HP" : "reconnecting"));
+		if(social.Invites.Count>0){SocialInvite invite=social.Invites[partyInviteIndex%social.Invites.Count];rows.Add("Invite: "+invite.Name+" ("+PartyUiLogic.Countdown(invite.ExpiresTick,(ulong)Math.Max(0,ServerTick))+"s)");}
+		PartySummary=string.Join("\n",rows);
+		RenderPartyBoard(open);
 	}
 }

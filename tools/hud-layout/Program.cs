@@ -40,7 +40,7 @@ if(request.RootElement.TryGetProperty("point",out _))
 }
 float[] Rect(Vector4 r)=>new[]{r.X*scale,r.Y*scale,r.Z*scale,r.W*scale};
 float[] Center(Vector4 r)=>new[]{(r.X+r.Z/2)*scale,(r.Y+r.W/2)*scale};
-object? chat=null,context=null,vitals=null,detail=null,detailClose=null,journalClose=null,health=null,gear=null,dialogue=null,partyToggleRect=null,journeyTrack=null,journalPanels=null;
+object? chat=null,context=null,vitals=null,detail=null,detailClose=null,journalClose=null,health=null,gear=null,dialogue=null,partyToggleRect=null,journeyTrack=null,journalPanels=null,party=null;
 object? stationRecipe=null;
 #if STATION_RECIPES
 if(request.RootElement.TryGetProperty("recipe",out JsonElement recipeRequest))
@@ -52,6 +52,18 @@ if(request.RootElement.TryGetProperty("recipe",out JsonElement recipeRequest))
 #endif
 #if PARTY_LAYOUT
 partyToggleRect=Rect(PartyPanelLayout.Calculate(hud,ChatUiLogic.Layout(w/scale,h/scale,false)).Button);
+// Board geometry for a described roster, measured in the shipped Bold weight like the runtime.
+if(request.RootElement.TryGetProperty("party",out JsonElement partyRequest))
+{
+	FontMetrics bold=new(partyRequest.GetProperty("font").GetString() ?? "");
+	string[] partyNames=partyRequest.GetProperty("names").EnumerateArray().Select(n=>n.GetString() ?? "").ToArray();
+	PartyRoster roster=new(partyNames,partyRequest.GetProperty("invites").GetInt32(),partyRequest.GetProperty("inParty").GetBoolean());
+	PartyPanelLayout partyLayout=PartyPanelLayout.Calculate(hud,ChatUiLogic.Layout(w/scale,h/scale,false),roster,(text,font)=>bold.Width(text,font));
+	PartyBoardLayout b=partyLayout.Board;int invites=b.Invites>1 ? 3 : 2;
+	party=new{panel=Rect(partyLayout.Panel),button=hud.HasRibbon ? Center(hud.RibbonSlot(4)) : Center(partyLayout.Button),titled=b.Titled,close=b.Titled ? Center(b.Close) : null,chat=b.InParty ? Center(b.Chat) : null,leave=b.InParty ? Center(b.Leave) : null,
+		accept=b.Invites>0 ? Center(b.InviteButton(0,invites)) : null,decline=b.Invites>0 ? Center(b.InviteButton(1,invites)) : null,next=b.Invites>1 ? Center(b.InviteButton(2,invites)) : null,
+		cards=Enumerable.Range(0,b.Members).Select(i=>Rect(b.Card(i))).ToArray(),inviteCard=b.Invites>0 ? Rect(b.InviteCard) : null};
+}
 #endif
 #if APPROVED_HUD
 object Chat(bool expanded,bool reading=false,bool collapsed=false)
@@ -135,7 +147,7 @@ cameraOrbit=new{yawPerPhysicalPixel=PerspectiveCameraMath.OrbitDrag(Vector2.Unit
 cameraOrbit=new{yawPerPhysicalPixel=PerspectiveCameraMath.OrbitDrag(Vector2.UnitX).X,pitchPerPhysicalPixel=PerspectiveCameraMath.OrbitDrag(Vector2.UnitY).Y,normalizedToDisplayPoints=false,displayScale=density};
 #endif
 Console.WriteLine(JsonSerializer.Serialize(new {
-	size=new{w,h,displayScale=density},scale,compact=hud.Compact,cameraOrbit,partyToggleRect,stationRecipe,cell=hud.SlotSize*scale,pitch=hud.Pitch*scale,width=hud.Sidebar.Z*scale,x=hud.Sidebar.X*scale,y=hud.Sidebar.Y*scale,header=hud.Header*scale,
+	size=new{w,h,displayScale=density},scale,compact=hud.Compact,cameraOrbit,partyToggleRect,party,stationRecipe,cell=hud.SlotSize*scale,pitch=hud.Pitch*scale,width=hud.Sidebar.Z*scale,x=hud.Sidebar.X*scale,y=hud.Sidebar.Y*scale,header=hud.Header*scale,
 	sidebar=Rect(hud.Sidebar),slotRects=Enumerable.Range(0,28).Select(i=>Rect(hud.Slot(i))).ToArray(),
 	equipmentRect=Rect(hud.Equipment),weapon=Center(hud.Equipment),tabs=new{bag=Center(hud.Tab(0)),skills=Center(hud.Tab(1)),journal=Center(hud.Tab(2)),gear=Center(hud.Tab(3))},tabRects=Enumerable.Range(0,4).Select(i=>Rect(hud.Tab(i))).ToArray(),vitals,detail,detailClose,journeyTrack,health,chat,context,gear,dialogue,session=Rect(hud.Session),sessionToggle=Center(hud.SessionToggle),sessionToggleRect=Rect(hud.SessionToggle),
 	map=Rect(hud.Map),mapTitle,minimap,expandedMap=Rect(map.Panel),mapViewport=Rect(map.Viewport),mapControls=Enumerable.Range(0,6).Select(i=>Center(map.Control(i))).ToArray(),worldPoint,mapClose=new[]{(map.Panel.X+map.Panel.Z-37)*scale,(map.Panel.Y+15)*scale},
