@@ -31,4 +31,20 @@ OathmereIcons.ttf and OathmereIcons.fontcurves are produced by:
 python tools/build_icon_font.py --packer <AssetPacker.exe>
 (it runs AssetPacker bake-font game/assets/fonts/OathmereIcons.ttf game/assets/fonts).
 
-Roboto remains the body/control font supplied by AetherCore under Apache 2.0.
+Source Sans 3 is the body/control font (HudTheme.BodyFont), as the Ember forge
+mockups use it, in Regular (400), SemiBold (600) and Bold (700).
+Source: https://github.com/google/fonts/tree/main/ofl/sourcesans3 (SourceSans3[wght].ttf)
+Copyright 2010-2020 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'.
+License: SIL Open Font License 1.1; see SourceSans3-OFL.txt.
+
+source/SourceSans3-VF.ttf is the original Google Fonts variable font, renamed only at
+the file level. It sits in source/ so the editor's automatic font bake and the web
+publish (both read this folder only, not subfolders) never bake or ship its default
+instance, which is ExtraLight (wght 200). Each weight is a named instance baked by:
+AssetPacker bake-font game/assets/fonts/source/SourceSans3-VF.ttf game/assets/fonts --axis wght=400 --name SourceSans3-Regular
+AssetPacker bake-font game/assets/fonts/source/SourceSans3-VF.ttf game/assets/fonts --axis wght=600 --name SourceSans3-SemiBold
+AssetPacker bake-font game/assets/fonts/source/SourceSans3-VF.ttf game/assets/fonts --axis wght=700 --name SourceSans3-Bold
+Scripts name the weight files exactly (SourceSans3-Regular, -SemiBold, -Bold).
+
+Roboto is still supplied by AetherCore under Apache 2.0 as the engine default; the
+game no longer draws with it.

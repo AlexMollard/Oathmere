@@ -1,7 +1,9 @@
 using System.Numerics;
 
 static void Check(bool value,string message){if(!value)throw new Exception(message);}
-FontMetrics font=new(Path.GetFullPath(Path.Combine(AppContext.BaseDirectory,"../../../../../engine/AetherCore/resources/fonts/Roboto-Regular.fontcurves")));
+// The game's body font (HudTheme.BodyFont), and its Bold for the button and tab labels drawn in it
+FontMetrics font=new(Path.GetFullPath(Path.Combine(AppContext.BaseDirectory,"../../../../../game/assets/fonts/SourceSans3-Regular.fontcurves")));
+FontMetrics bold=new(Path.GetFullPath(Path.Combine(AppContext.BaseDirectory,"../../../../../game/assets/fonts/SourceSans3-Bold.fontcurves")));
 string[] labels={"Bag","Skills","Journal","Gear"};
 foreach(Vector2 size in new[]{new Vector2(1280,720),new Vector2(1374,773),new Vector2(834,469),new Vector2(574,323),new Vector2(416,234)})foreach(float density in new[]{1f,2f})
 {
@@ -11,7 +13,7 @@ foreach(Vector2 size in new[]{new Vector2(1280,720),new Vector2(1374,773),new Ve
   var tab=hud.Tab(i);
   // The desktop ribbon shows the mockup's glyphs in 40 unit cells; worded tabs remain on compact and tiny.
   if(hud.HasRibbon){Check(tab.Z==40&&tab.W==40,"ribbon tab is a 40 unit glyph cell");for(int j=0;j<i;j++){var other=hud.Tab(j);Check(MathF.Abs(tab.Y-other.Y)>=44,"ribbon targets retain independent gaps");}continue;}
-  Check(font.Width(labels[i],type)<=tab.Z-6,$"all shipped glyphs fit label inset: {labels[i]} {size} DPR{density}");if(i>0)Check(tab.X>=hud.Tab(i-1).X+hud.Tab(i-1).Z+4,"tab targets retain independent gaps");
+  Check(bold.Width(labels[i],type)<=tab.Z-6,$"all shipped glyphs fit label inset: {labels[i]} {size} DPR{density}");if(i>0)Check(tab.X>=hud.Tab(i-1).X+hud.Tab(i-1).Z+4,"tab targets retain independent gaps");
  }
 }
 var normal=HudLayout.Calculate(1280,720);var chat=ChatUiLogic.Layout(1280,720,false);
@@ -23,12 +25,12 @@ Check(chat.Panel.Z==508&&chat.Panel.W==244&&chat.Log.Y-chat.Panel.Y==4+38+2&&cha
 float area=normal.Sidebar.Z*normal.Sidebar.W+chat.Panel.Z*chat.Panel.W+MinimapLayout.For(normal).OpaqueArea+normal.Vitals.Z*normal.Vitals.W+normal.Ribbon.Z*normal.Ribbon.W+normal.XpPill.Z*normal.XpPill.W;
 Check(area/(1280*720)<=.32f,"opaque persistent area remains within the Ember 32 percent budget");
 // The chat's text tabs and More/Less fit their labels at every tier, open or collapsed. RsChat's widths come from
-// Source Sans 3 with 14 unit padding; Roboto is wider, so the shipped glyphs keep at least 8 units a side on desktop.
+// Source Sans 3 with 14 unit padding; checked in Bold, the active tab's weight, at least 8 units a side on desktop.
 foreach(Vector2 size in new[]{new Vector2(1280,720),new Vector2(834,469),new Vector2(640,360),new Vector2(574,323),new Vector2(416,234)})foreach(bool collapsed in new[]{false,true})
 {
  var tabs=ChatUiLogic.Layout(size.X,size.Y,false,false,collapsed);bool small=!tabs.Desktop;float tabFont=small ? 12 : 14;
- for(int i=0;i<4;i++)Check(font.Width(ChatUiLogic.TabLabel(i,small),tabFont)+(small ? 8 : 16)<=tabs.Channel(i).Z,$"chat tab label fits {ChatUiLogic.TabLabel(i,small)} {size}");
- if(!collapsed)foreach(string label in new[]{"More","Less"})Check(font.Width(label,tabFont)+8<=tabs.Expand.Z,$"{label} fits {size}");
+ for(int i=0;i<4;i++)Check(bold.Width(ChatUiLogic.TabLabel(i,small),tabFont)+(small ? 8 : 16)<=tabs.Channel(i).Z,$"chat tab label fits {ChatUiLogic.TabLabel(i,small)} {size}");
+ if(!collapsed)foreach(string label in new[]{"More","Less"})Check(bold.Width(label,tabFont)+8<=tabs.Expand.Z,$"{label} fits {size}");
 }
 var metrics=QuestTracker.For(false);float rowWidth=normal.Objective.Z-30-22;
 foreach(int stage in Enumerable.Range(0,5))foreach(bool hasBlade in new[]{false,true})foreach(int supply in new[]{0,2})
@@ -56,10 +58,10 @@ foreach(Vector2 size in new[]{new Vector2(1280,720),new Vector2(834,469),new Vec
  foreach(var rect in new[]{layout.Input,layout.Expand,layout.Latest,layout.Older,layout.Newer})if(rect.Z>0)Check(Inside(rect,layout.Panel),"visible reader target stays inside dock");
  Check(layout.Input.Z>=24&&!Overlap(layout.Input,layout.Latest)&&!Overlap(layout.Latest,layout.Expand)&&!Overlap(layout.Input,layout.Expand),"reading footer never collides or hides draft target");
  Check((layout.Latest.Z>0)==reading&&(layout.Older.Z>0)==expanded&&(layout.Newer.Z>0)==expanded,"history targets are absent in unsupported modes");
- if(expanded){Check(!Overlap(layout.Log,layout.Older)&&!Overlap(layout.Log,layout.Newer),"page rail never covers message text");foreach(string label in new[]{"Older","Newer"})Check(font.Width(label,12)+6<=layout.Older.Z,"labelled page controls fit shipped glyphs");}
+ if(expanded){Check(!Overlap(layout.Log,layout.Older)&&!Overlap(layout.Log,layout.Newer),"page rail never covers message text");foreach(string label in new[]{"Older","Newer"})Check(bold.Width(label,12)+6<=layout.Older.Z,"labelled page controls fit shipped glyphs");}
  // RsChat pads its lines 12 units inside the outline on desktop (was 8 for every tier); compact keeps 8.
  else Check(layout.Log.Z==layout.Panel.Z-2*ChatLayout.Outline-(layout.Desktop ? 24 : 8),"default history retains full text width");
- if(reading)Check(font.Width("Latest +64",12)+6<=layout.Latest.Z,"maximum unread Latest label fits without shrinking");
+ if(reading)Check(bold.Width("Latest +64",12)+6<=layout.Latest.Z,"maximum unread Latest label fits without shrinking");
 }
 var messages=Enumerable.Range(1,20).Select(i=>new SocialMessage((ulong)i,0,"chat","nearby",7,"Mara","A short message "+i,0)).ToList();
 List<ChatVisualRow> Visual(float width)=>ChatUiLogic.HistoryRows(messages,"all",_=>false,1,width,text=>font.Width(text,14),1);

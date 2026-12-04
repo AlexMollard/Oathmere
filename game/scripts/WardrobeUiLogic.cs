@@ -128,9 +128,33 @@ public static class WardrobeUiLogic
 	public const float CardWidth=260,CardPad=14,CardHeader=37,CardLine=19,CardFootLine=18;
 	// Tiny viewports narrow the card so it still fits beside the doll's outer slots
 	public static float CardWidthFor(Vector2 viewport)=>MathF.Min(CardWidth,MathF.Floor(viewport.X*.45f));
-	public static float CardHeight(int descriptionLines,int footerLines)=>12+CardHeader+8+descriptionLines*CardLine+(footerLines>0 ? 17+footerLines*CardFootLine : 0)+12;
+	public static float CardHeight(int descriptionLines,int footerLines,int nextRows=0)=>12+CardHeader+8+descriptionLines*CardLine+(footerLines>0 ? 17+footerLines*CardFootLine : 0)+NextHeight(nextRows)+12;
 	// The card's subtitle carries the stat the game models for that piece; no hit formula is invented.
 	public static string CardSubtitle(bool weapon,int damage,int defense)=>weapon ? $"WIELDED - DAMAGE {damage}" : $"WORN - DEFENSE {defense}";
+	// RsGear's "Next:" row: the weapon with the lowest Combat requirement above the wielded one's (the stronger on a tie); none past the last.
+	public static string? NextWeapon(IEnumerable<(string Id,int RequiredCombat,int Damage)> weapons,int wieldedRequired)
+	{
+		(string Id,int RequiredCombat,int Damage)? best=null;
+		foreach(var w in weapons)if(w.RequiredCombat>wieldedRequired && (best==null || w.RequiredCombat<best.Value.RequiredCombat || w.RequiredCombat==best.Value.RequiredCombat && w.Damage>best.Value.Damage))best=w;
+		return best?.Id;
+	}
+	// The Next row wrapped by measure, with the bold name and requirement mapped onto the wrapped text (breaks drop the space they replace).
+	public static (List<string> Rows,int NameStart,int NameLength,int RequiredStart,int RequiredLength) NextRows(string name,int required,float width,Func<string,float> measure)
+	{
+		string prefix="Next: ",text=prefix+name+" - wield at Combat "+required.ToString(System.Globalization.CultureInfo.InvariantCulture);
+		List<string> rows=ChatUiLogic.WrapMeasured(text,width,measure);
+		int[] map=new int[text.Length];int next=0,joined=0;
+		foreach(string row in rows)
+		{
+			int start=text.IndexOf(row,next,StringComparison.Ordinal);if(start<0)start=next;
+			for(int i=0;i<row.Length && start+i<map.Length;i++)map[start+i]=joined+i;
+			next=start+row.Length;joined+=row.Length+1;
+		}
+		int nameEnd=prefix.Length+name.Length-1,reqStart=text.LastIndexOf(' ')+1;
+		return (rows,map[prefix.Length],map[nameEnd]+1-map[prefix.Length],map[reqStart],map[text.Length-1]+1-map[reqStart]);
+	}
+	public const float NextLine=18,NextIcon=24;
+	public static float NextHeight(int rows)=>rows>0 ? 8+1+8+MathF.Max(NextIcon,rows*NextLine) : 0;
 	public static string CardFooter(int value,float weight,int requiredCombat)=>$"Value {value} coins / Weight {weight:0.#}"+(requiredCombat>1 ? $"\nRequires Combat {requiredCombat}" : "");
 	// Beside the board as in the mockup, centred on the hovered slot; where the board has no room on its left, beside or around the slot itself.
 	public static Vector4 CardRect(Vector4 board,Vector4 slot,Vector2 size,Vector2 viewport)

@@ -8,9 +8,9 @@ public sealed partial class OathmereClient
 	private sealed class HudSkin
 	{
 		public Entity Body,Label,Trim,Shadow,Highlight,Grain;public Entity[] Studs=Array.Empty<Entity>();
-		public bool Button,Primary,Danger,Selected,Enabled=true,ShowStuds,Flat,TopStuds;
-		// RsChat carries studs on its top corners only; studs 0 and 1 are the top pair.
-		public bool StudShown(int corner)=>ShowStuds && (!TopStuds || corner<2);
+		public bool Button,Primary,Danger,Selected,Enabled=true,ShowStuds,Flat,TopStuds,BoldLabel=true,OuterRing,ForgeStuds;
+		// RsChat carries studs on its top corners only; studs 0 and 1 are the top pair. Corners run TL, TR, BR, BL.
+		public bool StudShown(int corner)=>ShowStuds && (!TopStuds || corner<2) && (!ForgeStuds || corner!=1);
 		public IEnumerable<Entity> Layers()
 		{
 			yield return Shadow;yield return Trim;yield return Body;yield return Highlight;
@@ -38,7 +38,7 @@ public sealed partial class OathmereClient
 			Ui.SetButtonLabel(entity,"");Entity text=hudWidgets.Own(Ui.CreateText(canvas,label));skin.Label=text;
 			// An empty CreateText shows the engine's placeholder; glyph-only buttons clear it explicitly.
 			if(label.Length==0)Ui.SetText(text,"");
-			Ui.SetTextColor(text,HudTheme.Text);Ui.SetTextAlign(text,UiHAlign.Center,UiVAlign.Middle);Ui.SetTextWrap(text,false);Ui.SetClip(text,true);Ui.SetFont(text,"Roboto");Ui.SetFontSize(text,HudTheme.ButtonFont);
+			Ui.SetTextColor(text,HudTheme.Text);Ui.SetTextAlign(text,UiHAlign.Center,UiVAlign.Middle);Ui.SetTextWrap(text,false);Ui.SetClip(text,true);Ui.SetFont(text,HudTheme.BoldFont);Ui.SetFontSize(text,HudTheme.ButtonFont);
 			Ui.SetTextShadow(text,new(0,0,0,.6f),new(0,1));
 		}
 		else
@@ -76,12 +76,14 @@ public sealed partial class OathmereClient
 			Put(skin.Label,HudTheme.ButtonLabel(rect));Ui.SetFontSize(skin.Label,HudHeight<570 ? HudTheme.CompactButtonFont : HudTheme.ButtonFont);
 			return;
 		}
-		Put(skin.Trim,HudTheme.PanelTrim(rect));Put(skin.Body,HudTheme.PanelBody(rect));Put(skin.Grain,HudTheme.PanelGrain(rect));Put(skin.Highlight,HudTheme.PanelHighlight(rect));
+		// An outer-ring board keeps its body on the mockup's box and wears the ring and studs outside it, as RsGear and RsSkills do.
+		Vector4 frame=skin.OuterRing ? HudTheme.Shrink(rect,-HudTheme.BodyInset) : rect;
+		Put(skin.Shadow,frame);Put(skin.Trim,HudTheme.PanelTrim(frame));Put(skin.Body,HudTheme.PanelBody(frame));Put(skin.Grain,HudTheme.PanelGrain(frame));Put(skin.Highlight,HudTheme.PanelHighlight(frame));
 		skin.ShowStuds=HudTheme.HasStuds(rect);
 		for(int i=0;i<skin.Studs.Length;i++)
 		{
-			Vector2 center=HudTheme.StudCenter(rect,i);Entity stud=skin.Studs[i];
-			Ui.SetAnchors(stud,anchor,anchor);Ui.SetPivot(stud,new(.5f,.5f));Ui.SetRect(stud,center.X,center.Y,HudTheme.StudSize,HudTheme.StudSize);
+			Vector2 center=skin.ForgeStuds ? HudTheme.OuterStudCenter(skin.OuterRing ? rect : HudTheme.PanelGrain(rect),i) : HudTheme.StudCenter(rect,i);Entity stud=skin.Studs[i];
+			Ui.SetAnchors(stud,anchor,anchor);Ui.SetPivot(stud,new(.5f,.5f));float size=skin.ForgeStuds ? 8 : HudTheme.StudSize;Ui.SetRect(stud,center.X,center.Y,size,size);
 			stud.SetActive(skin.StudShown(i) && entity.ActiveInHierarchy);
 		}
 	}
@@ -132,6 +134,13 @@ public sealed partial class OathmereClient
 		skin.TopStuds=true;Ui.SetImageColor(skin.Grain,Vector4.Zero);
 		Ui.SetImageGradient(skin.Body,UiGradient.Linear,new(56/255f,50/255f,48/255f,1),new(39/255f,35/255f,33/255f,1),new(29/255f,26/255f,25/255f,1),.55f,170);
 	}
+	// RsGear/RsSkills boards: the 1 dark, 2 iron, 1 dark ring sits outside the mockup's box, and 8 unit studs ride 5 units
+	// outside its corners, all but the close button's. A rect that is the mockup box itself (Gear) wears the ring outside;
+	// one sized to box plus ring (Skills) keeps the inward ring and only moves its studs.
+	private void StyleForgeBoard(Entity panel,bool ringOutside)
+	{
+		if(hudSkins.TryGetValue(panel,out HudSkin? skin)){skin.ForgeStuds=true;skin.OuterRing=ringOutside;}
+	}
 	// Text tabs without chrome (RsChat channels): a faint ember wash marks hover and selection.
 	private void StyleFlat(Entity entity)
 	{
@@ -148,6 +157,8 @@ public sealed partial class OathmereClient
 			Ui.SetImageColor(skin.Trim,Vector4.Zero);Ui.SetImageColor(skin.Highlight,Vector4.Zero);
 			Ui.SetImageColor(skin.Body,new(HudTheme.Accent.X,HudTheme.Accent.Y,HudTheme.Accent.Z,selected ? .14f : hover || focus ? .06f : 0));
 			Ui.SetTextColor(skin.Label,!enabled ? HudTheme.Muted : selected ? HudTheme.TextBright : hover || focus ? HudTheme.Text : HudTheme.Muted);
+			// RsChat's active tab is 700, the others 600
+			if(skin.BoldLabel!=selected){skin.BoldLabel=selected;Ui.SetFont(skin.Label,selected ? HudTheme.BoldFont : HudTheme.SemiBoldFont);}
 			return;
 		}
 		Vector4 rest=skin.Danger ? HudTheme.Danger : selected ? HudTheme.Selected : skin.Primary ? HudTheme.Primary : HudTheme.Body;
@@ -245,7 +256,7 @@ public sealed partial class OathmereClient
 		if(healthText.IsValid)healthText.SetActive(false);
 		healthText=TextElement(Vector2.Zero,0,0,1,1,"",13,HudTheme.Text);Ui.SetTextWrap(healthText,false);Ui.SetClip(healthText,true);
 		healthTrack=Panel(Vector2.Zero,0,0,1,1);healthFill=Panel(Vector2.Zero,0,0,1,1);StyleProgressBar(healthTrack,healthFill);Ui.SetImageColor(healthFill,HudTheme.Health);
-		weaponSocket=FramedPanel(Vector2.Zero,0,0,1,1);coinsText=TextElement(Vector2.Zero,0,0,1,1,"",13,Gold);Ui.SetTextWrap(coinsText,false);Ui.SetClip(coinsText,true);
+		weaponSocket=FramedPanel(Vector2.Zero,0,0,1,1);coinsText=TextElement(Vector2.Zero,0,0,1,1,"",13,Gold);Ui.SetFont(coinsText,HudTheme.BoldFont);Ui.SetTextWrap(coinsText,false);Ui.SetClip(coinsText,true);
 	}
 	private void LayoutPlayerHeader()
 	{

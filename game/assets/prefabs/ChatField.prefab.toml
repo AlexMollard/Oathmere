@@ -13,7 +13,7 @@ anchor_max = [0.0, 0.0]
 offset_min = [0.0, 0.0]
 offset_max = [1.0, 1.0]
 [entities.ui_text_box]
-font = 'Roboto'
+font = 'SourceSans3-Regular'
 pixel_size = 15.0
 corner_radius = 0.0
 bg_color = [0.0, 0.0, 0.0, 0.0]

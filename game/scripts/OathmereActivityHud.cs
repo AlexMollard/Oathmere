@@ -40,7 +40,7 @@ public sealed partial class OathmereClient
 	private void BuildActivityHud()
 	{
 		activityPanel=FramedPanel(Vector2.Zero,0,0,1,1);activityIcon=ItemImage(canvas);
-		activityTitle=TextElement(Vector2.Zero,0,0,1,1,"",15,Gold);activityDetail=TextElement(Vector2.Zero,0,0,1,1,"",14,Cream);
+		activityTitle=TextElement(Vector2.Zero,0,0,1,1,"",15,Gold);Ui.SetFont(activityTitle,HudTheme.BoldFont);activityDetail=TextElement(Vector2.Zero,0,0,1,1,"",14,Cream);
 		activityTrack=Panel(Vector2.Zero,0,0,1,1);Ui.SetImageColor(activityTrack,HudTheme.Inset);
 		activityFill=Panel(Vector2.Zero,0,0,1,1);StyleProgressBar(activityTrack,activityFill);Ui.SetImageColor(activityFill,HudTheme.Accent);
 		activityReceipt=TextElement(Vector2.Zero,0,0,1,1,"",12,Gold);

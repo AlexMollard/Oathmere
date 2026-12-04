@@ -93,7 +93,7 @@ public sealed partial class OathmereClient
 	}
 	private void BuildGearBoard()
 	{
-		gearPanel=FramedPanel(Vector2.Zero,0,0,1,1);
+		gearPanel=FramedPanel(Vector2.Zero,0,0,1,1);StyleForgeBoard(gearPanel,true);
 		gearRuleLeft=Panel(Vector2.Zero,0,0,1,1);StyleTitleRule(gearRuleLeft,true);gearRuleRight=Panel(Vector2.Zero,0,0,1,1);StyleTitleRule(gearRuleRight,false);
 		gearTitle=GearText("GEAR",14,HudTheme.Text,UiHAlign.Center,HudTheme.HeadingFont);Ui.SetTextShadow(gearTitle,new(0,0,0,1),new(0,-1));
 		gearClose=GlyphButton(OathmereIcons.Close);
@@ -101,9 +101,9 @@ public sealed partial class OathmereClient
 		{
 			statTiles[i]=Panel(Vector2.Zero,0,0,1,1);StyleGearTile(statTiles[i]);
 			statIcons[i]=GearText(StatGlyphs[i],14,StatColors[i],UiHAlign.Center,OathmereIcons.Family);
-			statLabels[i]=GearText(StatNames[i],10,GearLabel);statValues[i]=GearText("",20,HudTheme.TextBright);
+			statLabels[i]=GearText(StatNames[i],10,GearLabel,UiHAlign.Left,HudTheme.BoldFont);Track(statLabels[i],10,HudTheme.LabelTracking);statValues[i]=GearText("",20,HudTheme.TextBright,UiHAlign.Left,HudTheme.BoldFont);
 		}
-		statDelta=GearText("",12,HudTheme.Accent);
+		statDelta=GearText("",12,HudTheme.Accent,UiHAlign.Left,HudTheme.BoldFont);
 		// The doll's inset well with the mockup's faint crosshair and circle
 		dollWell=Panel(Vector2.Zero,0,0,1,1);Ui.SetImageColor(dollWell,Vector4.One);Ui.SetImageCornerRadius(dollWell,3);
 		Ui.SetImageGradient(dollWell,UiGradient.Radial,new(HudTheme.Accent.X,HudTheme.Accent.Y,HudTheme.Accent.Z,.08f),new(0x15/255f,0x13/255f,0x12/255f,1));Ui.SetImageShadow(dollWell,new(0,0,0,.7f),new(0,2),6,0,true);
@@ -113,9 +113,9 @@ public sealed partial class OathmereClient
 		for(int i=0;i<5;i++)
 		{
 			gearRows[i]=hudWidgets.Own(Ui.CreateImage(canvas));gearIcons[i]=ItemImage(canvas);
-			gearLabels[i]=GearText(char.ToUpperInvariant(AvatarRules.Slots[i][0])+AvatarRules.Slots[i][1..],11,GearLabel,UiHAlign.Center);
+			gearLabels[i]=GearText(char.ToUpperInvariant(AvatarRules.Slots[i][0])+AvatarRules.Slots[i][1..],11,GearLabel,UiHAlign.Center,HudTheme.BoldFont);
 		}
-		tryHeading=GearText("TRY FROM BACKPACK",10,HudTheme.Accent,UiHAlign.Left,HudTheme.HeadingFont);
+		tryHeading=GearText("TRY FROM BACKPACK",10,HudTheme.Accent,UiHAlign.Left,HudTheme.HeadingFont);Track(tryHeading,10,HudTheme.HeadingTracking);
 		for(int i=0;i<WardrobeLayout.Tries;i++){tryWells[i]=hudWidgets.Own(Ui.CreateImage(canvas));tryIcons[i]=ItemImage(canvas);tryLocks[i]=GearText(OathmereIcons.Lock,13,HudTheme.Gold,UiHAlign.Center,OathmereIcons.Family);}
 		tryHint=GearText("",12,GearLabel);Ui.SetTextAlign(tryHint,UiHAlign.Left,UiVAlign.Top);Ui.SetClip(tryHint,true);
 		appearanceToggle=Button("Appearance",Vector2.Zero,0,0,1,1);suppliesToggle=Button("Elowen's supplies",Vector2.Zero,0,0,1,1);
@@ -125,10 +125,12 @@ public sealed partial class OathmereClient
 		{
 			canvas=tooltipCanvas;
 			cardPanel=Panel(Vector2.Zero,0,0,1,1);Ui.SetImageColor(cardPanel,CardFill);Ui.SetImageCornerRadius(cardPanel,3);Ui.SetImageStroke(cardPanel,1,HudTheme.Trim);Ui.SetImageShadow(cardPanel,HudTheme.PanelShadow,new(0,10),22);
-			cardIcon=ItemImage(tooltipCanvas);cardName=GearText("",16,HudTheme.Gold,UiHAlign.Left,HudTheme.HeadingFont);Ui.SetClip(cardName,true);cardSubtitle=GearText("",12,HudTheme.Accent);
+			cardIcon=ItemImage(tooltipCanvas);cardName=GearText("",16,HudTheme.Gold,UiHAlign.Left,HudTheme.HeadingFont);Ui.SetClip(cardName,true);cardSubtitle=GearText("",12,HudTheme.Accent,UiHAlign.Left,HudTheme.BoldFont);Track(cardSubtitle,12,HudTheme.LabelTracking);
 			cardText=GearText("",14,GearSame);Ui.SetTextAlign(cardText,UiHAlign.Left,UiVAlign.Top);Ui.SetTextLineHeight(cardText,WardrobeUiLogic.CardLine);
 			cardRule=Panel(Vector2.Zero,0,0,1,1);Ui.SetImageColor(cardRule,HudTheme.TileEdge);
 			cardFooter=GearText("",13,HudTheme.Muted);Ui.SetTextAlign(cardFooter,UiHAlign.Left,UiVAlign.Top);Ui.SetTextLineHeight(cardFooter,WardrobeUiLogic.CardFootLine);
+			cardNextRule=Panel(Vector2.Zero,0,0,1,1);Ui.SetImageColor(cardNextRule,HudTheme.TileEdge);cardNextIcon=ItemImage(tooltipCanvas);
+			cardNextText=GearText("",13,NextInk);Ui.SetTextAlign(cardNextText,UiHAlign.Left,UiVAlign.Top);Ui.SetTextLineHeight(cardNextText,WardrobeUiLogic.NextLine);
 		}
 		finally {canvas=gameplayCanvas;}
 		ShowGearCard("");
@@ -147,9 +149,11 @@ public sealed partial class OathmereClient
 		Ui.SetImageShadow(well,new(HudTheme.Accent.X,HudTheme.Accent.Y,HudTheme.Accent.Z,.45f),Vector2.Zero,10);
 	}
 	public string GearCard="";
-	private Entity cardPanel,cardIcon,cardName,cardSubtitle,cardText,cardRule,cardFooter;
+	public string GearNext="";
+	private Entity cardPanel,cardIcon,cardName,cardSubtitle,cardText,cardRule,cardFooter,cardNextRule,cardNextIcon,cardNextText;
 	private string cardKey="";
-	private int cardTextLines,cardFooterLines;
+	private int cardTextLines,cardFooterLines,cardNextRows;
+	private static readonly Vector4 NextInk=new(0xb9/255f,0xb4/255f,0xaa/255f,1);
 	private static readonly Vector4 CardFill=new(0x1a/255f,0x17/255f,0x16/255f,1),GearTileFill=new(0x15/255f,0x13/255f,0x12/255f,1);
 	// The hover card for a worn piece: name, what it gives, its description, then value and weight as the item tooltip had them.
 	private void ShowGearCard(string slot)
@@ -159,20 +163,43 @@ public sealed partial class OathmereClient
 		bool show=slot.Length>0 && itemCatalog.TryGetValue(EquipmentAt(slot),out info) && Ui.MeasureTextWidth(cardText,"M")>=0 && Ui.MeasureTextWidth(cardFooter,"M")>=0;
 		SetHudActive(cardPanel,show);foreach(Entity part in new[]{cardIcon,cardName,cardSubtitle,cardText,cardRule,cardFooter})part.SetActive(show);
 		GearCard="";
+		bool weapon=slot=="weapon";
+		List<(string,int,int)> weapons=new();foreach(ItemInfo item in itemCatalog.Values)if(item.EquipmentSlot=="weapon")weapons.Add((item.Id,item.RequiredCombatLevel,item.Damage));
+		ItemInfo? next=show && weapon && WardrobeUiLogic.NextWeapon(weapons,info!.RequiredCombatLevel) is string nextId ? itemCatalog[nextId] : null;
+		foreach(Entity part in new[]{cardNextRule,cardNextIcon,cardNextText})part.SetActive(next!=null);
+		GearNext=next==null ? "" : next.Id+"|"+next.RequiredCombatLevel;
 		if(!show)return;
 		Vector2 viewport=new(HudWidth,HudHeight);float width=WardrobeUiLogic.CardWidthFor(viewport),inner=width-2*WardrobeUiLogic.CardPad;
-		bool weapon=slot=="weapon";string subtitle=WardrobeUiLogic.CardSubtitle(weapon,info!.Damage,info.Defense),key=info.Id+"\n"+width;
+		string subtitle=WardrobeUiLogic.CardSubtitle(weapon,info!.Damage,info.Defense),key=info.Id+"\n"+width+"\n"+CombatLevel;
 		if(key!=cardKey)
 		{
 			cardKey=key;
 			List<string> text=ChatUiLogic.WrapMeasured(info.Description,inner,t=>Ui.MeasureTextWidth(cardText,t)),footer=ChatUiLogic.WrapMeasured(WardrobeUiLogic.CardFooter(info.Value,info.Weight,info.RequiredCombatLevel),inner,t=>Ui.MeasureTextWidth(cardFooter,t));
-			cardTextLines=text.Count;cardFooterLines=footer.Count;
+			cardTextLines=text.Count;cardFooterLines=footer.Count;cardNextRows=0;
 			Ui.SetText(cardName,info.Name);Ui.SetText(cardSubtitle,subtitle);Ui.SetText(cardText,string.Join("\n",text));Ui.SetText(cardFooter,string.Join("\n",footer));SetIcon(cardIcon,info.Id);
+			if(next!=null)
+			{
+				// Wrap measuring every glyph bold, an upper bound on the mixed row, so the drawn row never outgrows the wrap
+				Ui.SetTextRunFonts(cardNextText,[new TextFontRun(0,4096,HudTheme.BoldFont)]);
+				var rows=WardrobeUiLogic.NextRows(next.Name,next.RequiredCombatLevel,inner-WardrobeUiLogic.NextIcon-8,t=>Ui.MeasureTextWidth(cardNextText,t));
+				string joined=string.Join("\n",rows.Rows);int Bytes(int chars)=>System.Text.Encoding.UTF8.GetByteCount(joined.AsSpan(0,chars));
+				int nameStart=Bytes(rows.NameStart),nameBytes=Bytes(rows.NameStart+rows.NameLength)-nameStart,reqStart=Bytes(rows.RequiredStart),reqBytes=Bytes(rows.RequiredStart+rows.RequiredLength)-reqStart;
+				cardNextRows=rows.Rows.Count;Ui.SetText(cardNextText,joined);SetIcon(cardNextIcon,next.Id);
+				Ui.SetTextRunFonts(cardNextText,[new TextFontRun(nameStart,nameBytes,HudTheme.BoldFont),new TextFontRun(reqStart,reqBytes,HudTheme.BoldFont)]);
+				Ui.SetTextRunColors(cardNextText,[new TextColorRun(nameStart,nameBytes,HudTheme.Text),new TextColorRun(reqStart,reqBytes,WardrobeUiLogic.Locked(next.RequiredCombatLevel,CombatLevel) ? HudTheme.Error : HudTheme.Accent)]);
+			}
 		}
-		Vector4 r=WardrobeUiLogic.CardRect(wardrobeLayout.Board,wardrobeLayout.Doll(Array.IndexOf(AvatarRules.Slots,slot)),new(width,WardrobeUiLogic.CardHeight(cardTextLines,cardFooterLines)),viewport);
+		Vector4 r=WardrobeUiLogic.CardRect(wardrobeLayout.Board,wardrobeLayout.Doll(Array.IndexOf(AvatarRules.Slots,slot)),new(width,WardrobeUiLogic.CardHeight(cardTextLines,cardFooterLines,next!=null ? cardNextRows : 0)),viewport);
 		float x=r.X+WardrobeUiLogic.CardPad,textTop=r.Y+12+WardrobeUiLogic.CardHeader+8,rule=textTop+cardTextLines*WardrobeUiLogic.CardLine+8;
 		WardrobeRect(cardPanel,r);WardrobeRect(cardIcon,new(x,r.Y+12,36,36));WardrobeRect(cardName,new(x+46,r.Y+12,inner-46,20));WardrobeRect(cardSubtitle,new(x+46,r.Y+32,inner-46,17));
 		WardrobeRect(cardText,new(x,textTop,inner,cardTextLines*WardrobeUiLogic.CardLine));WardrobeRect(cardRule,new(x,rule,inner,1));WardrobeRect(cardFooter,new(x,rule+9,inner,cardFooterLines*WardrobeUiLogic.CardFootLine));
+		if(next!=null)
+		{
+			// RsGear: 8 margin, a 1 rule, 8 padding, then the 24 icon centred beside the wrapped row
+			float top=rule+9+cardFooterLines*WardrobeUiLogic.CardFootLine+8,body=MathF.Max(WardrobeUiLogic.NextIcon,cardNextRows*WardrobeUiLogic.NextLine),textHeight=cardNextRows*WardrobeUiLogic.NextLine;
+			WardrobeRect(cardNextRule,new(x,top,inner,1));WardrobeRect(cardNextIcon,new(x,top+9+(body-WardrobeUiLogic.NextIcon)/2,WardrobeUiLogic.NextIcon,WardrobeUiLogic.NextIcon));
+			WardrobeRect(cardNextText,new(x+WardrobeUiLogic.NextIcon+8,top+9+(body-textHeight)/2,inner-WardrobeUiLogic.NextIcon-8,textHeight));
+		}
 		GearCard=info.Name+"|"+subtitle;
 	}
 	// Empty doll slots: a dark pit with a quiet edge (the mockup's dashed cell), no item art
@@ -185,7 +212,7 @@ public sealed partial class OathmereClient
 	{
 		WardrobeLayout l=wardrobeLayout;bool narrow=l.BoardNarrow;
 		WardrobeRect(gearPanel,l.Board);
-		Ui.SetFontSize(gearTitle,narrow ? 13 : 14);float titleWidth=Ui.MeasureTextWidth(gearTitle,"GEAR");titleWidth=titleWidth>0 ? titleWidth+4 : 56;
+		Track(gearTitle,narrow ? 13 : 14,HudTheme.TitleTracking);float titleWidth=Ui.MeasureTextWidth(gearTitle,"GEAR");titleWidth=titleWidth>0 ? titleWidth+4 : 56;
 		WardrobeRect(gearTitle,l.Title(titleWidth));WardrobeRect(gearRuleLeft,l.LeftRule(titleWidth));WardrobeRect(gearRuleRight,l.RightRule(titleWidth));WardrobeRect(gearClose,l.BoardClose);
 		for(int i=0;i<4;i++)
 		{

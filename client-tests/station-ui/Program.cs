@@ -13,7 +13,7 @@ Check(StationRecipeUiLogic.Blocked(recipes[1],bag,2,0)=="","actual level and all
 Check(StationRecipeUiLogic.Blocked(recipes[1],bag,2,0).Contains("coin"),"changed inventory rechecks requirements");
 foreach(string broken in new[]{json.Replace("\"seconds\":2.5","\"seconds\":0"),json.Replace("\"command\":\"work\",",""),json.Replace("\"command\":\"work\"","\"command\":\"grant\""),json.Replace("\"copper_bar\":2","\"copper_bar\":-2"),json.Replace("\"id\":\"tempered_sword\"","\"id\":\"copper_sword\"")})
 {using var bad=JsonDocument.Parse(broken);bool rejected=false;try{StationRecipeUiLogic.Read(bad.RootElement);}catch(JsonException){rejected=true;}Check(rejected,"malformed recipe catalog rejected");}
-FontMetrics font=new(Path.GetFullPath(Path.Combine(AppContext.BaseDirectory,"../../../../../engine/AetherCore/resources/fonts/Roboto-Regular.fontcurves")));
+FontMetrics font=new(Path.GetFullPath(Path.Combine(AppContext.BaseDirectory,"../../../../../game/assets/fonts/SourceSans3-Regular.fontcurves")));
 static bool Inside(Vector4 a,Vector4 b)=>a.X>=b.X&&a.Y>=b.Y&&a.X+a.Z<=b.X+b.Z+.01f&&a.Y+a.W<=b.Y+b.W+.01f;
 static bool Overlap(Vector4 a,Vector4 b)=>a.Z>0&&a.W>0&&b.Z>0&&b.W>0&&a.X<b.X+b.Z&&b.X<a.X+a.Z&&a.Y<b.Y+b.W&&b.Y<a.Y+a.W;
 foreach(Vector2 size in new[]{new Vector2(416,234),new Vector2(574,323),new Vector2(834,469),new Vector2(1280,720)})foreach(bool detail in new[]{false,true})

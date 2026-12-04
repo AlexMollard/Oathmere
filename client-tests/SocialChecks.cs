@@ -6,6 +6,18 @@ static class SocialChecks
 	static void Check(bool value,string message){if(!value)throw new Exception("Social: "+message);}
 	public static void Run()
 	{
+		// The Party unread pill widens only the Party tab, which stays clear of More and the chevron at every tier and mode
+		foreach(Vector2 size in new[]{new Vector2(1920,1080),new Vector2(1280,720),new Vector2(900,600),new Vector2(640,360),new Vector2(559,319),new Vector2(480,270),new Vector2(416,234)})
+			foreach(bool expanded in new[]{false,true})foreach(bool reading in new[]{false,true})foreach(bool collapsed in new[]{false,true})
+			{
+				bool desktop=ChatUiLogic.Layout(size.X,size.Y,expanded,reading,collapsed).Desktop;
+				ChatLayout l=ChatUiLogic.Layout(size.X,size.Y,expanded,reading,collapsed,ChatLayout.BadgeSpace(ChatLayout.BadgeWidth(14),desktop));Vector4 party=l.Channel(2);
+				ChatLayout plain=ChatUiLogic.Layout(size.X,size.Y,expanded,reading,collapsed);Vector4 pill=l.BadgePill(ChatLayout.BadgeWidth(14),8);
+				Check(l.BadgeCorner==(l.PartyBadge==0) && party.Z==(desktop ? 60 : 30)+l.PartyBadge && party.X+party.Z<=l.Chevron.X+.01f && pill.X+pill.Z<=party.X+party.Z+.01f && pill.X>=party.X,$"Party badge stays inside Party, left of the chevron {size} {expanded}/{reading}/{collapsed} party {party} chevron {l.Chevron}");
+				Check(l.Expand.Z<=0 || l.Expand.Y!=party.Y || party.X+party.Z<=l.Expand.X+.01f,$"Party badge stays left of More {size} {expanded}/{reading}/{collapsed}");
+				Check(l.Expand==plain.Expand && l.Chevron==plain.Chevron && l.Input==plain.Input && l.Log==plain.Log && l.Channel(1)==plain.Channel(1),$"Party badge moves nothing but Party {size} {expanded}/{reading}/{collapsed}");
+				Check(desktop==l.Desktop && (size.X<500 || !l.BadgeCorner),$"Only the tiny board falls back to the corner pill {size}");
+			}
 		DisplayNameState identity=new();Check(DisplayNameState.Preferred(null)=="Traveller" && DisplayNameState.Preferred(" Mara ")=="Mara" && DisplayNameState.Preferred(new string('x',33))=="Traveller","preferred name restores through existing nickname validation");
 		foreach(string unsafeName in new[]{"   ","bad\u0085","bad\u202e","\ud800"})Check(!VillageProtocol.TryNickname(unsafeName,out _,out _),"unsafe display-prefix names are rejected before sending");
 		Check(VillageProtocol.TryNickname("Élin",out _,out _),"valid Unicode display name remains available");

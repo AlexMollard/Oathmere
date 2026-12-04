@@ -3,7 +3,7 @@ using System.Numerics;
 using System.Text;
 using System.Collections.Generic;
 
-public readonly record struct ChatLayout(Vector4 Panel,Vector4 Log,Vector4 Input,Vector4 Expand,int Lines,float Font,bool Expanded=false,bool Reading=false,Vector4 Older=default,Vector4 Newer=default,Vector4 Latest=default,Vector4 Chevron=default,bool Collapsed=false)
+public readonly record struct ChatLayout(Vector4 Panel,Vector4 Log,Vector4 Input,Vector4 Expand,int Lines,float Font,bool Expanded=false,bool Reading=false,Vector4 Older=default,Vector4 Newer=default,Vector4 Latest=default,Vector4 Chevron=default,bool Collapsed=false,float PartyBadge=0,bool BadgeCorner=false)
 {
 	// RsChat: 15/20 lines with a 1 unit gap; the smaller tiers keep their approved pitch.
 	public float LineHeight=>Font>=15 ? 21 : Font>=14 ? 19 : 17;
@@ -21,7 +21,19 @@ public readonly record struct ChatLayout(Vector4 Panel,Vector4 Log,Vector4 Input
 	{
 		float[] widths=Desktop ? DesktopTabs : CompactTabs;int slot=ChannelSlot(index);float x=Panel.X+Outline+(Desktop ? 6 : 4);
 		for(int i=0;i<slot;i++)x+=widths[i];
-		return new(x,Panel.Y+Outline,widths[slot],TabHeight);
+		// Party is the last slot, so its unread badge widens it without moving the others
+		return new(x,Panel.Y+Outline,widths[slot]+(slot==3 ? PartyBadge : 0),TabHeight);
+	}
+	// RsChat's badge: a 16 unit pill 6 units after "Party" (compact keeps 4), at least 16 wide, 4 units of padding around its count
+	public static float BadgeWidth(float countWidth)=>MathF.Max(16,countWidth+8);
+	public static float BadgeSpace(float badgeWidth,bool desktop)=>badgeWidth<=0 ? 0 : badgeWidth+(desktop ? 6 : 4);
+	// Party's label box: the tab without the pill's space, or nudged left of a corner pill
+	public Vector4 PartyLabel(float badgeWidth){Vector4 tab=Channel(2);return new(tab.X,tab.Y,BadgeCorner ? MathF.Max(10,tab.Z-badgeWidth+6) : tab.Z-PartyBadge,tab.W);}
+	// The pill after the centred label text, or a 14 unit pill on the tab's top-right corner
+	public Vector4 BadgePill(float badgeWidth,float textWidth)
+	{
+		Vector4 tab=Channel(2),label=PartyLabel(badgeWidth);
+		return BadgeCorner ? new(tab.X+tab.Z-badgeWidth,tab.Y+2,badgeWidth,14) : new(label.X+label.Z/2+textWidth/2+(PartyBadge-badgeWidth),tab.Y+tab.W/2-8,badgeWidth,16);
 	}
 }
 public static class ChatUiLogic
@@ -61,7 +73,7 @@ public static class ChatUiLogic
 	public static string TabLabel(int index,bool compact)=>compact ? new[]{"N","W","P","All"}[index] : Channels[index].Label;
 	public static bool KeyboardCaptured(bool headerPassThrough,bool capturedFrame,bool stillEditing)=>!headerPassThrough && (capturedFrame || stillEditing);
 	public static bool LabelHit(Vector2 pointer,Vector2 center,float width,float height)=>float.IsFinite(center.X) && float.IsFinite(center.Y) && center!=new Vector2(-1,-1) && MathF.Abs(pointer.X-center.X)<=width/2 && MathF.Abs(pointer.Y-center.Y)<=height/2;
-	public static ChatLayout Layout(float width,float height,bool expanded,bool reading=false,bool collapsed=false)
+	public static ChatLayout Layout(float width,float height,bool expanded,bool reading=false,bool collapsed=false,float partyBadge=0)
 	{
 		// Collapsed (the chevron, client-only) keeps the tab header and the well; the log, More, the page rail and Latest go away.
 		if(collapsed){expanded=false;reading=false;}
@@ -84,16 +96,19 @@ public static class ChatUiLogic
 		float left=panel.X+inset,board=panel.Z-2*inset,top=panel.Y+inset;
 		// More/Less is a text tab beside the collapse chevron's 36 units; Latest takes the well's right end while reading.
 		// The tiny board cannot fit tabs, More and the chevron in one row, so its chevron narrows to 28 and More joins the well's row.
-		float edge=desktop ? 6 : 4,tabs=edge+(desktop ? 225 : 128),expandWidth=desktop ? 58 : 46;
+		// The Party pill never moves More or the chevron: it widens Party only into room the tab row already has.
+		float badge=MathF.Max(0,partyBadge),edge=desktop ? 6 : 4,tabs=edge+(desktop ? 225 : 128),expandWidth=desktop ? 58 : 46;
 		bool narrow=board<tabs+expandWidth+36+edge;float chevronWidth=narrow ? 28 : 36,rowExpand=narrow && !collapsed ? 44 : 0;
 		Vector4 chevron=new(left+board-edge-chevronWidth,top,chevronWidth,desktop ? ChatLayout.DesktopTab : ChatLayout.CompactTab);
+		// A board without that room (tiny) keeps its tabs and wears the pill on Party's top corner instead
+		bool badgeCorner=badge>0 && left+tabs+badge>chevron.X-(narrow || collapsed ? 0 : expandWidth);if(badgeCorner)badge=0;
 		float latestWidth=reading ? panel.Z<300 ? 72 : 90 : 0;
 		Vector4 input=new(left+wellMargin,top+panelHeight-2*inset-wellMargin-inputHeight,MathF.Max(24,board-2*wellMargin-(reading ? latestWidth+4 : 0)-(rowExpand>0 ? rowExpand+4 : 0)),inputHeight);
 		Vector4 latest=reading ? new(input.X+input.Z+4,input.Y,latestWidth,inputHeight) : default;
 		Vector4 expand=collapsed ? default : narrow ? new(left+board-wellMargin-rowExpand,input.Y,rowExpand,inputHeight) : new(chevron.X-expandWidth,top,expandWidth,chevron.W);
 		Vector4 log=collapsed ? new(left+textMargin,input.Y,board-2*textMargin,0) : new(left+textMargin,input.Y-rowsGap-rows*line,board-2*textMargin-(expanded ? 48 : 0),rows*line);
 		Vector4 older=expanded ? new(left+board-textMargin-44,log.Y,44,24) : default,newer=expanded ? new(older.X,older.Y+27,44,24) : default;
-		return new(panel,log,input,expand,rows,font,expanded,reading,older,newer,latest,chevron,collapsed);
+		return new(panel,log,input,expand,rows,font,expanded,reading,older,newer,latest,chevron,collapsed,badge,badgeCorner);
 	}
 	public static string Clip(string text,int characters)
 	{
@@ -109,7 +124,10 @@ public static class ChatUiLogic
 		foreach(ChatVisualRow row in HistoryRows(messages,filter,muted,self,width,measure,0))lines.Add(row.Text);
 		return lines;
 	}
-	public static List<ChatVisualRow> HistoryRows(IReadOnlyList<SocialMessage> messages,string filter,Func<ulong,bool> muted,ulong self,float width,Func<string,float> measure,ulong firstKey)
+	// RsChat sets the system, world and party tags in 700; near speakers and greetings stay 400.
+	public static bool BoldTone(ChatTone tone)=>tone is ChatTone.System or ChatTone.World or ChatTone.Party;
+	// measureBold, when given, measures the bold tag so a wrapped first row still fits its width.
+	public static List<ChatVisualRow> HistoryRows(IReadOnlyList<SocialMessage> messages,string filter,Func<ulong,bool> muted,ulong self,float width,Func<string,float> measure,ulong firstKey,Func<string,float>? measureBold=null)
 	{
 		List<ChatVisualRow> lines=new();
 		for(int index=0;index<messages.Count;index++)
@@ -120,10 +138,29 @@ public static class ChatUiLogic
 			string tag=message.Kind=="system" ? "[System]" : message.Kind=="greet" ? "" : (message.Channel=="nearby" ? "" : message.Channel=="world" ? "[World] " : "[Party] ")+message.Name+":";
 			ChatTone tone=message.Kind=="system" ? ChatTone.System : message.Kind=="greet" ? ChatTone.Greet : message.Channel=="world" ? ChatTone.World : message.Channel=="party" ? ChatTone.Party : ChatTone.Nearby;
 			string text=message.Kind=="system" ? tag+" "+message.Text : message.Kind=="greet" ? message.Name+" greets "+(message.Target==self ? "you." : "a traveller.") : tag+" "+message.Text;
-			var wrapped=WrapMeasured(text,width,measure);int next=0;
+			Func<string,float> rowMeasure=measure;
+			if(measureBold!=null && BoldTone(tone) && tag.Length>0)
+			{
+				float extra=MathF.Max(0,measureBold(tag)-measure(tag));
+				rowMeasure=value=>value.StartsWith(tag,StringComparison.Ordinal) ? measure(value)+extra : measure(value);
+			}
+			var wrapped=WrapMeasured(text,width,rowMeasure);int next=0;
 			for(int part=0;part<wrapped.Count;part++){int start=text.IndexOf(wrapped[part],next,StringComparison.Ordinal);if(start<0)start=next;lines.Add(new(firstKey+(ulong)index,part,wrapped[part],start,tone,tone==ChatTone.Greet ? wrapped[part].Length : Math.Clamp(tag.Length-start,0,wrapped[part].Length)));next=start+wrapped[part].Length;}
 		}
 		return lines;
+	}
+	public static string BadgeText(int unread)=>unread<=0 ? "" : unread>9 ? "9+" : unread.ToString(System.Globalization.CultureInfo.InvariantCulture);
+	// Party chat from other travellers that arrived after seenVersion counts while another tab is open; opening Party clears it.
+	// Keys follow HistoryRows: the oldest held message is firstKey, each later one a step on.
+	public static int PartyUnread(int unread,IReadOnlyList<SocialMessage> messages,ulong firstKey,ulong seenVersion,bool partyOpen,ulong self,Func<ulong,bool> muted)
+	{
+		if(partyOpen)return 0;
+		for(int index=0;index<messages.Count;index++)
+		{
+			SocialMessage message=messages[index];
+			if(firstKey+(ulong)index>seenVersion && message.Kind=="chat" && message.Channel=="party" && message.Player!=self && !muted(message.Player))unread++;
+		}
+		return Math.Min(99,unread);
 	}
 	public static int PreserveScroll(IReadOnlyList<ChatVisualRow> previous,IReadOnlyList<ChatVisualRow> current,int previousRows,int currentRows,int offset)
 		=>PreserveReader(previous,current,previousRows,currentRows,offset).Offset;
@@ -188,7 +225,10 @@ public static class ChatUiLogic
 	}
 }
 public enum ChatTone {Plain,System,Nearby,World,Party,Greet}
-public readonly record struct ChatRun(int Start,int Length,ChatTone Tone);
+public readonly record struct ChatRun(int Start,int Length,ChatTone Tone)
+{
+	public bool Bold=>ChatUiLogic.BoldTone(Tone);
+}
 public readonly record struct ChatChannelOption(string Label,string Wire,string Filter);
 public readonly record struct ChatDockLayout(Vector4 Panel,Vector4 Input,bool Visible,bool HistoryVisible,bool HeaderVisible,Vector4 Stop=default);
 public readonly record struct ChatPage(string Text,int Offset,int TotalLines);

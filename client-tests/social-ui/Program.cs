@@ -15,10 +15,11 @@ new OathmereClient().CheckShortReaderNavigation();
 new OathmereClient().CheckLastLineReaderReflow();
 new OathmereClient().CheckChatRunsFollowPage();
 new OathmereClient().CheckChatCollapse();
+new OathmereClient().CheckPartyUnreadBadge();
 
 public sealed partial class OathmereClient
 {
-	public OathmereClient(){hudSkins[chatExpand]=new(){Label=expandLabel};}
+	public OathmereClient(){hudSkins[chatExpand]=new(){Label=expandLabel};chatPartyBadge=new(60);chatPartyBadgeText=new(61);chatMeasure=new(62);chatMeasureBold=new(63);}
 	public void CheckChatRunsFollowPage()
 	{
 		static void Check(bool value,string message){if(!value)throw new Exception(message);}
@@ -31,6 +32,24 @@ public sealed partial class OathmereClient
 		Console.WriteLine("Chat colour runs follow every page rewrite.");
 	}
 	// RsChat's chevron: a client-only collapse to tabs and well, at every tier, without eating world clicks above it.
+	public void CheckPartyUnreadBadge()
+	{
+		static void Check(bool value,string message){if(!value)throw new Exception(message);}
+		HudWidth=1280;HudHeight=720;ChatExpanded=false;LayoutSocialHud();Ui.ClearFocus();UpdateSocial(0);
+		ulong id=0;void Say(string channel,int player)=>social.Add(new(++id,id,"chat",channel,(ulong)player,"Wren","hello",0));
+		Check(ChatPartyUnread==0 && !Ui.ActiveValues[chatPartyBadge.Id],"no badge before any party line");
+		Say("party",2);UpdateSocial(0);
+		Check(ChatPartyUnread==1 && Ui.ActiveValues[chatPartyBadge.Id] && Ui.ActiveValues[chatPartyBadgeText.Id],"a party line while All is open shows the pill");
+		Say("party",PlayerId);Say("nearby",2);Say("world",3);social.AddSystem("You get some willow logs.");UpdateSocial(0);
+		Check(ChatPartyUnread==1,"own party lines, other channels and system lines never count");
+		Ui.Activated=chatChannels[2].Id;HandleSocialInput();Ui.Activated=null;UpdateSocial(0);
+		Check(ChatPartyUnread==0 && !Ui.ActiveValues[chatPartyBadge.Id],"opening Party clears the pill");
+		Say("party",2);UpdateSocial(0);Check(ChatPartyUnread==0,"lines read on the Party tab never count");
+		Ui.Activated=chatChannels[0].Id;HandleSocialInput();Ui.Activated=null;UpdateSocial(0);
+		for(int i=0;i<12;i++)Say("party",2);UpdateSocial(0);
+		Check(ChatPartyUnread==12 && ChatUiLogic.BadgeText(ChatPartyUnread)=="9+","the count keeps growing on Near and the pill caps at 9+");
+		Console.WriteLine("Party unread pill counts other travellers' party lines on other tabs and clears on Party.");
+	}
 	public void CheckChatCollapse()
 	{
 		static void Check(bool value,string message){if(!value)throw new Exception(message);}
@@ -84,13 +103,13 @@ public sealed partial class OathmereClient
 	public void CheckLastLineReaderReflow()
 	{
 		static void Check(bool value,string message){if(!value)throw new Exception(message);}
-		FontMetrics font=new(Path.GetFullPath(Path.Combine(AppContext.BaseDirectory,"../../../../../engine/AetherCore/resources/fonts/Roboto-Regular.fontcurves")));
+		FontMetrics font=new(Path.GetFullPath(Path.Combine(AppContext.BaseDirectory,"../../../../../game/assets/fonts/SourceSans3-Regular.fontcurves")));
 		Ui.Metric=(entity,text)=>font.Width(text,Ui.FontSizes.GetValueOrDefault(entity.Id,14));
 		try
 		{
 			HudWidth=416;HudHeight=234;ChatExpanded=true;LayoutSocialHud();Ui.ClearFocus();
-			social.AddSystem("Welcome");social.Add(new(1,1,"chat","nearby",7,"Traveller","MMMMM MMMMM MMMMM MMMMM MMMMM MMMMM MMMMM",0));UpdateSocial(0);
-			Check(socialVisualRows.Count==7,"shipped font reproduces welcome plus six narrow message rows");ScrollChat(3);UpdateSocial(0);var anchor=chatReadingAnchor!.Value;
+			social.AddSystem("Welcome");social.Add(new(1,1,"chat","nearby",7,"Traveller","MMMMMMM MMMMMMM MMMMMMM MMMMMMM MMMMMMM",0));UpdateSocial(0);
+			Check(socialVisualRows.Count==7,$"shipped font reproduces welcome plus six narrow message rows (got {socialVisualRows.Count})");ScrollChat(3);UpdateSocial(0);var anchor=chatReadingAnchor!.Value;
 			// A wide compact chat (512 units, 12 unit type) still fits the message on one row; the Ember
 			// desktop chat (500 units, 15 unit type) wraps it, which is not the zero-tail case under test.
 			HudWidth=1280;HudHeight=600;LayoutSocialHud();UpdateSocial(0);
@@ -159,7 +178,7 @@ public sealed partial class OathmereClient
 	public void CheckEmptyPartyToggle()
 	{
 		static void Check(bool value,string message){if(!value)throw new Exception(message);}
-		FontMetrics font=new(Path.GetFullPath(Path.Combine(AppContext.BaseDirectory,"../../../../../engine/AetherCore/resources/fonts/Roboto-Regular.fontcurves")));
+		FontMetrics font=new(Path.GetFullPath(Path.Combine(AppContext.BaseDirectory,"../../../../../game/assets/fonts/SourceSans3-Regular.fontcurves")));
 		foreach(Vector2 size in new[]{new Vector2(416,234),new Vector2(574,323),new Vector2(640,360),new Vector2(834,469),new Vector2(1280,720)})foreach(bool expanded in new[]{false,true})
 		{
 			HudWidth=size.X;HudHeight=size.Y;ChatExpanded=expanded;LayoutSocialHud();UpdateSocial(0);
@@ -169,7 +188,7 @@ public sealed partial class OathmereClient
 			HudLayout hud=HudLayout.Calculate(HudWidth,HudHeight);Check(hud.Compact ? partyRect.Y==hud.Map.Y+hud.Map.W+8 : partyRect.Y+partyRect.W==chatLayout.Panel.Y-8,"empty help preserves compact map anchor and normal chat-bottom anchor");
 			Check(PartySummary.Contains("Right-click",StringComparison.Ordinal)&&PartySummary.Contains("Invite",StringComparison.Ordinal),"empty party explains the existing ordinary invitation path");
 			Vector4 text=Ui.RectValues[partyText.Id];string[] lines=PartySummary.Split('\n');
-			Check(lines.Length==2&&lines.All(line=>font.Width(line,14)<=text.Z)&&lines.Length*18<=text.W,"short explicit empty-party lines fit actual PartyPanelLayout and authored Roboto14 metrics: "+size);
+			Check(lines.Length==2&&lines.All(line=>font.Width(line,14)<=text.Z)&&lines.Length*18<=text.W,"short explicit empty-party lines fit actual PartyPanelLayout and authored Source Sans 3 14 metrics: "+size);
 			Check(!Ui.ActiveValues[partyLeave.Id]&&!Ui.ActiveValues[partyAccept.Id]&&!Ui.ActiveValues[partyDecline.Id],"empty party hides unavailable leave/accept controls");
 			Input.MousePosition=new(partyRect.X+partyRect.Z/2,partyRect.Y+partyRect.W/2);Input.MousePressed=true;Check(HandleSocialInput()&&PartyRosterOpen,"the actual short panel still owns clicks within its visible bounds");Input.MousePressed=false;Input.MousePosition=new(-100,-100);
 			Ui.Activated=partyToggle.Id;HandleSocialInput();Ui.Activated=null;UpdateSocial(0);Check(!PartyRosterOpen&&!Ui.ActiveValues[partyPanel.Id],"second ordinary Party click closes empty panel");
@@ -272,7 +291,7 @@ public sealed partial class OathmereClient
 	private static bool Contains(Vector4 rect,Vector2 point)=>point.X>=rect.X && point.Y>=rect.Y && point.X<rect.X+rect.Z && point.Y<rect.Y+rect.W;
 	private bool SocialContainsPointer()=>socialReady && socialDock.Visible && (Contains(socialDock.Panel,HudPointer) || socialDock.HistoryVisible && (PartyRosterOpen && Contains(partyRect,HudPointer) || Ui.Contains(partyToggle,Input.MousePosition)));
 	private static bool IsSocialPartyMember(int id)=>false;
-	private void LayoutSocialHud(){chatLayout=ChatUiLogic.Layout(HudWidth,HudHeight,ChatExpanded,ChatReaderActive,ChatCollapsed);Ui.SetFontSize(chatLog,chatLayout.Font);socialDockModal=SocialModalOpen;socialDockFullscreen=MapExpanded || AppearanceOpen;socialDock=ChatUiLogic.Dock(HudLayout.Calculate(HudWidth,HudHeight),chatLayout,socialDockModal,socialDockFullscreen);hudSkins[chatExpand]=new(){Label=expandLabel};partyLayoutEmpty=social.Members.Count==0 && social.Invites.Count==0;partyRect=PartyPanelLayout.Calculate(HudLayout.Calculate(HudWidth,HudHeight),chatLayout,partyLayoutEmpty).Panel;Place(partyText,Vector2.Zero,partyRect.X+8,partyRect.Y+6,partyRect.Z-16,partyRect.W-12);}
+	private void LayoutSocialHud(){chatLayout=ChatUiLogic.Layout(HudWidth,HudHeight,ChatExpanded,ChatReaderActive,ChatCollapsed);Ui.SetFontSize(chatLog,chatLayout.Font);Ui.SetFontSize(chatMeasure,chatLayout.Font);Ui.SetFontSize(chatMeasureBold,chatLayout.Font);socialDockModal=SocialModalOpen;socialDockFullscreen=MapExpanded || AppearanceOpen;socialDock=ChatUiLogic.Dock(HudLayout.Calculate(HudWidth,HudHeight),chatLayout,socialDockModal,socialDockFullscreen);hudSkins[chatExpand]=new(){Label=expandLabel};partyLayoutEmpty=social.Members.Count==0 && social.Invites.Count==0;partyRect=PartyPanelLayout.Calculate(HudLayout.Calculate(HudWidth,HudHeight),chatLayout,partyLayoutEmpty).Panel;Place(partyText,Vector2.Zero,partyRect.X+8,partyRect.Y+6,partyRect.Z-16,partyRect.W-12);}
 	// Recording doubles for the other gameplay partials; the real social partial
 	// remains linked by the project and owns the call order and focus behavior.
 	private void SendCommand(string type,int target=0,Vector2 ground=default)=>sentCommands.Add(type);
@@ -311,6 +330,7 @@ namespace AetherCore
 	public readonly record struct Entity(uint Id){public bool IsValid=>Id>0;public void SetActive(bool active)=>Ui.ActiveValues[Id]=active;public bool ActiveInHierarchy=>Ui.ActiveValues.GetValueOrDefault(Id);}
 	public sealed class WorldLabel {public void SetColor(Vector4 color){}}
 	public readonly record struct TextColorRun(int Start,int Length,Vector4 Color);
+	public readonly record struct TextFontRun(int Start,int Length,string Font);
 	public enum Key {Enter,Escape}
 	public enum MouseButton {Left,Right}
 	public static class Input
@@ -324,6 +344,7 @@ namespace AetherCore
 	}
 	public static class Ui
 	{
+		public static void SetImageCornerRadius(Entity e,float radius){}
 		public static uint? Activated,Editing;public static bool HasFocus=>Editing.HasValue;
 		public static readonly Dictionary<uint,string> TextValues=new();
 		public static readonly Dictionary<uint,bool> ActiveValues=new();
@@ -332,6 +353,8 @@ namespace AetherCore
 		public static readonly Dictionary<uint,float> FontSizes=new();public static Func<Entity,string,float>? Metric;
 		public static readonly Dictionary<uint,bool> Selected=new();
 		public static void SetTextRunColors(Entity entity,ReadOnlySpan<TextColorRun> runs){}
+		public static readonly Dictionary<uint,TextFontRun[]> FontRuns=new();
+		public static bool SetTextRunFonts(Entity entity,ReadOnlySpan<TextFontRun> runs){FontRuns[entity.Id]=runs.ToArray();return true;}
 		public static bool WasActivated(Entity entity)=>Activated==entity.Id;
 		public static bool IsEditing(Entity entity)=>Editing==entity.Id;
 		public static bool WasSubmitted(Entity entity)=>false;

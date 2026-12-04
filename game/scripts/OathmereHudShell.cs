@@ -25,7 +25,7 @@ public sealed partial class OathmereClient
 	private Vector4 trackerRect;
 	private string trackerKeyState="";
 	private Vector4 TrackerRect()=>trackerRect.Z>0 ? trackerRect : HudLayout.Calculate(HudWidth,HudHeight).Objective;
-	private Entity ShellText(string text,float size,Vector4 color,string font="Roboto")
+	private Entity ShellText(string text,float size,Vector4 color,string font=HudTheme.BodyFont)
 	{
 		Entity e=TextElement(Vector2.Zero,0,0,1,1,text,size,color);Ui.SetFont(e,font);Ui.SetTextWrap(e,false);Ui.SetClip(e,true);return e;
 	}
@@ -62,7 +62,7 @@ public sealed partial class OathmereClient
 		Ui.SetImageGradient(xpSocket,UiGradient.Radial,new(94/255f,39/255f,2/255f,1),new(41/255f,17/255f,1/255f,1));
 		Ui.SetImageStroke(xpSocket,1,HudTheme.Accent);Ui.SetImageShadow(xpSocket,new(HudTheme.Accent.X,HudTheme.Accent.Y,HudTheme.Accent.Z,.5f),Vector2.Zero,8);
 		xpIcon=ItemImage(canvas);
-		xpName=ShellText("",13,HudTheme.Text);xpValue=ShellText("",13,HudTheme.Muted);Ui.SetTextAlign(xpValue,UiHAlign.Right,UiVAlign.Top);
+		xpName=ShellText("",13,HudTheme.Text,HudTheme.BoldFont);xpValue=ShellText("",13,HudTheme.Muted);Ui.SetTextAlign(xpValue,UiHAlign.Right,UiVAlign.Top);
 		xpTrack=Panel(Vector2.Zero,0,0,1,1);xpFill=Panel(Vector2.Zero,0,0,1,1);StyleProgressBar(xpTrack,xpFill);Ui.SetImageColor(xpFill,HudTheme.Accent);
 		Ui.SetImageShadow(xpFill,new(HudTheme.Accent.X,HudTheme.Accent.Y,HudTheme.Accent.Z,.6f),Vector2.Zero,6);
 		xpGain=ShellText("",16,HudTheme.Accent);Ui.SetTextAlign(xpGain,UiHAlign.Right,UiVAlign.Top);Ui.SetTextShadow(xpGain,new(0,0,0,1),new(0,1));
@@ -189,6 +189,9 @@ public sealed partial class OathmereClient
 		TextColorRun[] colored=new TextColorRun[runs.Count];
 		for(int i=0;i<runs.Count;i++)colored[i]=new(runs[i].Start,runs[i].Length,ChatToneColor(runs[i].Tone));
 		Ui.SetTextRunColors(chatLog,colored);
+		List<TextFontRun> bold=new();
+		foreach(ChatRun run in runs)if(run.Bold)bold.Add(new(run.Start,run.Length,HudTheme.BoldFont));
+		Ui.SetTextRunFonts(chatLog,bold.ToArray());
 		ChatRunCount=runs.Count;ChatRunSummary=string.Join(",",runs.ConvertAll(run=>run.Tone+"@"+run.Start+"+"+run.Length));
 	}
 	// Built before the chat text box, so the input well sits beneath it.
@@ -199,8 +202,8 @@ public sealed partial class OathmereClient
 		chatUnderline=Panel(Vector2.Zero,0,0,1,1);Ui.SetImageColor(chatUnderline,HudTheme.Accent);
 		chatWell=Panel(Vector2.Zero,0,0,1,1);Ui.SetImageColor(chatWell,HudTheme.Pressed);Ui.SetImageCornerRadius(chatWell,3);Ui.SetImageShadow(chatWell,new(0,0,0,.7f),new(0,2),4,0,true);
 		chatChip=Panel(Vector2.Zero,0,0,1,1);Ui.SetImageColor(chatChip,Vector4.Zero);Ui.SetImageCornerRadius(chatChip,3);Ui.SetImageStroke(chatChip,1,new(HudTheme.Accent.X,HudTheme.Accent.Y,HudTheme.Accent.Z,.45f));
-		chatChipText=ShellText("NEAR",12,HudTheme.Accent);Ui.SetTextAlign(chatChipText,UiHAlign.Center,UiVAlign.Middle);
-		chatSpeaker=ShellText("",15,HudTheme.Text);Ui.SetTextAlign(chatSpeaker,UiHAlign.Left,UiVAlign.Middle);
+		chatChipText=ShellText("NEAR",12,HudTheme.Accent,HudTheme.BoldFont);Ui.SetTextAlign(chatChipText,UiHAlign.Center,UiVAlign.Middle);
+		chatSpeaker=ShellText("",15,HudTheme.Text,HudTheme.BoldFont);Ui.SetTextAlign(chatSpeaker,UiHAlign.Left,UiVAlign.Middle);
 	}
 	// The input row: channel chip, the traveller's own name, then the real text box.
 	private void LayoutChatInputRow()

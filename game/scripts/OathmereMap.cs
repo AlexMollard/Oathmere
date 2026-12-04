@@ -168,10 +168,10 @@ public sealed partial class OathmereClient
 		gem.Track=Panel(Vector2.Zero,0,0,1,1);Ui.SetImageColor(gem.Track,new(color.X,color.Y,color.Z,.22f));
 		gem.Fill=Panel(Vector2.Zero,0,0,1,1);Ui.SetImageColor(gem.Fill,color);
 		gem.Shine=Panel(Vector2.Zero,0,0,1,1);Ui.SetImageColor(gem.Shine,new(1,1,1,.3f));mapRingArt.Add(gem.Shine);
-		gem.Number=ShellText("",12,Bright);Ui.SetTextAlign(gem.Number,UiHAlign.Center,UiVAlign.Middle);Ui.SetTextOutline(gem.Number,1.5f,HudTheme.Outer);
+		gem.Number=ShellText("",12,Bright,HudTheme.BoldFont);Ui.SetTextAlign(gem.Number,UiHAlign.Center,UiVAlign.Middle);Ui.SetTextOutline(gem.Number,1.5f,HudTheme.Outer);
 		// Icon and caption sit outside the ring over the world, so they carry the same outline as the numbers.
 		gem.Icon=ShellText(icon,14,color,OathmereIcons.Family);Ui.SetTextAlign(gem.Icon,UiHAlign.Center,UiVAlign.Middle);Ui.SetTextOutline(gem.Icon,1.5f,HudTheme.Outer);
-		if(caption){gem.Caption=ShellText("",9,color);Ui.SetTextAlign(gem.Caption,UiHAlign.Center,UiVAlign.Middle);Ui.SetTextOutline(gem.Caption,1.5f,HudTheme.Outer);}
+		if(caption){gem.Caption=ShellText("",9,color,HudTheme.BoldFont);Ui.SetTextAlign(gem.Caption,UiHAlign.Center,UiVAlign.Middle);Ui.SetTextOutline(gem.Caption,1.5f,HudTheme.Outer);}
 		gem.Shown=-1;
 	}
 	// A round, chrome-less HUD button: its own round clip makes the engine's hits round too.
@@ -232,7 +232,7 @@ public sealed partial class OathmereClient
 		Gem(healthGem,ring.HealthGem,ring.HealthIcon,default);Gem(runGem,ring.RunGem,ring.RunIcon,ring.RunLabel);
 		Rect(mapNorthButton,ring.NorthStud);Rect(mapNorthStud,ring.NorthStud);Rect(mapNorthText,ring.NorthStud);Ui.SetFontSize(mapNorthText,MathF.Max(8,12*s));
 		Rect(mapAtlasButton,ring.AtlasStud);Rect(mapAtlasStud,ring.AtlasStud);Rect(mapAtlasIcon,ring.AtlasStud);Ui.SetFontSize(mapAtlasIcon,MathF.Max(9,15*s));
-		Ui.SetFontSize(mapPlateText,MathF.Max(7,10*s));mapPlateCopy="";
+		Track(mapPlateText,MathF.Max(7,10*s),HudTheme.TownTracking);mapPlateCopy="";
 		Vector2 Screen(Vector4 r)=>HudScreen(Middle(r));
 		Vector2 p=Screen(ring.NorthStud);MapNorthX=p.X;MapNorthY=p.Y;p=Screen(ring.AtlasStud);MapAtlasStudX=p.X;MapAtlasStudY=p.Y;
 		p=HudScreen(c);MapDiscX=p.X;MapDiscY=p.Y;MapDiscRadius=ring.Disc*HudScale;MapRingRadius=ring.Ring*HudScale;
@@ -368,7 +368,7 @@ public sealed partial class OathmereClient
 			minimapLayoutWidth=HudWidth;minimapLayoutHeight=HudHeight;mapLastExpanded=MapExpanded;mapLastCenter=view.Center;mapLastZoom=view.Zoom;Place(minimapPanel,Vector2.Zero,panel.X,panel.Y,panel.Z,panel.W);Place(minimapTitle,Vector2.Zero,panel.X+10,panel.Y+7,panel.Z-(MapExpanded ? 90 : 16),22);Ui.SetFontSize(minimapTitle,MapExpanded ? 16 : 12);
 			Place(mapPathClip,Vector2.Zero,viewport.X,viewport.Y,viewport.Z,viewport.W);Ui.SetClipRadius(mapPathClip,MapExpanded ? 0 : viewport.Z/2);
 			Place(mapVignette,Vector2.Zero,0,0,viewport.Z,viewport.W);
-			Ui.SetFont(minimapTitle,MapExpanded ? HudTheme.HeadingFont : "Roboto");Ui.SetFontSize(minimapTitle,MapExpanded ? HudHeight<400 ? 16 : 20 : 12);
+			Ui.SetFont(minimapTitle,MapExpanded ? HudTheme.HeadingFont : HudTheme.BodyFont);Ui.SetFontSize(minimapTitle,MapExpanded ? HudHeight<400 ? 16 : 20 : 12);
 			Vector2 mapLeft=view.Pixel(new(minBounds.X,maxBounds.Y),viewport),mapRight=view.Pixel(new(maxBounds.X,minBounds.Y),viewport);
 			if(mapPathImage.IsValid)Place(mapPathImage,Vector2.Zero,mapLeft.X-viewport.X,mapLeft.Y-viewport.Y,mapRight.X-mapLeft.X,mapRight.Y-mapLeft.Y);
 			foreach(var feature in minimapFeatures)

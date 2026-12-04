@@ -67,8 +67,24 @@ public static class WardrobeChecks
 		if(WardrobeUiLogic.CardHeight(2,2)!=160)throw new Exception("Card height matches the mockup's 160 for two description and two footer rows");
 		if(WardrobeUiLogic.StatValue(100,false)=="100" || WardrobeUiLogic.Delta(-3)!="-3" || WardrobeUiLogic.StatValue(0,false)!="-")throw new Exception("Stat formatting");
 	}
+	// RsGear's Next row from world.json's weapons (id, requiredCombatLevel, attackDamage) and its bold ranges after wrapping.
+	private static void NextWeapon()
+	{
+		var weapons=new List<(string,int,int)>{("bronze_axe",1,4),("bronze_pickaxe",1,3),("bronze_sword",1,6),("copper_sword",1,10),("tempered_sword",2,14),("warden_blade",5,18)};
+		if(WardrobeUiLogic.NextWeapon(weapons,1)!="tempered_sword" || WardrobeUiLogic.NextWeapon(weapons,2)!="warden_blade" || WardrobeUiLogic.NextWeapon(weapons,5)!=null)throw new Exception("Next weapon follows the Combat requirement");
+		if(WardrobeUiLogic.NextWeapon(new List<(string,int,int)>{("a",3,5),("b",3,9),("c",4,20)},1)!="b")throw new Exception("Next weapon tie takes the stronger");
+		float Measure(string text)=>text.Length*7f;
+		foreach(float width in new[]{1000f,200f,120f})
+		{
+			var rows=WardrobeUiLogic.NextRows("Tempered sword",12,width,Measure);string joined=string.Join("\n",rows.Rows);
+			if(joined.Substring(rows.NameStart,rows.NameLength).Replace('\n',' ')!="Tempered sword" || joined.Substring(rows.RequiredStart,rows.RequiredLength)!="12")throw new Exception("Next row bold ranges follow the wrap "+width+": "+joined);
+			if(width>=1000 ? rows.Rows.Count!=1 : rows.Rows.Count<2)throw new Exception("Next row wraps "+width);
+		}
+		if(WardrobeUiLogic.NextHeight(0)!=0 || WardrobeUiLogic.CardHeight(2,1,2)-WardrobeUiLogic.CardHeight(2,1)!=8+1+8+36)throw new Exception("Card grows by the Next row");
+	}
 	public static void Run()
 	{
+		NextWeapon();
 		foreach(Vector2 size in new[]{new Vector2(574,323),new Vector2(640,360),new Vector2(1136,639),new Vector2(1920,1080)})
 		{
 			var layout=WardrobeUiLogic.Layout(size.X,size.Y);

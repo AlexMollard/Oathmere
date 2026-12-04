@@ -706,7 +706,7 @@ public sealed partial class OathmereClient : EntityScript
 		messageText=TextElement(new(0,1),32,-133,675,45,"",16,Cream);
 		hoverText=TextElement(new(0,1),32,-85,675,22,"Click the ground to walk. Trees: logs. Rocks: ore. Slime: combat.",15,Gold);
 		BuildSessionHud();
-		nameBox=hudWidgets.Own(Ui.CreateTextBox(canvas)); Place(nameBox,new(0,1),32,-52,180,29);Ui.SetTextBoxText(nameBox,"Traveller");Ui.SetMaxLength(nameBox,32);Ui.SetFontSize(nameBox,15);
+		nameBox=hudWidgets.Own(Ui.CreateTextBox(canvas)); Place(nameBox,new(0,1),32,-52,180,29);Ui.SetTextBoxText(nameBox,"Traveller");Ui.SetMaxLength(nameBox,32);Ui.SetFont(nameBox,HudTheme.BodyFont);Ui.SetFontSize(nameBox,15);
 		reconnectButton=Button("Reconnect",new(0,1),224,-52,138,29);
 		disconnectButton=Button("Disconnect",new(0,1),374,-52,138,29);
 		stopButton=Button("Stop",new(0,1),524,-52,184,29);
@@ -762,8 +762,10 @@ public sealed partial class OathmereClient : EntityScript
 	}
 	private Entity TextElement(Vector2 anchor,float x,float y,float w,float h,string text,float size,Vector4 color)
 	{
-		Entity e=hudWidgets.Own(Ui.CreateText(canvas,text));Place(e,anchor,x,y,w,h);Ui.SetFont(e,"Roboto");Ui.SetFontSize(e,size);Ui.SetTextColor(e,color);Ui.SetTextAlign(e,UiHAlign.Left,UiVAlign.Top);Ui.SetTextWrap(e,true);return e;
+		Entity e=hudWidgets.Own(Ui.CreateText(canvas,text));Place(e,anchor,x,y,w,h);Ui.SetFont(e,HudTheme.BodyFont);Ui.SetFontSize(e,size);Ui.SetTextColor(e,color);Ui.SetTextAlign(e,UiHAlign.Left,UiVAlign.Top);Ui.SetTextWrap(e,true);return e;
 	}
+	// Size and CSS-style tracking together: the engine's spacing is in canvas units, so it follows the size it is set with.
+	private static void Track(Entity e,float size,float em){Ui.SetFontSize(e,size);Ui.SetTextLetterSpacing(e,size*em);}
 	private void Place(Entity e,Vector2 anchor,float x,float y,float w,float h)
 	{
 		Ui.SetAnchors(e,anchor,anchor);Ui.SetPivot(e,Vector2.Zero);Ui.SetRect(e,x,y,w,h);

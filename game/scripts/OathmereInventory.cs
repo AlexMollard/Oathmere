@@ -132,7 +132,7 @@ public sealed partial class OathmereClient
 		{
 			slotBackground[i]=hudWidgets.Own(Ui.CreateImage(canvas));StyleBagWell(slotBackground[i],false,false);slotWellState[i]=0;
 			slotIcon[i]=ItemImage(canvas);
-			slotCount[i]=TextElement(Vector2.Zero,0,0,30,16,"",13,HudTheme.CoinGold);Ui.SetTextWrap(slotCount[i],false);Ui.SetTextShadow(slotCount[i],new(0,0,0,1),new(0,1));
+			slotCount[i]=TextElement(Vector2.Zero,0,0,30,16,"",13,HudTheme.CoinGold);Ui.SetFont(slotCount[i],HudTheme.BoldFont);Ui.SetTextWrap(slotCount[i],false);Ui.SetTextShadow(slotCount[i],new(0,0,0,1),new(0,1));
 		}
 		coinIcon=ItemImage(canvas);
 		weaponIcon=ItemImage(canvas);
@@ -161,7 +161,7 @@ public sealed partial class OathmereClient
 		HudLayout themeLayout=HudLayout.Calculate(HudWidth,HudHeight);
 		void Rect(Entity entity,Vector4 rect)=>Place(entity,Vector2.Zero,rect.X,rect.Y,rect.Z,rect.W);
 		Rect(statsPanel,panel);
-		Ui.SetFontSize(journalText,backpackLayout.TitleFont);
+		Track(journalText,backpackLayout.TitleFont,HudTheme.TitleTracking);
 		float titleWidth=Ui.MeasureTextWidth(journalText,"BACKPACK");titleWidth=titleWidth>0 ? titleWidth+4 : backpackLayout.TitleFont*7;
 		Rect(journalText,backpackLayout.Title(titleWidth));Rect(bagRuleLeft,backpackLayout.LeftRule(titleWidth));Rect(bagRuleRight,backpackLayout.RightRule(titleWidth));
 		if(backpackLayout.HasClose)
@@ -223,7 +223,7 @@ public sealed partial class OathmereClient
 		SetIcon(coinIcon,"coin");if(pages>1 || !BackpackVisible)coinIcon.SetActive(false);
 		Ui.SetText(coinsText,PendingCoins>0 ? $"{CompactCount(Coins)} +{CompactCount(PendingCoins)} held" : CompactCount(Coins));
 		string capacity=$"{InventorySlotsUsed} / 28";
-		if(capacity!=capacityCopy){capacityCopy=capacity;Ui.SetText(inventoryText,capacity);Ui.SetTextRunColors(inventoryText,[new TextColorRun(0,capacity.IndexOf(' '),HudTheme.Text)]);}
+		if(capacity!=capacityCopy){capacityCopy=capacity;Ui.SetText(inventoryText,capacity);Ui.SetTextRunColors(inventoryText,[new TextColorRun(0,capacity.IndexOf(' '),HudTheme.Text)]);Ui.SetTextRunFonts(inventoryText,[new TextFontRun(0,capacity.IndexOf(' '),HudTheme.BoldFont)]);}
 		if(SelectedItem.Length>0) Ui.SetText(hoverText,"Use "+ItemName(SelectedItem)+" on a world target / Esc: cancel");
 		UpdateUsePill();
 		foreach(GroundDrop drop in groundItems.Values)
@@ -295,9 +295,7 @@ public sealed partial class OathmereClient
 		if(overflow)rows=Math.Max(1,rows-1);
 		rows=Math.Min(rows,tooltipBodyLines.Count);tooltipScroll=Math.Clamp(tooltipScroll,0,Math.Max(0,tooltipBodyLines.Count-rows));
 		float height=titleHeight+36+rows*20+(overflow ? 20 : 0);
-		// Worn gear tips sit left of the Gear board, as the RsGear weapon tooltip does
-		float tipRight=slot<0 && GearOpen && Contains(wardrobeLayout.Board,HudPointer) ? wardrobeLayout.Board.X : backpackLayout.Panel.X;
-		Vector2 tooltipAt=new(MathF.Max(8,tipRight-width-12),Math.Clamp(HudPointer.Y+16,8,MathF.Max(8,HudHeight-height-8)));
+		Vector2 tooltipAt=new(MathF.Max(8,backpackLayout.Panel.X-width-12),Math.Clamp(HudPointer.Y+16,8,MathF.Max(8,HudHeight-height-8)));
 		Vector4 rect=InventoryUiLogic.ClampPopup(tooltipAt,new(width,height),new(HudWidth,HudHeight));
 		Place(tooltipPanel,Vector2.Zero,rect.X,rect.Y,rect.Z,rect.W);
 		Place(tooltipTitle,Vector2.Zero,rect.X+14,rect.Y+12,rect.Z-28,titleHeight);
@@ -443,15 +441,15 @@ public sealed partial class OathmereClient
 		Entity body=contextWidgets.Own(Ui.CreateImage(canvas));Place(body,Vector2.Zero,rect.X+1,rect.Y+1,rect.Z-2,rect.W-2);Ui.SetImageColor(body,HudTheme.Body);
 		contextHover=contextWidgets.Own(Ui.CreateImage(canvas));Ui.SetImageColor(contextHover,HudTheme.Hover);contextHover.SetActive(false);
 		Entity heading=contextWidgets.Own(Ui.CreateText(canvas,string.Join("\n",titleRows)));heading.Name="Oathmere context heading";Place(heading,Vector2.Zero,rect.X+12,rect.Y+6,rect.Z-24,22*titleRows.Count);Ui.SetTextColor(heading,Gold);Ui.SetFontSize(heading,16);Ui.SetFont(heading,HudTheme.HeadingFont);Ui.SetTextLineHeight(heading,22);Ui.SetTextWrap(heading,false);
-		contextHint=contextWidgets.Own(Ui.CreateText(canvas,""));contextHint.Name="Oathmere context hint";Place(contextHint,Vector2.Zero,rect.X+12,rect.Y+12+22*titleRows.Count,rect.Z-24,hintRows*16);Ui.SetFontSize(contextHint,12);Ui.SetTextLineHeight(contextHint,16);Ui.SetTextColor(contextHint,HudTheme.Muted);Ui.SetTextWrap(contextHint,false);Ui.SetClip(contextHint,true);
+		contextHint=contextWidgets.Own(Ui.CreateText(canvas,""));contextHint.Name="Oathmere context hint";Ui.SetFont(contextHint,HudTheme.BodyFont);Place(contextHint,Vector2.Zero,rect.X+12,rect.Y+12+22*titleRows.Count,rect.Z-24,hintRows*16);Ui.SetFontSize(contextHint,12);Ui.SetTextLineHeight(contextHint,16);Ui.SetTextColor(contextHint,HudTheme.Muted);Ui.SetTextWrap(contextHint,false);Ui.SetClip(contextHint,true);
 		for(int row=0;row<menu.VisibleRows;row++)
 		{
 			int index=menu.Scroll+row;MenuAction action=actions[index];Vector4 at=menu.Row(row);
-			Entity label=contextWidgets.Own(Ui.CreateText(canvas,string.Join("\n",wrapped[index])));label.Name="Oathmere context action";Place(label,Vector2.Zero,at.X,at.Y+5,at.Z,at.W-10);Ui.SetTextColor(label,action.Command=="drop" ? HudTheme.Error : action.Command=="cancel" ? HudTheme.Muted : index==0 ? Gold : Cream);Ui.SetFontSize(label,14);Ui.SetTextLineHeight(label,20);Ui.SetTextWrap(label,false);
+			Entity label=contextWidgets.Own(Ui.CreateText(canvas,string.Join("\n",wrapped[index])));label.Name="Oathmere context action";Ui.SetFont(label,index==0 ? HudTheme.SemiBoldFont : HudTheme.BodyFont);Place(label,Vector2.Zero,at.X,at.Y+5,at.Z,at.W-10);Ui.SetTextColor(label,action.Command=="drop" ? HudTheme.Error : action.Command=="cancel" ? HudTheme.Muted : index==0 ? Gold : Cream);Ui.SetFontSize(label,14);Ui.SetTextLineHeight(label,20);Ui.SetTextWrap(label,false);
 		}
 		if(menu.FooterHeight>0)
 		{
-			Entity footer=contextWidgets.Own(Ui.CreateText(canvas,$"Wheel / arrows / Enter / {menu.Scroll+1}-{menu.Scroll+menu.VisibleRows} of {actions.Count}"));Place(footer,Vector2.Zero,rect.X+12,rect.Y+rect.W-20,rect.Z-24,18);Ui.SetFontSize(footer,12);Ui.SetTextColor(footer,HudTheme.Muted);
+			Entity footer=contextWidgets.Own(Ui.CreateText(canvas,$"Wheel / arrows / Enter / {menu.Scroll+1}-{menu.Scroll+menu.VisibleRows} of {actions.Count}"));Ui.SetFont(footer,HudTheme.BodyFont);Place(footer,Vector2.Zero,rect.X+12,rect.Y+rect.W-20,rect.Z-24,18);Ui.SetFontSize(footer,12);Ui.SetTextColor(footer,HudTheme.Muted);
 		}
 		ContextOpen=true;CameraDragging=false;Ui.ClearFocus();UpdateContextHover();
 	}

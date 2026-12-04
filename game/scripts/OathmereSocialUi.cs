@@ -19,6 +19,31 @@ public sealed partial class OathmereClient
 	private int chatUnread;
 	private int chatFilter=3,chatScroll;
 	private bool partyLayoutEmpty;
+	// RsChat's Party unread pill (client-only); the measures wrap chat rows in the body weights without the log's own font runs
+	public int ChatPartyUnread;
+	private ulong partySeenVersion;
+	private Entity chatPartyBadge,chatPartyBadgeText,chatMeasure,chatMeasureBold;
+	// RsChat: "Party", a 6 unit gap, then the pill, centred on the label; the label centres in the tab's unbadged width.
+	private void LayoutPartyBadge(string badgeText,float badgeWidth)
+	{
+		Ui.SetText(chatPartyBadgeText,badgeText);
+		if(badgeWidth<=0 || !hudSkins.TryGetValue(chatChannels[2],out HudSkin? skin)){Place(chatPartyBadge,Vector2.Zero,0,0,0,0);Place(chatPartyBadgeText,Vector2.Zero,0,0,0,0);return;}
+		Vector4 label=HudTheme.ButtonLabel(chatLayout.PartyLabel(badgeWidth));Place(skin.Label,Vector2.Zero,label.X,label.Y,label.Z,label.W);
+		float text=MathF.Max(0,Ui.MeasureTextWidth(skin.Label,ChatUiLogic.TabLabel(2,CompactHud)));
+		Vector4 pill=chatLayout.BadgePill(badgeWidth,text);Ui.SetImageCornerRadius(chatPartyBadge,pill.W/2);
+		Place(chatPartyBadge,Vector2.Zero,pill.X,pill.Y,pill.Z,pill.W);Place(chatPartyBadgeText,Vector2.Zero,pill.X,pill.Y,pill.Z,pill.W);
+	}
+	// Counts party lines that land while another tab is open; opening Party clears the pill.
+	private void UpdatePartyUnread()
+	{
+		bool partyOpen=chatFilter==2;
+		if(partySeenVersion==social.HistoryVersion && !(partyOpen && ChatPartyUnread>0))return;
+		string before=ChatUiLogic.BadgeText(ChatPartyUnread);
+		ulong firstKey=social.HistoryVersion-(ulong)social.Messages.Count+1;
+		ChatPartyUnread=ChatUiLogic.PartyUnread(ChatPartyUnread,social.Messages,firstKey,partySeenVersion,partyOpen,(ulong)PlayerId,social.IsMuted);
+		partySeenVersion=social.HistoryVersion;
+		if(ChatUiLogic.BadgeText(ChatPartyUnread)!=before)LayoutSocialHud();
+	}
 	private void ResumeSocialChat()
 	{
 		CloseAllPanels();
@@ -127,22 +152,23 @@ public sealed partial class OathmereClient
 		hoverText.SetActive(hint);Place(hoverText,Vector2.Zero,chatTextRect.X+TextBoxPadding,chatTextRect.Y,MathF.Max(0,chatTextRect.Z-2*TextBoxPadding),chatTextRect.W);Ui.SetFontSize(hoverText,chatLayout.Font);Ui.SetTextWrap(hoverText,false);Ui.SetClip(hoverText,true);
 		Ui.SetPlaceholder(chatInput,hint ? "" : ribbonShown ? "Press Enter to chat" : "["+ChatChannel+"] Enter to chat...");
 		for(int i=0;i<chatChannels.Length;i++){SetHudActive(chatChannels[i],history);StyleTab(chatChannels[i],chatFilter==i);}
+		UpdatePartyUnread();chatPartyBadge.SetActive(history && ChatPartyUnread>0);chatPartyBadgeText.SetActive(history && ChatPartyUnread>0);
 		chatTabRule.SetActive(history);chatUnderline.SetActive(history);chatWell.SetActive(visible);chatChip.SetActive(visible);chatChipText.SetActive(visible);chatSpeaker.SetActive(visible);
 		chatTabGlint.SetActive(history && chatLayout.Desktop);
 		// RsChat's 2 unit underline is the active tab's bottom border.
 		if(history){Vector4 tab=chatLayout.Channel(chatFilter);Place(chatUnderline,Vector2.Zero,tab.X,tab.Y+tab.W-2,tab.Z,2);}
 		LayoutChatInputRow();
 		if(hudSkins.TryGetValue(sessionToggle,out HudSkin? menu))Ui.SetText(menu.Label,ribbonShown ? "" : SessionOpen ? "Close" : "Menu");
-		if(!socialMetricsReady)socialMetricsReady=Ui.MeasureTextWidth(chatLog,"M")>=0;
+		if(!socialMetricsReady)socialMetricsReady=Ui.MeasureTextWidth(chatMeasure,"M")>=0 && Ui.MeasureTextWidth(chatMeasureBold,"M")>=0;
 		if(!socialMetricsReady)
 		{
-			socialLogRevision=-1;Ui.SetText(chatLog,"Loading chat font...");Ui.SetTextRunColors(chatLog,ReadOnlySpan<TextColorRun>.Empty);UpdateChatReaderControls(history);UpdatePartyUi();return;
+			socialLogRevision=-1;Ui.SetText(chatLog,"Loading chat font...");Ui.SetTextRunColors(chatLog,ReadOnlySpan<TextColorRun>.Empty);Ui.SetTextRunFonts(chatLog,ReadOnlySpan<TextFontRun>.Empty);UpdateChatReaderControls(history);UpdatePartyUi();return;
 		}
 		bool rebuilt=socialLogRevision!=social.Revision || socialLogFilter!=chatFilter || socialLogWidth!=chatLayout.Log.Z || socialLogLines!=chatLayout.Lines || socialLogFont!=chatLayout.Font;
 		if(rebuilt)
 		{
 			ulong firstKey=social.HistoryVersion-(ulong)social.Messages.Count+1;
-			var current=ChatUiLogic.HistoryRows(social.Messages,ChatUiLogic.Channel(chatFilter).Filter,social.IsMuted,(ulong)PlayerId,chatLayout.Log.Z,text=>Ui.MeasureTextWidth(chatLog,text),firstKey);
+			var current=ChatUiLogic.HistoryRows(social.Messages,ChatUiLogic.Channel(chatFilter).Filter,social.IsMuted,(ulong)PlayerId,chatLayout.Log.Z,text=>Ui.MeasureTextWidth(chatMeasure,text),firstKey,text=>Ui.MeasureTextWidth(chatMeasureBold,text));
 			if(ChatReaderActive)
 			{
 				bool retained=false;if(chatReadingAnchor.HasValue)foreach(ChatVisualRow row in current)if(row.Message==chatReadingAnchor.Value.Message){retained=true;break;}

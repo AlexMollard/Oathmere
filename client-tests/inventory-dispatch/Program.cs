@@ -301,6 +301,7 @@ public sealed partial class OathmereClient
 	public readonly Dictionary<uint,(bool Hover,bool Selected)> BagWellStyles=new();
 	private void StyleBagWell(Entity well,bool hover,bool selected)=>BagWellStyles[well.Id]=(hover,selected);
 	private static void StyleTitleRule(Entity rule,bool towardsRight){}
+	private static void StyleForgeBoard(Entity panel,bool ringOutside){}
 	private static void StyleStatTile(Entity image){}
 	private static void StyleDropTarget(Entity image){}
 	private static void StyleUsePill(Entity image){}
@@ -318,6 +319,7 @@ public sealed partial class OathmereClient
 	private static Vector3 Position(JsonElement e)=>new(Number(e,"x"),0,Number(e,"z"));
 	private static string Quote(string value)=>JsonSerializer.Serialize(value);
 	private static void Place(Entity e,Vector2 a,float x,float y,float w,float h){Ui.PlaceWrites[e.Id]=Ui.PlaceWrites.GetValueOrDefault(e.Id)+1;}
+	private static void Track(Entity e,float size,float em)=>Ui.SetFontSize(e,size);
 	private static Entity TextElement(Vector2 a,float x,float y,float w,float h,string t,float size,Vector4 color){Entity entity=new(Ui.NextId++);Ui.SetFontSize(entity,size);Ui.SetText(entity,t);return entity;}
 	private static Entity Button(string t,Vector2 a,float x,float y,float w,float h)=>new(Ui.NextId++);
 	private static Entity Panel(Vector2 a,float x,float y,float w,float h)=>new(Ui.NextId++);
@@ -417,6 +419,9 @@ namespace AetherCore
 		public static readonly Dictionary<uint,TextColorRun[]> RunColors=new();
 		public static void SetTextShadow(Entity e,Vector4 color,Vector2 offset){}
 		public static void SetTextRunColors(Entity e,ReadOnlySpan<TextColorRun> runs)=>RunColors[e.Id]=runs.ToArray();
+		public static bool SetTextRunFonts(Entity e,ReadOnlySpan<TextFontRun> runs)=>e.IsValid;
+		public static bool SetTextLetterSpacing(Entity e,float spacing)=>e.IsValid;
 	}
 	public readonly record struct TextColorRun(int Start,int Length,Vector4 Color);
+	public readonly record struct TextFontRun(int Start,int Length,string Font);
 }

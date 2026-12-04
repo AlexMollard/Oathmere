@@ -49,21 +49,27 @@ public sealed partial class OathmereClient
 		chatLog=TextElement(Vector2.Zero,0,0,1,1,"",12,Cream);Ui.SetClip(chatLog,true);Ui.SetTextWrap(chatLog,false);Ui.SetTextAlign(chatLog,UiHAlign.Left,UiVAlign.Bottom);
 		// The ChatField prefab carries RsChat's transparent field and #757575 placeholder (no script setters exist); the stock box is the fallback.
 		Entity field=Scene.Instantiate("ChatField");if(field.IsValid)field.SetParent(canvas);
-		chatInput=hudWidgets.Own(field.IsValid ? field : Ui.CreateTextBox(canvas));Ui.SetPlaceholder(chatInput,"[Nearby] Enter to chat...");Ui.SetMaxLength(chatInput,240);Ui.SetContentType(chatInput,UiContentType.Any);Ui.SetFontSize(chatInput,12);Ui.SetTextColor(chatInput,Cream);
+		chatInput=hudWidgets.Own(field.IsValid ? field : Ui.CreateTextBox(canvas));Ui.SetPlaceholder(chatInput,"[Nearby] Enter to chat...");Ui.SetMaxLength(chatInput,240);Ui.SetContentType(chatInput,UiContentType.Any);Ui.SetFont(chatInput,HudTheme.BodyFont);Ui.SetFontSize(chatInput,12);Ui.SetTextColor(chatInput,Cream);
 		StyleChatPanel(bottomPanel);Ui.SetTextAlign(hoverText,UiHAlign.Left,UiVAlign.Middle);
 		chatExpand=FlatButton("More");
 		// RsChat's header chevron: a client-only collapse to the tabs and well. The glyph is a separate label so it can turn about its centre.
 		chatCollapse=FlatButton("");chatCollapseIcon=ShellText(OathmereIcons.ChevronDown,16,HudTheme.Muted,OathmereIcons.Family);Ui.SetTextAlign(chatCollapseIcon,UiHAlign.Center,UiVAlign.Middle);
 		chatOlder=Button("Older",Vector2.Zero,0,0,1,1);chatNewer=Button("Newer",Vector2.Zero,0,0,1,1);chatLatest=FlatButton("Latest");
 		for(int i=0;i<4;i++)chatChannels[i]=FlatButton(ChatUiLogic.Channel(i).Label);
+		chatPartyBadge=Panel(Vector2.Zero,0,0,1,1);Ui.SetImageColor(chatPartyBadge,HudTheme.Error);Ui.SetImageCornerRadius(chatPartyBadge,8);
+		chatPartyBadgeText=ShellText("",11,PartyBadgeInk,HudTheme.BoldFont);Ui.SetText(chatPartyBadgeText,"");Ui.SetTextAlign(chatPartyBadgeText,UiHAlign.Center,UiVAlign.Middle);
+		chatMeasure=ShellText("",15,Vector4.Zero);Ui.SetText(chatMeasure,"");chatMeasureBold=ShellText("",15,Vector4.Zero,HudTheme.BoldFont);Ui.SetText(chatMeasureBold,"");
 		partyToggle=Button("Party",Vector2.Zero,0,0,1,1);partyPanel=FramedPanel(Vector2.Zero,0,0,1,1);partyText=TextElement(Vector2.Zero,0,0,1,1,"",12,Cream);
 		partyAccept=Button("Accept",Vector2.Zero,0,0,1,1);partyDecline=Button("Decline",Vector2.Zero,0,0,1,1);partyNext=Button("Next",Vector2.Zero,0,0,1,1);partyLeave=Button("Leave",Vector2.Zero,0,0,1,1);
 		socialReady=true;LayoutSocialHud();
 	}
+	private static readonly Vector4 PartyBadgeInk=new(26/255f,13/255f,11/255f,1);
 	private void LayoutSocialHud()
 	{
 		if(!socialReady)return;
-		chatLayout=ChatUiLogic.Layout(HudWidth,HudHeight,ChatExpanded,ChatReaderActive,ChatCollapsed);
+		string badgeText=ChatUiLogic.BadgeText(ChatPartyUnread);
+		float badgeWidth=badgeText.Length==0 ? 0 : ChatLayout.BadgeWidth(Ui.MeasureTextWidth(chatPartyBadgeText,badgeText));
+		chatLayout=ChatUiLogic.Layout(HudWidth,HudHeight,ChatExpanded,ChatReaderActive,ChatCollapsed,ChatLayout.BadgeSpace(badgeWidth,!CompactHud));
 		socialDockModal=SocialModalOpen;socialDockFullscreen=MapExpanded || AppearanceOpen;socialDock=ChatUiLogic.Dock(HudLayout.Calculate(HudWidth,HudHeight),chatLayout,socialDockModal,socialDockFullscreen);
 		void Put(Entity entity,Vector4 rect)=>Place(entity,Vector2.Zero,rect.X,rect.Y,rect.Z,rect.W);
 		Put(bottomPanel,socialDock.Panel);Put(chatLog,chatLayout.Log);Put(chatInput,socialDock.Input);Put(chatExpand,chatLayout.Expand);
@@ -81,6 +87,8 @@ public sealed partial class OathmereClient
 			Vector4 tab=chatLayout.Channel(i);Put(chatChannels[i],tab);tabCentres.Add(string.Create(CultureInfo.InvariantCulture,$"{(tab.X+tab.Z/2)*HudScale:0.#},{(tab.Y+tab.W/2)*HudScale:0.#}"));
 			if(hudSkins.TryGetValue(chatChannels[i],out HudSkin? skin)){Ui.SetFontSize(skin.Label,CompactHud ? 12 : 14);Ui.SetText(skin.Label,ChatUiLogic.TabLabel(i,CompactHud));}
 		}
+		LayoutPartyBadge(badgeText,badgeWidth);
+		Ui.SetFontSize(chatMeasure,chatLayout.Font);Ui.SetFontSize(chatMeasureBold,chatLayout.Font);
 		ChatTabCentres=string.Join("|",tabCentres);
 		ChatInputX=(socialDock.Input.X+socialDock.Input.Z/2)*HudScale;ChatInputY=(socialDock.Input.Y+socialDock.Input.W/2)*HudScale;ChatExpandX=(chatLayout.Expand.X+chatLayout.Expand.Z/2)*HudScale;ChatExpandY=(chatLayout.Expand.Y+chatLayout.Expand.W/2)*HudScale;
 		// RsChat's header holds only the tabs, More and the chevron's space: Menu is on the ribbon, or in the row above the

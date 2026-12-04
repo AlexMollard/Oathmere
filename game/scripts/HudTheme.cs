@@ -14,6 +14,10 @@ public static class HudTheme
 	// Grain tints the grey noise tile down to the iron's own value, so it mottles without lightening
 	public static readonly Vector4 Grain=new(.36f,.33f,.31f,.22f),PanelShadow=new(0,0,0,.6f),InsetShade=new(0,0,0,.45f);
 	public const string HeadingFont="Metamorphous",IronTexture="project://assets/ui/ember/hammered_iron.png";
+	// Source Sans 3 at the mockups' 400, 600 and 700 weights (game/assets/fonts/README.txt)
+	public const string BodyFont="SourceSans3-Regular",SemiBoldFont="SourceSans3-SemiBold",BoldFont="SourceSans3-Bold";
+	// Mockup letter-spacing in em, multiplied by the font size: 0.2em titles, 0.18em group headings, 0.12em stat labels
+	public const float TitleTracking=.2f,HeadingTracking=.18f,TagTracking=.16f,TownTracking=.14f,LabelTracking=.12f;
 	public const float ButtonFont=15,CompactButtonFont=13;
 	// Panel outline stack, drawn inward so a panel never grows past its hit rectangle:
 	// 1 unit dark ring, 2 unit iron band, then the body with its own 1 unit dark stroke
@@ -36,6 +40,8 @@ public static class HudTheme
 	public static bool HasStuds(Vector4 rect)=>rect.Z>=StudMinWidth && rect.W>=StudMinHeight;
 	// Rune studs sit on the corners, mostly inside the outer ring
 	public static Vector2 StudCenter(Vector4 rect,int corner)=>new(corner is 1 or 2 ? rect.X+rect.Z-BodyInset : rect.X+BodyInset,corner>=2 ? rect.Y+rect.W-BodyInset : rect.Y+BodyInset);
+	// RsGear/RsSkills: an 8 unit diamond 5 units outside the box, so its centre sits 1 unit past the corner
+	public static Vector2 OuterStudCenter(Vector4 rect,int corner)=>new(corner is 1 or 2 ? rect.X+rect.Z+1 : rect.X-1,corner>=2 ? rect.Y+rect.W+1 : rect.Y-1);
 	public static Vector4 ButtonBody(Vector4 rect)=>Shrink(rect,1);
 	public static Vector4 ButtonHighlight(Vector4 rect)=>new(rect.X+5,rect.Y+2,MathF.Max(0,rect.Z-10),1);
 	public static Vector4 ButtonLabel(Vector4 rect)=>Shrink(rect,3);
