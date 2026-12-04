@@ -19,6 +19,7 @@ new OathmereClient().CheckCompactModalVisibility();
 new OathmereClient().CheckStationRecipeDispatch();
 new OathmereClient().CheckContextKeyboardDispatch();
 new OathmereClient().CheckEmberBackpack();
+new OathmereClient().CheckEmberContextMenu();
 Console.WriteLine("Actual inventory input/menu command dispatch checks passed.");
 
 public sealed partial class OathmereClient
@@ -319,7 +320,7 @@ public sealed partial class OathmereClient
 	private static Vector3 Position(JsonElement e)=>new(Number(e,"x"),0,Number(e,"z"));
 	private static string Quote(string value)=>JsonSerializer.Serialize(value);
 	private static void Place(Entity e,Vector2 a,float x,float y,float w,float h){Ui.PlaceWrites[e.Id]=Ui.PlaceWrites.GetValueOrDefault(e.Id)+1;}
-	private static void Track(Entity e,float size,float em)=>Ui.SetFontSize(e,size);
+	private static void Track(Entity e,float size,float em){Ui.SetFontSize(e,size);Ui.SetTextLetterSpacing(e,size*em);}
 	private static Entity TextElement(Vector2 a,float x,float y,float w,float h,string t,float size,Vector4 color){Entity entity=new(Ui.NextId++);Ui.SetFontSize(entity,size);Ui.SetText(entity,t);return entity;}
 	private static Entity Button(string t,Vector2 a,float x,float y,float w,float h)=>new(Ui.NextId++);
 	private static Entity Panel(Vector2 a,float x,float y,float w,float h)=>new(Ui.NextId++);
@@ -403,9 +404,12 @@ namespace AetherCore
 		public static readonly Dictionary<uint,float> FontSizes=new(),LineHeights=new();
 		public static void SetFontSize(Entity e,float size)=>FontSizes[e.Id]=size;
 		public static bool SetTextLineHeight(Entity e,float height){LineHeights[e.Id]=height;return e.IsValid;}
-		public static float MeasureTextWidth(Entity e,string text)=>!e.IsValid ? -1 : text.Split('\n').Select(line=>line.Sum(c=>FontSizes.GetValueOrDefault(e.Id,14)*(c=='W' ? .95f : c=='i' ? .25f : .55f))).DefaultIfEmpty(0).Max();
+		// Measurement follows the entity's own font (SemiBold and the heading run wider than Regular) and tracking, as the engine does
+		public static readonly Dictionary<uint,string> Fonts=new();public static readonly Dictionary<uint,float> Spacings=new();
+		public static float MeasureTextWidth(Entity e,string text)=>!e.IsValid ? -1 : text.Split('\n').Select(line=>line.Sum(c=>FontSizes.GetValueOrDefault(e.Id,14)*(c=='W' ? .95f : c=='i' ? .25f : .55f)*FontWidth(Fonts.GetValueOrDefault(e.Id,""))+Spacings.GetValueOrDefault(e.Id))).DefaultIfEmpty(0).Max();
+		private static float FontWidth(string font)=>font=="SourceSans3-SemiBold" ? 1.1f : font=="Metamorphous" ? 1.3f : 1;
 		public static void SetText(Entity e,string text){TextWrites[e.Id]=TextWrites.GetValueOrDefault(e.Id)+1;TextValues[e.Id]=text;}
-		public static void SetFont(Entity e,string font){}public static void SetTextWrap(Entity e,bool wrap){}
+		public static void SetFont(Entity e,string font)=>Fonts[e.Id]=font;public static void SetTextWrap(Entity e,bool wrap){}
 		public static void SetClip(Entity e,bool enabled,float padding=0){}
 		public static void SetTextAlign(Entity e,UiHAlign horizontal,UiVAlign vertical){}
 		public static void SetImageTexture(Entity e,string text){}public static void SetTextColor(Entity e,Vector4 c){}public static void SetInteractable(Entity e,bool enabled){}
@@ -420,7 +424,7 @@ namespace AetherCore
 		public static void SetTextShadow(Entity e,Vector4 color,Vector2 offset){}
 		public static void SetTextRunColors(Entity e,ReadOnlySpan<TextColorRun> runs)=>RunColors[e.Id]=runs.ToArray();
 		public static bool SetTextRunFonts(Entity e,ReadOnlySpan<TextFontRun> runs)=>e.IsValid;
-		public static bool SetTextLetterSpacing(Entity e,float spacing)=>e.IsValid;
+		public static bool SetTextLetterSpacing(Entity e,float spacing){Spacings[e.Id]=spacing;return e.IsValid;}
 	}
 	public readonly record struct TextColorRun(int Start,int Length,Vector4 Color);
 	public readonly record struct TextFontRun(int Start,int Length,string Font);

@@ -113,7 +113,7 @@ if(request.RootElement.TryGetProperty("context",out JsonElement menu))
 {
 	JsonElement pointer=menu.GetProperty("pointer");
 	int Int(string key,int fallback)=>menu.TryGetProperty(key,out JsonElement value) ? value.GetInt32() : fallback;
-	float width=menu.TryGetProperty("width",out JsonElement widthValue) ? widthValue.GetSingle() : 284;
+	float width=menu.TryGetProperty("width",out JsonElement widthValue) ? widthValue.GetSingle() : InventoryUiLogic.ContextMinWidth;
 	ContextMenuLayout layout=InventoryUiLogic.ContextPanel(new(pointer[0].GetSingle()/scale,pointer[1].GetSingle()/scale),menu.GetProperty("rows").GetInt32(),new(w/scale,h/scale),width,Int("titleLines",1),Int("actionLines",1),Int("scroll",0)
 #if CONTEXT_HINTS
 		,Int("hintRows",0)

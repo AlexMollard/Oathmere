@@ -420,49 +420,67 @@ public sealed partial class OathmereClient
 	}
 	private void OpenContext(string title,List<MenuAction> actions,int scroll=0,Vector2? anchor=null,int selected=-1,bool keyboard=false)
 	{
-		Ui.SetFontSize(tooltipTitle,16);Ui.SetFont(tooltipTitle,HudTheme.HeadingFont);Ui.SetFontSize(tooltipText,14);
+		// Measure with the fonts that draw: tracked heading for the title, SemiBold for the default row, Regular for the rest
+		Ui.SetFont(tooltipTitle,HudTheme.HeadingFont);Track(tooltipTitle,InventoryUiLogic.ContextTitleSize,HudTheme.LabelTracking);
+		Ui.SetFont(tooltipText,HudTheme.BodyFont);Ui.SetFontSize(tooltipText,InventoryUiLogic.ContextRowSize);
 		float titleWidth=Ui.MeasureTextWidth(tooltipTitle,title);
-		if(titleWidth<0 || Ui.MeasureTextWidth(tooltipText,"M")<0)return;
-		float width=MathF.Max(284,titleWidth+32);
-		foreach(MenuAction action in actions)width=MathF.Max(width,Ui.MeasureTextWidth(tooltipText,action.Label)+32);
-		width=MathF.Min(width,HudWidth-16);
-		var titleRows=ChatUiLogic.WrapMeasured(title,width-24,text=>Ui.MeasureTextWidth(tooltipTitle,text));
-		List<List<string>> wrapped=new();int maxLines=1;
-		foreach(MenuAction action in actions){var lines=ChatUiLogic.WrapMeasured(action.Label,width-24,text=>Ui.MeasureTextWidth(tooltipText,text));wrapped.Add(lines);maxLines=Math.Max(maxLines,lines.Count);}
-		Ui.SetFontSize(tooltipText,12);int hintRows=0;
-		foreach(MenuAction action in actions)if(action.Hint.Length>0)hintRows=Math.Max(hintRows,ChatUiLogic.WrapMeasured(action.Hint,width-24,text=>Ui.MeasureTextWidth(tooltipText,text)).Count);
-		int fittingHintRows=Math.Max(0,(int)MathF.Floor((HudHeight-16-(12+22*titleRows.Count)-(10+20*maxLines)-24-8)/16));hintRows=Math.Min(hintRows,Math.Min(3,fittingHintRows));Ui.SetFontSize(tooltipText,14);
+		float RowWidth(int index,string text){Ui.SetFont(tooltipText,index==0 ? HudTheme.SemiBoldFont : HudTheme.BodyFont);return Ui.MeasureTextWidth(tooltipText,text);}
+		List<string> titleRows,hintLines=new();List<List<string>> wrapped=new();int maxLines=1,hintRows=0;float width;
+		try
+		{
+			if(titleWidth<0 || RowWidth(1,"M")<0)return;
+			List<float> labelWidths=new();for(int i=0;i<actions.Count;i++)labelWidths.Add(RowWidth(i,actions[i].Label));
+			width=InventoryUiLogic.ContextWidth(HudWidth,titleWidth,labelWidths);float inner=width-2*InventoryUiLogic.ContextPadX;
+			titleRows=ChatUiLogic.WrapMeasured(title,inner,text=>Ui.MeasureTextWidth(tooltipTitle,text));
+			for(int i=0;i<actions.Count;i++){var lines=ChatUiLogic.WrapMeasured(actions[i].Label,inner,text=>RowWidth(i,text));wrapped.Add(lines);maxLines=Math.Max(maxLines,lines.Count);}
+			Ui.SetFont(tooltipText,HudTheme.BodyFont);Ui.SetFontSize(tooltipText,InventoryUiLogic.ContextHintSize);
+			foreach(MenuAction action in actions)if(action.Hint.Length>0)hintRows=Math.Max(hintRows,ChatUiLogic.WrapMeasured(action.Hint,inner,text=>Ui.MeasureTextWidth(tooltipText,text)).Count);
+			hintRows=InventoryUiLogic.ContextHintRows(hintRows,HudHeight,titleRows.Count,maxLines);
+		}
+		finally{Ui.SetTextLetterSpacing(tooltipTitle,0);Ui.SetFontSize(tooltipTitle,16);Ui.SetFont(tooltipText,HudTheme.BodyFont);Ui.SetFontSize(tooltipText,14);}
 		ContextMenuLayout menu=InventoryUiLogic.ContextPanel(anchor ?? HudPointer,actions.Count,new(HudWidth,HudHeight),width,titleRows.Count,maxLines,scroll,hintRows);
 		CloseContext();ContextTitle=title;contextActions.AddRange(actions);ContextActions=string.Join(" | ",actions.ConvertAll(action=>action.Label));
 		contextRect=menu.Panel;contextHeaderHeight=menu.HeaderHeight;contextRowHeight=menu.RowHeight;ContextScroll=menu.Scroll;ContextVisibleRows=menu.VisibleRows;
 		contextHintRows=hintRows;ContextSelectedIndex=selected;ContextKeyboard=keyboard;contextLastPointer=HudPointer;
 		Vector4 rect=menu.Panel,screenRect=HudScreen(rect);ContextX=screenRect.X;ContextY=screenRect.Y;ContextWidth=screenRect.Z;ContextHeight=screenRect.W;ContextHeaderHeight=contextHeaderHeight*HudScale;ContextRowHeight=contextRowHeight*HudScale;
-		contextPanel=contextWidgets.Own(Ui.CreateImage(canvas));Place(contextPanel,Vector2.Zero,rect.X,rect.Y,rect.Z,rect.W);Ui.SetImageColor(contextPanel,HudTheme.Trim);
-		Entity body=contextWidgets.Own(Ui.CreateImage(canvas));Place(body,Vector2.Zero,rect.X+1,rect.Y+1,rect.Z-2,rect.W-2);Ui.SetImageColor(body,HudTheme.Body);
-		contextHover=contextWidgets.Own(Ui.CreateImage(canvas));Ui.SetImageColor(contextHover,HudTheme.Hover);contextHover.SetActive(false);
-		Entity heading=contextWidgets.Own(Ui.CreateText(canvas,string.Join("\n",titleRows)));heading.Name="Oathmere context heading";Place(heading,Vector2.Zero,rect.X+12,rect.Y+6,rect.Z-24,22*titleRows.Count);Ui.SetTextColor(heading,Gold);Ui.SetFontSize(heading,16);Ui.SetFont(heading,HudTheme.HeadingFont);Ui.SetTextLineHeight(heading,22);Ui.SetTextWrap(heading,false);
-		contextHint=contextWidgets.Own(Ui.CreateText(canvas,""));contextHint.Name="Oathmere context hint";Ui.SetFont(contextHint,HudTheme.BodyFont);Place(contextHint,Vector2.Zero,rect.X+12,rect.Y+12+22*titleRows.Count,rect.Z-24,hintRows*16);Ui.SetFontSize(contextHint,12);Ui.SetTextLineHeight(contextHint,16);Ui.SetTextColor(contextHint,HudTheme.Muted);Ui.SetTextWrap(contextHint,false);Ui.SetClip(contextHint,true);
+		// Ring stack drawn outside the box, outermost first: 3 dark (with the drop shadow), 2 iron, 1 dark, then the body
+		Entity ring3=contextPanel=contextWidgets.Own(Ui.CreateImage(canvas));Place(ring3,Vector2.Zero,rect.X-3,rect.Y-3,rect.Z+6,rect.W+6);Ui.SetImageColor(ring3,HudTheme.Outer);Ui.SetImageCornerRadius(ring3,6);Ui.SetImageShadow(ring3,HudTheme.MenuShadow,new(0,8),18);
+		Entity ring2=contextWidgets.Own(Ui.CreateImage(canvas));Place(ring2,Vector2.Zero,rect.X-2,rect.Y-2,rect.Z+4,rect.W+4);Ui.SetImageColor(ring2,HudTheme.Trim);Ui.SetImageCornerRadius(ring2,5);
+		Entity ring1=contextWidgets.Own(Ui.CreateImage(canvas));Place(ring1,Vector2.Zero,rect.X-1,rect.Y-1,rect.Z+2,rect.W+2);Ui.SetImageColor(ring1,HudTheme.Outer);Ui.SetImageCornerRadius(ring1,4);
+		Entity body=contextWidgets.Own(Ui.CreateImage(canvas));Place(body,Vector2.Zero,rect.X,rect.Y,rect.Z,rect.W);Ui.SetImageColor(body,HudTheme.MenuBody);Ui.SetImageCornerRadius(body,3);
+		Entity band=contextWidgets.Own(Ui.CreateImage(canvas));Place(band,Vector2.Zero,rect.X,rect.Y,rect.Z,menu.HeaderHeight);Ui.SetImageColor(band,Vector4.One);Ui.SetImageCornerRadius(band,3);Ui.SetImageGradient(band,UiGradient.Linear,HudTheme.MenuHeaderTop,HudTheme.MenuHeaderBottom,180);
+		Entity rule=contextWidgets.Own(Ui.CreateImage(canvas));Place(rule,Vector2.Zero,rect.X,rect.Y+menu.HeaderHeight-1,rect.Z,1);Ui.SetImageColor(rule,HudTheme.Outer);
+		contextHover=contextWidgets.Own(Ui.CreateImage(canvas));Ui.SetImageColor(contextHover,HudTheme.MenuTint);Ui.SetImageCornerRadius(contextHover,0);contextHover.SetActive(false);
+		float padX=InventoryUiLogic.ContextPadX,textWidth=rect.Z-2*padX;
+		Entity heading=contextWidgets.Own(Ui.CreateText(canvas,string.Join("\n",titleRows)));heading.Name="Oathmere context heading";Place(heading,Vector2.Zero,rect.X+padX,rect.Y+6,textWidth,InventoryUiLogic.ContextTitleLine*titleRows.Count);Ui.SetTextColor(heading,HudTheme.Accent);Ui.SetFont(heading,HudTheme.HeadingFont);Track(heading,InventoryUiLogic.ContextTitleSize,HudTheme.LabelTracking);Ui.SetTextLineHeight(heading,InventoryUiLogic.ContextTitleLine);Ui.SetTextWrap(heading,false);
+		contextHint=contextWidgets.Own(Ui.CreateText(canvas,""));contextHint.Name="Oathmere context hint";Ui.SetFont(contextHint,HudTheme.BodyFont);Place(contextHint,Vector2.Zero,rect.X+padX,rect.Y+6+InventoryUiLogic.ContextTitleLine*titleRows.Count+InventoryUiLogic.ContextHintGap,textWidth,hintRows*InventoryUiLogic.ContextHintLine);Ui.SetFontSize(contextHint,InventoryUiLogic.ContextHintSize);Ui.SetTextLineHeight(contextHint,InventoryUiLogic.ContextHintLine);Ui.SetTextColor(contextHint,HudTheme.Muted);Ui.SetTextWrap(contextHint,false);Ui.SetClip(contextHint,true);
 		for(int row=0;row<menu.VisibleRows;row++)
 		{
 			int index=menu.Scroll+row;MenuAction action=actions[index];Vector4 at=menu.Row(row);
-			Entity label=contextWidgets.Own(Ui.CreateText(canvas,string.Join("\n",wrapped[index])));label.Name="Oathmere context action";Ui.SetFont(label,index==0 ? HudTheme.SemiBoldFont : HudTheme.BodyFont);Place(label,Vector2.Zero,at.X,at.Y+5,at.Z,at.W-10);Ui.SetTextColor(label,action.Command=="drop" ? HudTheme.Error : action.Command=="cancel" ? HudTheme.Muted : index==0 ? Gold : Cream);Ui.SetFontSize(label,14);Ui.SetTextLineHeight(label,20);Ui.SetTextWrap(label,false);
+			if(action.Command=="cancel"){Entity split=contextWidgets.Own(Ui.CreateImage(canvas));Place(split,Vector2.Zero,at.X,at.Y,at.Z,1);Ui.SetImageColor(split,HudTheme.MenuHeaderTop);}
+			Entity label=contextWidgets.Own(Ui.CreateText(canvas,string.Join("\n",wrapped[index])));label.Name="Oathmere context action";Ui.SetFont(label,index==0 ? HudTheme.SemiBoldFont : HudTheme.BodyFont);Place(label,Vector2.Zero,at.X+padX,at.Y+InventoryUiLogic.ContextRowPad,textWidth,at.W-2*InventoryUiLogic.ContextRowPad);Ui.SetTextColor(label,ContextRowColor(action.Command,index));Ui.SetFontSize(label,InventoryUiLogic.ContextRowSize);Ui.SetTextLineHeight(label,InventoryUiLogic.ContextRowLine);Ui.SetTextWrap(label,false);
+			if(InventoryUiLogic.ContextTargetRun(action.Label,wrapped[index],title) is {} run)Ui.SetTextRunColors(label,new TextColorRun[]{new(run.Start,run.Length,HudTheme.ItemOrange)});
 		}
 		if(menu.FooterHeight>0)
 		{
-			Entity footer=contextWidgets.Own(Ui.CreateText(canvas,$"Wheel / arrows / Enter / {menu.Scroll+1}-{menu.Scroll+menu.VisibleRows} of {actions.Count}"));Ui.SetFont(footer,HudTheme.BodyFont);Place(footer,Vector2.Zero,rect.X+12,rect.Y+rect.W-20,rect.Z-24,18);Ui.SetFontSize(footer,12);Ui.SetTextColor(footer,HudTheme.Muted);
+			Entity footer=contextWidgets.Own(Ui.CreateText(canvas,$"Wheel / arrows / Enter / {menu.Scroll+1}-{menu.Scroll+menu.VisibleRows} of {actions.Count}"));Ui.SetFont(footer,HudTheme.BodyFont);Place(footer,Vector2.Zero,rect.X+padX,rect.Y+rect.W-menu.FooterHeight+2,textWidth,18);Ui.SetFontSize(footer,InventoryUiLogic.ContextHintSize);Ui.SetTextColor(footer,HudTheme.Muted);
 		}
 		ContextOpen=true;CameraDragging=false;Ui.ClearFocus();UpdateContextHover();
 	}
+	// Drop stays red, a deliberate deviation from the mockup
+	private static Vector4 ContextRowColor(string command,int index)=>command=="drop" ? HudTheme.Error : command=="cancel" ? HudTheme.Muted : index==0 ? HudTheme.TextBright : HudTheme.MenuText;
 	private void UpdateContextHover()
 	{
 		if(HudPointer!=contextLastPointer){ContextKeyboard=false;contextLastPointer=HudPointer;}
 		int row=(int)((HudPointer.Y-contextRect.Y-contextHeaderHeight)/contextRowHeight);bool hover=Contains(new(contextRect.X,contextRect.Y+contextHeaderHeight,contextRect.Z,ContextVisibleRows*contextRowHeight),HudPointer) && row>=0 && row<ContextVisibleRows;
 		if(!ContextKeyboard)ContextSelectedIndex=hover ? ContextScroll+row : -1;
 		int selected=ContextSelectedIndex-ContextScroll;bool highlighted=ContextSelectedIndex>=0 && selected>=0 && selected<ContextVisibleRows;
-		contextHover.SetActive(highlighted);if(highlighted)Place(contextHover,Vector2.Zero,contextRect.X+2,contextRect.Y+contextHeaderHeight+selected*contextRowHeight,contextRect.Z-4,contextRowHeight);
+		// One tint: the hovered or keyboard row, else the default row (RsHud shows it tinted at rest)
+		int tinted=highlighted ? selected : ContextSelectedIndex<0 && ContextScroll==0 ? 0 : -1;
+		contextHover.SetActive(tinted>=0);if(tinted>=0)Place(contextHover,Vector2.Zero,contextRect.X,contextRect.Y+contextHeaderHeight+tinted*contextRowHeight,contextRect.Z,contextRowHeight);
 		ContextPreview=ContextSelectedIndex>=0 && ContextSelectedIndex<contextActions.Count ? contextActions[ContextSelectedIndex].Hint : "";
 		contextHint.SetActive(contextHintRows>0 && ContextPreview.Length>0);
-		if(contextHintRows>0){var lines=ChatUiLogic.WrapMeasured(ContextPreview,contextRect.Z-24,text=>Ui.MeasureTextWidth(contextHint,text));Ui.SetText(contextHint,StoryPanelLayout.Preview(lines,contextHintRows,contextRect.Z-24,text=>Ui.MeasureTextWidth(contextHint,text)));}
+		if(contextHintRows>0){float hintWidth=contextRect.Z-2*InventoryUiLogic.ContextPadX;var lines=ChatUiLogic.WrapMeasured(ContextPreview,hintWidth,text=>Ui.MeasureTextWidth(contextHint,text));Ui.SetText(contextHint,StoryPanelLayout.Preview(lines,contextHintRows,hintWidth,text=>Ui.MeasureTextWidth(contextHint,text)));}
 	}
 	private bool HandleContextKeyboard()
 	{

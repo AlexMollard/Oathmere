@@ -5,7 +5,8 @@ using System.Numerics;
 public readonly record struct BackpackSlot(string Item,int Count);
 public readonly record struct ContextMenuLayout(Vector4 Panel,float HeaderHeight,float RowHeight,int Scroll,int VisibleRows,float FooterHeight)
 {
-	public Vector4 Row(int visibleIndex)=>new(Panel.X+12,Panel.Y+HeaderHeight+visibleIndex*RowHeight,Panel.Z-24,RowHeight);
+	// Rows span the whole panel (RsHud menu items are full-width buttons); text insets by InventoryUiLogic.ContextPadX.
+	public Vector4 Row(int visibleIndex)=>new(Panel.X,Panel.Y+HeaderHeight+visibleIndex*RowHeight,Panel.Z,RowHeight);
 }
 public readonly record struct BackpackLayout(HudLayout Hud)
 {
@@ -87,13 +88,46 @@ public static class InventoryUiLogic
 		string id=feedback[prefix.Length..^1];string? name=itemName(id);
 		return string.IsNullOrEmpty(name) || name==id ? feedback : prefix+name+".";
 	}
-	public static ContextMenuLayout ContextPanel(Vector2 pointer,int rows,Vector2 viewport,float width=284,int titleLines=1,int actionLines=1,int scroll=0,int hintRows=0)
+	// RsHud right-click menu (docs/ui/ember-forge/mockups/RsHud.dc.html), measured from its Ember render:
+	// 196 wide; header 6+15+6 text band plus a 1 border; rows 7+21+7 with Source Sans 3 15; a 3 unit ring drawn outside.
+	public const float ContextMinWidth=196,ContextPadX=10,ContextTitleSize=12,ContextTitleLine=15,ContextRowSize=15,ContextRowLine=21,ContextRowPad=7,ContextHintSize=12,ContextHintLine=16,ContextHintGap=4,ContextFooterHeight=20,ContextRing=3;
+	public static float ContextHeaderHeight(int titleLines,int hintRows)=>12+ContextTitleLine*Math.Max(1,titleLines)+1+(hintRows>0 ? ContextHintGap+ContextHintLine*hintRows : 0);
+	public static float ContextRowHeight(int actionLines)=>2*ContextRowPad+ContextRowLine*Math.Max(1,actionLines);
+	// Widest of the 196 minimum, the tracked title and every label as it draws (default row SemiBold), within the viewport.
+	public static float ContextWidth(float viewportWidth,float titleWidth,IEnumerable<float> labelWidths)
 	{
-		float header=12+22*Math.Max(1,titleLines)+(hintRows>0 ? 8+16*hintRows : 0),row=10+20*Math.Max(1,actionLines);
-		int maximum=Math.Max(1,(int)((viewport.Y-16-header-4)/row));bool more=rows>maximum;float footer=more ? 20 : 0;
-		int visible=Math.Min(rows,Math.Max(1,(int)((viewport.Y-16-header-footer-4)/row)));
+		float width=MathF.Max(ContextMinWidth,titleWidth+2*ContextPadX);
+		foreach(float label in labelWidths)width=MathF.Max(width,label+2*ContextPadX);
+		return MathF.Min(width,viewportWidth-16);
+	}
+	// Hint rows (3 at most) that still leave the actions on screen.
+	public static int ContextHintRows(int wanted,float viewportHeight,int titleLines,int actionLines)
+		=>Math.Min(wanted,Math.Min(3,Math.Max(0,(int)MathF.Floor((viewportHeight-16-(ContextHeaderHeight(titleLines,0)+ContextHintGap)-ContextRowHeight(actionLines)-ContextFooterHeight-8)/ContextHintLine))));
+	// UTF-8 byte range of the last occurrence of target (the label ends with it, "Use X -> target") inside the wrapped label (string.Join("\n",lines)), for Ui.SetTextRunColors.
+	public static (int Start,int Length)? ContextTargetRun(string label,IReadOnlyList<string> lines,string target)
+	{
+		int first=target.Length==0 ? -1 : label.LastIndexOf(target,StringComparison.Ordinal);if(first<0)return null;
+		int last=first+target.Length-1,next=0,joined=0,start=-1,end=-1;
+		for(int i=0;i<lines.Count;i++)
+		{
+			int at=label.IndexOf(lines[i],next,StringComparison.Ordinal);if(at<0)at=next;
+			if(start<0 && at+lines[i].Length>first)start=joined+Math.Max(0,first-at);
+			if(at<=last)end=joined+Math.Min(lines[i].Length,last-at+1);
+			next=at+lines[i].Length;joined+=lines[i].Length+1;
+		}
+		if(start<0 || end<=start)return null;
+		string text=string.Join("\n",lines);
+		return (System.Text.Encoding.UTF8.GetByteCount(text[..start]),System.Text.Encoding.UTF8.GetByteCount(text[start..end]));
+	}
+	public static ContextMenuLayout ContextPanel(Vector2 pointer,int rows,Vector2 viewport,float width=ContextMinWidth,int titleLines=1,int actionLines=1,int scroll=0,int hintRows=0)
+	{
+		float header=ContextHeaderHeight(titleLines,hintRows),row=ContextRowHeight(actionLines);
+		int maximum=Math.Max(1,(int)((viewport.Y-16-header)/row));bool more=rows>maximum;float footer=more ? ContextFooterHeight : 0;
+		int visible=Math.Min(rows,Math.Max(1,(int)((viewport.Y-16-header-footer)/row)));
 		scroll=Math.Clamp(scroll,0,Math.Max(0,rows-visible));
-		Vector4 panel=ClampPopup(pointer,new(MathF.Min(width,viewport.X-16),header+visible*row+footer+4),viewport);
+		// The 3 unit ring sits outside the box, so keep the box that far inside the viewport
+		Vector4 inner=ClampPopup(pointer-new Vector2(ContextRing,ContextRing),new(MathF.Min(width,viewport.X-16),header+visible*row+footer),viewport-new Vector2(2*ContextRing,2*ContextRing));
+		Vector4 panel=new(inner.X+ContextRing,inner.Y+ContextRing,inner.Z,inner.W);
 		return new(panel,header,row,scroll,visible,footer);
 	}
 	public static readonly string[] ItemOrder={"bronze_axe","bronze_pickaxe","bronze_sword","log","ore","coin","copper_bar","copper_sword","bread","tempered_sword","warden_blade","ranger_hood","ranger_body","ranger_legs","ranger_boots"};

@@ -9,6 +9,9 @@ public static class HudTheme
 	public static readonly Vector4 PanelTop=Rgb(0x423c39),PanelBottom=Rgb(0x231f1e),Ember=Rgb(0xd55805),Selected=Rgb(0x4e382a),Gold=Rgb(0xf2c86a),Mana=Rgb(0x9ccaf0),Danger=Rgb(0x4a2a26),DangerEdge=Rgb(0x7a3a33),DangerText=Rgb(0xf0a99f),Tile=Rgb(0x1c1918),TileEdge=Rgb(0x2b2624);
 	// RsBag slot wells and the coin count (#24282b to #17191b, #f2e27a in the tokens table)
 	public static readonly Vector4 WellCentre=Rgb(0x231f1e),WellEdge=Rgb(0x161413),CoinGold=Rgb(0xf2e27a);
+	// RsHud right-click menu in Ember: body #1b1e20, header band #2c3034 to #1f2225, rows #e8e3d8, target names #f2b36b
+	public static readonly Vector4 MenuBody=Rgb(0x1a1716),MenuHeaderTop=Rgb(0x2b2624),MenuHeaderBottom=Rgb(0x1e1b1a),MenuText=Rgb(0xe7e0d9),ItemOrange=Rgb(0xf2ca6b);
+	public static readonly Vector4 MenuTint=new(Accent.X,Accent.Y,Accent.Z,.14f),MenuShadow=new(0,0,0,.7f);
 	// Active text tab (#f2ecdf in the mockups)
 	public static readonly Vector4 TextBright=Rgb(0xede9e4);
 	// Grain tints the grey noise tile down to the iron's own value, so it mottles without lightening
