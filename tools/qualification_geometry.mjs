@@ -41,10 +41,19 @@ export function sessionControls(layout){
 }
 
 export function skillModalGeometry(layout){
- const {detail:panel,content}=layout;
  const valid=rect=>Array.isArray(rect)&&rect.length===4&&rect.every(Number.isFinite)&&rect[2]>0&&rect[3]>0;
- assert.ok(valid(panel)&&valid(content),'Skills qualification requires approved Detail/Content geometry');
  const contains=(outer,inner)=>inner[0]>=outer[0]-.02&&inner[1]>=outer[1]-.02&&inner[0]+inner[2]<=outer[0]+outer[2]+.02&&inner[1]+inner[3]<=outer[1]+outer[3]+.02;
+ // Ember Skills: a detail panel beside a SKILLS list (one inline panel on tiny canvases), not a centred modal.
+ if(layout.skills){
+  const panel=layout.skills.detail,content=layout.skills.list??panel;
+  assert.ok(valid(panel)&&valid(content),'Skills qualification requires Ember detail/list geometry');
+  for(const rect of [panel,content])assert.ok(contains([0,0,layout.size.w,layout.size.h],rect),'Skills panel is outside actual canvas');
+  for(const rect of layout.skillTileRects)assert.ok(valid(rect)&&contains(content,rect),'Skill tile is outside the SKILLS list');
+  for(const rect of layout.skillGuideRects)assert.ok(valid(rect)&&contains(panel,rect),'Skill level tile is outside the detail panel');
+  return {panel,content};
+ }
+ const {detail:panel,content}=layout;
+ assert.ok(valid(panel)&&valid(content),'Skills qualification requires approved Detail/Content geometry');
  assert.ok(contains([0,0,layout.size.w,layout.size.h],panel),'Skills modal is outside actual canvas');
  assert.ok(Math.abs(panel[0]+panel[2]/2-layout.size.w/2)<.02&&Math.abs(panel[1]+panel[3]/2-layout.size.h/2)<.02,'Skills Detail is centered on the actual canvas');
  assert.ok(contains(panel,content),'Skills Content is outside Detail');

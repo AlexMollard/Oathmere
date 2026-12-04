@@ -8,6 +8,8 @@ public sealed class SkillDefinition
 	public string Id="",Name="";
 	public readonly List<(int Level,string Label)> Unlocks=new();
 }
+public enum SkillLevelState {Unlocked,Current,Locked}
+public readonly record struct SkillSpotlight(int Level,string Name,float Progress,string ToGo);
 public sealed class SkillUiLogic
 {
 	public static readonly string[] Ids={"woodcutting","mining","smithing","combat"};
@@ -66,6 +68,29 @@ public sealed class SkillUiLogic
 		initialized=true;return string.Join(" | ",notices);
 	}
 	public void Reset() {initialized=false;Array.Clear(previous);}
+	public const int MaxTotal=4*20;
+	public static SkillLevelState StateOf(int level,int current)=>level==current ? SkillLevelState.Current : level<current ? SkillLevelState.Unlocked : SkillLevelState.Locked;
+	public static bool HasUnlock(SkillDefinition skill,int level)=>skill.Unlocks.Exists(u=>u.Level==level);
+	public static int NextUnlockLevel(SkillDefinition skill,int level)=>skill.Unlocks.Find(u=>u.Level>level).Level;
+	public static int BandUnlocks(SkillDefinition skill,int band)=>skill.Unlocks.FindAll(u=>(u.Level-1)/SkillPanelLayout.BandLevels==band).Count;
+	// The level a band opens on: the next unlock when it falls in the band (the mockup's pick), else the band's first level.
+	public static int DefaultPick(SkillDefinition skill,int level,int band)
+	{
+		int next=NextUnlockLevel(skill,level);
+		return next>0 && (next-1)/SkillPanelLayout.BandLevels==band ? next : band*SkillPanelLayout.BandLevels+1;
+	}
+	public int XpTo(int level,int xp)=>Math.Max(0,Thresholds[Math.Clamp(level,1,20)-1]-xp);
+	public static string Number(int value)=>value.ToString("N0",System.Globalization.CultureInfo.InvariantCulture);
+	// The next unlock with its progress from the current level's start; past the last unlock it is level 20 mastery.
+	public SkillSpotlight Spotlight(SkillDefinition skill,int xp)
+	{
+		int level=Level(xp);
+		if(level==20)return new(20,"Mastered / all abilities unlocked",1,"Mastered");
+		int next=NextUnlockLevel(skill,level),goal=next>0 ? next : 20;
+		float progress=Math.Clamp((float)(xp-Thresholds[level-1])/(Thresholds[goal-1]-Thresholds[level-1]),0,1);
+		return new(goal,next>0 ? SkillPanelLayout.LevelLabel(skill,next) : "Level 20 mastery",progress,Number(XpTo(goal,xp))+" XP");
+	}
+	public static string Status(SkillLevelState state,int xpToGo)=>state switch {SkillLevelState.Current=>"Current",SkillLevelState.Unlocked=>"Unlocked",_=>Number(xpToGo)+" XP"};
 	public static bool ToggleAllowed(bool pressed,bool textCapture)=>pressed && !textCapture;
 	public static string WorkPacket(int sequence,int target,string recipe)=>"{\"v\":1,\"type\":\"work\",\"seq\":"+sequence+",\"target\":"+target+",\"recipe\":\""+JsonEncodedText.Encode(recipe).ToString()+"\"}";
 }

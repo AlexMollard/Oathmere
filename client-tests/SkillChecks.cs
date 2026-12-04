@@ -20,13 +20,34 @@ static class SkillChecks
 		Check(!SkillUiLogic.ToggleAllowed(true,true) && SkillUiLogic.ToggleAllowed(true,false),"text input suppresses K");
 		foreach(string item in new[]{"tempered_sword","warden_blade"}) Check(InventoryUiLogic.IsKnown(item) && InventoryUiLogic.IsWeapon(item) && CharacterAnimationState.Tool(CharacterPose.Attack,item,true)=="ToolSword","tier inventory/equipment/tool "+item);
 		Check(InventoryUiLogic.SlotCount(new Dictionary<string,int>{{"tempered_sword",2},{"warden_blade",1}})==3,"tiers use nonstacking slots");
-		foreach(var viewport in new[]{new Vector2(320,320),new Vector2(640,360),new Vector2(1280,720)})
+		static bool Inside(Vector4 outer,Vector4 inner)=>inner.X>=outer.X-.01f && inner.Y>=outer.Y-.01f && inner.X+inner.Z<=outer.X+outer.Z+.01f && inner.Y+inner.W<=outer.Y+outer.W+.01f;
+		static bool Apart(Vector4 a,Vector4 b)=>a.X+a.Z<=b.X || b.X+b.Z<=a.X || a.Y+a.W<=b.Y || b.Y+b.W<=a.Y;
+		// RsSkills at the mockup's own 1280x720: each panel is its CSS box plus the skin's 4 unit outline
+		SkillPanelLayout desk=SkillPanelLayout.Calculate(HudLayout.Calculate(1280,720));
+		Check(desk.Detail==new Vector4(514,86,440,620) && desk.List==new Vector4(962,234,248,472) && desk.K==1 && !desk.Inline && desk.Spotlight,"desktop panels sit on the mockup's boxes");
+		Check(desk.Ring==new Vector4(534,104,86,86) && desk.BandStrip==new Vector4(534,200,400,68) && desk.Spot==new Vector4(534,278,400,70) && desk.Selected==new Vector4(534,624,400,64),"detail landmarks match the mockup");
+		Check(desk.SkillTile(0)==new Vector4(978,299,(216-8)/3f,46) && desk.TitleRow==new Vector4(978,250,216,24) && desk.FooterRule.Y==663 && MathF.Abs(desk.GridTile-44.125f)<.01f,"list landmarks match the mockup");
+		foreach(var viewport in new[]{new Vector2(320,320),new Vector2(416,234),new Vector2(574,323),new Vector2(640,360),new Vector2(853.3333f,480),new Vector2(640,1000),new Vector2(1280,720),new Vector2(1280,889)})
 		{
-			HudLayout layout=HudLayout.Calculate(viewport.X,viewport.Y);Vector4 panel=layout.Detail,details=layout.SkillDetails;
-			Check(panel.Y+panel.W<=viewport.Y && panel.X+panel.Z<=viewport.X,"skills panel fits viewport "+viewport);
-			Check(details.Y+details.W<=panel.Y+panel.W && details.W>=80,"selected details fit compact panel "+viewport);
-			SkillPanelLayout controls=SkillPanelLayout.Calculate(layout);for(int i=0;i<4;i++) {Vector4 row=controls.Tile(i);Check(row.Y>=layout.Content.Y && row.Y+row.W<=controls.Heading.Y,"selection grid precedes selected skill details "+viewport);}
+			HudLayout layout=HudLayout.Calculate(viewport.X,viewport.Y);SkillPanelLayout l=SkillPanelLayout.Calculate(layout);Vector4 screen=new(0,0,viewport.X,viewport.Y);
+			Check(Inside(screen,l.Detail) && (l.Inline || Inside(screen,l.List) && Apart(l.List,l.Detail) && Apart(l.List,layout.Ribbon)),"skills panels fit the viewport apart from each other and the ribbon "+viewport);
+			Check(l.Inline || l.K>=SkillPanelLayout.MinK,"two panels only while they stay readable "+viewport);
+			for(int i=0;i<4;i++)Check(Inside(l.Inline ? l.Box : l.ListBox,l.SkillTile(i)) && (l.Inline || Apart(l.SkillTile(i),l.FooterRule)),"skill tiles sit in their panel "+viewport);
+			for(int b=0;b<SkillPanelLayout.Bands;b++)Check(Inside(l.BandStrip,l.Band(b)),"bands fit their strip "+viewport);
+			for(int j=0;j<SkillPanelLayout.BandLevels;j++)Check(Inside(l.Grid,l.Tile(j)) && l.Tile(j).Z>=20,"all ten level tiles fit the grid "+viewport);
+			Check(Inside(l.Box,l.Selected) && Inside(l.Box,l.Hero) && l.Close.X>=l.Name.X && l.Font(10)>=SkillPanelLayout.MinFont,"detail rows fit "+viewport);
+			Check(!l.Spotlight || Inside(l.Box,l.Spot) && Apart(l.Spot,l.Grid),"spotlight fits "+viewport);
 		}
+		SkillUiLogic world=new();
+		using(JsonDocument data=JsonDocument.Parse(File.ReadAllText(Path.GetFullPath(Path.Combine(AppContext.BaseDirectory,"../../../../game/assets/world/world.json"))))) world.ReadWorld(data.RootElement);
+		SkillDefinition combat=world.Skills[3],wood=world.Skills[0];
+		Check(combat.Unlocks.Count==11 && SkillUiLogic.BandUnlocks(combat,0)==7 && SkillUiLogic.BandUnlocks(combat,1)==4 && SkillUiLogic.BandUnlocks(wood,1)==0,"all eleven combat unlocks fall in the two bands");
+		Check(SkillUiLogic.StateOf(3,4)==SkillLevelState.Unlocked && SkillUiLogic.StateOf(4,4)==SkillLevelState.Current && SkillUiLogic.StateOf(5,4)==SkillLevelState.Locked,"tile states keep the guide's Current, Unlocked and Locked");
+		Check(SkillUiLogic.DefaultPick(wood,3,0)==5 && SkillUiLogic.DefaultPick(wood,3,1)==11 && SkillUiLogic.DefaultPick(wood,12,1)==11,"a band opens on the next unlock, else its first level");
+		SkillSpotlight next=world.Spotlight(wood,150);
+		Check(next.Level==5 && next.Name=="Two logs per charge" && next.ToGo=="350 XP" && next.Progress==0,"spotlight names the next real unlock and the XP still needed");
+		Check(world.Spotlight(wood,world.Thresholds[9]).Name=="Level 20 mastery" && world.Spotlight(wood,9500).ToGo=="Mastered","past the last unlock the spotlight keeps the mastery line");
+		Check(SkillUiLogic.Status(SkillLevelState.Locked,world.XpTo(12,150))=="3,150 XP" && SkillUiLogic.MaxTotal==80,"locked status and total level cap use game data");
 		const string state="{\"v\":1,\"type\":\"state\",\"tick\":1,\"you\":1,\"players\":[{\"id\":1,\"name\":\"a\",\"x\":0,\"z\":0,\"hp\":100,\"maxHp\":100,\"action\":\"idle\",\"xp\":2147483547,\"inventory\":[]}],\"resources\":[],\"enemies\":[],\"message\":\"\",\"questComplete\":false}";
 		const string skills="\"skills\":{\"woodcutting\":0,\"mining\":50,\"smithing\":150,\"combat\":9500}";
 		static void Valid(string packet) {using var doc=JsonDocument.Parse(packet);VillageProtocol.Validate(doc.RootElement,1);}

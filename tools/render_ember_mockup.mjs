@@ -50,11 +50,16 @@ const source = fs.readFileSync(path.join(root, 'docs/ui/ember-forge/mockups', bo
 const props = JSON.parse((source.match(/data-props='([^']*)'/) || [, '{}'])[1]).$preview || {width: 1280, height: 720};
 // Corner studs and glows sit outside the board, so pad the page instead of clipping them.
 const PAD = 12;
-if (/\{\{/.test(source)) { console.error(`${board} is templated ({{ }}); it needs the design canvas runtime, so render it from the canvas instead.`); process.exit(3); }
+// Templated boards ({{ }}) need the design canvas runtime; AETHER_DC_RUNTIME points at a local copy of the canvas's dc-runtime.js.
+const runtime = process.env.AETHER_DC_RUNTIME;
+const templated = /\{\{/.test(source);
+if (templated && !runtime) { console.error(`${board} is templated ({{ }}); set AETHER_DC_RUNTIME to the canvas's dc-runtime.js to render it.`); process.exit(3); }
 const font = path.join(root, 'game/assets/fonts/Metamorphous.ttf').replace(/\\/g, '/');
-const html = emberize(source)
-	.replace(/<script src="\.\/support\.js"><\/script>/, '')
-	.replace(/<script type="text\/x-dc"[\s\S]*?<\/script>/, '')
+const html = (templated
+	? emberize(source).replace(/<script src="\.\/support\.js"><\/script>/, `<script src="file:///${path.resolve(runtime).replace(/\\/g, '/')}"></script>`)
+	: emberize(source)
+		.replace(/<script src="\.\/support\.js"><\/script>/, '')
+		.replace(/<script type="text\/x-dc"[\s\S]*?<\/script>/, ''))
 	.replace(/Cinzel/g, 'Metamorphous')
 	.replace('</head>', `<style>@font-face{font-family:Metamorphous;src:url("file:///${font}")}x-dc,helmet{display:contents}body{margin:0;padding:${PAD}px;background:#141110}</style></head>`);
 const page = path.join(path.dirname(path.resolve(outPng)), board + '.ember.html');
@@ -63,6 +68,8 @@ const {chromium} = createRequire(import.meta.url)(process.env.AETHER_PLAYWRIGHT_
 const browser = await chromium.launch();
 const tab = await browser.newPage({viewport: {width: props.width + PAD * 2, height: props.height + PAD * 2}, deviceScaleFactor: Number(scaleArg || 1)});
 await tab.goto('file:///' + page.replace(/\\/g, '/'));
+tab.on('pageerror', e => console.error('page error:', e.message));
+if (templated) await tab.waitForFunction(() => !document.body.innerText.includes('{{') && document.body.innerText.trim().length > 0, null, {timeout: 15000});
 await tab.evaluate(() => document.fonts.ready);
 await tab.screenshot({path: outPng});
 await browser.close();

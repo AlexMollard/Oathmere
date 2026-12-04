@@ -20,6 +20,8 @@
     <DefineConstants Condition="'$(CameraDensityParameter)' == 'True'">$(DefineConstants);CAMERA_DENSITY</DefineConstants>
     <EmberMinimapLayout>$([System.IO.File]::ReadAllText('$(GameScripts)/VillageMapLayout.cs').Contains('struct MinimapLayout'))</EmberMinimapLayout>
     <DefineConstants Condition="'$(EmberMinimapLayout)' == 'True'">$(DefineConstants);EMBER_MINIMAP</DefineConstants>
+    <EmberSkillsLayout>$([System.IO.File]::ReadAllText('$(GameScripts)/SkillPanelLayout.cs').Contains('ListWidth'))</EmberSkillsLayout>
+    <DefineConstants Condition="'$(EmberSkillsLayout)' == 'True'">$(DefineConstants);EMBER_SKILLS</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="$(GameScripts)/PerspectiveCameraMath.cs" Link="PerspectiveCameraMath.cs" Condition="Exists('$(GameScripts)/PerspectiveCameraMath.cs')" />

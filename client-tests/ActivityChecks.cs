@@ -32,10 +32,9 @@ static class ActivityChecks
 			Check(activity.Run==hud.RunControl && activity.Progress.Y+activity.Progress.W<=activity.Receipt.Y,"run has its own vital region and work progress precedes receipt text");
 			// The run toggle is the minimap's round run gem now (was a 70+ unit row button).
 			Check(activity.Run.Z>=22 && activity.Run.Z==activity.Run.W && activity.Progress.Z>=120,"compact activity retains usable run/strip");
-			for(int i=0;i<4;i++) {Vector4 tile=skills.Tile(i);Check(tile.Y>=hud.Content.Y && tile.Y+tile.W<=skills.Summary.Y,"skill cards fit above guide");}
-			Check(skills.GuideRows>=1 && skills.Next.Y+skills.Next.W<=hud.Content.Y+hud.Content.W,"all-level guide controls fit within content");
-			Check(skills.Guide(skills.GuideRows-1).Y+skills.GuideRowHeight<=skills.Previous.Y,"wrapped guide rows stay above paging controls");
-			for(int level=1;level<=20;level++) Check(SkillPanelLayout.PageForLevel(level,skills.GuideRows)>=0 && SkillPanelLayout.PageForLevel(level,skills.GuideRows)<skills.PageCount,"all20levels reachable by finite pages");
+			for(int i=0;i<4;i++) {Vector4 tile=skills.SkillTile(i);Check(tile.Y>=0 && tile.Y+tile.W<=size.Y && tile.X+tile.Z<=size.X,"skill cards fit the canvas "+size);}
+			for(int b=0;b<SkillPanelLayout.Bands;b++) {Vector4 band=skills.Band(b);Check(band.Y+band.W<=skills.Grid.Y && skills.Grid.Y+skills.Grid.W<=skills.Selected.Y,"level bands precede the all-level grid and its selected bar "+size);}
+			for(int level=1;level<=20;level++) Check(SkillPanelLayout.PageForLevel(level,SkillPanelLayout.GuideRows)>=0 && SkillPanelLayout.PageForLevel(level,SkillPanelLayout.GuideRows)<skills.PageCount,"all20levels reachable by finite pages");
 		}
 		SkillUiLogic skillLogic=new();Check(SkillPanelLayout.UnlockText(skillLogic.Skills[0],3).Contains("Training") && SkillPanelLayout.UnlockText(skillLogic.Skills[0],2).Contains("Faster"),"every guide level explicitly describes its unlock or absence");
 		Console.WriteLine("Activity phases, run fallback/packets, receipt suppression and icon-grid/all-level guide layout checks passed.");

@@ -40,7 +40,7 @@ if(request.RootElement.TryGetProperty("point",out _))
 }
 float[] Rect(Vector4 r)=>new[]{r.X*scale,r.Y*scale,r.Z*scale,r.W*scale};
 float[] Center(Vector4 r)=>new[]{(r.X+r.Z/2)*scale,(r.Y+r.W/2)*scale};
-object? chat=null,context=null,vitals=null,detail=null,detailClose=null,health=null,gear=null,dialogue=null,partyToggleRect=null,journeyTrack=null;
+object? chat=null,context=null,vitals=null,detail=null,detailClose=null,journalClose=null,health=null,gear=null,dialogue=null,partyToggleRect=null,journeyTrack=null;
 object? stationRecipe=null;
 #if STATION_RECIPES
 if(request.RootElement.TryGetProperty("recipe",out JsonElement recipeRequest))
@@ -69,7 +69,11 @@ object Chat(bool expanded,bool reading=false,bool collapsed=false)
 }
 chat=new{normal=Chat(false),expanded=Chat(true),normalReading=Chat(false,true),expandedReading=Chat(true,true),collapsed=Chat(false,false,true)};vitals=Rect(hud.Vitals);detail=Rect(hud.Detail);health=Rect(hud.HealthBar);
 journeyTrack=Center(StoryPanelLayout.Journal(hud.Content,hud.Compact,1,1).Action);
-Vector4 detailPanel=hud.Detail;detailClose=Center(new(detailPanel.X+detailPanel.Z-44,detailPanel.Y+8,28,28));
+Vector4 detailPanel=hud.Detail;detailClose=Center(new(detailPanel.X+detailPanel.Z-44,detailPanel.Y+8,28,28));journalClose=detailClose;
+#if EMBER_SKILLS
+// Skills is its own Ember detail + list pair now; detailClose stays the Skills close the qualification routes press.
+detailClose=Center(skills.Close);
+#endif
 WardrobeLayout wardrobe=WardrobeUiLogic.Layout(w/scale,h/scale);
 gear=new{panel=Rect(wardrobe.Board),slotRects=Enumerable.Range(0,5).Select(i=>Rect(wardrobe.Doll(i))).ToArray(),slots=Enumerable.Range(0,5).Select(i=>Center(wardrobe.Doll(i))).ToArray(),weapon=Center(wardrobe.Doll(0)),close=Center(wardrobe.BoardClose),tries=Enumerable.Range(0,WardrobeLayout.Tries).Select(i=>Center(wardrobe.Try(i))).ToArray(),tryRects=Enumerable.Range(0,WardrobeLayout.Tries).Select(i=>Rect(wardrobe.Try(i))).ToArray(),statRects=Enumerable.Range(0,4).Select(i=>Rect(wardrobe.Stat(i))).ToArray(),supplies=Center(wardrobe.GearSupplies),shopPanel=Rect(wardrobe.Panel),shopClose=Center(wardrobe.Close),appearance=Center(wardrobe.GearAppearance),choices=Enumerable.Range(0,6).Select(i=>Center(wardrobe.Choice(i))).ToArray(),cancel=Center(wardrobe.Cancel)};
 if(request.RootElement.TryGetProperty("dialogue",out JsonElement copy))
@@ -104,6 +108,17 @@ object? minimap=null;
 MinimapLayout ring=MinimapLayout.For(hud);mapTitle=Center(ring.Plate(0));
 minimap=new{box=Rect(ring.Box),center=new[]{ring.Center.X*scale,ring.Center.Y*scale},disc=ring.Disc*scale,ring=ring.Ring*scale,north=Center(ring.NorthStud),atlas=Center(ring.AtlasStud),run=Center(ring.RunButton),healthGem=Center(ring.HealthGem),title=Center(ring.Plate(0))};
 #endif
+#if EMBER_SKILLS
+object skillTileRects=Enumerable.Range(0,4).Select(i=>Rect(skills.SkillTile(i))).ToArray(),skillGuideRects=Enumerable.Range(0,SkillPanelLayout.BandLevels).Select(j=>Rect(skills.Tile(j))).ToArray();
+float[] skillGuidePrevious=Center(skills.Band(0)),skillGuideNext=Center(skills.Band(1));
+object skillsPanels=new{detail=Rect(skills.Detail),list=skills.Inline ? null : Rect(skills.List),inline=skills.Inline,k=skills.K,spotlight=skills.Spotlight,close=Center(skills.Close),listClose=skills.Inline ? null : Center(skills.ListClose),
+	tiles=Enumerable.Range(0,4).Select(i=>Center(skills.SkillTile(i))).ToArray(),bands=Enumerable.Range(0,SkillPanelLayout.Bands).Select(b=>Center(skills.Band(b))).ToArray(),unlockTiles=Enumerable.Range(0,SkillPanelLayout.BandLevels).Select(j=>Center(skills.Tile(j))).ToArray(),
+	spot=skills.Spotlight ? Rect(skills.Spot) : null,selected=Rect(skills.Selected),grid=Rect(skills.Grid),ring=Rect(skills.Ring),bandStrip=Rect(skills.BandStrip)};
+#else
+object skillTileRects=Enumerable.Range(0,4).Select(i=>Rect(skills.Tile(i))).ToArray(),skillGuideRects=Enumerable.Range(0,skills.GuideRows).Select(i=>Rect(skills.Guide(i))).ToArray();
+float[] skillGuidePrevious=Center(skills.Previous),skillGuideNext=Center(skills.Next);
+object? skillsPanels=null;
+#endif
 object? cameraOrbit=null;
 #if CAMERA_DENSITY
 cameraOrbit=new{yawPerPhysicalPixel=PerspectiveCameraMath.OrbitDrag(Vector2.UnitX,density).X,pitchPerPhysicalPixel=PerspectiveCameraMath.OrbitDrag(Vector2.UnitY,density).Y,normalizedToDisplayPoints=true,displayScale=density};
@@ -117,6 +132,5 @@ Console.WriteLine(JsonSerializer.Serialize(new {
 	map=Rect(hud.Map),mapTitle,minimap,expandedMap=Rect(map.Panel),mapViewport=Rect(map.Viewport),mapControls=Enumerable.Range(0,6).Select(i=>Center(map.Control(i))).ToArray(),worldPoint,mapClose=new[]{(map.Panel.X+map.Panel.Z-37)*scale,(map.Panel.Y+15)*scale},
 	region=Rect(hud.Region),objectiveRect=Rect(hud.Objective),ribbon=Rect(hud.Ribbon),xpPill=Rect(hud.XpPill),objective=Center(hud.Objective),bottom=Rect(hud.Bottom),content=Rect(hud.Content),controlRects=Enumerable.Range(0,4).Select(i=>Rect(hud.Control(i))).ToArray(),
 	name=Center(hud.Control(0)),reconnect=Center(hud.Control(1)),disconnect=Center(hud.Control(2)),stop=Center(stopRect),modalStop,activity=Rect(activity.Panel),run=Center(activity.Run),
-	skillTileRects=Enumerable.Range(0,4).Select(i=>Rect(skills.Tile(i))).ToArray(),skillGuidePrevious=Center(skills.Previous),skillGuideNext=Center(skills.Next),skillGuidePages=skills.PageCount,
-	skillGuideRects=Enumerable.Range(0,skills.GuideRows).Select(i=>Rect(skills.Guide(i))).ToArray()
+	skillTileRects,skillGuidePrevious,skillGuideNext,skillGuidePages=skills.PageCount,skillGuideRects,skills=skillsPanels,journalClose
 }));

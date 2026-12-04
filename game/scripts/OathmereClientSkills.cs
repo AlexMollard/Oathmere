@@ -12,19 +12,37 @@ public sealed partial class OathmereClient
 	public float JournalToggleX,JournalToggleY,ObjectiveX,ObjectiveY;
 	public string SelectedSkill="woodcutting",SkillDetails="",LevelUpFeedback="";
 	public float SkillsToggleX,SkillsToggleY,BagToggleX,BagToggleY;
+	// The guide's pages are the level bands; Previous and Next are the neighbouring band tiles.
 	public int SkillGuidePage,SkillGuidePages;
 	public string SkillGuideText="";
 	public float SkillGuidePreviousX,SkillGuidePreviousY,SkillGuideNextX,SkillGuideNextY;
+	// The picked level tile (0 is the band's default pick) and what the selected-level bar shows
+	public int SkillSelectedLevel;
+	public string SkillSelectedName="",SkillSelectedState="",SkillSpotlightText="";
+	public float SkillsCloseX,SkillsCloseY;
 	private readonly SkillUiLogic skillLogic=new();
 	private readonly int[] skillXp=new int[4];
-	private (bool Open,bool Journal,float Width,float Height,string Skill,int Page,int Wood,int Ore,int Smith,int Combat)? skillHudState;
-	private readonly Entity[] skillRows=new Entity[4],skillBars=new Entity[4],skillTracks=new Entity[4];
-	private readonly Entity[] skillCards=new Entity[4],skillIcons=new Entity[4],skillNames=new Entity[4],skillGuideRows=new Entity[4],skillGuideRules=new Entity[4];
-	private Entity skillGuidePrevious,skillGuideNext,skillGuidePageText,skillHeadingText;
-	private Entity detailPanel,detailTitle,detailClose,skillExperienceTrack,skillExperienceFill,skillExperienceText;
-	private readonly Entity[] skillGuideLevels=new Entity[4],skillGuideStates=new Entity[4];
+	private (bool Open,bool Journal,float Width,float Height,string Skill,int Page,int Pick,int Wood,int Ore,int Smith,int Combat)? skillHudState;
 	private static readonly string[] SkillIcons={"bronze_axe","bronze_pickaxe","copper_bar","copper_sword"};
-	private Entity skillsToggle,bagToggle,journalToggle,journalBodyText,skillDetailText,levelUpText;
+	private static readonly string[] SkillGlyphs={OathmereIcons.Hammer,OathmereIcons.Mining,OathmereIcons.Smithing,OathmereIcons.Combat},GroupGlyphs={OathmereIcons.Farming,OathmereIcons.Smithing,OathmereIcons.Combat};
+	// RsSkills colours after the Ember mapping (tools/render_ember_mockup.mjs) of the mockup's own values
+	private static Vector4 Hex(int value,float alpha=1)=>new(((value>>16)&255)/255f,((value>>8)&255)/255f,(value&255)/255f,alpha);
+	private static Vector4 Fade(Vector4 color,float alpha)=>new(color.X,color.Y,color.Z,alpha);
+	private static readonly Vector4 SkillDim=Hex(0x786c66),SkillWell=Hex(0x151312),SkillTileTop=Hex(0x282422),SkillTileBottom=Hex(0x161413),SkillBandBottom=Hex(0x1a1716),SkillBandEdge=Hex(0x221f1d),SkillEarnedEdge=Hex(0x8e3b04);
+	private static readonly Vector4 RingTrack=Hex(0x3f1a02),RingCentre=Hex(0x5e2702),RingEdge=Hex(0x0f0d0d),GoldDeep=Hex(0xc9a83a),GoldInk=Hex(0x2a2408),PickEdge=Hex(0x37322f),PickWell=Hex(0x292523),BadgeInk=Hex(0x0b0706,.85f);
+	private Entity skillListPanel,skillListTitle,skillListRuleLeft,skillListRuleRight,skillListClose,skillDetailPanel,skillDetailClose;
+	private readonly Entity[] skillGroupGlyphs=new Entity[3],skillGroupTitles=new Entity[3];
+	private readonly Entity[] skillCards=new Entity[4],skillIcons=new Entity[4],skillRows=new Entity[4],skillTracks=new Entity[4],skillBars=new Entity[4],skillReady=new Entity[4];
+	private Entity skillFooterRule,skillFooterStar,skillFooterTotal,skillFooterCombatGlyph,skillFooterCombat;
+	private Entity skillRingHalo,skillRingIron,skillRingTrack,skillRingFill,skillRingDisc,skillRingGlyph,skillRingLevel,skillHeadingText,skillGroupTag;
+	private readonly Entity[] skillChips=new Entity[2],skillChipGlyphs=new Entity[2],skillChipTexts=new Entity[2];
+	private Entity skillBandStrip,skillSpot,skillSpotWell,skillSpotGlyph,skillSpotDiamond,skillSpotLevel,skillDetailText,skillSpotTrack,skillSpotFill,skillSpotToGo,skillGridWell;
+	private readonly Entity[] skillBands=new Entity[SkillPanelLayout.Bands],skillBandCounts=new Entity[SkillPanelLayout.Bands],skillBandTracks=new Entity[SkillPanelLayout.Bands],skillBandFills=new Entity[SkillPanelLayout.Bands],skillBandLabels=new Entity[SkillPanelLayout.Bands];
+	// One tile per level of the band: the guide's rows, with skillGuideRows as their level badges
+	private readonly Entity[] skillLevelTiles=new Entity[SkillPanelLayout.BandLevels],skillLevelGlyphs=new Entity[SkillPanelLayout.BandLevels],skillLevelBadges=new Entity[SkillPanelLayout.BandLevels],skillGuideRows=new Entity[SkillPanelLayout.BandLevels],skillLevelLocks=new Entity[SkillPanelLayout.BandLevels];
+	private Entity skillPickBar,skillPickWell,skillPickGlyph,skillPickName,skillPickSubGlyph,skillPickSub,skillPickPill,skillPickStatus;
+	private Entity detailPanel,detailTitle,detailClose;
+	private Entity skillsToggle,bagToggle,journalToggle,journalBodyText,levelUpText;
 	private readonly VillageNotice levelUpNotice=new();
 	private readonly List<SpecialtyRecipe> specialtyRecipes=new();
 	private sealed class SpecialtyRecipe {public string Id="",Name="",Skill="";public int Target,Level,Stage;public readonly Dictionary<string,int> Inputs=new();}
@@ -40,32 +58,109 @@ public sealed partial class OathmereClient
 			specialtyRecipes.Add(entry);
 		}
 	}
+	private Entity SkillText(float size,Vector4 color,UiHAlign align=UiHAlign.Left,string font="")
+	{
+		Entity e=TextElement(Vector2.Zero,0,0,1,1,"",size,color);Ui.SetText(e,"");Ui.SetTextWrap(e,false);Ui.SetTextAlign(e,align,UiVAlign.Middle);
+		if(font.Length>0)Ui.SetFont(e,font);
+		return e;
+	}
+	private Entity SkillGlyph(string glyph,float size,Vector4 color)
+	{
+		Entity e=SkillText(size,color,UiHAlign.Center,OathmereIcons.Family);Ui.SetText(e,glyph);return e;
+	}
+	private Entity SkillImage(Vector4 color,float radius)
+	{
+		Entity e=Panel(Vector2.Zero,0,0,1,1);Ui.SetImageColor(e,color);Ui.SetImageCornerRadius(e,radius);return e;
+	}
+	private static void StyleDiamond(Entity e,Vector4 color)
+	{
+		Ui.SetImageColor(e,color);Ui.SetImageShape(e,UiImageShape.Polygon,new(4,45,0,0));
+	}
+	private static void StyleSkillInset(Entity e,float blur)
+	{
+		Ui.SetImageColor(e,HudTheme.Inset);Ui.SetImageCornerRadius(e,3);Ui.SetImageShadow(e,new(0,0,0,.75f),new(0,2),blur,0,true);
+	}
 	private void BuildSkillsHud()
 	{
 		skillHudState=null;
-		detailPanel=FramedPanel(Vector2.Zero,0,0,1,1);detailTitle=TextElement(Vector2.Zero,0,0,1,1,"SKILLS",20,Gold);Ui.SetFont(detailTitle,HudTheme.HeadingFont);detailClose=Button("X",Vector2.Zero,0,0,28,28);
+		detailPanel=FramedPanel(Vector2.Zero,0,0,1,1);detailTitle=TextElement(Vector2.Zero,0,0,1,1,"JOURNAL",20,Gold);Ui.SetFont(detailTitle,HudTheme.HeadingFont);detailClose=Button("X",Vector2.Zero,0,0,28,28);
 		bagToggle=Button("Bag",Vector2.Zero,0,0,70,22);skillsToggle=Button("Skills",Vector2.Zero,0,0,90,22);journalToggle=Button("Journal",Vector2.Zero,0,0,90,22);
-		for(int i=0;i<4;i++)
-		{
-			skillCards[i]=FramedPanel(Vector2.Zero,0,0,1,1);skillIcons[i]=ItemImage(canvas);
-			skillTracks[i]=Panel(Vector2.Zero,0,0,1,1);Ui.SetImageColor(skillTracks[i],HudTheme.Inset);
-			skillBars[i]=Panel(Vector2.Zero,0,0,1,1);Ui.SetImageColor(skillBars[i],HudTheme.Health);
-			skillRows[i]=TextElement(Vector2.Zero,0,0,1,1,"",14,Gold);
-			skillNames[i]=TextElement(Vector2.Zero,0,0,1,1,"",13,Cream);
-			skillGuideLevels[i]=TextElement(Vector2.Zero,0,0,1,1,"",14,Gold);skillGuideStates[i]=TextElement(Vector2.Zero,0,0,1,1,"",12,Cream);
-			skillGuideRows[i]=TextElement(Vector2.Zero,0,0,1,1,"",13,Cream);
-			Ui.SetClip(skillGuideRows[i],true);skillGuideRules[i]=Panel(Vector2.Zero,0,0,1,1);Ui.SetImageColor(skillGuideRules[i],HudTheme.Trim);
-		}
-		skillGuidePrevious=Button("<",Vector2.Zero,0,0,24,20);skillGuideNext=Button(">",Vector2.Zero,0,0,24,20);skillGuidePageText=TextElement(Vector2.Zero,0,0,1,1,"",10,Gold);
-		skillHeadingText=TextElement(Vector2.Zero,0,0,1,1,"",20,Gold);Ui.SetFont(skillHeadingText,HudTheme.HeadingFont);
-		skillDetailText=TextElement(Vector2.Zero,0,0,1,1,"",14,Cream);
-		skillExperienceTrack=Panel(Vector2.Zero,0,0,1,1);Ui.SetImageColor(skillExperienceTrack,HudTheme.Inset);skillExperienceFill=Panel(Vector2.Zero,0,0,1,1);Ui.SetImageColor(skillExperienceFill,HudTheme.Health);skillExperienceText=TextElement(Vector2.Zero,0,0,1,1,"",14,Cream);Ui.SetTextAlign(skillExperienceText,UiHAlign.Center,UiVAlign.Middle);
+		BuildSkillDetail();BuildSkillList();
 		journalBodyText=TextElement(Vector2.Zero,0,0,1,1,"",12,Cream);
 		levelUpPanel=FramedPanel(Vector2.Zero,0,0,1,1);
 		levelUpText=TextElement(Vector2.Zero,0,0,1,1,"",13,Gold);
 		BuildJourneyHud();
 	}
-	private Vector4 SkillRowRect(int index)=>SkillPanelLayout.Calculate(HudLayout.Calculate(HudWidth,HudHeight)).Tile(index);
+	private void BuildSkillList()
+	{
+		skillListPanel=FramedPanel(Vector2.Zero,0,0,1,1);
+		skillListRuleLeft=Panel(Vector2.Zero,0,0,1,1);StyleTitleRule(skillListRuleLeft,true);skillListRuleRight=Panel(Vector2.Zero,0,0,1,1);StyleTitleRule(skillListRuleRight,false);
+		skillListTitle=SkillText(14,HudTheme.TextBright,UiHAlign.Center,HudTheme.HeadingFont);Ui.SetText(skillListTitle,"SKILLS");Ui.SetTextShadow(skillListTitle,new(0,0,0,1),new(0,-1));
+		skillListClose=GlyphButton(OathmereIcons.Close);
+		for(int g=0;g<3;g++)
+		{
+			skillGroupGlyphs[g]=SkillGlyph(GroupGlyphs[g],12,SkillDim);
+			skillGroupTitles[g]=SkillText(10,SkillDim,UiHAlign.Left,HudTheme.HeadingFont);Ui.SetText(skillGroupTitles[g],SkillPanelLayout.Groups[g].Title);
+		}
+		for(int i=0;i<4;i++)
+		{
+			skillCards[i]=Panel(Vector2.Zero,0,0,1,1);skillIcons[i]=SkillGlyph(SkillGlyphs[i],18,HudTheme.Muted);
+			skillRows[i]=SkillText(16,HudTheme.TextBright,UiHAlign.Right,HudTheme.HeadingFont);Ui.SetTextShadow(skillRows[i],new(0,0,0,1),new(0,-1));
+			skillTracks[i]=SkillImage(HudTheme.Outer,2);
+			skillBars[i]=SkillImage(Vector4.One,2);Ui.SetImageGradient(skillBars[i],UiGradient.Linear,HudTheme.Ember,HudTheme.Accent,90);
+			skillReady[i]=Panel(Vector2.Zero,0,0,1,1);StyleDiamond(skillReady[i],HudTheme.CoinGold);Ui.SetImageShadow(skillReady[i],HudTheme.CoinGold,Vector2.Zero,6);
+		}
+		skillFooterRule=SkillImage(HudTheme.Outer,0);
+		skillFooterStar=SkillGlyph(OathmereIcons.StarFilled,14,HudTheme.CoinGold);skillFooterTotal=SkillText(13,HudTheme.Text);
+		skillFooterCombatGlyph=SkillGlyph(OathmereIcons.Combat,14,HudTheme.Error);skillFooterCombat=SkillText(13,HudTheme.Text,UiHAlign.Right);
+	}
+	private void BuildSkillDetail()
+	{
+		skillDetailPanel=FramedPanel(Vector2.Zero,0,0,1,1);skillDetailClose=GlyphButton(OathmereIcons.Close);
+		// Level ring: the 1/2/1 outline rings, the conic track and fill, then the dark disc holding glyph and level
+		skillRingHalo=SkillImage(HudTheme.Outer,0);Ui.SetImageShape(skillRingHalo,UiImageShape.Circle);Ui.SetImageShadow(skillRingHalo,Fade(HudTheme.Accent,.35f),Vector2.Zero,16);
+		skillRingIron=SkillImage(HudTheme.Trim,0);
+		skillRingTrack=SkillImage(RingTrack,0);skillRingFill=SkillImage(HudTheme.Accent,0);
+		skillRingDisc=SkillImage(Vector4.One,0);Ui.SetImageShape(skillRingDisc,UiImageShape.Circle);Ui.SetImageGradient(skillRingDisc,UiGradient.Radial,RingCentre,RingEdge);Ui.SetImageShadow(skillRingDisc,new(0,0,0,.8f),new(0,2),6,0,true);
+		skillRingGlyph=SkillText(20,HudTheme.Accent,UiHAlign.Center,OathmereIcons.Family);
+		skillRingLevel=SkillText(24,HudTheme.TextBright,UiHAlign.Center,HudTheme.HeadingFont);Ui.SetTextShadow(skillRingLevel,Fade(HudTheme.Accent,.5f),Vector2.Zero);
+		skillHeadingText=SkillText(24,HudTheme.TextBright,UiHAlign.Left,HudTheme.HeadingFont);Ui.SetTextShadow(skillHeadingText,new(0,0,0,1),new(0,-1));
+		skillGroupTag=SkillText(10,HudTheme.Accent,UiHAlign.Left,HudTheme.HeadingFont);
+		string[] chipGlyphs={OathmereIcons.StarFilled,OathmereIcons.ArrowUp};Vector4[] chipColors={HudTheme.CoinGold,HudTheme.Accent};
+		for(int c=0;c<2;c++)
+		{
+			skillChips[c]=SkillImage(SkillWell,13);Ui.SetImageShadow(skillChips[c],new(0,0,0,.7f),new(0,1),3,0,true);
+			skillChipGlyphs[c]=SkillGlyph(chipGlyphs[c],14,chipColors[c]);skillChipTexts[c]=SkillText(13,c==0 ? HudTheme.Text : HudTheme.Accent);
+		}
+		skillBandStrip=Panel(Vector2.Zero,0,0,1,1);StyleSkillInset(skillBandStrip,5);
+		for(int b=0;b<SkillPanelLayout.Bands;b++)
+		{
+			skillBands[b]=Panel(Vector2.Zero,0,0,1,1);skillBandCounts[b]=SkillText(11,HudTheme.Muted,UiHAlign.Center);
+			skillBandTracks[b]=SkillImage(HudTheme.Outer,3);skillBandFills[b]=SkillImage(Vector4.One,3);skillBandLabels[b]=SkillText(10,SkillDim,UiHAlign.Center);
+		}
+		skillSpot=SkillImage(Vector4.One,3);Ui.SetImageGradient(skillSpot,UiGradient.Linear,Fade(HudTheme.CoinGold,.16f),Fade(HudTheme.CoinGold,.02f),Fade(HudTheme.CoinGold,.02f),.7f,90);
+		Ui.SetImageStroke(skillSpot,1,Fade(HudTheme.CoinGold,.55f));Ui.SetImageShadow(skillSpot,Fade(HudTheme.CoinGold,.18f),Vector2.Zero,14);
+		skillSpotWell=SkillImage(Vector4.One,4);Ui.SetImageGradient(skillSpotWell,UiGradient.Radial,Fade(HudTheme.CoinGold,.28f),SkillTileBottom);Ui.SetImageStroke(skillSpotWell,1,HudTheme.CoinGold);Ui.SetImageShadow(skillSpotWell,Fade(HudTheme.CoinGold,.45f),Vector2.Zero,12);
+		skillSpotGlyph=SkillText(28,HudTheme.CoinGold,UiHAlign.Center,OathmereIcons.Family);
+		skillSpotDiamond=Panel(Vector2.Zero,0,0,1,1);StyleDiamond(skillSpotDiamond,HudTheme.CoinGold);skillSpotLevel=SkillText(11,GoldInk,UiHAlign.Center,HudTheme.HeadingFont);
+		skillDetailText=SkillText(16,HudTheme.TextBright);Ui.SetClip(skillDetailText,true);
+		skillSpotTrack=SkillImage(HudTheme.Outer,3);skillSpotFill=SkillImage(Vector4.One,3);Ui.SetImageGradient(skillSpotFill,UiGradient.Linear,GoldDeep,HudTheme.CoinGold,90);Ui.SetImageShadow(skillSpotFill,Fade(HudTheme.CoinGold,.5f),Vector2.Zero,6);
+		skillSpotToGo=SkillText(13,HudTheme.CoinGold,UiHAlign.Right);
+		skillGridWell=Panel(Vector2.Zero,0,0,1,1);StyleSkillInset(skillGridWell,5);
+		for(int j=0;j<SkillPanelLayout.BandLevels;j++)
+		{
+			skillLevelTiles[j]=SkillImage(Vector4.One,3);skillLevelGlyphs[j]=SkillText(24,HudTheme.Accent,UiHAlign.Center,OathmereIcons.Family);
+			skillLevelBadges[j]=SkillImage(BadgeInk,2);skillGuideRows[j]=SkillText(10,HudTheme.Accent,UiHAlign.Center);
+			skillLevelLocks[j]=SkillGlyph(OathmereIcons.LockSmall,11,HudTheme.Muted);
+		}
+		skillPickBar=SkillImage(SkillBandBottom,3);Ui.SetImageStroke(skillPickBar,2,PickEdge);
+		skillPickWell=SkillImage(Vector4.One,3);Ui.SetImageGradient(skillPickWell,UiGradient.Radial,PickWell,HudTheme.Inset);
+		skillPickGlyph=SkillText(22,HudTheme.Accent,UiHAlign.Center,OathmereIcons.Family);
+		skillPickName=SkillText(15,HudTheme.TextBright);Ui.SetClip(skillPickName,true);
+		skillPickSubGlyph=SkillText(12,HudTheme.Muted,UiHAlign.Center,OathmereIcons.Family);skillPickSub=SkillText(12,HudTheme.Muted);
+		skillPickPill=SkillImage(HudTheme.Inset,13);skillPickStatus=SkillText(13,HudTheme.Muted,UiHAlign.Center);
+	}
+	private Vector4 SkillRowRect(int index)=>SkillPanelLayout.Calculate(HudLayout.Calculate(HudWidth,HudHeight)).SkillTile(index);
 	private void LayoutSkillsHud()
 	{
 		HudLayout layout=HudLayout.Calculate(HudWidth,HudHeight);Vector4 panel=layout.Detail;
@@ -74,55 +169,152 @@ public sealed partial class OathmereClient
 		Vector4 bag=layout.Tab(0),skills=layout.Tab(1),journal=layout.Tab(2);Rect(bagToggle,bag);Rect(skillsToggle,skills);Rect(journalToggle,journal);
 		if(hudSkins.TryGetValue(bagToggle,out HudSkin? bagSkin))Ui.SetFontSize(bagSkin.Label,layout.Compact ? 12 : 13);if(hudSkins.TryGetValue(skillsToggle,out HudSkin? skillSkin))Ui.SetFontSize(skillSkin.Label,layout.Compact ? 12 : 13);if(hudSkins.TryGetValue(journalToggle,out HudSkin? journalSkin))Ui.SetFontSize(journalSkin.Label,layout.Compact ? 12 : 13);
 		BagToggleX=(bag.X+bag.Z/2)*HudScale;BagToggleY=(bag.Y+bag.W/2)*HudScale;SkillsToggleX=(skills.X+skills.Z/2)*HudScale;SkillsToggleY=(skills.Y+skills.W/2)*HudScale;JournalToggleX=(journal.X+journal.Z/2)*HudScale;JournalToggleY=(journal.Y+journal.W/2)*HudScale;
-		SkillPanelLayout skillLayout=SkillPanelLayout.Calculate(layout);
+		SkillPanelLayout l=SkillPanelLayout.Calculate(layout);
+		void Font(Entity e,float size)=>Ui.SetFontSize(e,l.Font(size));
+		Rect(skillListPanel,l.List);Rect(skillListClose,l.ListClose);Font(skillListTitle,14);
+		float titleWidth=Ui.MeasureTextWidth(skillListTitle,"SKILLS");titleWidth=titleWidth>0 ? titleWidth+4 : 70;
+		Rect(skillListTitle,l.Title(titleWidth));Rect(skillListRuleLeft,l.LeftRule(titleWidth));Rect(skillListRuleRight,l.RightRule(titleWidth));
+		for(int g=0;g<3;g++){Rect(skillGroupGlyphs[g],l.GroupGlyph(g));Font(skillGroupGlyphs[g],12);Rect(skillGroupTitles[g],l.GroupTitle(g));Font(skillGroupTitles[g],10);}
 		for(int i=0;i<4;i++)
 		{
-			Vector4 rect=skillLayout.Tile(i);Rect(skillCards[i],rect);float icon=layout.Compact ? 24 : 32;
-			Place(skillIcons[i],Vector2.Zero,rect.X+8,rect.Y+(rect.W-icon)/2,icon,icon);
-			Place(skillNames[i],Vector2.Zero,rect.X+icon+16,rect.Y+(layout.Compact ? 2 : 8),rect.Z-icon-24,20);Ui.SetFontSize(skillNames[i],14);Ui.SetTextWrap(skillNames[i],false);
-			Place(skillRows[i],Vector2.Zero,rect.X+icon+16,rect.Y+(layout.Compact ? 20 : 32),rect.Z-icon-24,18);Ui.SetFontSize(skillRows[i],12);
-			Place(skillTracks[i],Vector2.Zero,rect.X+6,rect.Y+rect.W-3,rect.Z-12,3);Place(skillBars[i],Vector2.Zero,rect.X+6,rect.Y+rect.W-3,(rect.Z-12)*skillLogic.Progress(skillXp[i]),3);
-			Rect(skillGuideLevels[i],skillLayout.GuideLevel(i));Rect(skillGuideRows[i],skillLayout.GuideBody(i));Rect(skillGuideStates[i],skillLayout.GuideState(i));
-			Ui.SetFontSize(skillGuideRows[i],14);Ui.SetTextWrap(skillGuideRows[i],true);Ui.SetFontSize(skillGuideLevels[i],14);Ui.SetFontSize(skillGuideStates[i],12);
-			Vector4 guide=skillLayout.Guide(i);Place(skillGuideRules[i],Vector2.Zero,guide.X,guide.Y+guide.W-1,guide.Z,1);
+			Rect(skillCards[i],l.SkillTile(i));Rect(skillIcons[i],l.SkillGlyph(i));Font(skillIcons[i],18);Rect(skillRows[i],l.SkillLevel(i));Font(skillRows[i],16);
+			Rect(skillTracks[i],l.SkillTrack(i));Rect(skillReady[i],l.SkillReady(i));
 		}
-		Rect(skillHeadingText,skillLayout.Heading);Ui.SetFontSize(skillHeadingText,layout.Compact ? 16 : 20);
-		Rect(skillDetailText,skillLayout.Summary);Ui.SetFontSize(skillDetailText,14);Ui.SetClip(skillDetailText,true);
-		Rect(skillExperienceTrack,skillLayout.Experience);Rect(skillExperienceText,skillLayout.Experience);
-		Rect(skillGuidePrevious,skillLayout.Previous);Rect(skillGuideNext,skillLayout.Next);Rect(skillGuidePageText,skillLayout.PageLabel);Ui.SetFontSize(skillGuidePageText,12);Ui.SetTextAlign(skillGuidePageText,UiHAlign.Center,UiVAlign.Middle);
-		SkillGuidePreviousX=(skillLayout.Previous.X+skillLayout.Previous.Z/2)*HudScale;SkillGuidePreviousY=(skillLayout.Previous.Y+skillLayout.Previous.W/2)*HudScale;SkillGuideNextX=(skillLayout.Next.X+skillLayout.Next.Z/2)*HudScale;SkillGuideNextY=(skillLayout.Next.Y+skillLayout.Next.W/2)*HudScale;
+		Rect(skillFooterRule,l.FooterRule);Rect(skillFooterStar,l.FooterStar);Font(skillFooterStar,14);Rect(skillFooterTotal,l.FooterTotal);Font(skillFooterTotal,13);Font(skillFooterCombat,13);Font(skillFooterCombatGlyph,14);
+		Rect(skillDetailPanel,l.Detail);Rect(skillDetailClose,l.Close);
+		Vector4 ring=l.Ring;Rect(skillRingHalo,new(ring.X-l.K*4,ring.Y-l.K*4,ring.Z+l.K*8,ring.W+l.K*8));
+		Rect(skillRingIron,new(ring.X-l.K*3,ring.Y-l.K*3,ring.Z+l.K*6,ring.W+l.K*6));Ui.SetImageShape(skillRingIron,UiImageShape.Ring,new(l.K*2,0,360,0));
+		Rect(skillRingTrack,ring);Ui.SetImageShape(skillRingTrack,UiImageShape.Ring,new(l.K*8,0,360,0));Rect(skillRingFill,ring);
+		Rect(skillRingDisc,l.RingDisc);Rect(skillRingGlyph,l.RingGlyph);Font(skillRingGlyph,20);Rect(skillRingLevel,l.RingLevel);Font(skillRingLevel,24);
+		Rect(skillHeadingText,l.Name);Font(skillHeadingText,24);Font(skillGroupTag,10);
+		for(int c=0;c<2;c++){Font(skillChipGlyphs[c],14);Font(skillChipTexts[c],13);Ui.SetImageCornerRadius(skillChips[c],l.Chips.W/2);}
+		Rect(skillBandStrip,l.BandStrip);
+		for(int b=0;b<SkillPanelLayout.Bands;b++){Rect(skillBands[b],l.Band(b));Rect(skillBandCounts[b],l.BandCount(b));Font(skillBandCounts[b],11);Rect(skillBandTracks[b],l.BandTrack(b));Rect(skillBandLabels[b],l.BandLabel(b));Font(skillBandLabels[b],10);}
+		Rect(skillSpot,l.Spot);Rect(skillSpotWell,l.SpotWell);Rect(skillSpotGlyph,l.SpotWell);Font(skillSpotGlyph,28);Rect(skillSpotDiamond,l.SpotDiamond);Rect(skillSpotLevel,l.SpotDiamond);Font(skillSpotLevel,11);Font(skillDetailText,16);Font(skillSpotToGo,13);
+		Rect(skillGridWell,l.Grid);
+		for(int j=0;j<SkillPanelLayout.BandLevels;j++){Rect(skillLevelTiles[j],l.Tile(j));Rect(skillLevelGlyphs[j],l.TileGlyph(j));Ui.SetFontSize(skillLevelGlyphs[j],l.TileGlyph(j).W);Rect(skillLevelLocks[j],l.TileLock(j));Font(skillLevelLocks[j],11);Font(skillGuideRows[j],10);}
+		// The mockup's 2px ring is a box-shadow outside the bar, so the stroked image grows by it.
+		Rect(skillPickBar,new(l.Selected.X-2*l.K,l.Selected.Y-2*l.K,l.Selected.Z+4*l.K,l.Selected.W+4*l.K));Rect(skillPickWell,l.SelectedWell);Rect(skillPickGlyph,l.SelectedWell);Font(skillPickGlyph,22);Rect(skillPickSubGlyph,l.SelectedSubGlyph);Font(skillPickSubGlyph,12);
+		Font(skillPickName,15);Font(skillPickSub,12);Font(skillPickStatus,13);
+		void Center(Vector4 r,out float x,out float y){x=(r.X+r.Z/2)*HudScale;y=(r.Y+r.W/2)*HudScale;}
+		Center(l.Band(Math.Max(0,SkillGuidePage-1)),out SkillGuidePreviousX,out SkillGuidePreviousY);Center(l.Band(Math.Min(l.PageCount-1,SkillGuidePage+1)),out SkillGuideNextX,out SkillGuideNextY);
+		Center(l.Close,out SkillsCloseX,out SkillsCloseY);
 	}
+	private static void StyleSkillCard(Entity card,bool selected)
+	{
+		Ui.SetImageColor(card,Vector4.One);Ui.SetImageCornerRadius(card,3);
+		if(selected){Ui.SetImageGradient(card,UiGradient.Radial,Fade(HudTheme.Accent,.22f),SkillBandBottom);Ui.SetImageStroke(card,1,HudTheme.Accent);Ui.SetImageShadow(card,Fade(HudTheme.Accent,.4f),Vector2.Zero,10);}
+		else{Ui.SetImageGradient(card,UiGradient.Radial,SkillTileTop,SkillTileBottom);Ui.SetImageStroke(card,1,HudTheme.Outer);Ui.SetImageShadow(card,new(0,0,0,.6f),new(0,2),4,0,true);}
+	}
+	private static void StyleSkillBand(Entity band,bool selected)
+	{
+		Ui.SetImageColor(band,Vector4.One);Ui.SetImageCornerRadius(band,3);
+		if(selected){Ui.SetImageGradient(band,UiGradient.Radial,Fade(HudTheme.Accent,.25f),SkillBandBottom);Ui.SetImageStroke(band,1,HudTheme.Accent);Ui.SetImageShadow(band,Fade(HudTheme.Accent,.35f),Vector2.Zero,8);}
+		else{Ui.SetImageGradient(band,UiGradient.Linear,SkillTileTop,SkillBandBottom,180);Ui.SetImageStroke(band,1,SkillBandEdge);Ui.SetImageShadow(band,Vector4.Zero,Vector2.Zero,0);}
+	}
+	// Level tiles: earned levels glow faintly, the current level is ringed in ember, the next unlock in gold and the pick in bone.
+	private static void StyleLevelTile(Entity tile,SkillLevelState state,bool next,bool picked)
+	{
+		bool earned=state!=SkillLevelState.Locked;
+		Ui.SetImageColor(tile,earned || next ? Vector4.One : SkillWell);
+		if(earned || next)Ui.SetImageGradient(tile,UiGradient.Radial,earned ? Fade(HudTheme.Accent,.14f) : Fade(HudTheme.CoinGold,.2f),SkillTileBottom);
+		else Ui.SetImageGradient(tile,UiGradient.None,Vector4.Zero,Vector4.Zero);
+		Vector4 edge=picked ? HudTheme.TextBright : state==SkillLevelState.Current ? HudTheme.Accent : next ? HudTheme.CoinGold : earned ? SkillEarnedEdge : SkillBandEdge;
+		Ui.SetImageStroke(tile,picked ? 2 : 1,edge);
+		Vector4 glow=picked ? Fade(HudTheme.TextBright,.35f) : state==SkillLevelState.Current ? Fade(HudTheme.Accent,.4f) : next ? Fade(HudTheme.CoinGold,.5f) : Vector4.Zero;
+		Ui.SetImageShadow(tile,glow,Vector2.Zero,glow.W>0 ? 10 : 0);
+	}
+	private static Vector4 StateColor(SkillLevelState state,bool next)=>state!=SkillLevelState.Locked ? HudTheme.Accent : next ? HudTheme.CoinGold : SkillDim;
 	private void UpdateSkillsHud()
 	{
 		if(!itemHudReady) return;
 		// Hover, transient notices and journal input remain responsive every frame.
-		StyleTab(bagToggle,!SkillsOpen && !JournalOpen);SetHudActive(detailPanel,(SkillsOpen || JournalOpen) && !MapExpanded);detailTitle.SetActive((SkillsOpen || JournalOpen) && !MapExpanded);SetHudActive(detailClose,(SkillsOpen || JournalOpen) && !MapExpanded);Ui.SetText(detailTitle,SkillsOpen ? "SKILLS" : "JOURNAL");StyleTab(skillsToggle,SkillsOpen);StyleTab(journalToggle,JournalOpen);
-		if(SkillsOpen)for(int i=0;i<4;i++)StyleTab(skillCards[i],SelectedSkill==SkillUiLogic.Ids[i]);
+		bool journal=JournalOpen && !MapExpanded;
+		StyleTab(bagToggle,!SkillsOpen && !JournalOpen);SetHudActive(detailPanel,journal);detailTitle.SetActive(journal);SetHudActive(detailClose,journal);Ui.SetText(detailTitle,"JOURNAL");StyleTab(skillsToggle,SkillsOpen);StyleTab(journalToggle,JournalOpen);
 		LevelUpFeedback=levelUpNotice.TextFor("");levelUpText.SetActive(false);SetHudActive(levelUpPanel,false);
 		UpdateJourneyHud();
-		var presentation=(SkillsOpen,JournalOpen,HudWidth,HudHeight,SelectedSkill,SkillGuidePage,skillXp[0],skillXp[1],skillXp[2],skillXp[3]);
+		var presentation=(SkillsOpen,JournalOpen,HudWidth,HudHeight,SelectedSkill,SkillGuidePage,SkillSelectedLevel,skillXp[0],skillXp[1],skillXp[2],skillXp[3]);
 		if(skillHudState==presentation)return;
 		LayoutSkillsHud();
-		SkillPanelLayout layout=SkillPanelLayout.Calculate(HudLayout.Calculate(HudWidth,HudHeight));
+		SkillPanelLayout l=SkillPanelLayout.Calculate(HudLayout.Calculate(HudWidth,HudHeight));
+		bool open=SkillsOpen,list=open && !l.Inline,spot=open && l.Spotlight;
+		void Show(bool on,params Entity[] entities){foreach(Entity e in entities)SetHudActive(e,on);}
+		void Rect(Entity entity,Vector4 r)=>Place(entity,Vector2.Zero,r.X,r.Y,r.Z,r.W);
+		float Width(Entity e,string text){float w=Ui.MeasureTextWidth(e,text);return w>0 ? w : text.Length*7*l.K;}
+		Show(list,skillListPanel,skillListTitle,skillListRuleLeft,skillListRuleRight,skillListClose,skillFooterRule,skillFooterStar,skillFooterTotal,skillFooterCombatGlyph,skillFooterCombat);
+		Show(list,skillGroupGlyphs);Show(list,skillGroupTitles);
+		int selected=Math.Max(0,Array.IndexOf(SkillUiLogic.Ids,SelectedSkill));SkillDefinition skill=skillLogic.Skills[selected];int xp=skillXp[selected],level=skillLogic.Level(xp);
 		for(int i=0;i<4;i++)
 		{
-			SetHudActive(skillCards[i],SkillsOpen);SetIcon(skillIcons[i],SkillIcons[i]);skillIcons[i].SetActive(SkillsOpen);skillRows[i].SetActive(SkillsOpen);skillNames[i].SetActive(SkillsOpen);skillBars[i].SetActive(SkillsOpen);skillTracks[i].SetActive(SkillsOpen);
-			Ui.SetText(skillRows[i],"Level "+skillLogic.Level(skillXp[i]));Ui.SetText(skillNames[i],skillLogic.Skills[i].Name);
+			int tileLevel=skillLogic.Level(skillXp[i]);float progress=skillLogic.Progress(skillXp[i]);
+			Show(open,skillCards[i],skillIcons[i],skillRows[i],skillTracks[i],skillBars[i]);Show(open && progress>=.85f && tileLevel<20,skillReady[i]);
+			StyleSkillCard(skillCards[i],i==selected);Ui.SetTextColor(skillIcons[i],i==selected ? HudTheme.Accent : Hex(0xcfc2b3));
+			Ui.SetText(skillRows[i],tileLevel.ToString());
+			Rect(skillBars[i],HudTheme.ProgressFill(l.SkillTrack(i),progress));
 		}
-		skillDetailText.SetActive(SkillsOpen);int selected=Math.Max(0,Array.IndexOf(SkillUiLogic.Ids,SelectedSkill));SkillDetails=skillLogic.Detail(selected,skillXp[selected]);int level=skillLogic.Level(skillXp[selected]);
-		skillHeadingText.SetActive(SkillsOpen);Ui.SetText(skillHeadingText,skillLogic.Skills[selected].Name);
-		string nextBenefit=SkillPanelLayout.NextBenefit(skillLogic.Skills[selected],level);
-		Ui.SetText(skillDetailText,nextBenefit);
-		skillExperienceTrack.SetActive(SkillsOpen);skillExperienceFill.SetActive(SkillsOpen);skillExperienceText.SetActive(SkillsOpen);Vector4 xpRect=layout.Experience;Place(skillExperienceFill,Vector2.Zero,xpRect.X,xpRect.Y,xpRect.Z*skillLogic.Progress(skillXp[selected]),xpRect.W);Ui.SetText(skillExperienceText,level==20 ? $"{skillXp[selected]} XP / Mastered" : $"{skillXp[selected]} XP / {skillLogic.Thresholds[level]} XP");
-		SkillGuidePages=layout.PageCount;SkillGuidePage=Math.Clamp(SkillGuidePage,0,SkillGuidePages-1);List<string> guide=new();
-		for(int i=0;i<4;i++)
+		int total=TotalLevel;string totalText=total+" / "+SkillUiLogic.MaxTotal;Ui.SetText(skillFooterTotal,totalText);
+		Ui.SetTextRunColors(skillFooterTotal,new TextColorRun[]{new(0,total.ToString().Length,HudTheme.Text),new(total.ToString().Length,totalText.Length-total.ToString().Length,SkillDim)});
+		string combat=CombatLevel.ToString();Ui.SetText(skillFooterCombat,combat);float combatWidth=Width(skillFooterCombat,combat);Rect(skillFooterCombat,l.FooterCombat(combatWidth));Rect(skillFooterCombatGlyph,l.FooterCombatGlyph(combatWidth));
+		// Detail: hero ring, name and group, XP chips
+		Show(open,skillDetailPanel,skillDetailClose,skillRingHalo,skillRingIron,skillRingTrack,skillRingDisc,skillRingGlyph,skillRingLevel,skillHeadingText,skillGroupTag,skillBandStrip,skillGridWell,skillPickBar,skillPickWell,skillPickGlyph,skillPickName,skillPickSubGlyph,skillPickSub,skillPickPill,skillPickStatus);
+		float ringProgress=skillLogic.Progress(xp);Show(open && ringProgress>0,skillRingFill);Ui.SetImageShape(skillRingFill,UiImageShape.Ring,new(l.K*8,0,ringProgress*360,0));
+		Ui.SetText(skillRingGlyph,SkillGlyphs[selected]);Ui.SetText(skillRingLevel,level.ToString());
+		Ui.SetText(skillHeadingText,skill.Name);float nameWidth=Width(skillHeadingText,skill.Name);
+		Ui.SetText(skillGroupTag,SkillPanelLayout.Groups[SkillPanelLayout.GroupOf(selected)].Title);
+		Rect(skillGroupTag,new(l.Name.X+MathF.Min(nameWidth,l.Name.Z)+l.K*8,l.Name.Y+l.K*13,MathF.Max(0,l.Name.Z-nameWidth-l.K*8),l.K*13));
+		SkillDetails=skillLogic.Detail(selected,xp);
+		string[] chips={SkillUiLogic.Number(xp),level==20 ? "Max" : SkillUiLogic.Number(skillLogic.Thresholds[level]-xp)};float chipX=l.Chips.X;
+		for(int c=0;c<2;c++)
 		{
-			int guideLevel=SkillGuidePage*layout.GuideRows+i+1;bool visible=i<layout.GuideRows && guideLevel<=20;skillGuideRows[i].SetActive(SkillsOpen && visible);skillGuideLevels[i].SetActive(SkillsOpen && visible);skillGuideStates[i].SetActive(SkillsOpen && visible);skillGuideRules[i].SetActive(SkillsOpen && visible);if(!visible) continue;
-			string copy=SkillPanelLayout.UnlockText(skillLogic.Skills[selected],guideLevel);guide.Add(copy);string state=guideLevel==level ? "Current" : guideLevel<level ? "Unlocked" : "Locked";
-			Ui.SetText(skillGuideLevels[i],"L"+guideLevel);Ui.SetText(skillGuideStates[i],state);Ui.SetText(skillGuideRows[i],copy[(copy.IndexOf("  ",StringComparison.Ordinal)+2)..]);Ui.SetTextColor(skillGuideRows[i],guideLevel==level ? Gold : guideLevel<level ? Cream : HudTheme.Muted);
+			Show(open,skillChips[c],skillChipGlyphs[c],skillChipTexts[c]);Ui.SetText(skillChipTexts[c],chips[c]);
+			float textWidth=Width(skillChipTexts[c],chips[c]),width=textWidth+l.K*35;Vector4 chip=new(chipX,l.Chips.Y,width,l.Chips.W);
+			Rect(skillChips[c],chip);Rect(skillChipGlyphs[c],new(chip.X+l.K*8,chip.Y+l.K*6,l.K*14,l.K*14));Rect(skillChipTexts[c],new(chip.X+l.K*27,chip.Y,textWidth+l.K*2,chip.W));chipX+=width+l.K*6;
 		}
-		SkillGuideText=string.Join("\n",guide);Ui.SetText(skillGuidePageText,$"Levels {SkillGuidePage*layout.GuideRows+1}-{Math.Min(20,(SkillGuidePage+1)*layout.GuideRows)} / 20");skillGuidePageText.SetActive(SkillsOpen);SetHudActive(skillGuidePrevious,SkillsOpen);SetHudActive(skillGuideNext,SkillsOpen);
-		skillHudState=(SkillsOpen,JournalOpen,HudWidth,HudHeight,SelectedSkill,SkillGuidePage,skillXp[0],skillXp[1],skillXp[2],skillXp[3]);
+		// Bands are the guide's pages
+		SkillGuidePages=l.PageCount;SkillGuidePage=Math.Clamp(SkillGuidePage,0,SkillGuidePages-1);int band=SkillGuidePage,first=band*SkillPanelLayout.BandLevels+1;
+		for(int b=0;b<SkillPanelLayout.Bands;b++)
+		{
+			Show(open,skillBands[b],skillBandCounts[b],skillBandTracks[b],skillBandLabels[b]);
+			int fill=Math.Clamp(level-b*SkillPanelLayout.BandLevels,0,SkillPanelLayout.BandLevels),count=SkillUiLogic.BandUnlocks(skill,b);
+			StyleSkillBand(skillBands[b],b==band);
+			Ui.SetText(skillBandCounts[b],count+(count==1 ? " unlock" : " unlocks"));Ui.SetTextColor(skillBandCounts[b],b==(level-1)/SkillPanelLayout.BandLevels ? HudTheme.CoinGold : fill>=SkillPanelLayout.BandLevels ? HudTheme.Accent : HudTheme.Muted);
+			Ui.SetText(skillBandLabels[b],$"Levels {b*SkillPanelLayout.BandLevels+1}-{(b+1)*SkillPanelLayout.BandLevels}");Ui.SetTextColor(skillBandLabels[b],b==band ? HudTheme.TextBright : SkillDim);
+			Show(open && fill>0,skillBandFills[b]);Rect(skillBandFills[b],HudTheme.ProgressFill(l.BandTrack(b),fill/(float)SkillPanelLayout.BandLevels));
+			if(fill>=SkillPanelLayout.BandLevels)Ui.SetImageGradient(skillBandFills[b],UiGradient.None,Vector4.Zero,Vector4.Zero);else Ui.SetImageGradient(skillBandFills[b],UiGradient.Linear,HudTheme.Ember,HudTheme.Accent,90);
+			Ui.SetImageColor(skillBandFills[b],fill>=SkillPanelLayout.BandLevels ? HudTheme.Ember : Vector4.One);
+		}
+		// Next-unlock spotlight, or level 20 mastery once the unlocks run out
+		SkillSpotlight next=skillLogic.Spotlight(skill,xp);int nextUnlock=SkillUiLogic.NextUnlockLevel(skill,level);
+		SkillSpotlightText=SkillPanelLayout.NextBenefit(skill,level);
+		Show(spot,skillSpot,skillSpotWell,skillSpotGlyph,skillSpotDiamond,skillSpotLevel,skillDetailText,skillSpotTrack,skillSpotToGo);Show(spot && next.Progress>0,skillSpotFill);
+		Ui.SetText(skillSpotGlyph,SkillGlyphs[selected]);Ui.SetText(skillSpotLevel,next.Level.ToString());Ui.SetText(skillDetailText,next.Name);Ui.SetText(skillSpotToGo,next.ToGo);
+		float toGo=Width(skillSpotToGo,next.ToGo);Rect(skillSpotToGo,l.SpotToGo(toGo));Rect(skillDetailText,l.SpotName(toGo));Rect(skillSpotTrack,l.SpotTrack(toGo));Rect(skillSpotFill,HudTheme.ProgressFill(l.SpotTrack(toGo),next.Progress));
+		// The band's ten levels: the guide rows as tiles
+		int pick=SkillSelectedLevel>=first && SkillSelectedLevel<first+SkillPanelLayout.BandLevels ? SkillSelectedLevel : SkillUiLogic.DefaultPick(skill,level,band);
+		List<string> guide=new();
+		for(int j=0;j<SkillPanelLayout.BandLevels;j++)
+		{
+			int at=first+j;SkillLevelState state=SkillUiLogic.StateOf(at,level);bool isNext=at==nextUnlock,unlock=SkillUiLogic.HasUnlock(skill,at),locked=state==SkillLevelState.Locked && !isNext;
+			guide.Add(SkillPanelLayout.UnlockText(skill,at));
+			Show(open,skillLevelTiles[j],skillLevelBadges[j],skillGuideRows[j]);Show(open && unlock,skillLevelGlyphs[j]);Show(open && locked,skillLevelLocks[j]);
+			StyleLevelTile(skillLevelTiles[j],state,isNext,at==pick);
+			Ui.SetText(skillLevelGlyphs[j],SkillGlyphs[selected]);Ui.SetTextColor(skillLevelGlyphs[j],locked ? Fade(HudTheme.Accent,.4f) : isNext && state==SkillLevelState.Locked ? HudTheme.CoinGold : HudTheme.Accent);
+			Ui.SetText(skillGuideRows[j],at.ToString());Ui.SetTextColor(skillGuideRows[j],StateColor(state,isNext));
+			Vector4 badge=l.TileBadge(j,Width(skillGuideRows[j],at.ToString()));Rect(skillLevelBadges[j],badge);Rect(skillGuideRows[j],badge);
+		}
+		SkillGuideText=string.Join("\n",guide);
+		// Selected level: its real label, level and state, and the XP still needed when locked
+		SkillLevelState pickState=SkillUiLogic.StateOf(pick,level);bool pickNext=pick==nextUnlock;
+		SkillSelectedName=SkillPanelLayout.LevelLabel(skill,pick);SkillSelectedState=pickState.ToString();
+		string status=SkillUiLogic.Status(pickState,skillLogic.XpTo(pick,xp));
+		Ui.SetText(skillPickGlyph,SkillUiLogic.HasUnlock(skill,pick) ? SkillGlyphs[selected] : "");Ui.SetTextColor(skillPickGlyph,StateColor(pickState,pickNext));
+		Ui.SetText(skillPickName,SkillSelectedName);Ui.SetText(skillPickSubGlyph,pickState==SkillLevelState.Locked ? OathmereIcons.LockSmall : OathmereIcons.Check);Ui.SetTextColor(skillPickSubGlyph,StateColor(pickState,pickNext));
+		Ui.SetText(skillPickSub,$"Level {pick} / {SkillSelectedState}");Ui.SetTextColor(skillPickSub,StateColor(pickState,pickNext));
+		Ui.SetText(skillPickStatus,status);float statusWidth=Width(skillPickStatus,status);
+		Vector4 pill=l.SelectedPill(statusWidth);Rect(skillPickPill,pill);Rect(skillPickStatus,pill);Rect(skillPickName,l.SelectedName(statusWidth));Rect(skillPickSub,l.SelectedSub(statusWidth));
+		Ui.SetImageColor(skillPickPill,pickState!=SkillLevelState.Locked ? Fade(HudTheme.Accent,.16f) : pickNext ? Fade(HudTheme.CoinGold,.16f) : HudTheme.Inset);
+		Ui.SetTextColor(skillPickStatus,pickState!=SkillLevelState.Locked ? HudTheme.Accent : pickNext ? HudTheme.CoinGold : HudTheme.Muted);
+		skillHudState=presentation;
 	}
 	private void SetSkillsOpen(bool open)
 	{
@@ -145,17 +337,24 @@ public sealed partial class OathmereClient
 		if(SkillUiLogic.ToggleAllowed(Input.IsKeyPressed(Key.K),Ui.IsEditing(nameBox))) {SetSkillsOpen(!SkillsOpen);return true;}
 		if(SkillUiLogic.ToggleAllowed(Input.IsKeyPressed(Key.J),Ui.IsEditing(nameBox))) {SetJournalOpen(!JournalOpen);return true;}
 		HudLayout layout=HudLayout.Calculate(HudWidth,HudHeight);bool pressed=Input.IsMousePressed(MouseButton.Left);
-		if((SkillsOpen || JournalOpen) && Ui.WasActivated(detailClose)){SetSkillsOpen(false);BackpackOpen=false;return true;}
+		if((SkillsOpen || JournalOpen) && (Ui.WasActivated(detailClose) || Ui.WasActivated(skillDetailClose) || Ui.WasActivated(skillListClose))){SetSkillsOpen(false);BackpackOpen=false;return true;}
 		if(!CompactFullModal && (Ui.WasActivated(bagToggle) || pressed && Contains(layout.Tab(0),HudPointer))) {ActivateBagTab();return true;}
 		if(!CompactFullModal && (Ui.WasActivated(skillsToggle) || pressed && Contains(layout.Tab(1),HudPointer))) {SetSkillsOpen(true);return true;}
 		if(!CompactFullModal && (Ui.WasActivated(journalToggle) || pressed && Contains(layout.Tab(2),HudPointer))) {SetJournalOpen(true);return true;}
 		if(!CompactOverlay && !ContextOpen && pressed && Contains(TrackerRect(),HudPointer)) {SetJournalOpen(true);return true;}
 		if(!ContextOpen && SkillsOpen)
 		{
-			if(Input.ScrollDelta.Y!=0 && Contains(layout.Content,HudPointer)){SkillGuidePage=Math.Clamp(SkillGuidePage-(Input.ScrollDelta.Y>0 ? 1 : -1),0,SkillGuidePages-1);return true;}
-			if(Ui.WasActivated(skillGuidePrevious)) {SkillGuidePage=Math.Max(0,SkillGuidePage-1);return true;}
-			if(Ui.WasActivated(skillGuideNext)) {SkillGuidePage=Math.Min(SkillGuidePages-1,SkillGuidePage+1);return true;}
-			if(Input.IsMousePressed(MouseButton.Left)) for(int i=0;i<4;i++) if(Contains(SkillRowRect(i),HudPointer)) {SelectedSkill=SkillUiLogic.Ids[i];SkillGuidePage=SkillPanelLayout.PageForLevel(skillLogic.Level(skillXp[i]),SkillPanelLayout.Calculate(layout).GuideRows);return true;}
+			SkillPanelLayout panels=SkillPanelLayout.Calculate(layout);
+			if(Input.ScrollDelta.Y!=0 && panels.Contains(HudPointer)){SkillGuidePage=Math.Clamp(SkillGuidePage-(Input.ScrollDelta.Y>0 ? 1 : -1),0,SkillGuidePages-1);return true;}
+			if(!pressed)return false;
+			for(int i=0;i<4;i++) if(Contains(panels.SkillTile(i),HudPointer)) {SelectedSkill=SkillUiLogic.Ids[i];SkillGuidePage=SkillPanelLayout.PageForLevel(skillLogic.Level(skillXp[i]),SkillPanelLayout.GuideRows);SkillSelectedLevel=0;return true;}
+			for(int b=0;b<panels.PageCount;b++) if(Contains(panels.Band(b),HudPointer)) {SkillGuidePage=b;SkillSelectedLevel=0;return true;}
+			for(int j=0;j<SkillPanelLayout.BandLevels;j++) if(Contains(panels.Tile(j),HudPointer)) {SkillSelectedLevel=SkillGuidePage*SkillPanelLayout.BandLevels+j+1;return true;}
+			if(panels.Spotlight && Contains(panels.Spot,HudPointer))
+			{
+				int index=Math.Max(0,Array.IndexOf(SkillUiLogic.Ids,SelectedSkill)),goal=skillLogic.Spotlight(skillLogic.Skills[index],skillXp[index]).Level;
+				SkillGuidePage=SkillPanelLayout.PageForLevel(goal,SkillPanelLayout.GuideRows);SkillSelectedLevel=goal;return true;
+			}
 		}
 		return false;
 	}

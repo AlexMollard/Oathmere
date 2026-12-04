@@ -8,7 +8,8 @@ public sealed partial class OathmereClient
 		Connected=itemHudReady=true;HudWidth=1280;HudHeight=720;BuildSkillsHud();
 		// Unique stub entities let this assert actual panel calls independently
 		// of per-frame journal/input chrome, which intentionally keeps updating.
-		for(int i=0;i<4;i++){skillRows[i]=new(Ui.NextId++);skillNames[i]=new(Ui.NextId++);skillGuideRows[i]=new(Ui.NextId++);}
+		for(int i=0;i<skillRows.Length;i++)skillRows[i]=new(Ui.NextId++);
+		for(int i=0;i<skillGuideRows.Length;i++)skillGuideRows[i]=new(Ui.NextId++);
 		skillDetailText=new(Ui.NextId++);skillHeadingText=new(Ui.NextId++);
 		int TextCalls()=>skillRows.Sum(e=>Ui.TextWrites.GetValueOrDefault(e.Id))+skillGuideRows.Sum(e=>Ui.TextWrites.GetValueOrDefault(e.Id))+Ui.TextWrites.GetValueOrDefault(skillDetailText.Id);
 		int LayoutCalls()=>skillRows.Sum(e=>Ui.PlaceWrites.GetValueOrDefault(e.Id))+Ui.PlaceWrites.GetValueOrDefault(skillDetailText.Id);
@@ -29,6 +30,7 @@ public sealed partial class OathmereClient
 		Refresh(()=>SelectedSkill="smithing","selecting another skill refreshes its details");
 		Check(Ui.TextValues[skillHeadingText.Id]=="Smithing","selected skill heading updates");
 		Refresh(()=>SkillGuidePage=1,"paging refreshes unlock rows");
+		Refresh(()=>SkillSelectedLevel=14,"picking a level tile refreshes the selected-level bar");
 		Refresh(()=>{HudWidth=640;HudHeight=360;},"resizing refreshes compact layout and hit regions");
 		Check(SkillGuideNextX>0 && SkillGuideNextY<360,"compact guide control remains in the real viewport");
 		Refresh(()=>SkillsOpen=false,"closing Skills hides its widgets once");

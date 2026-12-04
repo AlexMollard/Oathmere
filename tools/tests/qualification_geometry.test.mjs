@@ -95,8 +95,8 @@ test('backpack qualification closes modals and proves restored authoritative reo
 test('skills qualification uses centered Detail and bounded Content rather than sidebar',async()=>{
  for(const size of sizes){
   const geometry=hudGeometry(size,'reference'),modal=skillModalGeometry(geometry);
-  assert.deepEqual(modal.panel,geometry.detail);
-  assert.deepEqual(modal.content,geometry.content);
+  assert.deepEqual(modal.panel,geometry.skills?.detail??geometry.detail);
+  assert.deepEqual(modal.content,geometry.skills?(geometry.skills.list??geometry.skills.detail):geometry.content);
   assert.notDeepEqual(modal.panel,geometry.sidebar);
   assert.throws(()=>skillModalGeometry({...geometry,skillGuideRects:[[size.w+10,0,20,20]]}),/outside/);
  }
@@ -106,7 +106,7 @@ test('skills qualification uses centered Detail and bounded Content rather than 
  assert.equal(result.length,3);
  for(let i=0;i<result.length;i++){
   const geometry=hudGeometry(result[i].canvas,'reference');
-  assert.deepEqual(result[i].panel,geometry.detail);
+  assert.deepEqual(result[i].panel,geometry.skills?.detail??geometry.detail);
   assert.deepEqual(clicks[i*5+1],geometry.skillTile(2));
  }
 });

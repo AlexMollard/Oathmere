@@ -103,14 +103,20 @@ public sealed partial class OathmereClient
 		using(var snapshot=JsonDocument.Parse("{\"movement\":{\"runEnabled\":true,\"energy\":80,\"running\":false},\"action\":{\"target\":1,\"name\":\"Willow tree\",\"phase\":\"active\",\"progressTicks\":10,\"totalTicks\":20}}")) ReadActivitySnapshot(snapshot.RootElement);
 		CurrentAction="gather";UpdateActivityHud();Check(RunEnabled && RunEnergy==80 && ActivityProgress==.5f && ActivityFeedback.Contains("WOODCUTTING"),"activity presents accepted server state and real progress");
 		SetSkillsOpen(true);int commands=connection.Sent.Count;
-		Vector4 smith=SkillPanelLayout.Calculate(HudLayout.Calculate(HudWidth,HudHeight)).Tile(2);Input.MousePosition=new(smith.X+4,smith.Y+4);Input.Left=true;HandleItemInput();Input.Left=false;UpdateSkillsHud();
+		SkillPanelLayout skillPanels=SkillPanelLayout.Calculate(HudLayout.Calculate(HudWidth,HudHeight));
+		Vector4 smith=skillPanels.SkillTile(2);Input.MousePosition=new(smith.X+4,smith.Y+4);Input.Left=true;HandleItemInput();Input.Left=false;UpdateSkillsHud();
 		Check(SelectedSkill=="smithing" && SkillGuideText.Contains("Copper swords"),"actual skill tile opens its level guide");
-		for(int i=1;i<SkillGuidePages;i++) {Ui.Activated=skillGuideNext.Id;HandleItemInput();Ui.Activated=null;UpdateSkillsHud();}
-		Check(SkillGuideText.Contains("L20") && connection.Sent.Count==commands,"actual guide controls reach level20 without world intents");
+		// The Next band is a real band tile under the pointer, published for the routes
+		for(int i=1;i<SkillGuidePages;i++) {Input.MousePosition=new(SkillGuideNextX/HudScale,SkillGuideNextY/HudScale);Input.Left=true;HandleItemInput();Input.Left=false;UpdateSkillsHud();}
+		Check(SkillGuidePage==1 && SkillGuideText.Contains("L20") && connection.Sent.Count==commands,"actual band tiles reach level20 without world intents");
+		Vector4 locked=skillPanels.Tile(4);Input.MousePosition=new(locked.X+4,locked.Y+4);Input.Left=true;HandleItemInput();Input.Left=false;UpdateSkillsHud();
+		Check(SkillSelectedLevel==15 && SkillSelectedState=="Locked" && SkillSelectedName=="Training / no added ability" && connection.Sent.Count==commands,"a level tile selects locally and shows its real label and lock state");
 		skillXp[2]=9500;Input.MousePosition=new(smith.X+4,smith.Y+4);Input.Left=true;HandleItemInput();Input.Left=false;UpdateSkillsHud();
-		Check(SkillGuidePage==SkillPanelLayout.PageForLevel(20,SkillPanelLayout.Calculate(HudLayout.Calculate(HudWidth,HudHeight)).GuideRows),"choosing a trained skill opens its current level page");
-		Vector4 content=HudLayout.Calculate(HudWidth,HudHeight).Content;Input.MousePosition=new(content.X+4,content.Y+4);Input.ScrollDelta=new(0,1);int oldPage=SkillGuidePage;HandleItemInput();Input.ScrollDelta=Vector2.Zero;
+		Check(SkillGuidePage==SkillPanelLayout.PageForLevel(20,SkillPanelLayout.GuideRows) && SkillSelectedLevel==0,"choosing a trained skill opens its current level page");
+		Vector4 detail=skillPanels.Detail;Input.MousePosition=new(detail.X+20,detail.Y+20);Input.ScrollDelta=new(0,1);int oldPage=SkillGuidePage;HandleItemInput();Input.ScrollDelta=Vector2.Zero;
 		Check(SkillGuidePage==oldPage-1 && connection.Sent.Count==commands,"scrolling the level guide pages locally without a gameplay command");
+		UpdateSkillsHud();Vector4 earned=skillPanels.Tile(1);Input.MousePosition=new(earned.X+4,earned.Y+4);Input.Left=true;HandleItemInput();Input.Left=false;UpdateSkillsHud();
+		Check(SkillSelectedLevel==2 && SkillSelectedState=="Unlocked" && SkillSelectedName=="Tempered sword","an earned level tile reads Unlocked with its real label");
 		ResetActivityHud();Check(!RunEnabled && EarnedFeedback=="" && ActivityProgress==0,"reconnect resets receipt and activity state");
 		Health=17;MaxHealth=100;Bread=1;UpdateActivityHud();Check(ActivityFeedback.Contains("LOW HEALTH") && ActivityFeedback.Contains("Eat bread"),"low health gives an actionable food cue when bread is available");
 		Bread=0;UpdateActivityHud();Check(ActivityFeedback.Contains("bakery") && !ActivityFeedback.Contains("Eat bread"),"no-food health cue does not imply food is available");
