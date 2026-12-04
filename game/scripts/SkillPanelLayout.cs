@@ -19,7 +19,9 @@ public readonly record struct SkillPanelLayout(Vector4 Detail,Vector4 List,float
 		bool ribbon=hud.HasRibbon;
 		// Desktop follows the mockup's anchors: list 74 from the right, panels 18 above the bottom, plus the 4 unit outline.
 		float bottom=hud.Height-(ribbon ? 14 : 8),right=hud.Width-(ribbon ? 70 : 8),room=bottom-8;
-		float k=MathF.Min(1,MathF.Min(room/Natural(false,true,2),(right-8-PanelGap)/(DetailWidth+ListWidth)));
+		float k=MathF.Min(1,MathF.Min(MathF.Min(room/Natural(false,true,2),(hud.Height-4-hud.DockedTop)/ListHeight),(right-8-PanelGap)/(DetailWidth+ListWidth)));
+		// The mockup's 18 unit anchor sits a few units too high under the status line, so the boards drop just far enough to clear it.
+		bottom=MathF.Max(bottom,MathF.Min(hud.Height-4,hud.DockedTop+ListHeight*k));
 		if(k>=MinK)
 		{
 			float listHeight=MathF.Min(ListHeight*k,room),detailHeight=k<1 ? Natural(false,true,2)*k : MathF.Min(DetailHeight,room);

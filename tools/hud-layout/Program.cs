@@ -40,7 +40,7 @@ if(request.RootElement.TryGetProperty("point",out _))
 }
 float[] Rect(Vector4 r)=>new[]{r.X*scale,r.Y*scale,r.Z*scale,r.W*scale};
 float[] Center(Vector4 r)=>new[]{(r.X+r.Z/2)*scale,(r.Y+r.W/2)*scale};
-object? chat=null,context=null,vitals=null,detail=null,detailClose=null,journalClose=null,health=null,gear=null,dialogue=null,partyToggleRect=null,journeyTrack=null;
+object? chat=null,context=null,vitals=null,detail=null,detailClose=null,journalClose=null,health=null,gear=null,dialogue=null,partyToggleRect=null,journeyTrack=null,journalPanels=null;
 object? stationRecipe=null;
 #if STATION_RECIPES
 if(request.RootElement.TryGetProperty("recipe",out JsonElement recipeRequest))
@@ -68,8 +68,17 @@ object Chat(bool expanded,bool reading=false,bool collapsed=false)
 #endif
 }
 chat=new{normal=Chat(false),expanded=Chat(true),normalReading=Chat(false,true),expandedReading=Chat(true,true),collapsed=Chat(false,false,true)};vitals=Rect(hud.Vitals);detail=Rect(hud.Detail);health=Rect(hud.HealthBar);
-journeyTrack=Center(StoryPanelLayout.Journal(hud.Content,hud.Compact,1,1).Action);
 Vector4 detailPanel=hud.Detail;detailClose=Center(new(detailPanel.X+detailPanel.Z-44,detailPanel.Y+8,28,28));journalClose=detailClose;
+#if EMBER_JOURNAL
+// Journal is its own Ember detail + list pair; the action sits in the objective card (chips, action and rewards present, two quote rows).
+JournalBoardLayout journalBoard=JournalBoardLayout.Calculate(hud);JournalFlow journalFlow=journalBoard.Flow(true,true,true,2,StoryPanelLayout.LineHeight(hud.Compact));
+journeyTrack=Center(journalFlow.Action);journalClose=Center(journalBoard.Close);
+journalPanels=new{detail=Rect(journalBoard.Detail),list=journalBoard.Inline ? null : Rect(journalBoard.List),inline=journalBoard.Inline,k=journalBoard.K,close=Center(journalBoard.Close),listClose=journalBoard.Inline ? null : Center(journalBoard.ListClose),
+	previous=Center(journalBoard.Previous),next=Center(journalBoard.Next),count=Center(journalBoard.Count),rows=journalBoard.Inline ? null : Enumerable.Range(0,4).Select(i=>Center(journalBoard.Row(i))).ToArray(),rowRects=journalBoard.Inline ? null : Enumerable.Range(0,4).Select(i=>Rect(journalBoard.Row(i))).ToArray(),
+	action=Center(journalFlow.Action),card=Rect(journalFlow.Card),body=Rect(journalFlow.Body),bodyRows=journalFlow.BodyRows,pagerPrevious=Center(journalFlow.Previous),pagerNext=Center(journalFlow.Next),rewards=Rect(journalFlow.Rewards),track=Rect(journalBoard.Track),stepRects=Enumerable.Range(0,4).Select(i=>Rect(journalBoard.Step(i,4))).ToArray()};
+#else
+journeyTrack=Center(StoryPanelLayout.Journal(hud.Content,hud.Compact,1,1).Action);
+#endif
 #if EMBER_SKILLS
 // Skills is its own Ember detail + list pair now; detailClose stays the Skills close the qualification routes press.
 detailClose=Center(skills.Close);
@@ -132,5 +141,5 @@ Console.WriteLine(JsonSerializer.Serialize(new {
 	map=Rect(hud.Map),mapTitle,minimap,expandedMap=Rect(map.Panel),mapViewport=Rect(map.Viewport),mapControls=Enumerable.Range(0,6).Select(i=>Center(map.Control(i))).ToArray(),worldPoint,mapClose=new[]{(map.Panel.X+map.Panel.Z-37)*scale,(map.Panel.Y+15)*scale},
 	region=Rect(hud.Region),objectiveRect=Rect(hud.Objective),ribbon=Rect(hud.Ribbon),xpPill=Rect(hud.XpPill),objective=Center(hud.Objective),bottom=Rect(hud.Bottom),content=Rect(hud.Content),controlRects=Enumerable.Range(0,4).Select(i=>Rect(hud.Control(i))).ToArray(),
 	name=Center(hud.Control(0)),reconnect=Center(hud.Control(1)),disconnect=Center(hud.Control(2)),stop=Center(stopRect),modalStop,activity=Rect(activity.Panel),run=Center(activity.Run),
-	skillTileRects,skillGuidePrevious,skillGuideNext,skillGuidePages=skills.PageCount,skillGuideRects,skills=skillsPanels,journalClose
+	skillTileRects,skillGuidePrevious,skillGuideNext,skillGuidePages=skills.PageCount,skillGuideRects,skills=skillsPanels,journalClose,journal=journalPanels
 }));

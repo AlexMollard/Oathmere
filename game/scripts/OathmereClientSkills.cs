@@ -86,7 +86,6 @@ public sealed partial class OathmereClient
 		detailPanel=FramedPanel(Vector2.Zero,0,0,1,1);detailTitle=TextElement(Vector2.Zero,0,0,1,1,"JOURNAL",20,Gold);Ui.SetFont(detailTitle,HudTheme.HeadingFont);detailClose=Button("X",Vector2.Zero,0,0,28,28);
 		bagToggle=Button("Bag",Vector2.Zero,0,0,70,22);skillsToggle=Button("Skills",Vector2.Zero,0,0,90,22);journalToggle=Button("Journal",Vector2.Zero,0,0,90,22);
 		BuildSkillDetail();BuildSkillList();
-		journalBodyText=TextElement(Vector2.Zero,0,0,1,1,"",12,Cream);
 		levelUpPanel=FramedPanel(Vector2.Zero,0,0,1,1);
 		levelUpText=TextElement(Vector2.Zero,0,0,1,1,"",13,Gold);
 		BuildJourneyHud();
@@ -240,9 +239,8 @@ public sealed partial class OathmereClient
 	private void UpdateSkillsHud()
 	{
 		if(!itemHudReady) return;
-		// Hover, transient notices and journal input remain responsive every frame.
-		bool journal=JournalOpen && !MapExpanded;
-		StyleTab(bagToggle,!SkillsOpen && !JournalOpen);SetHudActive(detailPanel,journal);detailTitle.SetActive(journal);SetHudActive(detailClose,journal);Ui.SetText(detailTitle,"JOURNAL");StyleTab(skillsToggle,SkillsOpen);StyleTab(journalToggle,JournalOpen);
+		// Hover, transient notices and journal input remain responsive every frame; the journal draws its own boards.
+		StyleTab(bagToggle,!SkillsOpen && !JournalOpen);SetHudActive(detailPanel,false);detailTitle.SetActive(false);SetHudActive(detailClose,false);StyleTab(skillsToggle,SkillsOpen);StyleTab(journalToggle,JournalOpen);
 		LevelUpFeedback=levelUpNotice.TextFor("");levelUpText.SetActive(false);SetHudActive(levelUpPanel,false);
 		UpdateJourneyHud();
 		int hover=SkillHoverTarget();
@@ -350,7 +348,8 @@ public sealed partial class OathmereClient
 		if(SkillUiLogic.ToggleAllowed(Input.IsKeyPressed(Key.K),Ui.IsEditing(nameBox))) {SetSkillsOpen(!SkillsOpen);return true;}
 		if(SkillUiLogic.ToggleAllowed(Input.IsKeyPressed(Key.J),Ui.IsEditing(nameBox))) {SetJournalOpen(!JournalOpen);return true;}
 		HudLayout layout=HudLayout.Calculate(HudWidth,HudHeight);bool pressed=Input.IsMousePressed(MouseButton.Left);
-		if((SkillsOpen || JournalOpen) && (Ui.WasActivated(detailClose) || Ui.WasActivated(skillDetailClose) || Ui.WasActivated(skillListClose))){SetSkillsOpen(false);BackpackOpen=false;return true;}
+		if((SkillsOpen || JournalOpen) && (Ui.WasActivated(detailClose) || Ui.WasActivated(skillDetailClose) || Ui.WasActivated(skillListClose) || Ui.WasActivated(journalDetailClose) || Ui.WasActivated(journalListClose))){SetSkillsOpen(false);BackpackOpen=false;return true;}
+		if(HandleJournalRowClick(layout))return true;
 		if(!CompactFullModal && (Ui.WasActivated(bagToggle) || pressed && Contains(layout.Tab(0),HudPointer))) {ActivateBagTab();return true;}
 		if(!CompactFullModal && (Ui.WasActivated(skillsToggle) || pressed && Contains(layout.Tab(1),HudPointer))) {SetSkillsOpen(true);return true;}
 		if(!CompactFullModal && (Ui.WasActivated(journalToggle) || pressed && Contains(layout.Tab(2),HudPointer))) {SetJournalOpen(true);return true;}

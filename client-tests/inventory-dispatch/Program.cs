@@ -286,7 +286,7 @@ public sealed partial class OathmereClient
 	private Vector2 minBounds,maxBounds;
 	private Entity canvas,statsPanel,journalText,healthText,questText,inventoryText,hoverText,nameBox,coinsText,levelUpPanel;
 	private string JournalObjective="",CurrentAction="idle",RecoveryFeedback="";
-	private int Health=100,MaxHealth=100,Bread,AdventureStage;
+	private int Health=100,MaxHealth=100,Bread,AdventureStage,ContractsCompleted;
 	private static void BuildPlayerHeader(){}
 	private static void LayoutPlayerHeader(){}
 	private static void StyleTab(Entity entity,bool selected){}

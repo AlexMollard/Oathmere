@@ -24,9 +24,11 @@ static class SkillChecks
 		static bool Apart(Vector4 a,Vector4 b)=>a.X+a.Z<=b.X || b.X+b.Z<=a.X || a.Y+a.W<=b.Y || b.Y+b.W<=a.Y;
 		// RsSkills at the mockup's own 1280x720: each panel is its CSS box plus the skin's 4 unit outline
 		SkillPanelLayout desk=SkillPanelLayout.Calculate(HudLayout.Calculate(1280,720));
-		Check(desk.Detail==new Vector4(514,86,440,620) && desk.List==new Vector4(962,234,248,472) && desk.K==1 && !desk.Inline && desk.Spotlight,"desktop panels sit on the mockup's boxes");
-		Check(desk.Ring==new Vector4(534,104,86,86) && desk.BandStrip==new Vector4(534,200,400,68) && desk.Spot==new Vector4(534,278,400,70) && desk.Selected==new Vector4(534,624,400,64),"detail landmarks match the mockup");
-		Check(desk.SkillTile(0)==new Vector4(978,299,(216-8)/3f,46) && desk.TitleRow==new Vector4(978,250,216,24) && desk.FooterRule.Y==663 && MathF.Abs(desk.GridTile-44.125f)<.01f,"list landmarks match the mockup");
+		// The boards drop by dy (under 12 units) below the mockup's anchor, only to clear the HUD status line.
+		float dy=desk.List.Y-234;
+		Check(dy>=0 && dy<12 && desk.List.Y>=HudLayout.Calculate(1280,720).DockedTop-.01f && desk.Detail==new Vector4(514,86+dy,440,620) && desk.List==new Vector4(962,234+dy,248,472) && desk.K==1 && !desk.Inline && desk.Spotlight,"desktop panels sit on the mockup's boxes");
+		Check(desk.Ring==new Vector4(534,104+dy,86,86) && desk.BandStrip==new Vector4(534,200+dy,400,68) && desk.Spot==new Vector4(534,278+dy,400,70) && desk.Selected==new Vector4(534,624+dy,400,64),"detail landmarks match the mockup");
+		Check(desk.SkillTile(0)==new Vector4(978,299+dy,(216-8)/3f,46) && desk.TitleRow==new Vector4(978,250+dy,216,24) && desk.FooterRule.Y==663+dy && MathF.Abs(desk.GridTile-44.125f)<.01f,"list landmarks match the mockup");
 		foreach(var viewport in new[]{new Vector2(320,320),new Vector2(416,234),new Vector2(574,323),new Vector2(640,360),new Vector2(853.3333f,480),new Vector2(640,1000),new Vector2(1280,720),new Vector2(1280,889)})
 		{
 			HudLayout layout=HudLayout.Calculate(viewport.X,viewport.Y);SkillPanelLayout l=SkillPanelLayout.Calculate(layout);Vector4 screen=new(0,0,viewport.X,viewport.Y);

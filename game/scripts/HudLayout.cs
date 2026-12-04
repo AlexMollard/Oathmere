@@ -74,6 +74,9 @@ public readonly record struct HudLayout(float Width,float Height,Vector4 Sidebar
 	// The forged ring's 236x204 box; the desktop fit boundary above still uses the approved map stack.
 	public Vector4 Map {get {float s=MinimapScale;return new(Width-(Compact ? 8 : NormalMargin)-MinimapLayout.Width*s,Compact ? 8 : NormalMargin,MinimapLayout.Width*s,MinimapLayout.Height*s);}}
 	public Vector4 Status=>new(Map.X-68,Map.Y+Map.W+StatusGap,Map.Z+68,StatusHeight);
+	// Boards docked to the right edge start below the status line so it never peeks out above them.
+	// Compact and tiny HUDs hide the map and status while a board is open, so they reserve nothing.
+	public float DockedTop=>Compact || Tiny ? 0 : Status.Y+Status.W+4;
 	// Desktop follows RsQuest: a 330 unit rail with the region name above it; compact keeps the approved 260 unit box.
 	public const float TrackerWidth=330,TrackerMaximum=184;
 	public Vector4 Region=>Tiny ? default : new(Compact ? 8 : NormalMargin,Compact ? 8 : NormalMargin,MathF.Min(260,MathF.Max(160,Vitals.X-24)),28);

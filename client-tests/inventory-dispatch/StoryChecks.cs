@@ -82,15 +82,20 @@ public sealed partial class OathmereClient
 		Check(storyMapDestination==new Vector2(7,5) && connection.Sent.Count==sent,"tracking a moving resident refreshes the preview without world commands");
 		ClearModals();JournalOpen=true;JournalSelection=1;localStoryStates["hearth"]="bring_logs";inventory["log"]=1;
 		string narrative=string.Join(" ",Enumerable.Repeat("Mara remembers the old road and asks for timber to restore the hearth.",35));
-		localStories[0]=localStories[0] with {Steps=new[]{new LocalStoryStep("bring_logs",102,narrative,new Dictionary<string,int>{{"log",2}})}};
+		string longIntro=string.Join(" ",Enumerable.Repeat("Mara tells the whole long story of the winter flood.",8));
+		localStories[0]=localStories[0] with {Intro=longIntro,Steps=new[]{new LocalStoryStep("bring_logs",102,narrative,new Dictionary<string,int>{{"log",2}})}};
 		UpdateJourneyHud();Check(JournalBodyPageCount>1 && JournalBodyPage==1,"actual long local story opens a bounded first Journal page");
-		string expectedLocal=narrative+"\n\nDeliver to Mara:\n"+ItemName("log")+" 1 / 2";
-		List<string> journalPages=new(){Ui.TextValues[journalBodyText.Id]};
+		// The supply counts and the receiver are chips and the card title; the paged text is the authored narrative
+		string expectedLocal=narrative;
+		Check(Ui.TextValues[journalCardTitle.Id]=="Deliver to Mara" && Ui.TextValues[journalChipHave[0].Id]=="1" && Ui.TextValues[journalChipNeed[0].Id]=="/ 2","local step shows its receiver and have-of-need chip");
+		Check(Ui.TextValues[journeyQuest.Id]==localStories[0].Title && Ui.TextValues[journalRewardLabels[0].Id]==localStories[0].Coins+" coins" && Ui.TextValues[journalGiver.Id]=="Given by Mara","local story shows its own title, payout and giver");
+		List<string> journalPages=new(){Ui.TextValues[journalBodyText.Id]},quotePages=new(){Ui.TextValues[journalQuote.Id]};
 		for(int page=1;page<JournalBodyPageCount;page++)
 		{
-			Ui.Activated=journalBodyNext.Id;UpdateJourneyHud();Ui.Activated=null;journalPages.Add(Ui.TextValues[journalBodyText.Id]);
+			Ui.Activated=journalBodyNext.Id;UpdateJourneyHud();Ui.Activated=null;journalPages.Add(Ui.TextValues[journalBodyText.Id]);quotePages.Add(Entity.Visibility[journalQuote.Id] ? Ui.TextValues[journalQuote.Id] : "");
 			Check(JournalBodyPage==page+1,"Next advances actual Journal body independently of the selected story");
 		}
+		Check(Words(string.Join('\n',quotePages))==Words("\""+longIntro+"\"") && !string.Join(' ',quotePages).Contains("..."),"the whole intro quote is shown across the pages, never truncated");
 		Check(Words(string.Join('\n',journalPages))==Words(expectedLocal),"full authored local narrative and actual supply counts remain accessible");
 		Ui.Activated=journalBodyPrevious.Id;UpdateJourneyHud();Ui.Activated=null;Check(JournalBodyPage==JournalBodyPageCount-1,"Journal Previous returns to its preceding body page");
 		Check(TrackedLocalJourney()!.Value.Instruction.Contains(ItemName("log")+" 1/2",StringComparison.Ordinal),"tracked objective exposes current item progress instead of long narrative");
@@ -106,6 +111,21 @@ public sealed partial class OathmereClient
 		Check(Ui.TextValues[trackLabel.Id]=="Open backpack","equip objective names its real footer destination");
 		Ui.Activated=journeyTrack.Id;UpdateJourneyHud();Ui.Activated=null;
 		Check(BackpackOpen && !JournalOpen && !SkillsOpen,"actual equip-objective footer opens compact backpack instead of closing into hidden bag");
+		ClearModals();JournalOpen=true;JournalSelection=0;HudWidth=1280;HudHeight=720;UpdateJourneyHud();
+		Vector4 row=JournalBoardLayout.Calculate(HudLayout.Calculate(HudWidth,HudHeight)).Row(localStories.Count);
+		Input.MousePosition=new(row.X+20,row.Y+20);Input.Left=true;HandleSkillsInput();Input.Left=false;
+		Check(JournalSelection==localStories.Count && JournalOpen,"pressing a story row selects it without closing the journal");
+		foreach((int w,int h) in new[]{(1280,720),(640,360)})
+		{
+			HudWidth=w;HudHeight=h;ClearModals();JournalOpen=true;
+			for(int s=0;s<=localStories.Count;s++)
+			{
+				JournalSelection=s;UpdateJourneyHud();string want=s==0 ? QuestTracker.MainStory : localStories[s-1].Title;
+				Check(Ui.TextValues[journeyQuest.Id]==want,"the full story title is drawn untruncated at "+w+"x"+h+": "+want);
+			}
+		}
+		HudWidth=1280;HudHeight=720;ClearModals();JournalOpen=true;
+		Ui.Activated=journalListClose.Id;HandleSkillsInput();Ui.Activated=null;Check(!JournalOpen,"the list close button closes the journal");
 		Console.WriteLine("Actual story acknowledgement/dismissal and journal modal dispatch checks passed.");
 	}
 }

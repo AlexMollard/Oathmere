@@ -19,6 +19,17 @@ static class AdventureChecks
 		Check(AdventureUiLogic.Journal(1,2,4,1,false,0).Contains("Furnace"),"crafting destination shown");
 		Check(AdventureUiLogic.Journal(2,0,0,0,true,0).Contains("bread"),"combat retry and food guidance shown");
 		Check(AdventureUiLogic.Journal(4,3,2,0,true,7).Contains("STORY COMPLETE"),"completion remains visible");
+		// Journal step track, requirement chips and reward tiles come from the same real data as the text
+		Check(AdventureUiLogic.StageTitles.Length==4 && AdventureUiLogic.StageTitles[3]=="Return to Elowen" && AdventureUiLogic.StageTitle(4)=="Village protector","journal track keeps the four real stages incl. Return to Elowen");
+		for(int stage=0;stage<4;stage++)Check(AdventureUiLogic.Journal(stage,0,0,0,false,0).StartsWith(AdventureUiLogic.StageTitles[stage].ToUpperInvariant()+"\n"),"journal text heading shares the stage title");
+		var logChip=AdventureUiLogic.Chips(0,9,0,0,0);Check(logChip.Count==1 && logChip[0]==new JourneyChip("log",5,5),"stage 0 logs chip is capped at its need of 5");
+		var blade=AdventureUiLogic.Chips(1,1,9,0,0);Check(blade.Count==3 && blade[0]==new JourneyChip("ore",4,4) && blade[1]==new JourneyChip("log",1,2) && blade[2]==new JourneyChip("copper_bar",0,2),"stage 1 chips mirror the Journal's logs, ore and bars");
+		Check(AdventureUiLogic.Chips(2,0,0,0,1)[0]==new JourneyChip("bread",1,2) && AdventureUiLogic.Chips(3,0,0,0,0).Count==0,"mire needs 2 bread and the return needs nothing");
+		Check(AdventureUiLogic.Chips(4,7,1,0,0).Count==2 && AdventureUiLogic.Chips(4,7,1,0,0)[1].Have==1,"supply order chips are logs and ore");
+		Check(string.Join("|",AdventureUiLogic.RewardTiles("Reward: 5 coins / 50 XP"))=="5 coins|50 XP","reward tiles split the Reward line");
+		Check(string.Join("|",AdventureUiLogic.RewardTiles("Reward: 20 XP per bar / 30 XP sword"))=="20 XP per bar|30 XP sword","stage 1 pays per bar and for the sword, not coins");
+		Check(string.Join("|",AdventureUiLogic.RewardTiles("Reward: 3 coins\n25 Woodcutting XP"))=="3 coins|25 Woodcutting XP" && AdventureUiLogic.RewardTiles("").Count==0,"local rewards and an empty line");
+		for(int stage=0;stage<=4;stage++)foreach(string line in AdventureUiLogic.Journal(stage,0,0,0,false,0).Split('\n'))if(line.StartsWith("Reward:"))Check(AdventureUiLogic.RewardTiles(line).Count>=2 && !line.Contains("Warden blade"),"main story shows only what the code pays");
 		foreach(int id in new[]{601,602,603,604}) Check(AdventureUiLogic.StationAction(id).Length>0,"station primary action");
 		Check(AdventureUiLogic.StationAction(999)=="","unknown station has no primary action");
 		foreach(var size in new[]{new Vector2(640,360),new Vector2(800,450),new Vector2(1280,720)})

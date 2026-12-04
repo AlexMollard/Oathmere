@@ -22,6 +22,8 @@
     <DefineConstants Condition="'$(EmberMinimapLayout)' == 'True'">$(DefineConstants);EMBER_MINIMAP</DefineConstants>
     <EmberSkillsLayout>$([System.IO.File]::ReadAllText('$(GameScripts)/SkillPanelLayout.cs').Contains('ListWidth'))</EmberSkillsLayout>
     <DefineConstants Condition="'$(EmberSkillsLayout)' == 'True'">$(DefineConstants);EMBER_SKILLS</DefineConstants>
+    <EmberJournalLayout>$([System.IO.File]::ReadAllText('$(GameScripts)/StoryPanelLayout.cs').Contains('JournalBoardLayout'))</EmberJournalLayout>
+    <DefineConstants Condition="'$(EmberJournalLayout)' == 'True'">$(DefineConstants);EMBER_JOURNAL</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="$(GameScripts)/PerspectiveCameraMath.cs" Link="PerspectiveCameraMath.cs" Condition="Exists('$(GameScripts)/PerspectiveCameraMath.cs')" />

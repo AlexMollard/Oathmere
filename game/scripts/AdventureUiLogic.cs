@@ -1,10 +1,37 @@
 using System;
+using System.Collections.Generic;
 using System.Numerics;
 
 // Pure presentation shared by both backends; all progression comes from snapshots.
 public readonly record struct JourneyGoal(string Title,string Instruction,string Destination,string Icon);
+public readonly record struct JourneyChip(string Item,int Have,int Need);
 public static class AdventureUiLogic
 {
+	// The stored AdventureStage 0-3 are the story's steps; stage 4 is complete. One list feeds the Journal text and its step track.
+	public static readonly string[] StageTitles={"Repair the village","Prepare a blade","Clear the mire","Return to Elowen"};
+	public static string StageHeading(int stage)=>StageTitles[stage].ToUpperInvariant();
+	public static string StageTitle(int stage)=>stage>=0 && stage<StageTitles.Length ? StageTitles[stage] : "Village protector";
+	// The have/need pairs Journal() prints for the stage, with have capped at need as the game does for local stories.
+	public static List<JourneyChip> Chips(int stage,int logs,int ore,int bars,int bread)
+	{
+		JourneyChip Chip(string item,int have,int need)=>new(item,Math.Clamp(have,0,need),need);
+		return stage switch
+		{
+			0=>new(){Chip("log",logs,5)},
+			1=>new(){Chip("ore",ore,4),Chip("log",logs,2),Chip("copper_bar",bars,2)},
+			2=>new(){Chip("bread",bread,2)},
+			3=>new(),
+			_=>new(){Chip("log",logs,3),Chip("ore",ore,2)}
+		};
+	}
+	// Reward tiles are the Reward: line's own parts (split on " / " or a line break), so no payout is ever invented.
+	public static List<string> RewardTiles(string reward)
+	{
+		List<string> tiles=new();if(reward.StartsWith("Reward:",StringComparison.Ordinal))reward=reward[7..];
+		foreach(string part in reward.Replace("\n"," / ").Split(" / ",StringSplitOptions.TrimEntries|StringSplitOptions.RemoveEmptyEntries))tiles.Add(part);
+		return tiles;
+	}
+	public static string RewardHeading(int stage)=>stage>=4 ? "PER SUPPLY ORDER" : "STAGE REWARD";
 	public static JourneyGoal NextStep(int stage,int logs,int ore,int bars,bool hasBlade,bool armed,int bread=2,int coins=0)
 	{
 		if(stage==0)return logs<5 ? new("Repair Willowmere",$"Chop willows / Logs {Math.Clamp(logs,0,5)}/5","tree","log") : new("Supplies ready","Bring your 5 logs to Elowen","guide","log");
@@ -33,10 +60,10 @@ public static class AdventureUiLogic
 	public static string StationAction(int id)=>id switch {601=>"Smelt copper bar",602=>"Forge copper sword",603=>"Buy bread (2 coins)",604=>"Deliver supplies",_=>""};
 	public static string Journal(int stage,int logs,int ore,int bars,bool sword,int contracts)=>stage switch
 	{
-		0=>$"REPAIR THE VILLAGE\nLogs {Math.Min(logs,5)}/5\nBring them to Elowen by the fountain.\nReward: 5 coins / 50 XP",
-		1=>$"PREPARE A BLADE\nFurnace: 2 ore + 1 log per bar.\nAnvil: 2 bars -> copper sword.\nLogs {logs}/2 / Ore {ore}/4 / Bars {bars}/2\n{(sword ? "Show your sword to Elowen." : "Forge a sword, then visit Elowen.")}\nReward: 20 XP per bar / 30 XP sword",
-		2=>"CLEAR THE MIRE\nEquip a blade; bring at least 2 bread.\nWarden: southeast of Willowmere.\nMire Slam: leave the marked circle.\nBread heals 25 (bakery: 2 coins).\nEat before your health is critical.\nDefeat keeps your belongings.\nReward: 15 coins / 100 XP",
-		3=>"RETURN TO ELOWEN\nThe Mire Warden is defeated.\nVisit Elowen by the fountain.\nReward: 20 coins / 100 XP",
+		0=>$"{StageHeading(0)}\nLogs {Math.Min(logs,5)}/5\nBring them to Elowen by the fountain.\nReward: 5 coins / 50 XP",
+		1=>$"{StageHeading(1)}\nFurnace: 2 ore + 1 log per bar.\nAnvil: 2 bars -> copper sword.\nLogs {logs}/2 / Ore {ore}/4 / Bars {bars}/2\n{(sword ? "Show your sword to Elowen." : "Forge a sword, then visit Elowen.")}\nReward: 20 XP per bar / 30 XP sword",
+		2=>StageHeading(2)+"\nEquip a blade; bring at least 2 bread.\nWarden: southeast of Willowmere.\nMire Slam: leave the marked circle.\nBread heals 25 (bakery: 2 coins).\nEat before your health is critical.\nDefeat keeps your belongings.\nReward: 15 coins / 100 XP",
+		3=>StageHeading(3)+"\nThe Mire Warden is defeated.\nVisit Elowen by the fountain.\nReward: 20 coins / 100 XP",
 		_=>$"STORY COMPLETE / Village protector\nSupply board south of the fountain:\nDeliver 3 logs + 2 ore per contract.\nLogs {Math.Min(logs,3)}/3 / Ore {Math.Min(ore,2)}/2\nReward: 10 coins / 40 XP\nContracts completed: {contracts}"
 	};
 	public static Vector4 JournalRect(float width,float height)
