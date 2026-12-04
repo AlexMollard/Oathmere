@@ -16,7 +16,8 @@ public sealed partial class OathmereClient
 		bool objective=visible && !HudLayout.Calculate(HudWidth,HudHeight).Tiny && !(CompactHud && ActivityExpanded);
 		SetHudActive(topPanel,objective);titleText.SetActive(objective);SetHudActive(adventurePanel,objective);SetTrackerActive(objective);statusText.SetActive(visible && !(HudLayout.Calculate(HudWidth,HudHeight).Tiny && ActivityExpanded));
 		foreach(Entity tab in new[]{bagToggle,skillsToggle,journalToggle,gearToggle})SetHudActive(tab,!CompactFullModal && !MapExpanded);
-		if(CompactFullModal){hoverText.SetActive(false);SetHudActive(tooltipPanel,false);tooltipTitle.SetActive(false);tooltipText.SetActive(false);tooltipCanvas.SetActive(false);}
+		// The Gear board's own item card stays: it belongs to the modal and is placed clear of its slot
+		if(CompactFullModal){hoverText.SetActive(false);SetHudActive(tooltipPanel,false);tooltipTitle.SetActive(false);tooltipText.SetActive(false);tooltipCanvas.SetActive(GearCard.Length>0);}
 	}
 	private void PrioritizeCompactDanger()
 	{

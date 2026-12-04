@@ -30,6 +30,24 @@ public static class WardrobeChecks
 			if(l.TryHint.W<(size.Y<320 ? 15 : 28) || l.TryHint.Y+l.TryHint.W>l.GearSupplies.Y)throw new Exception("Try hint has no room "+size);
 			if(l.DollWell.Y+l.DollWell.W>l.GearAppearance.Y || l.BoardClose.X<l.Title(40).X+l.Title(40).Z)throw new Exception("Board header or doll overlap their actions "+size);
 			if(size==new Vector2(1280,720) && (b.Z!=WardrobeLayout.MockupWidth || b.W!=WardrobeLayout.MockupHeight || !l.StatGrid || l.DollCell!=56 || l.TrySize!=48))throw new Exception("Desktop board must match the RsGear mockup metrics");
+			if(size==new Vector2(1280,720))
+			{
+				// Landmarks from the rendered mockup with WHEN HIT, OUTFIT and Off-hand removed, relative to the board
+				Vector4 At(Vector4 r)=>new(r.X-b.X,r.Y-b.Y,r.Z,r.W);
+				var expected=new (Vector4 Got,Vector4 Want,string Name)[]{(At(l.Stat(0)),new(12,44,82,58),"damage tile"),(At(l.Stat(3)),new(100,108,82,58),"combat tile"),(At(l.TryHeading),new(12,174,170,13),"try heading"),
+					(At(l.Try(0)),new(12,193,48,48),"first try"),(At(l.Try(2)),new(120,193,48,48),"third try"),(At(l.DollWell),new(194,44,216,272),"doll well"),(At(l.Doll(1)),new(274,54,56,56),"head"),
+					(At(l.Doll(0)),new(206,136,56,56),"weapon"),(At(l.Doll(4)),new(342,218,56,56),"feet"),(At(l.GearAppearance),new(194,324,216,32),"Appearance"),(At(l.GearSupplies),new(12,324,170,32),"supplies")};
+				foreach(var (got,want,name) in expected)if(Vector4.Distance(got,want)>2)throw new Exception($"RsGear {name} {got} should be {want}");
+				if(l.TryHint.Y-b.Y!=247 || l.TryHint.W<34)throw new Exception("Try hint sits under the strip with room for two rows");
+			}
+			// The worn-gear card stays on screen and never covers the slot under the pointer.
+			Vector2 card=new(WardrobeUiLogic.CardWidthFor(size),WardrobeUiLogic.CardHeight(4,2));
+			for(int i=0;i<5;i++)
+			{
+				Vector4 r=WardrobeUiLogic.CardRect(b,l.Doll(i),card,size);
+				if(r.X<8 || r.Y<8 || r.X+r.Z>size.X-8 || r.Y+r.W>size.Y-8 || Overlap(r,l.Doll(i)))throw new Exception("Gear card leaves the screen or covers its slot "+size+" "+i+" "+r);
+				if(b.X-12-card.X>=8 && Overlap(r,b))throw new Exception("Gear card sits beside the board where there is room "+size);
+			}
 			if(!hud.Compact && size.X>=1280)foreach(Vector4 other in new[]{hud.Map,hud.Status,hud.Vitals,hud.XpPill,hud.CombatTarget,hud.Objective,hud.Region,hud.Bottom,hud.Ribbon})
 				if(Overlap(b,other))throw new Exception("Desktop board covers HUD furniture "+size+" "+other);
 		}
@@ -44,6 +62,9 @@ public static class WardrobeChecks
 		if(WardrobeUiLogic.TryHint("Bronze axe",4,1,1,6,true,true).Tone!=GearHintTone.Worse || WardrobeUiLogic.TryHint("Bronze sword",6,1,1,6,true,true).Tone!=GearHintTone.Same)throw new Exception("Worse/same hint");
 		if(WardrobeUiLogic.TryHint("Bronze axe",4,1,1,null,true,true).Text!="Bronze axe: damage 4. Click to wield.")throw new Exception("Unarmed hint must not invent a baseline");
 		if(WardrobeUiLogic.TryHint("",0,1,1,null,false,false).Text!="Weapons in your backpack appear here.")throw new Exception("Empty strip hint");
+		if(WardrobeUiLogic.CardSubtitle(true,10,0)!="WIELDED - DAMAGE 10" || WardrobeUiLogic.CardSubtitle(false,0,2)!="WORN - DEFENSE 2")throw new Exception("Card subtitle");
+		if(WardrobeUiLogic.CardFooter(25,.5f,1)!="Value 25 coins / Weight 0.5" || WardrobeUiLogic.CardFooter(40,1.4f,2)!="Value 40 coins / Weight 1.4\nRequires Combat 2")throw new Exception("Card footer");
+		if(WardrobeUiLogic.CardHeight(2,2)!=160)throw new Exception("Card height matches the mockup's 160 for two description and two footer rows");
 		if(WardrobeUiLogic.StatValue(100,false)=="100" || WardrobeUiLogic.Delta(-3)!="-3" || WardrobeUiLogic.StatValue(0,false)!="-")throw new Exception("Stat formatting");
 	}
 	public static void Run()

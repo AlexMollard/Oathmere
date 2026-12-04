@@ -274,8 +274,11 @@ public sealed partial class OathmereClient
 		InventoryActionHint=HoverItem.Length==0 || ContextOpen || inventoryGesture.Active ? "" : (slot<0 ? "Unequip" : InventoryUiLogic.IsEquipment(HoverItem) ? "Equip" : InventoryUiLogic.IsFood(HoverItem) ? "Eat" : "Use")+" "+ItemName(HoverItem)+" / right-click for more";
 		if(InventoryActionHint.Length>0) Ui.SetText(hoverText,InventoryActionHint);
 		bool show=HoverItem.Length>0 && !DialogueOpen && !MapExpanded && !SessionOpen && !AppearanceOpen && !SuppliesOpen && !ContextOpen && !inventoryGesture.Active && inventoryUiClock-hoverStarted>=.3f;
-		SetHudActive(tooltipPanel,show);tooltipTitle.SetActive(show);tooltipText.SetActive(show);tooltipCanvas.SetActive(show);
-		tooltipShowing=show;if(!show) return;
+		// A worn piece on the Gear board gets RsGear's item card instead of the plain tooltip
+		bool card=show && GearOpen && gearSlot.Length>0 && Contains(wardrobeLayout.Board,HudPointer);
+		SetHudActive(tooltipPanel,show && !card);tooltipTitle.SetActive(show && !card);tooltipText.SetActive(show && !card);tooltipCanvas.SetActive(show);
+		ShowGearCard(card ? gearSlot : "");
+		tooltipShowing=show;if(!show || card) return;
 		float width=MathF.Min(316,HudWidth-16);
 		string copy=ItemExamine(HoverItem)+(inventory.TryGetValue(HoverItem,out int amount) ? amount>1 ? $"\n\nCarrying {amount}" : "" : "\n\nEquipped");
 		Ui.SetFontSize(tooltipTitle,16);Ui.SetFontSize(tooltipText,14);

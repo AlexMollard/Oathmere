@@ -93,6 +93,18 @@ public sealed partial class OathmereClient
 		Drag(new(HeadSlotX,HeadSlotY),Bag(5));Check(connection.Sent.Count==2,"armor drags into empty bag");
 		using(var packet=JsonDocument.Parse(connection.Sent[^1]))Check(packet.RootElement.GetProperty("equipment").GetString()=="head" && packet.RootElement.GetProperty("slot").GetInt32()==5,"armor unequip preserves gear source and bag destination");
 		Input.MousePosition=new(HeadSlotX,HeadSlotY);Input.Right=true;HandleWardrobeInput();Input.Right=false;Check(ContextOpen && contextActions[0].Equipment=="head","head menu addresses head equipment");CloseContext();
+		// Hovering a worn piece shows RsGear's card from real item data; it never takes the slot's own clicks or outlives a drag.
+		itemCatalog["ranger_hood"]=new ItemInfo{Id="ranger_hood",Name="Ranger hood",Description="A light hood for long walks.",Defense=1,Value=8,Weight=.5f,EquipmentSlot="head"};
+		int sent=connection.Sent.Count;Input.MousePosition=new(HeadSlotX,HeadSlotY);inventoryUiClock=0;UpdateTooltip();inventoryUiClock=1;UpdateTooltip();
+		Check(GearCard=="Ranger hood|WORN - DEFENSE 1" && cardPanel.ActiveInHierarchy && !tooltipPanel.ActiveInHierarchy,"worn hover shows the gear card instead of the plain tooltip");
+		Check(Ui.TextValues[cardFooter.Id]=="Value 8 coins / Weight 0.5" && Ui.TextValues[cardText.Id]=="A light hood for long walks.","card keeps the tooltip's description, value and weight");
+		Input.Right=true;HandleWardrobeInput();Input.Right=false;Check(ContextOpen && connection.Sent.Count==sent,"right-click under the card still opens the slot's menu");CloseContext();
+		Input.Left=Input.Held=true;HandleWardrobeInput();Input.Left=false;UpdateTooltip();Check(inventoryGesture.Active && GearCard=="" && !cardPanel.ActiveInHierarchy,"a press on the slot starts its drag and hides the card");
+		CancelInventoryGesture();Input.Held=false;
+		// The compact Gear modal hides ordinary tooltips but keeps its own card, clear of the hovered slot.
+		HudWidth=853.3333f;HudHeight=480;LayoutWardrobeHud();Input.MousePosition=new(HeadSlotX,HeadSlotY);inventoryUiClock=0;UpdateTooltip();inventoryUiClock=1;UpdateTooltip();UpdateDockVisibility();
+		Check(CompactFullModal && GearCard.Length>0 && tooltipCanvas.ActiveInHierarchy && cardPanel.ActiveInHierarchy && !tooltipPanel.ActiveInHierarchy,"compact Gear keeps its card and hides the plain tooltip");
+		HudWidth=1280;HudHeight=720;LayoutWardrobeHud();
 		// Try from backpack: an unlocked weapon sends one ordinary equip with its bag slot; a locked one sends nothing.
 		connection.Sent.Clear();CombatLevel=1;
 		itemCatalog["bronze_sword"]=new ItemInfo{Id="bronze_sword",Name="Bronze sword",Damage=6,RequiredCombatLevel=1};

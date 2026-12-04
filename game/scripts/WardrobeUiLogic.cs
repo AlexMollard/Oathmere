@@ -23,12 +23,13 @@ public readonly record struct WardrobeLayout(Vector4 Panel,Vector4 GearButton,Ve
 	public Vector4 Cancel=>new(Apply.X+Apply.Z+8,Apply.Y,Apply.Z,Apply.W);
 
 	// RsGear board: title row, a stats column (tiles, try-from-backpack, supplies) and the paper doll (slots, Appearance).
-	public const float MockupWidth=422,MockupHeight=464,DollColumnWidth=216,StatsColumnWidth=170,MinStatsWidth=120,TitleRowHeight=24;
+	// 368 is the mockup's own height once WHEN HIT and OUTFIT are left out: 12+24+8, the 272 well, 8, a 32 button, 12.
+	public const float MockupWidth=422,MockupHeight=368,DollColumnWidth=216,StatsColumnWidth=170,MinStatsWidth=120,TitleRowHeight=24;
 	public const int Tries=3;
 	public bool BoardNarrow=>Board.Z<400;
 	public float BoardPad=>BoardNarrow ? 10 : 12;
 	public float BoardGap=>BoardNarrow ? 8 : 12;
-	public float BoardButton=>Board.W<400 ? 28 : 32;
+	public float BoardButton=>Board.W<MockupHeight ? 28 : 32;
 	public Vector4 TitleRow=>new(Board.X+BoardPad,Board.Y+BoardPad,MathF.Max(0,Board.Z-2*BoardPad),TitleRowHeight);
 	public Vector4 BoardClose=>new(TitleRow.X+TitleRow.Z-24,TitleRow.Y,24,24);
 	// Rule, gap, title, gap, rule, then the close button, as on the backpack.
@@ -54,14 +55,14 @@ public readonly record struct WardrobeLayout(Vector4 Panel,Vector4 GearButton,Ve
 	public Vector4 GearSupplies=>new(StatsColumn.X,BodyBottom-BoardButton,StatsColumn.Z,BoardButton);
 	// Stats: a 2x2 grid of tiles where the column is wide enough, else four stacked rows (label left, value right).
 	public bool StatGrid=>StatsColumn.Z>=160;
-	public float StatHeight=>StatGrid ? 50 : Board.W<300 ? 22 : 26;
+	public float StatHeight=>StatGrid ? 58 : Board.W<300 ? 22 : 26;
 	public Vector4 Stat(int index)
 	{
 		Vector4 c=StatsColumn;
 		if(StatGrid){float w=(c.Z-6)/2;return new(c.X+(index%2)*(w+6),c.Y+(index/2)*(StatHeight+6),w,StatHeight);}
 		return new(c.X,c.Y+index*(StatHeight+4),c.Z,StatHeight);
 	}
-	public Vector4 TryHeading=>new(StatsColumn.X,Stat(3).Y+Stat(3).W+10,StatsColumn.Z,14);
+	public Vector4 TryHeading=>new(StatsColumn.X,Stat(3).Y+Stat(3).W+8,StatsColumn.Z,13);
 	public float TrySize=>MathF.Floor(MathF.Min(48,(StatsColumn.Z-2*6)/Tries));
 	public Vector4 Try(int index)=>new(StatsColumn.X+index*(TrySize+6),TryHeading.Y+TryHeading.W+6,TrySize,TrySize);
 	public Vector4 TryHint {get {float top=Try(0).Y+TrySize+6;return new(StatsColumn.X,top,StatsColumn.Z,MathF.Max(0,GearSupplies.Y-8-top));}}
@@ -72,7 +73,8 @@ public readonly record struct WardrobeLayout(Vector4 Panel,Vector4 GearButton,Ve
 	private static readonly (int Column,int Row)[] DollPlaces={(0,1),(1,0),(1,1),(1,2),(2,2)};
 	public Vector4 Doll(int index)
 	{
-		float c=DollCell,ox=DollWell.X+(DollWell.Z-(3*c+24))/2,oy=DollWell.Y+(DollWell.W-(3*c+24+3*DollLabel))/2;
+		// The mockup sits the doll 10 from the well's top and 28 from its bottom; keep that bias as the well shrinks
+		float c=DollCell,ox=DollWell.X+(DollWell.Z-(3*c+24))/2,oy=DollWell.Y+MathF.Round(MathF.Max(0,DollWell.W-(3*c+24+3*DollLabel))*10/38);
 		var place=DollPlaces[index];return new(ox+place.Column*(c+12),oy+place.Row*(c+12+DollLabel),c,c);
 	}
 	public Vector4 DollSlotLabel(int index)
@@ -83,7 +85,7 @@ public readonly record struct WardrobeLayout(Vector4 Panel,Vector4 GearButton,Ve
 	{
 		get {Vector4 body=Doll(2);float r=MathF.Round(DollCell*70/56);return new(body.X+body.Z/2-r,body.Y+body.W/2-r,r*2,r*2);}
 	}
-	public Vector4 DollVertical=>new(Doll(2).X+DollCell/2,DollWell.Y+10,1,MathF.Max(0,DollWell.W-20));
+	public Vector4 DollVertical=>new(Doll(2).X+DollCell/2,DollWell.Y+20,1,MathF.Max(0,DollWell.W-40));
 	public Vector4 DollHorizontal=>new(Doll(2).X+DollCell/2-(DollCell+4),Doll(2).Y+DollCell/2,2*(DollCell+4),1);
 }
 public enum GearHintTone {Muted,Better,Worse,Same,Locked}
@@ -121,6 +123,27 @@ public static class WardrobeUiLogic
 		if(wieldedDamage==null)return ($"{name}: damage {damage}. Click to wield.",GearHintTone.Better);
 		int diff=damage-wieldedDamage.Value;
 		return diff==0 ? ($"{name}: damage {damage}, same as now. Click to wield.",GearHintTone.Same) : ($"{name}: damage {damage} ({Delta(diff)}). Click to wield.",diff>0 ? GearHintTone.Better : GearHintTone.Worse);
+	}
+	// RsGear hover card for a worn piece: 12 pad, a 37 header (36 icon, name, subtitle), 8, description rows of 19, then a ruled footer of 18 rows.
+	public const float CardWidth=260,CardPad=14,CardHeader=37,CardLine=19,CardFootLine=18;
+	// Tiny viewports narrow the card so it still fits beside the doll's outer slots
+	public static float CardWidthFor(Vector2 viewport)=>MathF.Min(CardWidth,MathF.Floor(viewport.X*.45f));
+	public static float CardHeight(int descriptionLines,int footerLines)=>12+CardHeader+8+descriptionLines*CardLine+(footerLines>0 ? 17+footerLines*CardFootLine : 0)+12;
+	// The card's subtitle carries the stat the game models for that piece; no hit formula is invented.
+	public static string CardSubtitle(bool weapon,int damage,int defense)=>weapon ? $"WIELDED - DAMAGE {damage}" : $"WORN - DEFENSE {defense}";
+	public static string CardFooter(int value,float weight,int requiredCombat)=>$"Value {value} coins / Weight {weight:0.#}"+(requiredCombat>1 ? $"\nRequires Combat {requiredCombat}" : "");
+	// Beside the board as in the mockup, centred on the hovered slot; where the board has no room on its left, beside or around the slot itself.
+	public static Vector4 CardRect(Vector4 board,Vector4 slot,Vector2 size,Vector2 viewport)
+	{
+		const float gap=12,edge=8;
+		float midY=Math.Clamp(slot.Y+slot.W/2-size.Y/2,edge,MathF.Max(edge,viewport.Y-size.Y-edge)),midX=Math.Clamp(slot.X+slot.Z/2-size.X/2,edge,MathF.Max(edge,viewport.X-size.X-edge));
+		// Around the slot the gap gives way to the screen edge, down to a 2 unit margin from the slot
+		float left=MathF.Max(edge,slot.X-gap-size.X),right=MathF.Min(viewport.X-edge-size.X,slot.X+slot.Z+gap),above=MathF.Max(edge,slot.Y-gap-size.Y),below=MathF.Min(viewport.Y-edge-size.Y,slot.Y+slot.W+gap);
+		(Vector4 Rect,bool Clear)[] options={(new(board.X-gap-size.X,midY,size.X,size.Y),true),(new(left,midY,size.X,size.Y),left+size.X<=slot.X-2),(new(right,midY,size.X,size.Y),right>=slot.X+slot.Z+2),
+			(new(midX,above,size.X,size.Y),above+size.Y<=slot.Y-2),(new(midX,below,size.X,size.Y),below>=slot.Y+slot.W+2)};
+		foreach(var (r,clear) in options)if(clear && r.X>=edge && r.Y>=edge && r.X+r.Z<=viewport.X-edge && r.Y+r.W<=viewport.Y-edge)return r;
+		// shortcut: a viewport too small for the card beside or around the slot clamps it on screen, over the slot; no tier is that small today.
+		return new(midX,midY,size.X,size.Y);
 	}
 	// ASCII on purpose: the baked HUD font has no em dash (U+2014) glyph, so an unknown stat drew an empty tile
 	public static string Delta(int diff)=>diff==0 ? "" : (diff>0 ? "+" : "-")+Math.Abs(diff);

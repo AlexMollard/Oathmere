@@ -99,9 +99,9 @@ public sealed partial class OathmereClient
 		gearClose=GlyphButton(OathmereIcons.Close);
 		for(int i=0;i<4;i++)
 		{
-			statTiles[i]=Panel(Vector2.Zero,0,0,1,1);StyleStatTile(statTiles[i]);
+			statTiles[i]=Panel(Vector2.Zero,0,0,1,1);StyleGearTile(statTiles[i]);
 			statIcons[i]=GearText(StatGlyphs[i],14,StatColors[i],UiHAlign.Center,OathmereIcons.Family);
-			statLabels[i]=GearText(StatNames[i],10,GearLabel);statValues[i]=GearText("",20,HudTheme.Text);
+			statLabels[i]=GearText(StatNames[i],10,GearLabel);statValues[i]=GearText("",20,HudTheme.TextBright);
 		}
 		statDelta=GearText("",12,HudTheme.Accent);
 		// The doll's inset well with the mockup's faint crosshair and circle
@@ -119,6 +119,61 @@ public sealed partial class OathmereClient
 		for(int i=0;i<WardrobeLayout.Tries;i++){tryWells[i]=hudWidgets.Own(Ui.CreateImage(canvas));tryIcons[i]=ItemImage(canvas);tryLocks[i]=GearText(OathmereIcons.Lock,13,HudTheme.Gold,UiHAlign.Center,OathmereIcons.Family);}
 		tryHint=GearText("",12,GearLabel);Ui.SetTextAlign(tryHint,UiHAlign.Left,UiVAlign.Top);Ui.SetClip(tryHint,true);
 		appearanceToggle=Button("Appearance",Vector2.Zero,0,0,1,1);suppliesToggle=Button("Elowen's supplies",Vector2.Zero,0,0,1,1);
+		// The worn-piece hover card rides the tooltip layer above the board
+		Entity gameplayCanvas=canvas;
+		try
+		{
+			canvas=tooltipCanvas;
+			cardPanel=Panel(Vector2.Zero,0,0,1,1);Ui.SetImageColor(cardPanel,CardFill);Ui.SetImageCornerRadius(cardPanel,3);Ui.SetImageStroke(cardPanel,1,HudTheme.Trim);Ui.SetImageShadow(cardPanel,HudTheme.PanelShadow,new(0,10),22);
+			cardIcon=ItemImage(tooltipCanvas);cardName=GearText("",16,HudTheme.Gold,UiHAlign.Left,HudTheme.HeadingFont);Ui.SetClip(cardName,true);cardSubtitle=GearText("",12,HudTheme.Accent);
+			cardText=GearText("",14,GearSame);Ui.SetTextAlign(cardText,UiHAlign.Left,UiVAlign.Top);Ui.SetTextLineHeight(cardText,WardrobeUiLogic.CardLine);
+			cardRule=Panel(Vector2.Zero,0,0,1,1);Ui.SetImageColor(cardRule,HudTheme.TileEdge);
+			cardFooter=GearText("",13,HudTheme.Muted);Ui.SetTextAlign(cardFooter,UiHAlign.Left,UiVAlign.Top);Ui.SetTextLineHeight(cardFooter,WardrobeUiLogic.CardFootLine);
+		}
+		finally {canvas=gameplayCanvas;}
+		ShowGearCard("");
+	}
+	// RsGear's stat tile: a sunken dark well with no edge; a damage preview adds the ember or red ring.
+	private static void StyleGearTile(Entity tile)
+	{
+		Ui.SetImageColor(tile,GearTileFill);Ui.SetImageCornerRadius(tile,3);Ui.SetImageStroke(tile,0,Vector4.Zero);Ui.SetImageShadow(tile,new(0,0,0,.6f),new(0,2),4,0,true);
+	}
+	// Worn doll slots: a bevelled well with the mockup's lighter edge; the wielded weapon glows in ember like RsGear's Weapon slot.
+	private void StyleWornSlot(Entity well,bool wielded)
+	{
+		StyleBagWell(well,false,false);
+		if(!wielded){Ui.SetImageStroke(well,1,HudTheme.SlotEdge);return;}
+		Ui.SetImageGradient(well,UiGradient.Radial,new(HudTheme.Accent.X,HudTheme.Accent.Y,HudTheme.Accent.Z,.22f),CardFill);Ui.SetImageStroke(well,1,HudTheme.Accent);
+		Ui.SetImageShadow(well,new(HudTheme.Accent.X,HudTheme.Accent.Y,HudTheme.Accent.Z,.45f),Vector2.Zero,10);
+	}
+	public string GearCard="";
+	private Entity cardPanel,cardIcon,cardName,cardSubtitle,cardText,cardRule,cardFooter;
+	private string cardKey="";
+	private int cardTextLines,cardFooterLines;
+	private static readonly Vector4 CardFill=new(0x1a/255f,0x17/255f,0x16/255f,1),GearTileFill=new(0x15/255f,0x13/255f,0x12/255f,1);
+	// The hover card for a worn piece: name, what it gives, its description, then value and weight as the item tooltip had them.
+	private void ShowGearCard(string slot)
+	{
+		if(!cardPanel.IsValid)return;
+		ItemInfo? info=null;
+		bool show=slot.Length>0 && itemCatalog.TryGetValue(EquipmentAt(slot),out info) && Ui.MeasureTextWidth(cardText,"M")>=0 && Ui.MeasureTextWidth(cardFooter,"M")>=0;
+		SetHudActive(cardPanel,show);foreach(Entity part in new[]{cardIcon,cardName,cardSubtitle,cardText,cardRule,cardFooter})part.SetActive(show);
+		GearCard="";
+		if(!show)return;
+		Vector2 viewport=new(HudWidth,HudHeight);float width=WardrobeUiLogic.CardWidthFor(viewport),inner=width-2*WardrobeUiLogic.CardPad;
+		bool weapon=slot=="weapon";string subtitle=WardrobeUiLogic.CardSubtitle(weapon,info!.Damage,info.Defense),key=info.Id+"\n"+width;
+		if(key!=cardKey)
+		{
+			cardKey=key;
+			List<string> text=ChatUiLogic.WrapMeasured(info.Description,inner,t=>Ui.MeasureTextWidth(cardText,t)),footer=ChatUiLogic.WrapMeasured(WardrobeUiLogic.CardFooter(info.Value,info.Weight,info.RequiredCombatLevel),inner,t=>Ui.MeasureTextWidth(cardFooter,t));
+			cardTextLines=text.Count;cardFooterLines=footer.Count;
+			Ui.SetText(cardName,info.Name);Ui.SetText(cardSubtitle,subtitle);Ui.SetText(cardText,string.Join("\n",text));Ui.SetText(cardFooter,string.Join("\n",footer));SetIcon(cardIcon,info.Id);
+		}
+		Vector4 r=WardrobeUiLogic.CardRect(wardrobeLayout.Board,wardrobeLayout.Doll(Array.IndexOf(AvatarRules.Slots,slot)),new(width,WardrobeUiLogic.CardHeight(cardTextLines,cardFooterLines)),viewport);
+		float x=r.X+WardrobeUiLogic.CardPad,textTop=r.Y+12+WardrobeUiLogic.CardHeader+8,rule=textTop+cardTextLines*WardrobeUiLogic.CardLine+8;
+		WardrobeRect(cardPanel,r);WardrobeRect(cardIcon,new(x,r.Y+12,36,36));WardrobeRect(cardName,new(x+46,r.Y+12,inner-46,20));WardrobeRect(cardSubtitle,new(x+46,r.Y+32,inner-46,17));
+		WardrobeRect(cardText,new(x,textTop,inner,cardTextLines*WardrobeUiLogic.CardLine));WardrobeRect(cardRule,new(x,rule,inner,1));WardrobeRect(cardFooter,new(x,rule+9,inner,cardFooterLines*WardrobeUiLogic.CardFootLine));
+		GearCard=info.Name+"|"+subtitle;
 	}
 	// Empty doll slots: a dark pit with a quiet edge (the mockup's dashed cell), no item art
 	private static void StyleEmptySlot(Entity well)
@@ -137,8 +192,9 @@ public sealed partial class OathmereClient
 			Vector4 r=l.Stat(i);WardrobeRect(statTiles[i],r);
 			if(l.StatGrid)
 			{
-				WardrobeRect(statIcons[i],new(r.X+7,r.Y+6,14,14));WardrobeRect(statLabels[i],new(r.X+25,r.Y+6,r.Z-29,14));
-				WardrobeRect(statValues[i],new(r.X+8,r.Y+21,r.Z-12,24));Ui.SetFontSize(statValues[i],20);Ui.SetTextAlign(statValues[i],UiHAlign.Left,UiVAlign.Middle);
+				// RsGear tile: 7 8 padding, a 14 label row, 2, then the 28 value row
+				WardrobeRect(statIcons[i],new(r.X+8,r.Y+7,14,14));WardrobeRect(statLabels[i],new(r.X+27,r.Y+7,r.Z-31,14));
+				WardrobeRect(statValues[i],new(r.X+8,r.Y+23,r.Z-12,28));Ui.SetFontSize(statValues[i],20);Ui.SetTextAlign(statValues[i],UiHAlign.Left,UiVAlign.Middle);
 			}
 			else
 			{
@@ -203,14 +259,14 @@ public sealed partial class OathmereClient
 		int highlight=diff>0 ? 1 : diff<0 ? 2 : 0;
 		if(highlight!=compareState)
 		{
-			compareState=highlight;StyleStatTile(statTiles[0]);
+			compareState=highlight;StyleGearTile(statTiles[0]);
 			if(highlight>0)Ui.SetImageStroke(statTiles[0],1,highlight==1 ? HudTheme.Accent : HudTheme.Error);
 		}
 		statDelta.SetActive(gear && diff!=0);
 		if(diff!=0)
 		{
 			Vector4 tile=wardrobeLayout.Stat(0);float width=MathF.Max(0,Ui.MeasureTextWidth(statValues[0],values[0]));
-			Vector4 at=wardrobeLayout.StatGrid ? new(tile.X+8+width+5,tile.Y+25,MathF.Max(0,tile.Z-width-17),18) : new(tile.X+26,tile.Y,MathF.Max(0,tile.Z-width-38),tile.W);
+			Vector4 at=wardrobeLayout.StatGrid ? new(tile.X+8+width+5,tile.Y+29,MathF.Max(0,tile.Z-width-17),18) : new(tile.X+26,tile.Y,MathF.Max(0,tile.Z-width-38),tile.W);
 			WardrobeRect(statDelta,at);Ui.SetTextAlign(statDelta,wardrobeLayout.StatGrid ? UiHAlign.Left : UiHAlign.Right,UiVAlign.Middle);
 			Ui.SetText(statDelta,WardrobeUiLogic.Delta(diff));Ui.SetTextColor(statDelta,diff>0 ? HudTheme.Accent : HudTheme.Error);
 		}
@@ -218,8 +274,9 @@ public sealed partial class OathmereClient
 		{
 			string slot=AvatarRules.Slots[i],item=EquipmentAt(slot);
 			bool hover=item.Length>0 && !ContextOpen && !InventoryDragging && Contains(wardrobeLayout.Doll(i),HudPointer);
-			int state=item.Length==0 && !(InventoryDragging && dragEquipmentTarget==slot) ? 0 : hover || InventoryDragging && dragEquipmentTarget==slot ? 2 : 1;
-			if(dollWellState[i]!=state){dollWellState[i]=state;if(state==0)StyleEmptySlot(gearRows[i]);else StyleBagWell(gearRows[i],state==2,false);}
+			// 0 empty, 1 worn, 2 hovered or a drag target, 3 the wielded weapon
+			int state=item.Length==0 && !(InventoryDragging && dragEquipmentTarget==slot) ? 0 : hover || InventoryDragging && dragEquipmentTarget==slot ? 2 : slot=="weapon" ? 3 : 1;
+			if(dollWellState[i]!=state){dollWellState[i]=state;if(state==0)StyleEmptySlot(gearRows[i]);else if(state==2)StyleBagWell(gearRows[i],true,false);else StyleWornSlot(gearRows[i],state==3);}
 			gearRows[i].SetActive(gear);gearLabels[i].SetActive(gear);
 			if(item.Length>0)SetIcon(gearIcons[i],item);
 			gearIcons[i].SetActive(gear && item.Length>0);
@@ -232,7 +289,9 @@ public sealed partial class OathmereClient
 			int state=i!=hovered ? 0 : locked ? 2 : 1;
 			if(tryWellState[i]!=state)
 			{
+				// At rest RsGear's try wells carry a quiet lifted edge and no drop shadow
 				tryWellState[i]=state;StyleBagWell(tryWells[i],state>0,false);
+				if(state==0){Ui.SetImageStroke(tryWells[i],1,HudTheme.Hover);Ui.SetImageShadow(tryWells[i],Vector4.Zero,Vector2.Zero,0);}
 				if(state==2)Ui.SetImageStroke(tryWells[i],1,HudTheme.Gold);
 			}
 			tryWells[i].SetActive(show);tryLocks[i].SetActive(show && locked);
