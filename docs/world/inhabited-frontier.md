@@ -56,8 +56,11 @@ and atomic rewards. Actual renderer play remains part of qualification.
 ## Woodland, stone and understory
 
 `tools/world_density.py` composes 26 authored countryside copses, four sheltered
-village pockets and 12 stone outcrops. It adds 585 trees and 135 rocks, including
-one broad anchor boulder per outcrop. Roads, door approaches, resident routine
+village pockets and 12 stone outcrops. It adds 585 trees and 140 rocks, including
+one broad anchor boulder per outcrop. Every patch shares one stencil, so copse
+trees, outcrop rocks and copse understory are then nudged off it where clearance
+allows, and rock and plant size and model vary per item. Tree identities never change,
+since saves record them. Roads, door approaches, resident routine
 connectors and resource work spaces remain clear. Tree trunks are blocking;
 foliage is cosmetic. Original resource and resident identities are preserved.
 

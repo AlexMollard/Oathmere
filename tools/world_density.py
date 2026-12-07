@@ -42,6 +42,18 @@ def _stencil(rx,rz,spacing):
    if r<.96+.09*math.sin(row+col*1.9):result.append((x,z))
  return sorted(result,key=lambda p:(round((p[0]/rx)**2+(p[1]/rz)**2,5),p[1],p[0]))
 
+def _hash(*values):
+ """Deterministic 0..1 noise, so regeneration stays byte-identical."""
+ return math.sin(sum(v*k for v,k in zip(values,(12.9898,78.233,37.719,4.581))))*43758.5453%1
+
+def _scatter(props,fits,spacing,seed):
+ """Every patch shares one stencil, so nudge each placed prop off it. A move that
+ doesn't fit keeps the stencil spot, and identities never change."""
+ for p in props:
+  angle=_hash(seed,p['id'],1)*math.tau;distance=spacing*(.12+.3*_hash(seed,p['id'],2))
+  x,z=round(p['x']+math.cos(angle)*distance,3),round(p['z']+math.sin(angle)*distance,3)
+  if fits(p,x,z):p['x'],p['z']=x,z
+
 def _segment_distance(x,z,a,b):
  dx,dz=b[0]-a[0],b[1]-a[1];length=dx*dx+dz*dz
  t=max(0,min(1,((x-a[0])*dx+(z-a[1])*dz)/length)) if length else 0
@@ -67,12 +79,12 @@ def compose(world):
   stops=[(p['x'],p['z']) for p in resident.get('routine',[resident])]
   routes.extend(zip(stops,stops[1:]+stops[:1]))
  bounds=world['bounds']
- def clear(x,z,radius,road_margin,village=False):
+ def clear(x,z,radius,road_margin,village=False,ignore=None):
   if not village and max(abs(x),abs(z))<=44:return False
   if not bounds['minX']+radius+2<x<bounds['maxX']-radius-2 or not bounds['minZ']+radius+2<z<bounds['maxZ']-radius-2:return False
   if any(path_distance(x,z,p)<=road_margin for p in world['paths']):return False
   if any(rectangle_distance(x,z,p)<=radius+(4 if p in world['buildings'] else .5) for p in rectangles):return False
-  if any(math.hypot(x-p['x'],z-p['z'])<=radius+p.get('radius',.5)+.8 for p in circles):return False
+  if any(math.hypot(x-p['x'],z-p['z'])<=radius+p.get('radius',.5)+.8 for p in circles if p is not ignore):return False
   if any(math.hypot(x-p['x'],z-p['z'])<=radius+2 for p in world['resources']):return False
   if any(_segment_distance(x,z,a,b)<=radius+1.6 for a,b in routes):return False
   return True
@@ -87,16 +99,19 @@ def compose(world):
    world['dressing'].append(prop);circles.append(prop);count+=1
    if count==quota:break
   if count:world['densityAreas'].append(dict(id=40000+index,name=name,x=cx,z=cz,radius=3,description='An old woodland stand, with a clear path left for carts and woodland workers.'))
+ # Village pockets keep their stencil spots, since village props are laid out around them
+ _scatter([p for p in world['dressing'] if p.get('density') and p['id']<10000+len(COPSES)*256],lambda p,x,z:clear(x,z,p['radius'],1.8,ignore=p),3.7,1)
  for index,(name,cx,cz,rx,rz) in enumerate(OUTCROPS):
   count=0
   for candidate,(dx,dz) in enumerate(_stencil(rx,rz,2.8)):
-   x,z=round(cx+dx,3),round(cz+dz,3);scale=4.4+(candidate%5)*.65;radius=.19*scale
+   x,z=round(cx+dx,3),round(cz+dz,3);scale=round(4.4+_hash(index,candidate,3)*2.6,3);radius=.19*scale
    if not clear(x,z,radius,radius+.5):continue
-   prop=dict(id=20000+index*256+candidate,name=name,model='rock_single_B' if candidate%3 else 'rock_single_A',x=x,z=z,scale=scale,
+   prop=dict(id=20000+index*256+candidate,name=name,model='rock_single_A' if _hash(index,candidate,4)<.33 else 'rock_single_B',x=x,z=z,scale=scale,
     yaw=(candidate*53+index*31)%360,radius=radius,kind='prop',density=True,sink=.12,
     description='Weathered stone left above the worked ground. Carts keep to the clear road around the outcrop.')
    world['dressing'].append(prop);circles.append(prop);count+=1
    if count==12:break
+  _scatter(world['dressing'][-count:] if count else [],lambda p,x,z:clear(x,z,p['radius'],p['radius']+.5,ignore=p),2.8,2)
   if count:world['densityAreas'].append(dict(id=40100+index,name=name,x=cx,z=cz,radius=3,description='Broken stone and lichen mark the edge of the worked hillside.'))
  # Reed/low-leaf banks remain beside water, never painted onto dry hilltops.
  # They are nonblocking shared instances, not hundreds of tiny interaction targets.
@@ -124,7 +139,7 @@ def compose(world):
   for candidate,(dx,dz) in enumerate(_stencil(rx*.92,rz*.92,1.7)):
    x,z=round(cx+dx,3),round(cz+dz,3)
    if not clear(x,z,.22,1.1,village=village):continue
-   choice=(count+index*3)%10;variation=(candidate*3+index)%5
+   choice=int(_hash(index,candidate,5)*10);variation=int(_hash(index,candidate,6)*5)
    if choice<6:model='grass_leafs';scale=2.0+variation*.45
    elif choice<8:model='plant_bushSmall';scale=1.6+variation*.25
    else:model='grass';scale=1.2+variation*.2
@@ -133,6 +148,7 @@ def compose(world):
     model=model,x=x,z=z,scale=round(scale,3),yaw=(candidate*83+index*61)%360,tint=list(tint),habitat='dry'))
    count+=1
    if count==(6 if village else 16):break
+  if not village and count:_scatter(world['densityFoliage'][-count:],lambda p,x,z:clear(x,z,.22,1.1) and ((x-cx)/rx)**2+((z-cz)/rz)**2<1.05,1.7,3)
  # One tall, broad anchor gives each fieldstone group a readable silhouette.
  # Append after all existing composition so no old trunk/stone/plant identity
  # moves to make room. The reviewed B mesh is .134585471m high and its
