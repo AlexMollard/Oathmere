@@ -38,7 +38,22 @@ public sealed partial class OathmereClient
 		string originalConversation=conversationText;
 		conversationText=string.Concat(Enumerable.Repeat("The carrier is waiting by the road. ",58));UpdateDialogue(0);
 		string entireBody=DialogueBody;int pages=DialoguePageCount;Check(pages>1 && Words(string.Join('\n',dialoguePages))==Words(entireBody),"actual measured long conversation preserves every word in order through local pages");
-		Check(Ui.FontSizes[dialogueText.Id]==12 && Ui.LineHeights[dialogueText.Id]==17,"compact dialogue binds readable measured body size and line advance");
+		DialogueType type=StoryPanelLayout.DialogueText(HudWidth,HudHeight);
+		Check(Ui.FontSizes[dialogueText.Id]==type.BodySize && Ui.LineHeights[dialogueText.Id]==type.BodyLine && type.BodySize==14 && type.BodyLine==19,"small dialogue binds readable measured body size and line advance");
+		// Ember dialogue: the fonts and tracking that draw are the ones that measured, the role is tracked upper case, rows take the tier's size
+		Check(Ui.Fonts[dialogueTitle.Id]==HudTheme.HeadingFont && Ui.Spacings[dialogueTitle.Id]==0 && Ui.FontSizes[dialogueTitle.Id]==type.NameSize,"speaker name measures in the untracked heading face it draws in, as the mockup");
+		Check(Ui.Fonts[dialogueRole.Id]==HudTheme.BoldFont && MathF.Abs(Ui.Spacings[dialogueRole.Id]-type.RoleSize*HudTheme.TownTracking)<.001f && Ui.TextValues[dialogueRole.Id]=="INNKEEPER","role line is the tracked Bold upper-case style");
+		Check(Ui.Fonts[dialogueStory.Id]==HudTheme.SemiBoldFont && Ui.TextValues[dialogueStory.Id]=="A warm hearth","story title keeps its own line");
+		Check(DialogueRowStyles[dialogueAction.Id]==(type.RowSize,false,"1",type.Badge) && DialogueRowStyles[dialogueAbout.Id]==(type.RowSize,false,"2",type.Badge) && DialogueRowStyles[dialogueClose.Id]==(type.RowSize,true,"3",type.Badge),"the three real actions take numbered response rows in the game's order, Goodbye quiet");
+		Check(Ui.TextValues[dialogueFooter.Id]=="Esc to leave" && Ui.RunColors[dialogueFooter.Id].Single()==new TextColorRun(0,3,HudTheme.Muted),"footer right keeps the Esc hint, its key brighter");
+		Check(Ui.TextValues[dialogueHint.Id]=="Press 1-3 or click to reply" && Ui.RunColors[dialogueHint.Id].Single()==new TextColorRun(6,3,HudTheme.Muted),"footer left names the real 1-3 keys in a glyph the baked font carries");
+		Check(Ui.Textures[dialoguePortrait.Id]==DialoguePortraitBust && Ui.Shapes[dialoguePortrait.Id]==UiImageShape.Polygon && !DialoguePortraitLive,"the portrait shows the octagon-clipped generic bust until a live render arrives");
+		Check(Ui.Outlines[dialogueTitle.Id]==(type.NameSize/48,HudTheme.TextBright),"the speaker name takes the mockup's synthetic bold as a same-colour outline");
+		Entity portraitCamera=new(900);SetDialoguePortraitCamera(portraitCamera);
+		Check(Ui.ImageCameras[dialoguePortrait.Id]==portraitCamera && DialoguePortraitLive && Ui.Textures[dialoguePortrait.Id]==DialoguePortraitBust && DialoguePortraitRect==dialogueLayout.Portrait,"a live camera feeds the portrait over the bust it falls back to");
+		SetDialoguePortraitCamera(default);Check(!Ui.ImageCameras[dialoguePortrait.Id].IsValid && !DialoguePortraitLive,"clearing the live camera restores the bust");
+		// The HUD stays up beside the conversation at this small tier; only the tiny tier hides it
+		UpdateWardrobeHud();Check(canvas.ActiveInHierarchy && !DialogueCoversHud,"the HUD canvas stays visible during a conversation");
 		for(int page=1;page<pages;page++)
 		{
 			Ui.Activated=dialogueNext.Id;HandleDialogueInput();Ui.Activated=null;UpdateDialogue(0);
@@ -49,10 +64,18 @@ public sealed partial class OathmereClient
 		Check(DialogueBody==residentDescriptions[102] && DialoguePage==1,"About this place shows authored resident prose from its first page");
 		Ui.Activated=dialogueAbout.Id;HandleDialogueInput();Ui.Activated=null;UpdateDialogue(0);
 		Check(DialogueBody==entireBody && DialoguePage==1 && sequence==10 && connection.Sent.Count==0,"Back to story restores the complete text without issuing a world command");
+		// Number keys: 2 toggles About (keypad too); digits typed into chat never answer
+		Input.PressedKeys.Add(Key.Num2);Check(HandleDialogueInput() && dialogueAboutPlace,"2 opens About this place");Input.PressedKeys.Clear();
+		Input.PressedKeys.Add(Key.Keypad2);HandleDialogueInput();Input.PressedKeys.Clear();Check(!dialogueAboutPlace,"keypad 2 returns to the story");
+		Ui.Editing=true;Input.PressedKeys.Add(Key.Num3);HandleDialogueInput();Input.PressedKeys.Clear();Ui.Editing=false;Check(DialogueOpen,"digits typed into a text box never answer");
+		// The slab owns the pointer over itself and its portrait; elsewhere the visible HUD's handlers keep running
+		Vector4 slab=dialogueLayout.Panel;Input.MousePosition=HudScreen(new Vector2(slab.X+slab.Z/2,slab.Y+slab.W/2));Check(HandleDialogueInput(),"the slab owns presses on itself");
+		Input.MousePosition=HudScreen(new Vector2(HudWidth-4,4));Check(!HandleDialogueInput() && DialogueOpen,"off the slab the HUD keeps its input and the conversation stays");
 		conversationText=originalConversation;UpdateDialogue(0);
 
 		Ui.Activated=dialogueAction.Id;Check(HandleDialogueInput(),"actual offer button owns the input");Ui.Activated=null;
 		Check(sequence==11 && connection.Sent.Count==1 && localStoryStates.Count==0,"offer sends once without predicting story progress");
+		Input.PressedKeys.Add(Key.Num1);HandleDialogueInput();Input.PressedKeys.Clear();Check(connection.Sent.Count==1 && storyPending>0,"a pending action ignores its 1 key");
 		using(var packet=JsonDocument.Parse(connection.Sent[0]))
 		{
 			var root=packet.RootElement;Check(root.EnumerateObject().Count()==5 && root.GetProperty("type").GetString()=="story" && root.GetProperty("seq").GetInt32()==11 && root.GetProperty("story").GetString()=="hearth" && root.GetProperty("step").GetString()=="","actual offer uses the server's expected-state command contract");
@@ -62,7 +85,11 @@ public sealed partial class OathmereClient
 		Snapshot(11,"bring_logs");Check(!DialogueOpen,"repeated acknowledgement stays dismissed");
 		sequence=12;Snapshot(12,"bring_logs");Check(DialogueOpen,"a new deliberate Talk can reopen after dismissal");
 		Input.Escape=true;HandleDialogueInput();Input.Escape=false;Snapshot(12,"bring_logs");Check(!DialogueOpen,"Escape also suppresses the current conversation revision");
-		ResetStories();sequence=0;Snapshot(1);Check(DialogueOpen,"a new connection can receive low conversation revisions after reset");CloseDialogue();
+		ResetStories();sequence=0;Snapshot(1);Check(DialogueOpen,"a new connection can receive low conversation revisions after reset");
+		Input.PressedKeys.Add(Key.Num3);HandleDialogueInput();Input.PressedKeys.Clear();Snapshot(1);Check(!DialogueOpen,"3 says Goodbye and suppresses the current revision");
+		sequence=2;Snapshot(2);SkillsOpen=true;UpdateDialogue(0);Check(!DialogueOpen,"opening a board beside the conversation closes it");SkillsOpen=false;
+		sequence=3;Snapshot(3);Check(DialogueOpen,"a fresh Talk opens the conversation");Input.PressedKeys.Add(Key.Num1);HandleDialogueInput();Input.PressedKeys.Clear();
+		Check(sequence==4 && connection.Sent.Count==2 && storyPending>0,"1 sends the story action as its row does");CloseDialogue();
 
 		void ClearModals(){DialogueOpen=AppearanceOpen=SuppliesOpen=MapExpanded=SessionOpen=ContextOpen=false;}
 		var modals=new Action[]{()=>DialogueOpen=true,()=>AppearanceOpen=true,()=>SuppliesOpen=true,()=>MapExpanded=true,()=>SessionOpen=true,()=>ContextOpen=true};

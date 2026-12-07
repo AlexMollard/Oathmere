@@ -24,10 +24,13 @@
     <DefineConstants Condition="'$(EmberSkillsLayout)' == 'True'">$(DefineConstants);EMBER_SKILLS</DefineConstants>
     <EmberJournalLayout>$([System.IO.File]::ReadAllText('$(GameScripts)/StoryPanelLayout.cs').Contains('JournalBoardLayout'))</EmberJournalLayout>
     <DefineConstants Condition="'$(EmberJournalLayout)' == 'True'">$(DefineConstants);EMBER_JOURNAL</DefineConstants>
+    <EmberDialogueLayout>$([System.IO.File]::ReadAllText('$(GameScripts)/StoryPanelLayout.cs').Contains('WrapDialogue'))</EmberDialogueLayout>
+    <DefineConstants Condition="'$(EmberDialogueLayout)' == 'True'">$(DefineConstants);EMBER_DIALOGUE</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="$(GameScripts)/PerspectiveCameraMath.cs" Link="PerspectiveCameraMath.cs" Condition="Exists('$(GameScripts)/PerspectiveCameraMath.cs')" />
     <Compile Include="$(GameScripts)/HudLayout.cs" Link="HudLayout.cs" />
+    <Compile Include="$(GameScripts)/HudTheme.cs" Link="HudTheme.cs" Condition="'$(EmberDialogueLayout)' == 'True'" />
     <Compile Include="$(GameScripts)/HudViewport.cs" Link="HudViewport.cs" Condition="Exists('$(GameScripts)/HudViewport.cs')" />
     <Compile Include="$(GameScripts)/SkillPanelLayout.cs" Link="SkillPanelLayout.cs" />
     <Compile Include="$(GameScripts)/SkillUiLogic.cs" Link="SkillUiLogic.cs" />

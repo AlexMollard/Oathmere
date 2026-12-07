@@ -380,7 +380,7 @@ public sealed partial class OathmereClient
 	{
 		if(!wardrobeReady)return;
 		if(AppearanceOpen && !CanPreviewAppearance){AppearanceOpen=appearancePreviewActive=AppearanceSaving=false;RestoreAppearancePortrait();}
-		bool hudVisible=!AppearanceOpen && !DialogueOpen;if(canvas.ActiveInHierarchy!=hudVisible)Ui.ClearFocus();canvas.SetActive(hudVisible);appearanceCanvas.SetActive(AppearanceOpen);
+		bool hudVisible=!AppearanceOpen && !DialogueCoversHud;if(canvas.ActiveInHierarchy!=hudVisible)Ui.ClearFocus();canvas.SetActive(hudVisible);appearanceCanvas.SetActive(AppearanceOpen);
 		SetHudInteractable(appearanceToggle,CanPreviewAppearance);
 		if(hudSkins.TryGetValue(appearanceToggle,out HudSkin? opener))Ui.SetText(opener.Label,CanPreviewAppearance ? "Appearance" : Connected ? "Waiting for player" : "Reconnect to edit");
 		EquippedHead=EquipmentAt("head");EquippedBody=EquipmentAt("body");EquippedLegs=EquipmentAt("legs");EquippedFeet=EquipmentAt("feet");

@@ -71,7 +71,7 @@ public sealed partial class OathmereClient
 		string badgeText=ChatUiLogic.BadgeText(ChatPartyUnread);
 		float badgeWidth=badgeText.Length==0 ? 0 : ChatLayout.BadgeWidth(Ui.MeasureTextWidth(chatPartyBadgeText,badgeText));
 		chatLayout=ChatUiLogic.Layout(HudWidth,HudHeight,ChatExpanded,ChatReaderActive,ChatCollapsed,ChatLayout.BadgeSpace(badgeWidth,!CompactHud));
-		socialDockModal=SocialModalOpen;socialDockFullscreen=MapExpanded || AppearanceOpen;socialDock=ChatUiLogic.Dock(HudLayout.Calculate(HudWidth,HudHeight),chatLayout,socialDockModal,socialDockFullscreen);
+		socialDockModal=SocialModalOpen;socialDockFullscreen=MapExpanded || AppearanceOpen || DialogueOpen;socialDock=ChatUiLogic.Dock(HudLayout.Calculate(HudWidth,HudHeight),chatLayout,socialDockModal,socialDockFullscreen);
 		void Put(Entity entity,Vector4 rect)=>Place(entity,Vector2.Zero,rect.X,rect.Y,rect.Z,rect.W);
 		Put(bottomPanel,socialDock.Panel);Put(chatLog,chatLayout.Log);Put(chatInput,socialDock.Input);Put(chatExpand,chatLayout.Expand);
 		Put(chatOlder,chatLayout.Older);Put(chatNewer,chatLayout.Newer);Put(chatLatest,chatLayout.Latest);Put(chatCollapse,chatLayout.Chevron);

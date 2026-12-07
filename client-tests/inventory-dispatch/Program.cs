@@ -283,6 +283,8 @@ public sealed partial class OathmereClient
 	private string WardenAttackPhase="idle";
 	private bool WardenLocalThreat;
 	private bool socialReady,ribbonShown;private ChatDockLayout socialDock;public float StopActionX,StopActionY;
+	// Social partial double the conversation reads: the log's speaker colour
+	private static readonly Vector4 NearSpeaker=new(207/255f,194/255f,179/255f,1);
 	private float WardenAttackRemaining,SocialChatCanvasExtraHeight;
 	private Vector2 minBounds,maxBounds;
 	private Entity canvas,statsPanel,journalText,healthText,questText,inventoryText,hoverText,nameBox,coinsText,levelUpPanel;
@@ -303,6 +305,9 @@ public sealed partial class OathmereClient
 	private void StyleBagWell(Entity well,bool hover,bool selected)=>BagWellStyles[well.Id]=(hover,selected);
 	private static void StyleTitleRule(Entity rule,bool towardsRight){}
 	private static void StyleForgeBoard(Entity panel,bool ringOutside){}
+	private static void StyleDialogueSlab(Entity panel){}
+	public readonly Dictionary<uint,(float Size,bool Quiet,string Key,float Badge)> DialogueRowStyles=new();
+	private void StyleDialogueRow(Entity entity,float size,bool quiet,string key="",float badge=0)=>DialogueRowStyles[entity.Id]=(size,quiet,key,badge);
 	private static void StyleStatTile(Entity image){}
 	private static void StyleDropTarget(Entity image){}
 	private static void StyleUsePill(Entity image){}
@@ -362,7 +367,7 @@ namespace AetherCore
 		public static bool GetVisible(Entity entity)=>entity.IsValid && visible.GetValueOrDefault(entity.Id,true);
 		public static void SetVisible(Entity entity,bool value)=>visible[entity.Id]=value;
 	}
-	public enum Key {Escape,K,J,M,Up,Down,Home,End,Enter}
+	public enum Key {Escape,K,J,M,Up,Down,Home,End,Enter,Num1,Num2,Num3,Keypad1,Keypad2,Keypad3}
 	public enum MouseButton {Left,Right}
 	public static class Input
 	{
@@ -412,14 +417,18 @@ namespace AetherCore
 		public static void SetFont(Entity e,string font)=>Fonts[e.Id]=font;public static void SetTextWrap(Entity e,bool wrap){}
 		public static void SetClip(Entity e,bool enabled,float padding=0){}
 		public static void SetTextAlign(Entity e,UiHAlign horizontal,UiVAlign vertical){}
-		public static void SetImageTexture(Entity e,string text){}public static void SetTextColor(Entity e,Vector4 c){}public static void SetInteractable(Entity e,bool enabled){}
+		public static readonly Dictionary<uint,string> Textures=new();public static readonly Dictionary<uint,UiImageShape> Shapes=new();
+		public static void SetImageTexture(Entity e,string text)=>Textures[e.Id]=text;public static void SetTextColor(Entity e,Vector4 c){}public static void SetInteractable(Entity e,bool enabled){}
 		public static void SetImageCornerRadius(Entity e,float radius){}
 		// Ember gear board doubles: shading calls only paint, so the dispatch checks ignore them.
 		public static void SetImageGradient(Entity e,UiGradient kind,Vector4 start,Vector4 end,float angleDegrees=180f){}
 		public static void SetImageGradient(Entity e,UiGradient kind,Vector4 start,Vector4 middle,Vector4 end,float middleStop=.5f,float angleDegrees=180f){}
 		public static void SetImageStroke(Entity e,float width,Vector4 color){}
 		public static void SetImageShadow(Entity e,Vector4 color,Vector2 offset,float blur,float spread=0f,bool inset=false){}
-		public static void SetImageShape(Entity e,UiImageShape shape,Vector4 parameters=default){}
+		public static void SetImageShape(Entity e,UiImageShape shape,Vector4 parameters=default)=>Shapes[e.Id]=shape;
+		public static readonly Dictionary<uint,Entity> ImageCameras=new();public static readonly Dictionary<uint,(float Width,Vector4 Color)> Outlines=new();
+		public static void SetImageCamera(Entity e,Entity camera=default)=>ImageCameras[e.Id]=camera;
+		public static void SetTextOutline(Entity e,float width,Vector4 color)=>Outlines[e.Id]=(width,color);
 		public static readonly Dictionary<uint,TextColorRun[]> RunColors=new();
 		public static void SetTextShadow(Entity e,Vector4 color,Vector2 offset){}
 		public static void SetTextRunColors(Entity e,ReadOnlySpan<TextColorRun> runs)=>RunColors[e.Id]=runs.ToArray();

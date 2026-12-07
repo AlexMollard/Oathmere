@@ -132,17 +132,155 @@ public static class StoryPanelLayout
 		if(lines.Count>rows)visible[^1]=Heading(visible[^1].TrimEnd()+"...",width,measure);
 		return string.Join('\n',visible);
 	}
-	public static StoryDialogueLayout Dialogue(float width,float height,int titleRows,int roleRows,int storyRows,int bodyLines)
+	// RsDialogue (docs/ui/ember-forge/mockups/RsDialogue.dc.html): a 932 slab anchored 18 from the bottom-left, the octagonal
+	// portrait column (150) on the left lifted 48 over the slab's padding, then the speech column (722) with the divider, the
+	// game's three actions in the two-column reply grid and the footer hints. The HUD stays up beside it, so the slab stops short
+	// of the dock (bag or tabs) and the status line, and its top clears the tracker and the collapsed chat line.
+	// The tiny tier cannot fit beside a visible HUD (see DialogueCoversHud): there the slab spans the bottom over the hidden HUD
+	// and the portrait shrinks to a small octagon beside the name.
+	public const float DialogueWidth=932,DialoguePagerLabel=60,DialoguePagerGap=8;
+	// Mockup sizes at desktop height; compact and small step down, and tiny keeps one header row each.
+	public static DialogueType DialogueText(float width,float height)
 	{
-		bool compact=HudLayout.Calculate(width,height).Compact;float pad=compact ? 12 : 16,gap=compact ? 5 : 8,line=LineHeight(compact),w=MathF.Min(520,width-24),inner=w-2*pad;
-		float titleHeight=Math.Clamp(titleRows,1,2)*(compact ? 22 : 26),roleHeight=Math.Clamp(roleRows,1,2)*line,storyHeight=storyRows>0 ? Math.Clamp(storyRows,1,2)*line : 0;
-		float head=pad+titleHeight+gap+roleHeight+(storyHeight>0 ? gap+storyHeight : 0)+gap;
-		float action=compact ? 28 : 34,secondary=compact ? 28 : 30,pager=26;
-		float footer=gap+pager+gap+action+gap+secondary+pad,maximum=MathF.Min(560,height-24);
-		int rows=Math.Max(1,(int)MathF.Floor((maximum-head-footer)/line));float bodyHeight=Math.Min(Math.Max(1,bodyLines),rows)*line;
-		float h=head+bodyHeight+footer,x=(width-w)/2,y=(height-h)/2,bodyY=y+head,pagerY=bodyY+bodyHeight+gap,actionY=pagerY+pager+gap;
-		return new(new(x,y,w,h),new(x+pad,bodyY,inner,bodyHeight),new(x+pad,actionY,inner,action),new(x+pad,actionY+action+gap,(inner-8)/2,secondary),new(x+w/2+4,actionY+action+gap,(inner-8)/2,secondary),
-			new(x+pad,y+pad,inner,titleHeight),new(x+pad,y+pad+titleHeight+gap,inner,roleHeight),new(x+pad,bodyY-gap-storyHeight,inner,storyHeight),
-			new(x+pad,pagerY,74,pager),new(x+pad+82,pagerY,inner-164,pager),new(x+w-pad-74,pagerY,74,pager));
+		HudLayout hud=HudLayout.Calculate(width,height);
+		if(!hud.Compact)return new(18,22,12,16,14,20,19,28,16,42,13,18,18,18,22,14,6,8,2,932,150,150,140,48,20,24,26,74,12,300,28,false);
+		if(hud.Tiny)return new(14,18,10,13,12,16,13,17,12,26,11,14,6,8,8,4,4,6,1,0,0,34,30,0,6,16,22,52,6,0,0,true);
+		return hud.Small ? new(14,18,10,13,12,16,14,19,13,28,11,14,8,8,10,5,4,4,1,560,76,72,66,22,10,18,22,56,8,220,22,false)
+			: new(15,20,11,14,12,17,15,21,14,32,12,15,8,12,14,8,4,6,2,720,104,104,96,32,14,20,24,64,8,260,24,false);
+	}
+	// The tiny tier keeps today's full-modal conversation: the HUD hides behind the slab instead of being overlapped.
+	public static bool DialogueCoversHud(float width,float height)=>DialogueText(width,height).Inline;
+	// The slab's horizontal extent: from the margin to just before the dock (ribbon bag or tab row) and the status line.
+	public static (float X,float Width) DialogueSpan(float width,float height)
+	{
+		DialogueType t=DialogueText(width,height);HudLayout hud=HudLayout.Calculate(width,height);
+		if(t.Inline)return (t.Margin,MathF.Max(0,width-2*t.Margin));
+		float right=MathF.Min(hud.HasRibbon ? hud.Sidebar.X : hud.Tab(0).X,hud.Status.X)-t.DockGap;
+		return (t.Margin,MathF.Max(0,MathF.Min(t.Cap,right-t.Margin)));
+	}
+	// Speech column width; the name and role wrap in the portrait column (or beside the small portrait on tiny).
+	public static float DialogueInner(float width,float height)
+	{
+		DialogueType t=DialogueText(width,height);return MathF.Max(1,DialogueSpan(width,height).Width-t.Pad-t.PadRight-t.Column-(t.Inline ? 0 : t.ColumnGap));
+	}
+	public static float DialogueHeaderWidth(float width,float height)
+	{
+		DialogueType t=DialogueText(width,height);return t.Inline ? MathF.Max(1,DialogueInner(width,height)-t.Frame-t.ColumnGap) : t.Column;
+	}
+	// RsDialogue's chat line under the quest tracker (mockup left 18, top 236, 300 wide): chat collapses to its newest line.
+	public static Vector4 DialogueChatLine(float width,float height)
+	{
+		DialogueType t=DialogueText(width,height);if(t.Inline)return default;
+		Vector4 objective=HudLayout.Calculate(width,height).Objective;return new(t.Margin,objective.Y+objective.W+6,MathF.Min(t.StripWidth,width-2*t.Margin),t.StripHeight);
+	}
+	// Name, role, story title and speech wrapped in the widths and faces that draw them; header lines past the tier's cap
+	// move to the top of the speech so nothing is cut.
+	public static DialogueCopy WrapDialogue(float width,float height,string speaker,string role,string story,string body,Func<string,float> name,Func<string,float> roleWidth,Func<string,float> storyWidth,Func<string,float> speech)
+	{
+		DialogueType t=DialogueText(width,height);float header=DialogueHeaderWidth(width,height),inner=DialogueInner(width,height);int cap=t.HeaderRows;
+		var names=ChatUiLogic.WrapMeasured(speaker,header,name);var roles=ChatUiLogic.WrapMeasured(role,header,roleWidth);var stories=ChatUiLogic.WrapMeasured(story,inner,storyWidth);
+		if(names.Count>cap)body=speaker+"\n\n"+body;
+		if(roles.Count>cap)body=role+"\n\n"+body;
+		if(stories.Count>cap)body=story+"\n\n"+body;
+		return new(names,roles,story.Length==0 ? new() : stories,ChatUiLogic.WrapMeasured(body,inner,speech));
+	}
+	// Upper-case only pure ASCII roles: the faces cover ASCII capitals, and invariant casing elsewhere can change the text.
+	public static string DialogueRole(string authored)
+	{
+		if(authored.Length==0)return "RESIDENT";
+		foreach(char c in authored)if(c>127)return char.ToUpperInvariant(authored[0])+authored[1..];
+		return authored.ToUpperInvariant();
+	}
+	// The footer hints, keys in Bold and the rest Regular (RsDialogue: "Press 1-4 or click to reply", "Esc to leave")
+	// A hyphen for the mockup's en dash: baked UI fonts carry ASCII and Latin-1 only (assetpack FontProcessor)
+	public const string DialogueHintLead="Press ",DialogueHintKeys="1-3",DialogueHintTail=" or click to reply",DialogueHint=DialogueHintLead+DialogueHintKeys+DialogueHintTail;
+	public const string DialogueLeaveKey="Esc",DialogueLeave=DialogueLeaveKey+" to leave";
+	public static float DialogueHintWidth(Func<string,float> regular,Func<string,float> bold)=>MathF.Ceiling(regular(DialogueHintLead)+bold(DialogueHintKeys)+regular(DialogueHintTail));
+	public static float DialogueLeaveWidth(Func<string,float> regular,Func<string,float> bold)=>MathF.Ceiling(bold(DialogueLeaveKey)+regular(DialogueLeave[DialogueLeaveKey.Length..]));
+	// The HUD widgets a slab beside the visible HUD must clear from above, in canvas units.
+	public static IEnumerable<Vector4> DialogueObstacles(float width,float height)
+	{
+		HudLayout hud=HudLayout.Calculate(width,height);
+		return new[]{DialogueChatLine(width,height),hud.Region,hud.Objective,hud.Vitals,hud.Map,hud.Status,hud.XpPill,hud.CombatTarget};
+	}
+	// hintWidth and escWidth are the footer hints measured in the faces that draw them; a hint that cannot fit is dropped.
+	public static EmberDialogueLayout Dialogue(float width,float height,int titleRows,int roleRows,int storyRows,int bodyLines,float hintWidth,float escWidth)
+	{
+		DialogueType t=DialogueText(width,height);int cap=t.HeaderRows;
+		(float x,float w)=DialogueSpan(width,height);float inner=DialogueInner(width,height),header=DialogueHeaderWidth(width,height);
+		float nameHeight=Math.Clamp(titleRows,1,cap)*t.NameLine,roleHeight=Math.Clamp(roleRows,1,cap)*t.RoleLine,storyHeight=storyRows>0 ? Math.Clamp(storyRows,1,cap)*t.StoryLine : 0;
+		float names=nameHeight+2+roleHeight,headRow=t.Inline ? MathF.Max(t.Frame,names) : 0,head=t.Inline ? headRow+t.HeadGap : 0;
+		// The portrait column below the slab's content top: the frame less its lift, the gap, then name and role
+		float column=t.Inline ? 0 : t.Frame-t.Lift+t.HeadGap+names;
+		float story=storyHeight>0 ? storyHeight+4 : 0,grid=2*t.RowHeight+t.RowGap,tail=t.Gap+1+t.Gap+grid+t.Gap;
+		float bottom=height-t.Margin,top=t.Margin;
+		if(!t.Inline)
+		{
+			// Clear every HUD widget over the slab's span, plus the portrait's lift above the slab
+			float ceiling=0;foreach(Vector4 r in DialogueObstacles(width,height))if(r.Z>0 && r.W>0 && r.X<x+w && r.X+r.Z>x)ceiling=MathF.Max(ceiling,r.Y+r.W);
+			top=MathF.Max(top,ceiling+t.DockGap+MathF.Max(0,t.Lift-t.Pad));
+		}
+		float room=bottom-top-2*t.Pad-head-story-tail;
+		// The pager row is only reserved when the text needs more than one page; it is taller than the plain hint line.
+		int whole=Math.Max(1,(int)MathF.Floor((room-t.FooterLine)/t.BodyLine));
+		bool paged=bodyLines>whole;float footer=paged ? MathF.Max(t.Pager,t.FooterLine) : t.FooterLine;
+		int rows=paged ? Math.Max(1,(int)MathF.Floor((room-footer)/t.BodyLine)) : Math.Max(1,bodyLines);
+		float h=2*t.Pad+MathF.Max(head+story+rows*t.BodyLine+tail+footer,column),y=bottom-h,colX=x+t.Pad,textX=t.Inline ? colX : colX+t.Column+t.ColumnGap;
+		Vector4 frame=t.Inline ? new(colX,y+t.Pad+(headRow-t.Frame)/2,t.Frame,t.Frame) : new(colX+(t.Column-t.Frame)/2,y+t.Pad-t.Lift,t.Frame,t.Frame);
+		float inset=(t.Frame-t.Inner)/2,nameX=t.Inline ? colX+t.Frame+t.ColumnGap : colX,nameY=t.Inline ? y+t.Pad+(headRow-names)/2 : frame.Y+frame.W+t.HeadGap;
+		float bodyY=y+t.Pad+head+story,footerY=y+h-t.Pad-footer,gridY=footerY-t.Gap-grid,dividerY=gridY-t.Gap-1,half=(inner-t.RowGap)/2;
+		// Footer: the reply hint on the left, the pager in the middle when there are pages, "Esc to leave" on the right
+		Vector4 esc=new(textX+inner-escWidth,footerY,escWidth,footer),previous=default,page=default,next=default;float limit=esc.X-DialoguePagerGap;
+		if(paged)
+		{
+			// A narrow column tightens the page label and buttons first, then gives up the Esc hint (the key still works)
+			float label=DialoguePagerLabel,button=t.PagerButton,space=limit-textX;
+			if(2*button+2*DialoguePagerGap+label>space){label=MathF.Min(label,44);button=MathF.Max(40,MathF.Min(button,(space-2*DialoguePagerGap-label)/2));}
+			if(2*button+2*DialoguePagerGap+label>space){esc=default;limit=textX+inner;}
+			float pager=2*button+2*DialoguePagerGap+label,px=MathF.Max(textX,MathF.Min(textX+(inner-pager)/2,limit-pager));
+			previous=new(px,footerY,button,footer);page=new(px+button+DialoguePagerGap,footerY,label,footer);next=new(page.X+page.Z+DialoguePagerGap,footerY,button,footer);limit=px-DialoguePagerGap;
+		}
+		Vector4 hint=hintWidth>0 && textX+hintWidth<=limit ? new(textX,footerY,limit-textX,footer) : default;
+		return new(new(x,y,w,h),frame,new(frame.X+inset,frame.Y+inset,t.Inner,t.Inner),new(nameX,nameY,header,nameHeight),new(nameX,nameY+nameHeight+2,header,roleHeight),
+			new(textX,y+t.Pad+head,inner,storyHeight),new(textX,bodyY,inner,rows*t.BodyLine),rows,previous,page,next,new(textX,dividerY,inner,1),
+			new(textX,gridY,half,t.RowHeight),new(textX+half+t.RowGap,gridY,half,t.RowHeight),new(textX,gridY+t.RowHeight+t.RowGap,half,t.RowHeight),
+			hint,esc,new(0,0,width,height),DialogueChatLine(width,height),paged,t.Inline);
 	}
 }
+
+// Number keys answer in the game's order: 1 the story action, 2 About this place / Back to story, 3 Goodbye. Text entry
+// keeps its digits.
+public static class DialogueUiLogic
+{
+	public const int None=0,Action=1,About=2,Goodbye=3;
+	public static int Reply(bool one,bool two,bool three,bool typing)=>typing ? None : one ? Action : two ? About : three ? Goodbye : None;
+}
+
+// The conversation portrait's live camera: head and shoulders of the 1.75 m resident rig, seen level from the front. The
+// camera stands on the resident's facing (Atan2(x,z) degrees, the way OathmereClient turns actors) Distance away, so the
+// Fov spans Reach above and below Centre. A 256 texture covers the 210 px inner octagon at 1920x1080.
+public static class DialoguePortraitMath
+{
+	public const int TextureSize=256;
+	public const float Fov=30,Centre=1.55f,Reach=.32f;
+	public static float Distance=>Reach/MathF.Tan(Fov*MathF.PI/360);
+	// Camera position and yaw (PerspectiveCameraMath convention) for a resident standing at feet and facing facing degrees
+	public static (Vector3 Position,float Yaw) Pose(Vector3 feet,float facing)
+	{
+		float radians=facing*MathF.PI/180;
+		return (feet+new Vector3(MathF.Sin(radians)*Distance,Centre,MathF.Cos(radians)*Distance),facing);
+	}
+}
+
+// Dialogue type and spacing per tier: mockup name 18, role 12 (tracked .14em), speech 19 on 28, rows 16 on a 42 row, hints 13;
+// Pad is the left, top and bottom padding (the mockup's 18) and PadRight its 22. HeaderRows caps the name, role and story lines.
+// Cap is the slab's widest, Column the portrait column (Frame the octagon, Inner its backdrop, Lift how far it rises over the
+// padding), Badge the reply number diamond, Pager the pager row, DockGap the clearance to HUD widgets, Strip the chat line.
+// Inline is the tiny tier: the HUD hides and the small portrait sits beside the name.
+public readonly record struct DialogueType(float NameSize,float NameLine,float RoleSize,float RoleLine,float StorySize,float StoryLine,float BodySize,float BodyLine,float RowSize,float RowHeight,float FooterSize,float FooterLine,
+	float Margin,float Pad,float PadRight,float Gap,float RowGap,float HeadGap,int HeaderRows,
+	float Cap,float Column,float Frame,float Inner,float Lift,float ColumnGap,float Badge,float Pager,float PagerButton,float DockGap,float StripWidth,float StripHeight,bool Inline);
+public readonly record struct DialogueCopy(List<string> Name,List<string> Role,List<string> Story,List<string> Body);
+// Footer is the "Esc to leave" hint; Hint is the reply hint's room (empty when it does not fit); ChatLine is the collapsed chat.
+public readonly record struct EmberDialogueLayout(Vector4 Panel,Vector4 Frame,Vector4 Portrait,Vector4 Title,Vector4 Role,Vector4 Story,Vector4 Body,int BodyRows,Vector4 Previous,Vector4 Page,Vector4 Next,Vector4 Divider,
+	Vector4 Action,Vector4 About,Vector4 Close,Vector4 Hint,Vector4 Footer,Vector4 Vignette,Vector4 ChatLine,bool Paged,bool CoversHud);

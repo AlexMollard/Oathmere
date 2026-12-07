@@ -273,7 +273,7 @@ public sealed partial class OathmereClient
 		if(HoverItem!=previousHover || slot!=previousHoverSlot) {previousHover=HoverItem;previousHoverSlot=slot;hoverStarted=inventoryUiClock;tooltipScroll=0;}
 		InventoryActionHint=HoverItem.Length==0 || ContextOpen || inventoryGesture.Active ? "" : (slot<0 ? "Unequip" : InventoryUiLogic.IsEquipment(HoverItem) ? "Equip" : InventoryUiLogic.IsFood(HoverItem) ? "Eat" : "Use")+" "+ItemName(HoverItem)+" / right-click for more";
 		if(InventoryActionHint.Length>0) Ui.SetText(hoverText,InventoryActionHint);
-		bool show=HoverItem.Length>0 && !DialogueOpen && !MapExpanded && !SessionOpen && !AppearanceOpen && !SuppliesOpen && !ContextOpen && !inventoryGesture.Active && inventoryUiClock-hoverStarted>=.3f;
+		bool show=HoverItem.Length>0 && !DialogueCoversHud && !MapExpanded && !SessionOpen && !AppearanceOpen && !SuppliesOpen && !ContextOpen && !inventoryGesture.Active && inventoryUiClock-hoverStarted>=.3f;
 		// A worn piece on the Gear board gets RsGear's item card instead of the plain tooltip
 		bool card=show && GearOpen && gearSlot.Length>0 && Contains(wardrobeLayout.Board,HudPointer);
 		SetHudActive(tooltipPanel,show && !card);tooltipTitle.SetActive(show && !card);tooltipText.SetActive(show && !card);tooltipCanvas.SetActive(show);

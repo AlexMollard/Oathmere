@@ -242,7 +242,7 @@ public sealed partial class OathmereClient
 		if(!shellReady)return;
 		hiddenCanvas.SetActive(UiHidden);
 		if(UiHidden){canvas.SetActive(false);tooltipCanvas.SetActive(false);}
-		else if(!canvas.ActiveInHierarchy && !AppearanceOpen && !DialogueOpen)canvas.SetActive(true);
+		else if(!canvas.ActiveInHierarchy && !AppearanceOpen && !DialogueCoversHud)canvas.SetActive(true);
 	}
 	private bool PointerOnRestore()=>UiHidden && shellReady && Contains(HudShortcuts.RestoreButton(HudLayout.Calculate(HudWidth,HudHeight)),HudPointer);
 	private bool PointerOnHudShell()
@@ -269,10 +269,11 @@ public sealed partial class OathmereClient
 		if(ribbonShown && Ui.WasActivated(hideRibbon)){SetUiHidden(true);return true;}
 		if(HudShortcuts.OpensMenu(escape,shift,focused,layerOpen,UiHidden)){CancelInventoryGesture();SessionOpen=true;SetSkillsOpen(false);BackpackOpen=false;Ui.ClearFocus();return true;}
 		// Unlike tab clicks, B and G also switch between compact's full-screen Skills/Journal/Gear/Backpack sheets, as K and J do.
-		bool panels=!ContextOpen && !DialogueOpen && !AppearanceOpen && !(CompactHud && (RecipeOpen || SuppliesOpen || SessionOpen || MapExpanded));
+		// During a conversation B, G and P act as their ribbon buttons do; a board they open closes the conversation
+		bool panels=!ContextOpen && !DialogueCoversHud && !AppearanceOpen && !(CompactHud && (RecipeOpen || SuppliesOpen || SessionOpen || MapExpanded));
 		if(HudShortcuts.Panel(Input.IsKeyPressed(Key.B),typing,UiHidden) && panels){if(CompactHud && GearOpen)ToggleGear();ActivateBagTab();return true;}
 		if(HudShortcuts.Panel(Input.IsKeyPressed(Key.G),typing,UiHidden) && panels && wardrobeReady && !MapExpanded){CloseStationRecipes();ToggleGear();return true;}
-		bool partyKey=HudShortcuts.Panel(Input.IsKeyPressed(Key.P),typing,UiHidden) && !ContextOpen && !DialogueOpen && !AppearanceOpen;
+		bool partyKey=HudShortcuts.Panel(Input.IsKeyPressed(Key.P),typing,UiHidden) && !ContextOpen && !DialogueCoversHud && !AppearanceOpen;
 		if(Connected && (partyKey || ribbonShown && Ui.WasActivated(partyRibbon))){PartyRosterOpen=!PartyRosterOpen;ReleaseSocialFocus();return true;}
 		if(ribbonShown && Ui.WasActivated(atlasRibbon)){SetMapExpanded(!MapExpanded);return true;}
 		// Presses on the dock tabs fall through to their press handlers; PointerOnHud keeps ribbon gaps off the world.
@@ -309,7 +310,7 @@ public sealed partial class OathmereClient
 	private void UpdateXpPill(HudLayout hud)
 	{
 		Vector4 pill=hud.XpPill;int skill=xpPill.Skill;
-		bool visible=skill>=0 && skill<4 && Connected && pill.Z>0 && !CompactFullModal && !MapExpanded && !DialogueOpen && !SessionOpen && !(hud.Compact && ActivityExpanded);
+		bool visible=skill>=0 && skill<4 && Connected && pill.Z>0 && !CompactFullModal && !MapExpanded && !DialogueCoversHud && !SessionOpen && !(hud.Compact && ActivityExpanded);
 		foreach(Entity e in new[]{xpPanel,xpSocket,xpName,xpValue,xpTrack,xpFill})e.SetActive(visible);
 		xpIcon.SetActive(false);xpGain.SetActive(visible && xpPill.GainRemaining>0);
 		if(!visible){XpPillText="";return;}

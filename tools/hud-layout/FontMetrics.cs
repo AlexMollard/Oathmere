@@ -16,12 +16,13 @@ internal sealed class FontMetrics
 			if(!float.IsFinite(advance) || advance<0 || !advances.TryAdd((int)code,advance))throw new InvalidDataException("Invalid glyph advance");
 		}
 	}
-	public float Width(string text,float font)
+	// Tracking follows the engine's MeasureTextWidth: spacing after every glyph the font has.
+	public float Width(string text,float font,float spacing=0)
 	{
 		float maximum=0,line=0;foreach(Rune rune in text.EnumerateRunes())
 		{
 			if(rune.Value=='\n'){maximum=Math.Max(maximum,line);line=0;}
-			else if(advances.TryGetValue(rune.Value,out float advance))line+=advance*font;
+			else if(advances.TryGetValue(rune.Value,out float advance))line+=advance*font+spacing;
 		}
 		return Math.Max(maximum,line);
 	}

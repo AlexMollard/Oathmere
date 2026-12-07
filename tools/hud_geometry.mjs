@@ -41,11 +41,14 @@ export function contextGeometry(size,pointer,rows,metadata={},scale=process.env.
 export function dialogueGeometry(size,copy,scale=process.env.OATHMERE_HUD_SCALE || 1){
  hudGeometry(size,scale);
  const gameScripts=path.resolve(process.env.OATHMERE_LAYOUT_SCRIPTS || path.join(root,'game/scripts'));
- const descriptor={...copy,titleFont:path.resolve(gameScripts,'../assets/fonts/Cinzel.fontcurves'),bodyFont:path.join(root,'engine/AetherCore/resources/fonts/Roboto-Regular.fontcurves')};
+ // titleFont/bodyFont serve older package sources; Ember dialogue sources measure in the Metamorphous and Source Sans 3 faces they draw.
+ const font=name=>path.resolve(gameScripts,'../assets/fonts/'+name+'.fontcurves');
+ const descriptor={...copy,titleFont:font('Cinzel'),bodyFont:path.join(root,'engine/AetherCore/resources/fonts/Roboto-Regular.fontcurves'),
+  headingFont:font('Metamorphous'),regularFont:font('SourceSans3-Regular'),boldFont:font('SourceSans3-Bold'),semiBoldFont:font('SourceSans3-SemiBold')};
  for(const key of ['speaker','role','story','body'])if(typeof descriptor[key]!=='string'||descriptor[key].length>8192)throw new Error('Bounded authored dialogue text required');
  const result=invoke(size,scale,{dialogue:descriptor}).dialogue;
  if(!result)throw new Error('The selected package source does not support authored dialogue geometry');
- return {...result,fonts:{title:descriptor.titleFont,body:descriptor.bodyFont}};
+ return {...result,fonts:{title:descriptor.titleFont,body:descriptor.bodyFont,heading:descriptor.headingFont,regular:descriptor.regularFont,bold:descriptor.boldFont,semiBold:descriptor.semiBoldFont}};
 }
 
 // Party board controls for a roster ({names,invites,inParty}); names are measured in the shipped Source Sans 3 Bold.

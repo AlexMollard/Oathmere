@@ -6,7 +6,7 @@ public sealed partial class OathmereClient
 	public float ScreenWidth=1280,ScreenHeight=720,HudScale=1;
 	private HudViewport hudViewport=HudViewport.FromScreen(new(1280,720));
 	private bool hudViewportChanged;
-	private bool CompactFullModal=>CompactHud && (RecipeOpen || SkillsOpen || JournalOpen || DialogueOpen || GearOpen || AppearanceOpen || SuppliesOpen || SessionOpen || MapExpanded);
+	private bool CompactFullModal=>CompactHud && (RecipeOpen || SkillsOpen || JournalOpen || DialogueCoversHud || GearOpen || AppearanceOpen || SuppliesOpen || SessionOpen || MapExpanded);
 	private bool CompactOverlay=>CompactHud && (BackpackOpen || CompactFullModal);
 	private void UpdateDockVisibility()
 	{
@@ -21,7 +21,8 @@ public sealed partial class OathmereClient
 	}
 	private void PrioritizeCompactDanger()
 	{
-		if(!CompactFullModal || !WardenLocalThreat || WardenAttackPhase!="windup")return;
+		// A compact conversation no longer hides the HUD, but the warden's windup still closes it
+		if(!(CompactFullModal || CompactHud && DialogueOpen) || !WardenLocalThreat || WardenAttackPhase!="windup")return;
 		if(DialogueOpen){if(storyPending>0)SendCommand("stop");CloseDialogue();}
 		SessionOpen=false;BackpackOpen=false;CloseStationRecipes();ResetWardrobe();SetMapExpanded(false);SetSkillsOpen(false);Ui.ClearFocus();
 	}
@@ -44,7 +45,7 @@ public sealed partial class OathmereClient
 		CancelInventoryGesture();
 		if(ContextOpen){CloseContext();contextClosedForResize=true;}
 		hudViewport=next;ScreenWidth=size.X;ScreenHeight=size.Y;HudScale=next.Scale;
-		ConfigureHudCanvas(canvas);ConfigureHudCanvas(dialogueCanvas);ConfigureHudCanvas(tooltipCanvas);ConfigureHudCanvas(appearanceCanvas);ConfigureHudCanvas(hiddenCanvas);
+		ConfigureHudCanvas(canvas);ConfigureHudCanvas(dialogueCanvas);ConfigureHudCanvas(dialogueBackdrop);ConfigureHudCanvas(tooltipCanvas);ConfigureHudCanvas(appearanceCanvas);ConfigureHudCanvas(hiddenCanvas);
 		minimapLayoutWidth=0;dialogueLayoutWidth=-1;skillHudState=null;
 		LayoutHud(next.Size.X,next.Size.Y);
 	}

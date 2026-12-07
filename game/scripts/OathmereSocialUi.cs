@@ -144,7 +144,7 @@ public sealed partial class OathmereClient
 		ChatEditing=Ui.IsEditing(chatInput);ChatMessageCount=social.Messages.Count;
 		if(Feedback.Length>0 && Feedback!=socialLastFeedback){socialLastFeedback=Feedback;social.AddSystem(Feedback);}
 		feedbackHeading.SetActive(false);messageText.SetActive(false);
-		if(socialDockModal!=SocialModalOpen || socialDockFullscreen!=(MapExpanded || AppearanceOpen) || chatLayout.Reading!=(ChatReaderActive && !ChatCollapsed))LayoutSocialHud();
+		if(socialDockModal!=SocialModalOpen || socialDockFullscreen!=(MapExpanded || AppearanceOpen || DialogueOpen) || chatLayout.Reading!=(ChatReaderActive && !ChatCollapsed))LayoutSocialHud();
 		bool visible=socialDock.Visible,history=socialDock.HistoryVisible;
 		SetHudActive(bottomPanel,visible);chatLog.SetActive(history && !ChatCollapsed);chatInput.SetActive(visible);SetHudActive(chatExpand,history && !ChatCollapsed);
 		SetHudActive(chatCollapse,history);chatCollapseIcon.SetActive(history);

@@ -7,18 +7,22 @@ public sealed partial class OathmereClient
 {
 	private sealed class HudSkin
 	{
-		public Entity Body,Label,Trim,Shadow,Highlight,Grain;public Entity[] Studs=Array.Empty<Entity>();
-		public bool Button,Primary,Danger,Selected,Enabled=true,ShowStuds,Flat,TopStuds,BoldLabel=true,OuterRing,ForgeStuds;
+		public Entity Body,Label,Trim,Shadow,Highlight,Grain,Badge,BadgeText;public Entity[] Studs=Array.Empty<Entity>();
+		public bool Button,Primary,Danger,Selected,Enabled=true,ShowStuds,Flat,TopStuds,BoldLabel=true,OuterRing,ForgeStuds,AllStuds,Row,Quiet;
+		public float RowSize=16,BadgeSize;
 		// RsChat carries studs on its top corners only; studs 0 and 1 are the top pair. Corners run TL, TR, BR, BL.
-		public bool StudShown(int corner)=>ShowStuds && (!TopStuds || corner<2) && (!ForgeStuds || corner!=1);
+		public bool StudShown(int corner)=>ShowStuds && (!TopStuds || corner<2) && (!ForgeStuds || AllStuds || corner!=1);
 		public IEnumerable<Entity> Layers()
 		{
 			yield return Shadow;yield return Trim;yield return Body;yield return Highlight;
 			if(Grain.IsValid) yield return Grain;
 			if(Button) yield return Label;
+			if(Badge.IsValid){yield return Badge;yield return BadgeText;}
 		}
 	}
 	private readonly Dictionary<Entity,HudSkin> hudSkins=new();
+	// RsDialogue's lit number diamond ink (#291101)
+	private static readonly Vector4 RowBadgeInk=new(41/255f,17/255f,1/255f,1);
 	private Entity healthTrack,healthFill,weaponSocket,coinsText,levelUpPanel,vitalsPanel,playerNameText;
 	private void Skin(Entity entity,bool button=false,string label="")
 	{
@@ -73,6 +77,20 @@ public sealed partial class OathmereClient
 		if(skin.Button)
 		{
 			Put(skin.Trim,rect);Put(skin.Body,HudTheme.ButtonBody(rect));Put(skin.Highlight,HudTheme.ButtonHighlight(rect));
+			// RsDialogue response rows: left-aligned text at the mockup's 10 unit padding and the tier's row size; a numbered row
+			// carries its diamond badge (24 units at desktop) in the padding, the text 10 units after it
+			if(skin.Row)
+			{
+				float badge=skin.BadgeSize,k=badge/24,inset=skin.Badge.IsValid ? 1+20*k+badge : 10;
+				Put(skin.Label,new(rect.X+inset,rect.Y,MathF.Max(0,rect.Z-inset-10),rect.W));Ui.SetFontSize(skin.Label,skin.RowSize);
+				if(skin.Badge.IsValid)
+				{
+					Vector2 centre=new(rect.X+1+10*k+badge/2,rect.Y+rect.W/2);
+					Put(skin.Badge,new(centre.X-badge/2,centre.Y-badge/2,badge,badge));
+					Put(skin.BadgeText,new(centre.X-badge/2,centre.Y-badge/2,badge,badge));Ui.SetFontSize(skin.BadgeText,MathF.Round(13*k));
+				}
+				return;
+			}
 			Put(skin.Label,HudTheme.ButtonLabel(rect));Ui.SetFontSize(skin.Label,HudHeight<570 ? HudTheme.CompactButtonFont : HudTheme.ButtonFont);
 			return;
 		}
@@ -141,6 +159,28 @@ public sealed partial class OathmereClient
 	{
 		if(hudSkins.TryGetValue(panel,out HudSkin? skin)){skin.ForgeStuds=true;skin.OuterRing=ringOutside;}
 	}
+	// RsDialogue's slab: the Gear ring outside the box, a stud on all four corners, and no hammered grain.
+	private void StyleDialogueSlab(Entity panel)
+	{
+		if(!hudSkins.TryGetValue(panel,out HudSkin? skin))return;
+		skin.ForgeStuds=skin.OuterRing=skin.AllStuds=true;Ui.SetImageColor(skin.Grain,Vector4.Zero);
+	}
+	// RsDialogue response rows: a 1 unit outline over a dark wash; the lit row (the story action, hover or focus) takes the ember gradient and glow.
+	// A key ("1") adds the reply's number diamond of the given size, created once on the canvas being built.
+	private void StyleDialogueRow(Entity entity,float size,bool quiet,string key="",float badge=0)
+	{
+		if(!hudSkins.TryGetValue(entity,out HudSkin? skin))return;
+		skin.RowSize=size;skin.Quiet=quiet;skin.BadgeSize=badge;if(skin.Row)return;
+		if(key.Length>0)
+		{
+			// A four-sided polygon with a vertex down is the mockup's diamond (a rotated square drew round in native QA)
+			skin.Badge=hudWidgets.Own(Ui.CreateImage(canvas));Ui.SetImageShape(skin.Badge,UiImageShape.Polygon,new(4,45,0,0));
+			skin.BadgeText=hudWidgets.Own(Ui.CreateText(canvas,key));Ui.SetFont(skin.BadgeText,HudTheme.BoldFont);Ui.SetTextAlign(skin.BadgeText,UiHAlign.Center,UiVAlign.Middle);Ui.SetTextWrap(skin.BadgeText,false);
+		}
+		skin.Row=true;skin.BoldLabel=false;Ui.SetFont(skin.Label,HudTheme.BodyFont);Ui.SetTextAlign(skin.Label,UiHAlign.Left,UiVAlign.Middle);Ui.SetTextShadow(skin.Label,Vector4.Zero,Vector2.Zero);
+		Ui.SetImageColor(skin.Shadow,Vector4.Zero);Ui.SetImageColor(skin.Trim,Vector4.Zero);Ui.SetImageColor(skin.Highlight,Vector4.Zero);
+		Ui.SetImageCornerRadius(skin.Shadow,3);Ui.SetImageCornerRadius(skin.Trim,3);Ui.SetImageCornerRadius(skin.Body,2);
+	}
 	// Text tabs without chrome (RsChat channels): a faint ember wash marks hover and selection.
 	private void StyleFlat(Entity entity)
 	{
@@ -159,6 +199,19 @@ public sealed partial class OathmereClient
 			Ui.SetTextColor(skin.Label,!enabled ? HudTheme.Muted : selected ? HudTheme.TextBright : hover || focus ? HudTheme.Text : HudTheme.Muted);
 			// RsChat's active tab is 700, the others 600
 			if(skin.BoldLabel!=selected){skin.BoldLabel=selected;Ui.SetFont(skin.Label,selected ? HudTheme.BoldFont : HudTheme.SemiBoldFont);}
+			return;
+		}
+		if(skin.Row)
+		{
+			static Vector4 Ember(float alpha)=>new(HudTheme.Accent.X,HudTheme.Accent.Y,HudTheme.Accent.Z,alpha);
+			bool lit=enabled && (skin.Primary || hover || focus);
+			Ui.SetImageStroke(skin.Trim,1,lit ? HudTheme.Accent : HudTheme.Outer);Ui.SetImageShadow(skin.Shadow,lit ? Ember(.3f) : Vector4.Zero,Vector2.Zero,10);
+			if(lit){Ui.SetImageColor(skin.Body,Vector4.One);Ui.SetImageGradient(skin.Body,UiGradient.Linear,Ember(pressed ? .3f : .2f),Ember(.04f),90);}
+			else{Ui.SetImageGradient(skin.Body,UiGradient.None,Vector4.Zero,Vector4.Zero);Ui.SetImageColor(skin.Body,pressed ? HudTheme.Pressed : new(11/255f,7/255f,6/255f,.45f));}
+			Ui.SetTextColor(skin.Label,!enabled || skin.Quiet && !lit ? HudTheme.Muted : lit ? HudTheme.TextBright : HudTheme.MenuText);
+			if(skin.BoldLabel!=lit){skin.BoldLabel=lit;Ui.SetFont(skin.Label,lit ? HudTheme.SemiBoldFont : HudTheme.BodyFont);}
+			// The number diamond lights with its row: ember with dark ink, else iron with the row's text colour
+			if(skin.Badge.IsValid){Ui.SetImageColor(skin.Badge,lit ? HudTheme.Accent : HudTheme.Trim);Ui.SetTextColor(skin.BadgeText,lit ? RowBadgeInk : enabled ? HudTheme.MenuText : HudTheme.Muted);}
 			return;
 		}
 		Vector4 rest=skin.Danger ? HudTheme.Danger : selected ? HudTheme.Selected : skin.Primary ? HudTheme.Primary : HudTheme.Body;

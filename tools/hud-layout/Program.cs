@@ -100,6 +100,22 @@ gear=new{panel=Rect(wardrobe.Board),slotRects=Enumerable.Range(0,5).Select(i=>Re
 if(request.RootElement.TryGetProperty("dialogue",out JsonElement copy))
 {
 	string Text(string name)=>copy.GetProperty(name).GetString() ?? "";
+#if EMBER_DIALOGUE
+	// Measured in the faces and tracking that draw: untracked heading name, tracked Bold role, SemiBold story title, Regular
+	// speech, and the footer hints in Regular with Bold keys (StoryPanelLayout.WrapDialogue, as the game).
+	FontMetrics heading=new(Text("headingFont")),bold=new(Text("boldFont")),semiBold=new(Text("semiBoldFont")),regular=new(Text("regularFont"));
+	DialogueType type=StoryPanelLayout.DialogueText(w/scale,h/scale);
+	string title=StoryPanelLayout.DialogueRole(Text("role"));
+	var wrapped=StoryPanelLayout.WrapDialogue(w/scale,h/scale,Text("speaker"),title,Text("story"),Text("body"),value=>heading.Width(value,type.NameSize),value=>bold.Width(value,type.RoleSize,type.RoleSize*HudTheme.TownTracking),
+		value=>semiBold.Width(value,type.StorySize),value=>regular.Width(value,type.BodySize));
+	float Regular(string value)=>regular.Width(value,type.FooterSize);
+	float Bold(string value)=>bold.Width(value,type.FooterSize);
+	var ember=StoryPanelLayout.Dialogue(w/scale,h/scale,wrapped.Name.Count,wrapped.Role.Count,wrapped.Story.Count,wrapped.Body.Count,StoryPanelLayout.DialogueHintWidth(Regular,Bold),StoryPanelLayout.DialogueLeaveWidth(Regular,Bold));
+	dialogue=new{panel=Rect(ember.Panel),body=Rect(ember.Body),action=Center(ember.Action),about=Center(ember.About),close=Center(ember.Close),previous=Center(ember.Previous),next=Center(ember.Next),
+		pages=StoryPanelLayout.Pages(wrapped.Body,ember.BodyRows),bodyLines=wrapped.Body.Count,bodyRows=ember.BodyRows,paged=ember.Paged,role=title,nameLines=wrapped.Name.Count,roleLines=wrapped.Role.Count,
+		title=Rect(ember.Title),roleRect=Rect(ember.Role),story=Rect(ember.Story),divider=Rect(ember.Divider),footer=Rect(ember.Footer),hint=Rect(ember.Hint),actionRect=Rect(ember.Action),aboutRect=Rect(ember.About),closeRect=Rect(ember.Close),
+		frame=Rect(ember.Frame),portrait=Rect(ember.Portrait),chatLine=Rect(ember.ChatLine),coversHud=ember.CoversHud,previousRect=Rect(ember.Previous),nextRect=Rect(ember.Next)};
+#else
 	FontMetrics titleMetrics=new(Text("titleFont")),bodyMetrics=new(Text("bodyFont"));
 	bool compact=hud.Compact;float inner=MathF.Min(520,w/scale-24)-(compact ? 24 : 32),font=StoryPanelLayout.Font(compact),line=StoryPanelLayout.LineHeight(compact);
 	List<string> Wrap(string text,bool title=false)=>ChatUiLogic.WrapMeasured(text,inner,value=>(title ? titleMetrics : bodyMetrics).Width(value,title ? (compact ? 16 : 20) : font));
@@ -108,6 +124,7 @@ if(request.RootElement.TryGetProperty("dialogue",out JsonElement copy))
 	if(titles.Count>2)body=speaker+"\n\n"+body;if(roles.Count>2)body=role+"\n\n"+body;if(stories.Count>2)body=story+"\n\n"+body;
 	var lines=Wrap(body);var layout=StoryPanelLayout.Dialogue(w/scale,h/scale,titles.Count,roles.Count,story.Length==0 ? 0 : stories.Count,lines.Count);
 	dialogue=new{panel=Rect(layout.Panel),body=Rect(layout.Body),action=Center(layout.Action),about=Center(layout.About),close=Center(layout.Close),previous=Center(layout.Previous),next=Center(layout.Next),pages=StoryPanelLayout.Pages(lines,(int)MathF.Floor(layout.Body.W/line)),bodyLines=lines.Count};
+#endif
 }
 if(request.RootElement.TryGetProperty("context",out JsonElement menu))
 {

@@ -12,7 +12,14 @@ public sealed partial class OathmereClient
 		Entity[] persistent={topPanel=Ui.CreateImage(canvas),titleText=Ui.CreateText(canvas,"Willowmere"),adventurePanel=Ui.CreateImage(canvas),adventureText=Ui.CreateText(canvas,"Gather logs"),statusText=Ui.CreateText(canvas,"Online"),vitalsPanel=Ui.CreateImage(canvas),playerNameText=Ui.CreateText(canvas,"Rowan"),healthText=Ui.CreateText(canvas,"100 HP"),healthTrack=Ui.CreateImage(canvas),healthFill=Ui.CreateImage(canvas),weaponSocket=Ui.CreateImage(canvas)};
 		Entity[] tabs={bagToggle,skillsToggle,journalToggle,gearToggle};
 		void Reset(){SkillsOpen=JournalOpen=DialogueOpen=SessionOpen=GearOpen=AppearanceOpen=SuppliesOpen=MapExpanded=BackpackOpen=false;Input.Left=Input.K=Input.Escape=false;Ui.Activated=null;}
-		Action[] modes={()=>SkillsOpen=true,()=>JournalOpen=true,()=>DialogueOpen=true,()=>SessionOpen=true,()=>GearOpen=true,()=>AppearanceOpen=true,()=>SuppliesOpen=true,()=>MapExpanded=true};
+		// A conversation keeps the compact HUD up beside its slab (Ember dialogue decision 3); only the tiny tier hides it
+		Reset();DialogueOpen=true;UpdateDockVisibility();
+		foreach(Entity entity in persistent)Check(Active(entity),"a compact conversation keeps every persistent panel and text binding visible");
+		foreach(Entity entity in tabs)Check(Active(entity),"a compact conversation keeps the tab row usable");
+		WardenLocalThreat=true;WardenAttackPhase="windup";PrioritizeCompactDanger();Check(!DialogueOpen,"the warden's windup still closes a compact conversation");WardenLocalThreat=false;WardenAttackPhase="idle";
+		HudWidth=426.6667f;HudHeight=240;Reset();DialogueOpen=true;UpdateDockVisibility();Check(CompactFullModal && !Active(vitalsPanel) && !Active(bagToggle),"the tiny tier still hides the HUD behind the conversation");
+		HudWidth=640;HudHeight=360;
+		Action[] modes={()=>SkillsOpen=true,()=>JournalOpen=true,()=>SessionOpen=true,()=>GearOpen=true,()=>AppearanceOpen=true,()=>SuppliesOpen=true,()=>MapExpanded=true};
 		foreach(Action mode in modes)
 		{
 			Reset();mode();UpdateDockVisibility();
