@@ -56,7 +56,19 @@ class GroundGrassChecks(unittest.TestCase):
     self.assertLess(sum(len(b) for b in asset.buffers),16*1024*1024)
   descriptor=tomllib.loads(grass.scene_descriptor(self.world))['entities'][0]
   self.assertNotIn('mesh',descriptor);s=descriptor['grass'];self.assertTrue(s['surface_mask'])
-  self.assertLessEqual((math.ceil(s['chunk_size']/s['spacing'])+2)**2,262144)
-  self.assertLessEqual((2*math.ceil((s['draw_distance']+1.5)/s['chunk_size'])+3)**2*3,65536)
+  self.assertGreaterEqual(s['spacing'],.1,'Engine grass validation floor')
+
+ def test_full_density_reaches_the_player_and_rings_fit_the_tile_pool(self):
+  s=tomllib.loads(grass.scene_descriptor(self.world))['entities'][0]['grass']
+  self.assertGreater(s['lod_distances'][0],18*math.cos(math.radians(42))+3,'Default orbit keeps the player inside the full-density ring')
+  _,colors,_=grass.surface(self.world);mask=sum(c[0] for c in colors)/len(colors)
+  self.assertGreater(mask,.65,'Typical meadow is a full sward, not scattered blades')
+  # Mirrors GrassRingLayout: rings double from lod_distances.x until one reaches the draw distance, at most 8
+  r0,spacing,far=s['lod_distances'][0],s['spacing'],s['draw_distance'];rings=1
+  while rings<8 and r0*2**(rings-1)<far:rings+=1
+  self.assertGreaterEqual(r0*2**(rings-1),far,'Outermost ring reaches the draw distance')
+  # Each ring's 32-cell tiles scale with its spacing, so every ring needs about the same tile count; the pool holds 1024
+  tiles=sum(math.pi*((min(r0*2**k,far) if k+1<rings else far)/(32*spacing*2**k)+math.sqrt(2))**2 for k in range(rings))
+  self.assertLess(tiles,1024,'Selected tiles fit the engine grass pool without dropping far rings')
 
 if __name__=='__main__':unittest.main()

@@ -17,6 +17,8 @@ def growth(x,z,world,elevation=None):
  if elevation is None:elevation=triangulated_ground_height(x,z,world)
  biome=world_biomes.sample(world,x,z,elevation)
  density=biome['grassDensity']*(.85+.15*math.sin(x*.13+math.sin(z*.11)))*(1-worn*.90)
+ # Lift mid densities toward a full sward; bare (0) and lush (1) ground keep their ends
+ density=1-(1-max(0,min(1,density)))**2
  dryness=.04+worn*.08*(1-biome['wetlandWeight']*.8)+max(0,.78-biome['moisture'])*.35
  return (max(0,min(1,density)),.78+.12*math.sin(z*.09-x*.06),max(0,min(1,dryness)),1)
 
@@ -74,13 +76,15 @@ def generate(assets,world):
  write_model(Path(assets)/'models/GrassExclusions.gltf',exclusions(world))
 
 def scene_descriptor(world):
+ # Engine camera rings: each ring halves density and doubles reach from lod_distances.x, the last ends at the draw
+ # distance. The camera orbits ~13m behind the player, so the full-density ring must reach past the player
  b=world['bounds']
- return '\n[[entities]]\nname = "Living ground cover"\n[entities.grass]\nsurface_mesh = "project://assets/models/GrassGrowth.gltf"\nexclusion_mesh = "project://assets/models/GrassExclusions.gltf"\nregion_min = '+json.dumps([b['minX'],b['minZ']])+'\nregion_max = '+json.dumps([b['maxX'],b['maxZ']])+'''\nspacing = 0.32
-chunk_size = 8.0
-height_range = [0.18,0.36]
-blade_width = 0.035
-lod_distances = [10.0,20.0]
-draw_distance = 28.0
+ return '\n[[entities]]\nname = "Living ground cover"\n[entities.grass]\nsurface_mesh = "project://assets/models/GrassGrowth.gltf"\nexclusion_mesh = "project://assets/models/GrassExclusions.gltf"\nregion_min = '+json.dumps([b['minX'],b['minZ']])+'\nregion_max = '+json.dumps([b['maxX'],b['maxZ']])+'''\nspacing = 0.1
+height_range = [0.24,0.44]
+blade_width = 0.065
+far_width = 8.0
+lod_distances = [20.0,26.0]
+draw_distance = 160.0
 wind_strength = 0.35
 surface_mask = true
 seed = 173
