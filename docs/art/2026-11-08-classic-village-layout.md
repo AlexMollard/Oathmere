@@ -1,7 +1,7 @@
 # Willowmere classic-village layout
 
-Pog Champ, this is the original procedural world-art contract for the classic
-village overhaul. It uses broad olive/earth colours and faceted forms inspired by
+This is the original procedural world-art contract for the classic village
+overhaul. It uses broad olive/earth colours and faceted forms inspired by
 early online RPG readability; it contains no copied RuneScape artwork.
 
 ## Canonical map
