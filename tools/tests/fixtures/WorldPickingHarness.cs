@@ -31,7 +31,7 @@ public sealed partial class OathmereClient
  bool TrySocialLabel(out int id){id=labelledPlayer;return id!=0;}
  /* SOCIAL_BODY */
  bool TryResident(int id,out Actor? actor){actor=null;return false;}string ResidentDescription(int id)=>"";
- void PickResidents(Action<Vector3,int,string,string,float> candidate){}string ItemName(string id)=>id;string ItemExamine(string id)=>id;
+ void PickResidents(Action<Vector3,int,string,string,float,Vector3> candidate){}string ItemName(string id)=>id;string ItemExamine(string id)=>id;
  void AddSpecialtyActions(int id,List<MenuAction> actions){if(id==602)actions.Add(new("Forge tempered sword","work","tempered_sword",602));}
  void OpenContext(string heading,List<MenuAction> actions){title=heading;opened=actions;}
  bool TryGround(Vector2 pointer,out Vector2 point){point=Vector2.Zero;return true;}
@@ -83,6 +83,8 @@ public sealed partial class OathmereClient
    OpenWorldMenu();Check(title=="Behind player"&&!opened.Any(a=>a.Command.StartsWith("social-")),"occluded body cannot borrow social context");
    labelledPlayer=999;Pick();OpenWorldMenu();Check(hoverTarget==999&&title=="Remote torso"&&opened.Count(a=>a.Command=="social-invite")==1,"explicit player label retains priority over nearer wall");
    labelledPlayer=0;scenery.Clear();actors.Clear();
+   Vector3 guideHome=guide.Target;guide.Target=new(11.75f,0,-3.75f);Point(guide.Target+new Vector3(.3f,.1f,0),density);Pick();
+   Check(hoverTarget==guideId&&hoverCommand=="talk","clicking an NPC's feet hits its body, not only a circle at its chest");guide.Target=guideHome;
   }
   // Each independently authored physical proxy keeps its collision identity but
   // resolves one functional target, even when the same-ID visual bound overlaps.
@@ -140,6 +142,8 @@ public sealed partial class OathmereClient
   Check(TryPickWorldVolume(new(.4f,.26f,0),Vector3.UnitZ,out picked)&&picked.Target==4&&picked.Command=="","depleted visible ore stays Examine only");ore.Depleted=false;
   Resource tree=new(){Id=1,Kind="tree",Name="Willow",Position=new(0,0,3),PickHalfX=1.5f,PickHalfZ=1.5f,PickHeight=5.8f};resources.Add(tree);resourcesById[1]=tree;ore.Position=new(1.1f,0,6);
   Check(TryPickWorldVolume(new(1.1f,1,0),Vector3.UnitZ,out picked)&&picked.Target==1,"opaque canopy blocks ore");
+  Check(float.IsPositiveInfinity(picked.OcclusionDistance),"canopy foliage picks the tree without hiding the actors working beside it");
+  Check(TryPickWorldVolume(new(0,1,0),Vector3.UnitZ,out picked)&&picked.Target==1&&MathF.Abs(picked.OcclusionDistance-2.6f)<.001f,"the trunk inside a visible canopy still hides what stands behind it");
   tree.CanopyHidden=true;Check(TryPickWorldVolume(new(1.1f,1,0),Vector3.UnitZ,out picked)&&picked.Target==4,"hidden canopy does not block ore");
   Check(TryPickWorldVolume(new(0,1,0),Vector3.UnitZ,out picked)&&picked.Target==1,"visible trunk still blocks");
   tree.Depleted=true;Check(TryPickWorldVolume(new(.2f,.2f,0),Vector3.UnitZ,out picked)&&picked.Target==1&&picked.Command=="","visible stump remains selectable");

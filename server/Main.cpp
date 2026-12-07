@@ -224,8 +224,9 @@ int main(int argc, char** argv)
 				world.Tick();
 				++simulationTicks;
 				peakPlayers = std::max(peakPlayers, static_cast<std::uint64_t>(world.PlayerCount()));
-				if (savePending || world.TickCount() % 100 == 0) { world.Save(options.data); savePending = false; }
 				// Reconnect credentials are durable before clients receive their welcome.
+				const bool welcomeSave = !welcomes.empty();
+				if (welcomeSave) { world.Save(options.data); savePending = false; }
 				for (const auto& [peer, generation, bytes] : welcomes)
 				{
 					const auto current = peers.find(peer);
@@ -253,6 +254,8 @@ int main(int argc, char** argv)
 				}
 				for (auto* peer : stale) { drop(peer); }
 				enet_host_flush(host.get());
+				// Routine saves follow the flush so their disk write never delays this tick's snapshots
+				if (savePending || (!welcomeSave && world.TickCount() % 100 == 0)) { world.Save(options.data); savePending = false; }
 				const double elapsed = std::chrono::duration<double, std::micro>(Clock::now() - tickStart).count();
 				totalTickUs += elapsed;
 				maximumTickUs = std::max(maximumTickUs, elapsed);

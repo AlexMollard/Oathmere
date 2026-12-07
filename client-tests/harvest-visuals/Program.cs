@@ -14,8 +14,10 @@ public sealed partial class OathmereClient
 		public float PickHalfX,PickHalfZ,PickRadius,PickHeight,TrunkHeight,TrunkHalfX,TrunkHalfZ,GatherReach;
 		public readonly List<HarvestPart> Leaves=new(),Trunks=new();
 		public HarvestPart? StumpVisual;
+		public readonly Queue<(int Tick,bool Available,int Remaining)> PendingStates=new();
 	}
 	private sealed class Actor {public Entity Entity;}
+	private readonly SnapshotTimeline presentationTime=new();
 	private readonly List<Resource> resources=new();
 	private readonly Dictionary<int,Actor> actors=new();
 	private bool Connected;
@@ -120,6 +122,13 @@ public sealed partial class OathmereClient
 			bool rejected=false;try{client.Bind("{\"id\":"+id+",\"visual\":\"woodland\"}",ground);}catch(InvalidOperationException){rejected=true;}
 			Check(rejected,"partial pairs or missing intermediate LOD cannot leave unmanaged standing geometry: "+id);
 		}
+		Resource timed=new(){Id=70,Kind="ore"};client.resources.Add(timed);
+		Check(!client.presentationTime.Started,"a fresh connection's first snapshot is recognisable so it applies resource state immediately");
+		client.presentationTime.Observe(103);
+		Check(client.presentationTime.Started,"later snapshots queue resource state for playback");timed.PendingStates.Enqueue((102,false,0));client.UpdateCanopies();
+		Check(!timed.HasState && timed.Available,"depletion waits for delayed playback to reach its snapshot tick");
+		client.presentationTime.Observe(105);client.UpdateCanopies();
+		Check(timed.HasState && timed.Depleted && !timed.Available && timed.PendingStates.Count==0,"depletion applies once playback reaches its tick");
 		Console.WriteLine($"Harvest visual integration: {checks} checks passed.");
 	}
 }

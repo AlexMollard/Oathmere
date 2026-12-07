@@ -16,7 +16,7 @@ static class Input {public static Vector2 MousePosition;public static bool IsMou
 static class AdventureUiLogic {public static string StationAction(int id)=>"Smelt copper";}
 class History {public void Reset(){}}
 class Label {public void Track(Vector3 p,string text){}}
-class Actor {public Entity Entity=new();public string Name="Enemy";public Vector3 Target;public History Positions=new(),Motion=new();public Label Label=new();}
+class Actor {public Entity Entity=new();public string Name="Enemy";public Vector3 Target;public History Positions=new(),Motion=new();public Label Label=new();public readonly Queue<(int Tick,string Action)> PendingActions=new();}
 class Resource {public string Kind="",Name="";public bool Depleted,CanopyHidden;public float TrunkHalfX,TrunkHalfZ,PickHalfX,PickHalfZ,TrunkHeight,PickHeight;public Vector3 Position;public int Id;}
 class GroundDrop {public Vector3 Position;public int Id;public string Item="";}
 class Station {public Vector3 Position;public int Id;}
@@ -34,7 +34,7 @@ public sealed partial class OathmereClient
  bool PointerOnHud()=>false;bool TryCombatPlateTarget(out int id){id=0;return false;}Actor? CombatActor(ulong id)=>null;
  bool TrySocialLabel(out int id){id=0;return false;}
  /* SOCIAL_BODY */
- void PickResidents(Action<Vector3,int,string,string,float> candidate){}string ItemName(string item)=>item;
+ void PickResidents(Action<Vector3,int,string,string,float,Vector3> candidate){}string ItemName(string item)=>item;
  bool TryInteractionRay(out Vector3 origin,out Vector3 direction){origin=new(CameraX,CameraY,CameraZ);return PerspectiveCameraMath.TryRay(Input.MousePosition,new(ScreenWidth,ScreenHeight),origin,CameraYaw,CameraPitch,CameraFov,out direction);}
  float InteractionGroundHeight(float x,float z)=>0;void ResetStories(){}
  /* DISCOVER */
@@ -43,6 +43,7 @@ public sealed partial class OathmereClient
  /* RESET */
  /* PICK */
  /* SCENERY_PICK */
+ /* HOUSE_CONSTANTS */
  void Occupancy(float deltaTime){/* OCCUPANCY */}
  static int checks;
  static void Check(bool condition,string text){checks++;if(!condition)throw new Exception(text);}

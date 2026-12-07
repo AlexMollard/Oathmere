@@ -22,6 +22,7 @@ internal sealed class WardenCombatVisual
 	public float AnimationTime=>cue.AnimationTime;
 	public bool AnimationActiveAt(double tick)=>cue.AnimationActiveAt(tick);
 	public float AnimationTimeAt(double tick)=>cue.AnimationTimeAt(tick);
+	public double Clock=>cue.Clock;
 	public Vector3 Target=>new(cue.Center.X,height(cue.Center.X,cue.Center.Y),cue.Center.Y);
 	public string Phase=>cue.Windup ? "windup" : cue.Recovery ? "recovery" : "idle";
 	public float SecondsRemaining=>cue.Remaining;
@@ -35,7 +36,7 @@ internal sealed class WardenCombatVisual
 	{
 		if(!connected){Reset();return;}
 		cue.Advance(deltaTime);
-		if(!cue.Active){DestroyPieces();return;}
+		if(!cue.Active){HidePieces();return;}
 		EnsurePieces();
 		bool windup=cue.Windup;float pulse=cue.ImpactAge;
 		DrawRing(outer!,windup ? cue.Radius : cue.Radius*Math.Clamp(pulse/.22f,.05f,1.25f),windup || pulse<.38f);
@@ -79,6 +80,12 @@ internal sealed class WardenCombatVisual
 		ring.Root.SetActive(Animation.SetPoseOverrides(ring.Model,ring.Pose));
 	}
 	public void Reset(){cue.Reset();DestroyPieces();}
+	// Keep the rings between slams so each slam doesn't instantiate prefabs and rediscover joints mid fight
+	private void HidePieces()
+	{
+		if(outer==null)return;
+		outer.Root.SetActive(false);inner!.Root.SetActive(false);label!.Track(Target,"");
+	}
 	private void DestroyPieces()
 	{
 		if(outer!=null && outer.Root.IsValid)outer.Root.Destroy();

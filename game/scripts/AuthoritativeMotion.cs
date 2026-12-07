@@ -67,6 +67,7 @@ public sealed class SnapshotTimeline
 	private int latest=-1;
 	private bool phaseEstablishedThisFrame;
 	public double Tick { get; private set; }
+	public bool Started=>latest>=0;
 	public void Reset() {latest=-1;Tick=0;phaseEstablishedThisFrame=false;}
 	public void Observe(int tick)
 	{

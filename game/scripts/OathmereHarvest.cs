@@ -118,6 +118,8 @@ public sealed partial class OathmereClient
 		WoodlandCanopyCount=HiddenWoodlandCanopies=VisibleTrunksUnderHiddenCanopies=VisibleHiddenWoodlandCanopies=DepletedTreeCount=0;FirstHiddenWoodlandCanopy="";
 		foreach(Resource resource in resources)
 		{
+			// Depletion arrives with the tick that ends the gather, apply it when the delayed avatar playback gets there so the tree falls on the last chop
+			while(resource.PendingStates.TryPeek(out var pending) && pending.Tick<=presentationTime.Tick){resource.PendingStates.Dequeue();ApplyResourceState(resource,pending.Available,pending.Remaining);}
 			if(resource.Leaves.Count==0)continue;
 			bool hidden=hasPlayer && VillagePresentation.HideCanopy(cameraPosition,player,resource.Position,resource.CanopyHidden);
 			if(hidden!=resource.CanopyHidden)

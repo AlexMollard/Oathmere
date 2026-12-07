@@ -18,11 +18,12 @@ class WorkshopDispatchTests(unittest.TestCase):
   occupancy=occupancy[occupancy.index('{')+1:occupancy.index('\t\tResidentMovingCount=')]
   replacements={
    'HOUSE_TYPES':method(houses,'private sealed class HouseWall')+'\n'+method(houses,'private sealed class VillageHouse'),
+   'HOUSE_CONSTANTS':next(line for line in houses.splitlines() if 'const float RoofHysteresis' in line),
    'DISCOVER':method(houses,'private static void DiscoverHouseRoof'),
    'CUTAWAYS':method(houses,'private void UpdateHouseCutaways'),
    'WALL_PICK':method(houses,'private bool TryWorkshopWallPick'),
    'RESET':method(houses,'private void ResetHouses'),
-   'PICK':method(client,'private void Pick()'),
+   'PICK':next(line for line in client.splitlines() if 'HumanBody=' in line)+'\n'+method(client,'private void Pick()'),
    'SOCIAL_BODY':method((ROOT/'game/scripts/OathmereSocialMap.cs').read_text(),'private bool TrySocialPlayer('),
    'SCENERY_PICK':method(inventory,'private SceneryInfo? PickSceneryVolume'),
    'OCCUPANCY':occupancy,

@@ -153,6 +153,7 @@ namespace willowmere
 			std::size_t waypoint = 0;
 			bool running = false;
 			bool runExhausted = false;
+			double facing = 0;
 			std::uint64_t gatherStartedAt = 0;
 			int gatherInterval = 0;
 			std::uint64_t residentRepathAt = 0;
@@ -160,6 +161,8 @@ namespace willowmere
 			std::string pendingStoryStep;
 			Json conversation = nullptr;
 			std::vector<Json> socialEvents;
+			// Sorted ids this peer saw in its last snapshot, so interest keeps them a little past the radius
+			mutable std::vector<std::uint64_t> visiblePlayers;
 		};
 		struct Resource
 		{

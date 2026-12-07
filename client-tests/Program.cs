@@ -121,6 +121,14 @@ for(int tick=649;tick<=660;tick++)
 }
 Check(PerspectiveCameraMath.SmoothYaw(179,-179,.05f)>179,"camera eases across shortest yaw arc");
 Check(PerspectiveCameraMath.Smooth(18,10,.016f)>10 && PerspectiveCameraMath.Smooth(18,10,.016f)<18,"zoom target is eased without snapping");
+{
+ float floor=float.NaN;
+ Check(PerspectiveCameraMath.GroundClearance(ref floor,5,.016f)==6,"camera ground clearance starts at its full metre");
+ float eased=PerspectiveCameraMath.GroundClearance(ref floor,5.4f,.016f);
+ Check(eased>6 && eased<6.4f,"a terrain facet eases the camera floor instead of tracing it");
+ Check(PerspectiveCameraMath.GroundClearance(ref floor,7,.016f)>=7.35f,"a sudden rise never lets the camera enter the hill");
+ Check(PerspectiveCameraMath.GroundClearance(ref floor,20,.016f)==21,"a teleport-sized change snaps the camera floor");
+}
 Check(VillagePresentation.HideCanopy(new(8,12,8),Vector3.Zero,new(1,0,1)),"near canopy reveals gatherer");
 Check(!VillagePresentation.HideCanopy(new(8,12,8),Vector3.Zero,new(-12,0,-12)),"distant tree remains visible");
 Check(VillagePresentation.IsLeaf("WillowTree leaflight") && !VillagePresentation.IsLeaf("WillowTree wood"),"canopy occlusion never hides trunk");
@@ -175,14 +183,18 @@ Check(CharacterAnimationState.Facing(179,-179,.1f)>179,"facing follows shortest 
 Check(MathF.Abs(CharacterAnimationState.Facing(0,90,.1f)-90)>1,"facing eases instead of snapping");
 Check(CharacterAnimationState.WalkSpeed(0)==.45f && CharacterAnimationState.WalkSpeed(100)==1.8f,"walk cadence is bounded");
 var clips=new CharacterClipSelection();
-Check(clips.Transition(CharacterPose.Chop,_=>-1)==-1,"delayed model has no invalid clip transition");
-int FindIdle(string name)=>name=="Idle" ? 3 : -1;
-Check(clips.Transition(CharacterPose.Chop,FindIdle)==3,"missing action falls back to idle when model becomes ready");
-Check(clips.Transition(CharacterPose.Chop,FindIdle)==-1,"missing action fallback does not restart idle every frame");
-int FindReady(string name)=>name=="Chop" ? 4 : name=="Idle" ? 3 : -1;
-Check(clips.Transition(CharacterPose.Chop,FindReady)==4,"late arriving action replaces fallback");
-Check(clips.Transition(CharacterPose.Chop,FindReady)==-1,"repeated visual state preserves playback time");
-Check(clips.Transition(CharacterPose.Hit,name=>name=="Hit" ? 5 : FindReady(name))==5,"hit enters a distinct clip once");
+int[] ClipTable(int idle,int chop=-1,int hit=-1)
+{
+	int[] table=new int[Enum.GetValues<CharacterPose>().Length];Array.Fill(table,-1);
+	table[(int)CharacterPose.Idle]=idle;table[(int)CharacterPose.Chop]=chop;table[(int)CharacterPose.Hit]=hit;
+	return table;
+}
+Check(clips.Transition(CharacterPose.Chop,ClipTable(-1))==-1,"delayed model has no invalid clip transition");
+Check(clips.Transition(CharacterPose.Chop,ClipTable(3))==3,"missing action falls back to idle when model becomes ready");
+Check(clips.Transition(CharacterPose.Chop,ClipTable(3))==-1,"missing action fallback does not restart idle every frame");
+Check(clips.Transition(CharacterPose.Chop,ClipTable(3,4))==4,"late arriving action replaces fallback");
+Check(clips.Transition(CharacterPose.Chop,ClipTable(3,4))==-1,"repeated visual state preserves playback time");
+Check(clips.Transition(CharacterPose.Hit,ClipTable(3,4,5))==5,"hit enters a distinct clip once");
 var replacement=new CharacterAnimationState();replacement.ObserveSnapshot(1,75,"idle");
 Check(replacement.Step(.1f,Vector3.Zero,"")==CharacterPose.Idle && replacement.HitCount==0,"removed actor leaves no hit or snapshot history in replacement");
 Check(CharacterAnimationState.Tool(CharacterPose.Mine,"bronze_sword",true)=="ToolPickaxe","mining activity visibly uses pickaxe instead of unrelated equipped sword");

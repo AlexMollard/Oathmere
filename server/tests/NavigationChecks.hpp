@@ -93,6 +93,47 @@ inline void NavigationChecks()
 		}
 		check(std::hypot(position(endpoint).x - destination.x, position(endpoint).z - destination.z) < 1e-8, "reused connector route reaches exact coordinate");
 	}
+	// Raw lattice centres stairstep around scenery and hook beside the goal; the
+	// walked route should only turn where the wall end forces it.
+	auto pulledDefinition = endpointDefinition;
+	pulledDefinition["scenery"] = Json::array({{{"blocksMovement", true}, {"minX", 1}, {"maxX", 2}, {"minZ", -10}, {"maxZ", 3}}});
+	World pulled(pulledDefinition, [] { return "navigation-test-token"; }); join(pulled);
+	check(move(pulled, 4.85, .35), "route around a wall end accepted");
+	Point previousStep = position(pulled), previousHeading{0, 0};
+	int turns = 0;
+	for (int tick = 0; tick < 200; ++tick)
+	{
+		pulled.Tick(); const Point current = position(pulled);
+		const double dx = current.x - previousStep.x, dz = current.z - previousStep.z, length = std::hypot(dx, dz);
+		if (length > 1e-9)
+		{
+			if ((previousHeading.x != 0 || previousHeading.z != 0) && std::abs(dx * previousHeading.z - dz * previousHeading.x) / length > 1e-6) { ++turns; }
+			previousHeading = {dx / length, dz / length};
+		}
+		check(pulled.IsWalkable(current), "pulled route keeps clearance");
+		previousStep = current;
+	}
+	check(std::hypot(position(pulled).x - 4.85, position(pulled).z - .35) < 1e-8, "pulled route arrives exactly");
+	check(turns <= 4, "pulled route turns only at the wall end rather than stairstepping");
+	// A player already in view stays visible a little past the interest radius, and
+	// one outside it only appears once they are properly inside.
+	World interest(endpointDefinition, [id = 0]() mutable { return "interest-test-token-" + std::to_string(++id); }); join(interest);
+	check(interest.Handle(2, R"({"v":1,"type":"hello","name":"Far","resume":""})").accepted, "second interest player joins");
+	auto walkSecond = [&](double x, int seq)
+	{
+		check(interest.Handle(2, Json{{"v", 1}, {"type", "move"}, {"seq", seq}, {"x", x}, {"z", .5}}.dump()).accepted, "interest walk accepted");
+		for (int tick = 0; tick < 80; ++tick) { interest.Tick(); }
+		return interest.Snapshot(1, 3.5)["players"].size();
+	};
+	check(walkSecond(-2.5, 1) == 2, "player inside the interest radius is shown");
+	check(walkSecond(-5.5, 2) == 2, "shown player just past the radius stays visible");
+	check(walkSecond(-8.5, 3) == 1, "player well past the radius drops out");
+	check(walkSecond(-5.5, 4) == 1, "unshown player just past the radius stays hidden");
+	check(walkSecond(-2.5, 5) == 2, "player walking back inside the radius reappears");
+	// A standing player who comes into view faces the way they last walked (+x here), not north
+	double arrivedFacing = -1;
+	for (const Json& player : interest.Snapshot(1, 3.5)["players"]) { if (player["name"] == "Far") { arrivedFacing = player["facing"]; } }
+	check(std::abs(arrivedFacing - 90) < .5, "arriving player keeps their last walking direction");
 	// Search-local costs and parents must also reset after an exhaustive failure.
 	auto sealedDefinition = endpointDefinition;
 	sealedDefinition["scenery"] = Json::array({{{"blocksMovement", true}, {"minX", 1}, {"maxX", 2}, {"minZ", -10}, {"maxZ", 10}}});

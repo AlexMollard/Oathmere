@@ -40,7 +40,7 @@ public sealed partial class OathmereClient : EntityScript
 		public int Hp, MaxHp;
 		public string Action="idle";
 		public bool Player,CombatObserved,EnemyPresent;
-		public int CombatTick=-1;
+		public int CombatTick=-1,MissingSince=-1;
 		public ulong RecoveryEpoch;
 		public readonly ActorCombatTimeline Combat=new();
 		public CombatPoseSample CombatFrame;
@@ -49,6 +49,7 @@ public sealed partial class OathmereClient : EntityScript
 		public readonly ConversationFacing Conversation=new();
 		public readonly CharacterAnimationState Motion=new();
 		public readonly AuthoritativeMotion Positions=new();
+		public readonly Queue<(int Tick,string Action)> PendingActions=new();
 		public CharacterAnimationVisual? Animation;
 		public CharacterGroundingVisual? Grounding;
 		public AvatarVisual? Avatar;
@@ -64,6 +65,7 @@ public sealed partial class OathmereClient : EntityScript
 		public bool Available=true,Depleted,OwnsVisual;
 		public bool HasState;
 		public int Remaining;
+		public readonly Queue<(int Tick,bool Available,int Remaining)> PendingStates=new();
 		public readonly List<HarvestPart> Leaves=new(),Trunks=new();
 		public HarvestPart? StumpVisual;
 		public float PickHalfX,PickHalfZ,PickRadius,PickHeight,TrunkHeight,TrunkHalfX,TrunkHalfZ,GatherReach;
@@ -101,6 +103,9 @@ public sealed partial class OathmereClient : EntityScript
 	private TerrainSurface terrainSurface=TerrainSurface.Empty;
 	private Func<Vector3,GroundContact?>? groundingContact;
 	private Vector3 cameraFocus=new(.5f,.8f,.5f);
+	private float cameraFloor=float.NaN;
+	// Pick box half extents around each actor's chest pick point, matching the player body box
+	private static readonly Vector3 HumanBody=new(.35f,1,.35f),SlimeBody=new(.5f,.5f,.5f),WardenBody=new(.8f,1.2f,.8f);
 	private Vector2 cameraDragPointer;
 	private string hoverCommand = "", hoverName = "";
 	private int hoverTarget;
@@ -317,7 +322,8 @@ public sealed partial class OathmereClient : EntityScript
 		if(swinging && new Vector2(velocity.X,velocity.Z).LengthSquared()<=.0144f)pose=CharacterPose.Attack;
 		else if(actor.CombatObserved && displayedAction=="attack" && pose==CharacterPose.Attack)pose=CharacterPose.Idle;
 		if(actor.Player && pose==CharacterPose.Attack && (melee.Style=="unarmed" || melee.Style.Length==0&&local&&(!actor.Equipment.TryGetValue("weapon",out string? weapon)||weapon.Length==0)))pose=CharacterPose.UnarmedAttack;
-		bool slam=actor==warden && wardenCombat?.AnimationActiveAt(animationTick)==true;
+		double slamTick=wardenCombat?.Clock ?? animationTick;
+		bool slam=actor==warden && wardenCombat?.AnimationActiveAt(slamTick)==true;
 		if(slam)pose=CharacterPose.Attack;
 		Vector3 direction=velocity;
 		if(pose is not (CharacterPose.Walk or CharacterPose.Run))
@@ -341,7 +347,7 @@ public sealed partial class OathmereClient : EntityScript
 		}
 		float speed=new Vector2(velocity.X,velocity.Z).Length();
 		bool attackPose=pose is CharacterPose.Attack or CharacterPose.UnarmedAttack;
-		float authoredTime=attackPose&&slam ? wardenCombat!.AnimationTimeAt(animationTick) : attackPose&&swinging ? melee.AuthoredTime(animationTick,pose==CharacterPose.UnarmedAttack ? .2600f : actor==warden ? .625f : .432655f,pose==CharacterPose.UnarmedAttack ? 1 : actor==warden ? 1.25f : 1.5333333f) : float.NaN;
+		float authoredTime=attackPose&&slam ? wardenCombat!.AnimationTimeAt(slamTick) : attackPose&&swinging ? melee.AuthoredTime(animationTick,pose==CharacterPose.UnarmedAttack ? .2600f : actor==warden ? .625f : .432655f,pose==CharacterPose.UnarmedAttack ? 1 : actor==warden ? 1.25f : 1.5333333f) : float.NaN;
 		string heldTool=CharacterAnimationState.Tool(pose,actor.Equipment.TryGetValue("weapon",out string? heldWeapon) ? heldWeapon : "",local);
 		if(actor.Player&&attackPose&&melee.Style.Length>0)heldTool=melee.Style switch{"sword"=>"ToolSword","axe"=>"ToolAxe","pickaxe"=>"ToolPickaxe",_=>""};
 		actor.Animation.Step(deltaTime,pose,speed,heldTool,simulationDeltaTime,authoredTime);
@@ -413,7 +419,9 @@ public sealed partial class OathmereClient : EntityScript
 		if (actors.TryGetValue(PlayerId,out Actor? player))
 		{
 			Vector3 desired=player.Entity.Position+Vector3.UnitY*.8f;
-			cameraFocus=desired; // Follow the already-interpolated actor once, without another positional lag.
+			// Follow the already-interpolated actor exactly across the ground, but ease height so terrain facets and floor steps don't judder the view
+			float focusHeight=MathF.Abs(desired.Y-cameraFocus.Y)>1 ? desired.Y : PerspectiveCameraMath.Smooth(cameraFocus.Y,desired.Y,deltaTime);
+			cameraFocus=new(desired.X,focusHeight,desired.Z);
 		}
 		Vector3 renderFocus=cameraFocus;float renderYaw=CameraYaw,renderPitch=CameraPitch,renderDistance=CameraDistance;
 		if(AppearanceOpen)
@@ -425,7 +433,7 @@ public sealed partial class OathmereClient : EntityScript
 			renderFocus-=right*offset;
 		}
 		Vector3 position=PerspectiveCameraMath.Position(renderFocus,renderYaw,renderPitch,renderDistance);
-		if(!AppearanceOpen)position.Y=MathF.Max(position.Y,terrainSurface.Height(position.X,position.Z)+1);
+		if(!AppearanceOpen)position.Y=MathF.Max(position.Y,PerspectiveCameraMath.GroundClearance(ref cameraFloor,terrainSurface.Height(position.X,position.Z),deltaTime));
 		Camera.SetPosition(camera,position);
 		Camera.SetYawPitch(camera,renderYaw,-renderPitch);
 		CameraTargetX=cameraFocus.X; CameraTargetZ=cameraFocus.Z;
@@ -467,6 +475,7 @@ public sealed partial class OathmereClient : EntityScript
 		int tick = Integer(root,"tick");
 		if (tick < ServerTick) return;
 		ServerTick = tick;
+		bool firstSnapshot=!presentationTime.Started;
 		presentationTime.Observe(tick);
 		if (Integer(root,"you") != PlayerId) throw new JsonException("Snapshot identity mismatch.");
 		receivedSnapshotThisPoll = true;
@@ -481,6 +490,8 @@ public sealed partial class OathmereClient : EntityScript
 			{
 				actor = Spawn("TravellerAnimated",position,Text(p,"name"));
 				if (id == PlayerId) actor.Label.SetColor(Gold);
+				// A player arriving in view while standing still keeps the way they last walked instead of facing north
+				if (p.TryGetProperty("facing",out JsonElement facing) && facing.TryGetSingle(out float yaw) && float.IsFinite(yaw)) { actor.Facing=yaw; actor.Entity.EulerDegrees=new(0,yaw,0); }
 				actors.Add(id,actor);
 			}
 			live.Add(id);
@@ -511,7 +522,13 @@ public sealed partial class OathmereClient : EntityScript
 			}
 		}
 		List<int> removed=new();
-		foreach (int id in actors.Keys) if (!live.Contains(id)) removed.Add(id);
+		foreach (var (id,actor) in actors)
+		{
+			if (live.Contains(id)) { actor.MissingSince=-1; continue; }
+			// Playback runs a few ticks behind, so keep a departing actor until its displayed motion reaches the snapshot that dropped it
+			if (actor.MissingSince<0) actor.MissingSince=tick;
+			if (presentationTime.Tick>=actor.MissingSince) removed.Add(id);
+		}
 		foreach (int id in removed) { actors[id].Label.Destroy(); actors[id].Entity.Destroy(); actors.Remove(id); socialNameColors.Remove(id); }
 		PlayerCount=actors.Count;
 		foreach (JsonElement r in root.GetProperty("resources").EnumerateArray())
@@ -520,7 +537,9 @@ public sealed partial class OathmereClient : EntityScript
 			if(resourcesById.TryGetValue(id,out Resource? resource))
 			{
 				bool available=r.GetProperty("available").GetBoolean();
-				ApplyResourceState(resource,available,Integer(r,"remaining"));
+				// The first snapshot after connecting shows the world as it is now, only later changes wait for avatar playback
+				if(firstSnapshot){resource.PendingStates.Clear();ApplyResourceState(resource,available,Integer(r,"remaining"));}
+				else{if(resource.PendingStates.Count>=32)resource.PendingStates.Dequeue();resource.PendingStates.Enqueue((tick,available,Integer(r,"remaining")));}
 			}
 		}
 		slimeAlive=false;
@@ -621,27 +640,33 @@ public sealed partial class OathmereClient : EntityScript
 		if(hasRay && TryPickWorldVolume(origin,ray,out WorldPick picked))
 		{
 			hoverTarget=picked.Target;hoverCommand=picked.Command;hoverName=picked.Name;hoverScenery=picked.Scenery;
-			if(picked.Scenery?.Kind!="water")opaqueDistance=picked.Distance;
+			if(picked.Scenery?.Kind!="water")opaqueDistance=picked.OcclusionDistance;
 		}
 		if(hasRay && TrySocialPlayer(out int bodyPlayer,out float bodyDistance) && bodyDistance<opaqueDistance)
 		{
 			hoverTarget=bodyPlayer;hoverCommand="";hoverName=actors[bodyPlayer].Name;hoverScenery=null;
 			opaqueDistance=bodyDistance;
 		}
-		void Candidate(Vector3 at,int id,string command,string name,float radius)
+		float bestBody=float.PositiveInfinity;
+		void Candidate(Vector3 at,int id,string command,string name,float radius,Vector3 body)
 		{
 			if(hasRay && Vector3.Dot(at-origin,ray)/ray.LengthSquared()>opaqueDistance)return;
+			// Zoomed in, a fixed pixel circle at the chest misses heads and legs, so a ray through the body wins outright
+			if(body!=Vector3.Zero && hasRay && WorldInteractionMath.TryBounds(origin,ray,at-body,at+body,out float hit) && hit<=opaqueDistance && hit<bestBody)
+			{
+				bestBody=hit;best=-1;hoverTarget=id;hoverCommand=command;hoverName=name;hoverScenery=null;return;
+			}
 			if(!PerspectiveCameraMath.TryProject(at,new(ScreenWidth,ScreenHeight),new(CameraX,CameraY,CameraZ),CameraYaw,CameraPitch,CameraFov,out Vector2 screen) || screen.X<0 || screen.Y<0)return;
 			float distance=Vector2.DistanceSquared(Input.MousePosition,screen);
 			if (distance <= radius*radius && distance < best) { best=distance;hoverTarget=id;hoverCommand=command;hoverName=name;hoverScenery=null; }
 		}
-		foreach(GroundDrop drop in groundItems.Values) Candidate(drop.Position+Vector3.UnitY*.35f,drop.Id,"pickup","Take "+ItemName(drop.Item),24);
-		Candidate(guide.Target+Vector3.UnitY,guideId,"talk","Talk to Guide Elowen",35);
+		foreach(GroundDrop drop in groundItems.Values) Candidate(drop.Position+Vector3.UnitY*.35f,drop.Id,"pickup","Take "+ItemName(drop.Item),24,Vector3.Zero);
+		Candidate(guide.Target+Vector3.UnitY,guideId,"talk","Talk to Guide Elowen",35,HumanBody);
 		PickResidents(Candidate);
-		if (slimeAlive) Candidate(slime.Target+Vector3.UnitY*.5f,slimeId,"attack","Attack Meadow Slime",35);
-		else if(slime!=null && slime.Entity.ActiveInHierarchy)Candidate(slime.Target+Vector3.UnitY*.35f,slimeId,"","Meadow Slime remains",35);
-		if(WardenAlive && warden!=null) Candidate(warden.Target+Vector3.UnitY,wardenId,"attack","Attack Mire Warden",42);
-		else if(warden!=null && warden.Entity.ActiveInHierarchy)Candidate(warden.Target+Vector3.UnitY*.5f,wardenId,"","Mire Warden remains",42);
+		if (slimeAlive) Candidate(slime.Target+Vector3.UnitY*.5f,slimeId,"attack","Attack Meadow Slime",35,SlimeBody);
+		else if(slime!=null && slime.Entity.ActiveInHierarchy)Candidate(slime.Target+Vector3.UnitY*.35f,slimeId,"","Meadow Slime remains",35,Vector3.Zero);
+		if(WardenAlive && warden!=null) Candidate(warden.Target+Vector3.UnitY,wardenId,"attack","Attack Mire Warden",42,WardenBody);
+		else if(warden!=null && warden.Entity.ActiveInHierarchy)Candidate(warden.Target+Vector3.UnitY*.5f,wardenId,"","Mire Warden remains",42,Vector3.Zero);
 	}
 
 	private Actor Spawn(string prefab,Vector3 position,string name)
@@ -674,6 +699,7 @@ public sealed partial class OathmereClient : EntityScript
 		ResetCombatPresentation();
 		foreach (Actor a in actors.Values) { a.Label.Destroy(); a.Entity.Destroy(); }
 		actors.Clear(); PlayerCount=0; ServerTick=0;
+		foreach (Resource resource in resources) resource.PendingStates.Clear();
 		Health=MaxHealth=Experience=Logs=Ore=Coins=0;
 		QuestComplete=false; CurrentAction="";
 		ResetAdventure();

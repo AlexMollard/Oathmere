@@ -11,6 +11,12 @@ public static class PerspectiveCameraMath
 	public static float ClampDistance(float value) => float.IsFinite(value) ? Math.Clamp(value,10,40) : DefaultDistance;
 	public static float WrapYaw(float value) => float.IsFinite(value) ? value % 360 : DefaultYaw;
 	public static float Smooth(float current,float target,float dt) => current+(target-current)*(1-MathF.Exp(-14*MathF.Max(0,dt)));
+	// The comfortable 1m clearance eases across terrain facets instead of tracing them; .35m is never crossed so the view can't enter a hill
+	public static float GroundClearance(ref float floor,float ground,float dt)
+	{
+		floor=float.IsFinite(floor) && MathF.Abs(ground+1-floor)<3 ? Smooth(floor,ground+1,dt) : ground+1;
+		return MathF.Max(floor,ground+.35f);
+	}
 	public static float SmoothYaw(float current,float target,float dt)
 	{
 		float arc=((target-current+540)%360+360)%360-180;

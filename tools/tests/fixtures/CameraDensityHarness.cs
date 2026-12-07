@@ -59,7 +59,7 @@ public sealed class OathmereClient
 	}
 	private bool RecipeOpen,hudViewportChanged,DialogueOpen,SessionOpen,MapExpanded,ContextOpen,AppearanceOpen,SuppliesOpen,SkillsOpen,JournalOpen,SocialKeyboardCaptured,CameraDragging,keyboardUiMode,KeyboardCaptured;
 	private float targetYaw=225,targetPitch=42,targetDistance=18,CameraYaw=225,CameraPitch=42,CameraDistance=18,CameraFov=45,CameraX,CameraY,CameraZ,CameraTargetX,CameraTargetZ,ScreenWidth=1280,ScreenHeight=720,HudWidth=1280,HudHeight=720,HudScale=1,WardrobeLiveActorX;
-	private Vector2 cameraDragPointer;private Vector3 cameraFocus=new(.5f,.8f,-9.5f);private Entity camera,nameBox;private int PlayerId;
+	private Vector2 cameraDragPointer;private Vector3 cameraFocus=new(.5f,.8f,-9.5f);private float cameraFloor=float.NaN;private Entity camera,nameBox;private int PlayerId;
 	private sealed class Actor{public Entity Entity;public float Facing;}
 	private readonly Dictionary<int,Actor> actors=new();
 	private readonly Surface terrainSurface=new();private sealed class Surface{public float Height(float x,float z)=>0;}

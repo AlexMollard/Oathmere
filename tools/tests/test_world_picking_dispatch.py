@@ -16,7 +16,7 @@ class WorldPickingDispatchTests(unittest.TestCase):
   houses=(ROOT/'game/scripts/OathmereHouses.cs').read_text()
   fixture=(ROOT/'tools/tests/fixtures/WorldPickingHarness.cs').read_text()
   replacements={
-   'PICK':method(client,'private void Pick()'),
+   'PICK':next(line for line in client.splitlines() if 'HumanBody=' in line)+'\n'+method(client,'private void Pick()'),
    'MENU':method(inventory,'private void OpenWorldMenu()'),
    'SCENERY_PICK':method(inventory,'private SceneryInfo? PickSceneryVolume()'),
    'WALL_PICK':method(houses,'private bool TryWorkshopWallPick'),

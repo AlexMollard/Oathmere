@@ -7,13 +7,14 @@ public enum CharacterPose { Idle, Walk, Chop, Mine, Attack, Hit, Run, Work, Hamm
 // exclusively in the client's interpolation of authoritative server positions.
 public sealed class CharacterAnimationState
 {
+	private const float MovingSpeed=.12f, RunEnterSpeed=3.3f, RunExitSpeed=2.6f, IdleHoldSeconds=.15f;
 	private int tick=-1, health;
 	private string action="idle";
-	private float hitRemaining, hitCooldown;
+	private float hitRemaining, hitCooldown, stillTime;
 	private bool freshHit;
 	public int HitCount { get; private set; }
 	public CharacterPose Pose { get; private set; }
-	public void Reset(){tick=-1;health=0;action="idle";hitRemaining=hitCooldown=0;freshHit=false;Pose=CharacterPose.Idle;}
+	public void Reset(){tick=-1;health=0;action="idle";hitRemaining=hitCooldown=stillTime=0;freshHit=false;Pose=CharacterPose.Idle;}
 
 	public void ObserveSnapshot(int snapshotTick,int hp,string receivedAction)
 	{
@@ -32,9 +33,14 @@ public sealed class CharacterAnimationState
 		if(freshHit)freshHit=false;
 		else {hitRemaining=MathF.Max(0,hitRemaining-dt);hitCooldown=MathF.Max(0,hitCooldown-dt);}
 		float speed=new Vector2(velocity.X,velocity.Z).Length();
-		Pose=tick>=0 && health<=0 ? CharacterPose.Death : speed>3.3f ? CharacterPose.Run : speed>.12f ? CharacterPose.Walk :
+		CharacterPose next=tick>=0 && health<=0 ? CharacterPose.Death : speed>RunEnterSpeed ? CharacterPose.Run : speed>MovingSpeed ? CharacterPose.Walk :
 			action=="attack" ? CharacterPose.Attack : hitRemaining>0 ? CharacterPose.Hit : action=="gather" && nearbyResourceKind=="tree" ? CharacterPose.Chop :
 			action=="gather" && nearbyResourceKind=="ore" ? CharacterPose.Mine : action is "interact" or "work" ? activityTarget==602 ? CharacterPose.Hammer : CharacterPose.Work : CharacterPose.Idle;
+		// A late snapshot or a path corner briefly drops sampled velocity, ride that out instead of blipping Idle or Walk
+		stillTime=speed>MovingSpeed ? 0 : stillTime+dt;
+		if(next==CharacterPose.Idle && Pose is CharacterPose.Walk or CharacterPose.Run && stillTime<IdleHoldSeconds) next=Pose;
+		if(next==CharacterPose.Walk && Pose==CharacterPose.Run && speed>RunExitSpeed) next=CharacterPose.Run;
+		Pose=next;
 		return Pose;
 	}
 
@@ -73,10 +79,11 @@ public sealed class CharacterClipSelection
 {
 	private int current=-1;
 	public void Reset()=>current=-1;
-	public int Transition(CharacterPose pose,Func<string,int> find)
+	// Clips is indexed by pose so per-frame selection allocates nothing
+	public int Transition(CharacterPose pose,ReadOnlySpan<int> clips)
 	{
-		int clip=find(pose.ToString());
-		if(clip<0) clip=find("Idle");
+		int clip=clips[(int)pose];
+		if(clip<0) clip=clips[(int)CharacterPose.Idle];
 		if(clip<0 || clip==current) return -1;
 		current=clip;
 		return clip;

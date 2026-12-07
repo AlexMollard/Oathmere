@@ -22,6 +22,7 @@ public sealed partial class OathmereClient
 		public readonly List<Entity> Roofs=new();
 		public readonly List<HouseWall> Walls=new();
 	}
+	private const float RoofHysteresis=.3f;
 	private readonly List<VillageHouse> houses=new();
 	private HouseFloorOffsetQuery houseFloors=new(ReadOnlySpan<Vector4>.Empty);
 	private readonly Dictionary<int,Actor> residents=new();
@@ -148,7 +149,9 @@ public sealed partial class OathmereClient
 		foreach(VillageHouse house in houses)
 		{
 			if(retry && (house.Roofs.Count==0 || !World.IsValid(house.Root)))DiscoverHouseRoof(house);
-			bool hide=hasLocal && position.X>=house.Bounds.X && position.X<house.Bounds.Z && position.Z>=house.Bounds.Y && position.Z<house.Bounds.W;
+			// Grow the bounds while hidden so walking along a doorway line doesn't flicker the roof
+			float margin=house.Hidden ? RoofHysteresis : 0;
+			bool hide=hasLocal && position.X>=house.Bounds.X-margin && position.X<house.Bounds.Z+margin && position.Z>=house.Bounds.Y-margin && position.Z<house.Bounds.W+margin;
 			if(hide){InsideHouseId=house.Id;HiddenRoofCount+=house.Roofs.Count;}
 			if(house.Hidden==hide)continue;
 			house.Hidden=hide;
@@ -158,6 +161,8 @@ public sealed partial class OathmereClient
 		foreach(var pair in residents)if(World.IsValid(pair.Value.Entity))
 		{
 			Actor resident=pair.Value;Vector3 velocity=Vector3.Zero;
+			// Actions arrive ahead of the delayed positions, apply each when playback reaches it so a departing resident doesn't flash Idle
+			while(resident.PendingActions.TryPeek(out var pending) && pending.Tick<=presentationTime.Tick){resident.PendingActions.Dequeue();resident.Motion.ObserveSnapshot(pending.Tick,100,pending.Action);}
 			if(Connected && observedResidents.Contains(pair.Key))
 			{
 				var sampled=resident.Positions.Sample(presentationTime.Tick);Vector3 grounded=sampled.Position;
@@ -179,7 +184,8 @@ public sealed partial class OathmereClient
 			int id=Integer(value,"id");if(!residents.TryGetValue(id,out Actor? actor))throw new JsonException("Unknown resident snapshot");
 			Vector3 position=Position(value);if(actor.Target!=position)minimapLayoutWidth=0;
 			actor.Target=position;actor.Positions.Observe(tick,actor.Target);actor.Action=Text(value,"action");actor.NpcWorkKind=value.TryGetProperty("kind",out var kind) ? kind.GetString() ?? "" : "";
-			actor.Motion.ObserveSnapshot(tick,100,actor.Action);observedResidents.Add(id);
+			if(actor.PendingActions.Count>=32)actor.PendingActions.Dequeue();
+			actor.PendingActions.Enqueue((tick,actor.Action));observedResidents.Add(id);
 			foreach(MapLocation location in mapLocations)if(location.Target==id)location.Position=new(actor.Target.X,actor.Target.Z);
 			if(residentMapFeatures.TryGetValue(id,out int index))minimapFeatures[index].Point=new(actor.Target.X,actor.Target.Z);
 		}
@@ -189,16 +195,16 @@ public sealed partial class OathmereClient
 	{
 		foreach(var pair in residents)pair.Value.Label.Track(pair.Value.Entity.Position+new Vector3(0,2.3f,0),Connected && WorldLabelsVisible && hoverTarget==pair.Key ? pair.Value.Name+" / Talk" : "");
 	}
-	private void PickResidents(Action<Vector3,int,string,string,float> candidate)
+	private void PickResidents(Action<Vector3,int,string,string,float,Vector3> candidate)
 	{
-		foreach(var pair in residents)candidate(pair.Value.Entity.Position+Vector3.UnitY,pair.Key,"talk","Talk to "+pair.Value.Name,35);
+		foreach(var pair in residents)candidate(pair.Value.Entity.Position+Vector3.UnitY,pair.Key,"talk","Talk to "+pair.Value.Name,35,HumanBody);
 	}
 	private bool TryResident(int id,[NotNullWhen(true)] out Actor? resident)=>residents.TryGetValue(id,out resident);
 	private Vector3? ResidentDestination(int id)=>residents.TryGetValue(id,out Actor? resident) ? resident.Target : null;
 
 	private void ResetHouses()
 	{
-		ResetStories();observedResidents.Clear();foreach(Actor resident in residents.Values){resident.Positions.Reset();resident.Motion.Reset();}
+		ResetStories();observedResidents.Clear();foreach(Actor resident in residents.Values){resident.Positions.Reset();resident.Motion.Reset();resident.PendingActions.Clear();}
 		InsideHouseId=HiddenRoofCount=0;
 		foreach(VillageHouse house in houses)
 		{

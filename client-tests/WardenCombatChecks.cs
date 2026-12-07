@@ -7,6 +7,9 @@ static class WardenCombatChecks
 	private static void Check(bool pass,string message){if(!pass)throw new Exception("Warden cue: "+message);}
 	public static void Run()
 	{
+		WardenCombatCue shared=new();using var early=Enemy();shared.Observe(100,true,early.RootElement);shared.Advance(0);shared.Advance(.3f);
+		Check(shared.Windup && MathF.Abs(shared.AnimationTimeAt(shared.Clock)-shared.AnimationTime)<.00001f,"arm sampled at the ring clock matches the ring's windup");
+		shared.Advance(.9f);Check(shared.Recovery && MathF.Abs(shared.AnimationTimeAt(shared.Clock)-.625f)<.00001f,"arm strikes exactly when the ring reaches impact");
 		WardenCombatCue cue=new();using var windup=Enemy();cue.Observe(100,true,windup.RootElement);cue.Advance(0);
 		Check(cue.Windup && MathF.Abs(cue.Remaining-1.2f)<.00001f,"20Hz authored1.2s warning");
 		cue.Advance(.6f);Check(cue.Windup && MathF.Abs(cue.Progress-.5f)<.00001f && MathF.Abs(cue.AnimationTime-.3125f)<.00001f,"continuous countdown+anticipation");

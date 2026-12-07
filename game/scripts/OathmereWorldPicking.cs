@@ -4,7 +4,11 @@ using System.Text.Json;
 
 public sealed partial class OathmereClient
 {
-	private readonly record struct WorldPick(int Target,string Command,string Name,float Distance,SceneryInfo? Scenery);
+	private readonly record struct WorldPick(int Target,string Command,string Name,float Distance,SceneryInfo? Scenery,float Occlusion=float.NaN)
+	{
+		// How far along the ray this pick hides actors behind it, by default its own hit
+		public float OcclusionDistance=>float.IsNaN(Occlusion) ? Distance : Occlusion;
+	}
 	private SceneryInfo? hoverScenery;
 
 	private static int ReadSceneryInteractionTarget(JsonElement value,JsonElement root)
@@ -70,7 +74,14 @@ public sealed partial class OathmereClient
 			float halfZ=trunkOnly ? MathF.Max(.25f,resource.TrunkHalfZ*shrink) : resource.PickHalfZ*shrink;
 			float height=(trunkOnly ? resource.TrunkHeight : resource.PickHeight)*(resource.Depleted ? .18f : 1);
 			if(!WorldInteractionMath.TryBounds(origin,direction,resource.Position-new Vector3(halfX,0,halfZ),resource.Position+new Vector3(halfX,MathF.Max(.1f,height),halfZ),out float hit))continue;
-			Take(new(resource.Id,resource.Depleted ? "" : "gather",resource.Depleted ? "Regrowing..." : tree ? "Chop "+resource.Name+" / logs" : "Mine copper / ore",hit,null));
+			// The crown box is mostly foliage, so only the trunk inside it hides the residents, players and drops working beside the tree
+			float occlusion=hit;
+			if(tree && !trunkOnly)
+			{
+				float trunkX=MathF.Max(.25f,resource.TrunkHalfX),trunkZ=MathF.Max(.25f,resource.TrunkHalfZ);
+				occlusion=WorldInteractionMath.TryBounds(origin,direction,resource.Position-new Vector3(trunkX,0,trunkZ),resource.Position+new Vector3(trunkX,resource.TrunkHeight,trunkZ),out float trunkHit) ? trunkHit : float.PositiveInfinity;
+			}
+			Take(new(resource.Id,resource.Depleted ? "" : "gather",resource.Depleted ? "Regrowing..." : tree ? "Chop "+resource.Name+" / logs" : "Mine copper / ore",hit,null,occlusion));
 		}
 		foreach(SceneryInfo prop in scenery)
 		{

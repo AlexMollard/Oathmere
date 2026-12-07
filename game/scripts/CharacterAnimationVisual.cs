@@ -87,8 +87,7 @@ public sealed class CharacterAnimationVisual
 			bool visible=body ? partVisible?.Invoke(animator.Name) ?? true : animator.Name==heldTool;
 			if(animator.Active!=visible) {MeshRenderer.SetVisible(animator.Entity,visible);animator.Active=visible;}
 			if(animator.Count<=0) continue;
-			int Find(string name) => animator.Clips[Array.IndexOf(Names,name)];
-			int clip=animator.Selection.Transition(pose,Find);
+			int clip=animator.Selection.Transition(pose,animator.Clips);
 			if(clip>=0)
 			{
 				float duration=pose==CharacterPose.Hit ? .07f : .18f;

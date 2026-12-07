@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <numbers>
 #include <limits>
 #include <queue>
 #include <set>
@@ -15,6 +16,7 @@ namespace willowmere
 		constexpr double kReach = 1.6;
 		constexpr double kStep = 2.6 / World::kRate;
 		constexpr double kPlayerClearance = .22;
+		constexpr double kInterestHysteresis = 4;
 		constexpr double kSlamRadius = 1.8;
 		constexpr std::uint64_t kSlamWindupTicks = World::kRate * 6 / 5;
 		double Distance(Point a, Point b) { return std::hypot(a.x - b.x, a.z - b.z); }
@@ -954,7 +956,15 @@ namespace willowmere
 		std::reverse(path.begin(), path.end());
 		if (reach == 0) { path.push_back(to); }
 		if (hasFinalApproach) { path.push_back(finalApproach); }
-		return path;
+		// Lattice centres stairstep and hook beside the goal, so keep only the
+		// waypoints a straight clear walk from the last kept point cannot skip.
+		std::vector<Point> pulled{path.front()};
+		for (std::size_t next = 1; next < path.size(); ++next)
+		{
+			if (next + 1 < path.size() && IsSegmentClear(pulled.back(), path[next + 1])) { continue; }
+			pulled.push_back(path[next]);
+		}
+		return pulled;
 	}
 
 	Reply World::Hello(PeerId peer, const Json& packet)
@@ -1444,7 +1454,8 @@ namespace willowmere
 			{
 				const auto& resident = m_residents.at(session.target);
 				if (Distance(profile.position, resident.position) <= kReach) { session.path.clear(); session.waypoint = 0; }
-				else if (!resident.routine.empty() && m_tick >= session.residentRepathAt)
+				// Repath early once the old path runs out, or the player idles at the resident's stale spot until the next second
+				else if (!resident.routine.empty() && (m_tick >= session.residentRepathAt || session.waypoint >= session.path.size()))
 				{
 					auto path = FindPath(profile.position, resident.position, kReach);
 					session.residentRepathAt = m_tick + kRate;
@@ -1461,6 +1472,8 @@ namespace willowmere
 				else { profile.position.x += (point.x - profile.position.x) / distance * budget; profile.position.z += (point.z - profile.position.z) / distance * budget; budget = 0; }
 			}
 			session.running = mayRun && Distance(previousPosition, profile.position) > 1e-9;
+			// Snapshots carry no velocity for a standing player, so remember which way they last walked for clients that see them arrive
+			if (Distance(previousPosition, profile.position) > 1e-9) { session.facing = std::atan2(profile.position.x - previousPosition.x, profile.position.z - previousPosition.z) * 180 / std::numbers::pi; }
 			if (session.running)
 			{
 				profile.runEnergyUnits = std::max(0, profile.runEnergyUnits - 5);
@@ -1537,9 +1550,8 @@ namespace willowmere
 		auto appendPlayer = [&](const Session& session, bool own)
 		{
 			const auto& profile = m_profiles.at(session.token);
-			if (!own && Distance(self.position, profile.position) > radius) { return; }
 			Json value{{"id", profile.id}, {"name", profile.name}, {"x", profile.position.x}, {"z", profile.position.z}, {"hp", profile.hp}, {"maxHp", 100}, {"action", session.action},
-				{"melee", MeleeSnapshot(session.melee)}, {"lastDeathTick", profile.lastDeathTick}, {"hit", {{"tick", profile.hit.tick}, {"damage", profile.hit.damage}}}};
+				{"melee", MeleeSnapshot(session.melee)}, {"facing", std::lround(session.facing)}, {"lastDeathTick", profile.lastDeathTick}, {"hit", {{"tick", profile.hit.tick}, {"damage", profile.hit.damage}}}};
 			value["appearance"] = profile.appearance;
 			value["equipment"] = Json::array();
 			for (const auto& [slot, item] : profile.equipment) { value["equipment"].push_back({{"slot", slot}, {"item", item}}); }
@@ -1566,26 +1578,40 @@ namespace willowmere
 			const auto distance = Distance(self.position, profile.position);
 			const auto otherSocial = m_social_profiles.find(profile.id);
 			const bool party = ownParty != 0 && otherSocial != m_social_profiles.end() && otherSocial->second.party == ownParty;
-			if (distance <= radius) { visible.push_back({party, distance, profile.id, &session}); }
+			// Players already shown stay until they are clearly past the edge, so walking along it doesn't pop them in and out
+			const bool shown = std::binary_search(active->second.visiblePlayers.begin(), active->second.visiblePlayers.end(), profile.id);
+			if (distance <= radius || (shown && distance <= radius + kInterestHysteresis)) { visible.push_back({party, distance, profile.id, &session}); }
 		}
 		std::sort(visible.begin(), visible.end(), [](const VisiblePlayer& a, const VisiblePlayer& b)
 		{
 			return a.party != b.party ? a.party > b.party : a.distance < b.distance || (a.distance == b.distance && a.id < b.id);
 		});
-		for (std::size_t index = 0; index < std::min<std::size_t>(63, visible.size()); ++index) { appendPlayer(*visible[index].session, false); }
-		std::vector<const Resource*> visibleResources;
-		for (const auto& resource : m_resources) { if (Distance(self.position, resource.position) <= radius) { visibleResources.push_back(&resource); } }
-		std::sort(visibleResources.begin(), visibleResources.end(), [&](const Resource* a, const Resource* b)
+		const std::size_t shownCount = std::min<std::size_t>(63, visible.size());
+		active->second.visiblePlayers.clear();
+		for (std::size_t index = 0; index < shownCount; ++index)
+		{
+			appendPlayer(*visible[index].session, false);
+			active->second.visiblePlayers.push_back(visible[index].id);
+		}
+		std::sort(active->second.visiblePlayers.begin(), active->second.visiblePlayers.end());
+		// Distances are worked out once per resource, not inside the comparator, since this runs per recipient every tick
+		struct VisibleResource { double distance; const Resource* resource; };
+		std::vector<VisibleResource> visibleResources;
+		for (const auto& resource : m_resources)
+		{
+			const double distance = Distance(self.position, resource.position);
+			if (distance <= radius) { visibleResources.push_back({distance, &resource}); }
+		}
+		std::sort(visibleResources.begin(), visibleResources.end(), [](const VisibleResource& a, const VisibleResource& b)
 		{
 			// Preserve all historical gather nodes in interest before limiting the
 			// visual woodland set, just as crowded player interest is bounded above.
-			if (a->harvestTree != b->harvestTree) { return !a->harvestTree; }
-			const auto left = Distance(self.position, a->position), right = Distance(self.position, b->position);
-			return left < right || (left == right && a->id < b->id);
+			if (a.resource->harvestTree != b.resource->harvestTree) { return !a.resource->harvestTree; }
+			return a.distance < b.distance || (a.distance == b.distance && a.resource->id < b.resource->id);
 		});
 		for (std::size_t index = 0; index < std::min<std::size_t>(256, visibleResources.size()); ++index)
 		{
-			const auto& resource = *visibleResources[index];
+			const auto& resource = *visibleResources[index].resource;
 			resources.push_back({{"id", resource.id}, {"available", resource.remaining > 0}, {"remaining", resource.remaining}});
 		}
 		for (const auto* enemy : {&m_enemy, &m_warden})

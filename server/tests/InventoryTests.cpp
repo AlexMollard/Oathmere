@@ -347,7 +347,8 @@ namespace
 		for (int index = 127; index >= 0; --index) { Hello(nearest,index+1,"crowd-profile-token-" + std::to_string(index)); }
 		const auto nearestSnapshot = nearest.Snapshot(128);
 		Check(nearestSnapshot["players"][0]["id"] == 1127 && nearestSnapshot["players"][1]["id"] == 1126 && nearestSnapshot["players"][2]["id"] == 1000, "nearest actors outrank lower IDs, with stable tie breaks independent of join order");
-		Check(nearest.Snapshot(128,.1)["players"].size() == 2, "interest radius filters before the presentation cap");
+		// Peer 128 already shows the crowd, so ask a peer with no interest history
+		Check(nearest.Snapshot(127,.1)["players"].size() == 2, "interest radius filters before the presentation cap");
 		// Exercise actual nonzero cycle JSON, large IDs/ticks and every bounded
 		// resource/drop slot, rather than estimating from the shorter idle object.
 		auto activeDefinition = Definition();

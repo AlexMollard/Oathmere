@@ -46,6 +46,8 @@ internal sealed class WardenCombatCue
 		}
 		observedThisFrame=false;clock+=seconds*TickRate;
 	}
+	// The ring shows the real server deadline, so the arm samples this clock too rather than the delayed actor playback
+	public double Clock=>clock;
 	public void Observe(long tick,bool isAlive,JsonElement enemy)
 	{
 		if(tick<=snapshotTick)return;

@@ -102,7 +102,7 @@ public sealed class OathmereClient
 	private sealed class FakeWarden
 	{
 		public string Phase=>"recovery";public float AnimationTime=>.99f;public bool AimAtTarget=>false;public Vector3 Target=>Vector3.Zero;
-		public bool AnimationActiveAt(double tick)=>true;public float AnimationTimeAt(double tick)=>.2f;
+		public bool AnimationActiveAt(double tick)=>true;public float AnimationTimeAt(double tick)=>.2f;public double Clock=>0;
 	}
 	private readonly Dictionary<int,Resource> resourcesById=new();private readonly List<Resource> resources=new();private readonly List<Station> stations=new();private readonly Dictionary<int,Actor> actors=new();
 	private Actor guide=new(),slime=new();private Actor? warden;private FakeWarden? wardenCombat;private int ActionTarget,PlayerId;
