@@ -451,143 +451,395 @@ scale = [1,1,1]
 
 [[prefab_instances]]
 name = "VillageOak_5039"
-prefab = "VillageOak"
+prefab = "VillageTree_OakBroad"
 position = [-7, 0, -18]
-euler = [0,0,0]
+euler = [0, 223, 0]
 scale = [1.0, 1.0, 1.0]
 
 [[prefab_instances]]
 name = "VillageOak_5040"
-prefab = "VillageOak"
+prefab = "VillageTree_OakTall"
 position = [-12, 0, -23]
-euler = [0,0,0]
+euler = [0, 0, 0]
 scale = [1.25, 1.25, 1.25]
 
 [[prefab_instances]]
 name = "VillageOak_5041"
 prefab = "VillageOak"
 position = [10, 0, -23]
-euler = [0,0,0]
+euler = [0, 137, 0]
 scale = [1.1, 1.1, 1.1]
 
 [[prefab_instances]]
 name = "VillageOak_5042"
-prefab = "VillageOak"
+prefab = "VillageTree_OakOld"
 position = [-22, 0, -10]
-euler = [0,0,0]
+euler = [0, 274, 0]
 scale = [1.15, 1.15, 1.15]
 
 [[prefab_instances]]
 name = "VillageOak_5043"
 prefab = "VillageOak"
 position = [-27, 0, -3]
-euler = [0,0,0]
+euler = [0, 51, 0]
 scale = [1.0, 1.0, 1.0]
 
 [[prefab_instances]]
 name = "VillageOak_5044"
-prefab = "VillageOak"
+prefab = "VillageTree_OakBroad"
 position = [-32, 0, 7]
-euler = [0,0,0]
+euler = [0, 188, 0]
 scale = [1.15, 1.15, 1.15]
 
 [[prefab_instances]]
 name = "VillageOak_5045"
-prefab = "VillageOak"
+prefab = "VillageTree_OakTall"
 position = [-31, 0, 25]
-euler = [0,0,0]
+euler = [0, 325, 0]
 scale = [1.2, 1.2, 1.2]
 
 [[prefab_instances]]
 name = "VillageOak_5046"
 prefab = "VillageOak"
 position = [-20, 0, 29]
-euler = [0,0,0]
+euler = [0, 102, 0]
 scale = [1.05, 1.05, 1.05]
 
 [[prefab_instances]]
 name = "VillageOak_5047"
-prefab = "VillageOak"
+prefab = "VillageTree_OakOld"
 position = [-9, 0, 29]
-euler = [0,0,0]
+euler = [0, 239, 0]
 scale = [1.15, 1.15, 1.15]
 
 [[prefab_instances]]
 name = "VillageOak_5048"
 prefab = "VillageOak"
 position = [10, 0, 24]
-euler = [0,0,0]
+euler = [0, 16, 0]
 scale = [1.1, 1.1, 1.1]
 
 [[prefab_instances]]
 name = "VillageOak_5049"
-prefab = "VillageOak"
+prefab = "VillageTree_OakBroad"
 position = [11, 0, 31]
-euler = [0,0,0]
+euler = [0, 153, 0]
 scale = [1.3, 1.3, 1.3]
 
 [[prefab_instances]]
 name = "VillageOak_5050"
-prefab = "VillageOak"
+prefab = "VillageTree_OakTall"
 position = [32, 0, 27]
-euler = [0,0,0]
+euler = [0, 290, 0]
 scale = [1.1, 1.1, 1.1]
 
 [[prefab_instances]]
 name = "VillageOak_5051"
 prefab = "VillageOak"
 position = [34, 0, 3]
-euler = [0,0,0]
+euler = [0, 67, 0]
 scale = [1.15, 1.15, 1.15]
 
 [[prefab_instances]]
 name = "VillageOak_5052"
-prefab = "VillageOak"
+prefab = "VillageTree_OakOld"
 position = [31, 0, -9]
-euler = [0,0,0]
+euler = [0, 204, 0]
 scale = [1.0, 1.0, 1.0]
 
 [[prefab_instances]]
 name = "VillageOak_5053"
 prefab = "VillageOak"
 position = [32, 0, -23]
-euler = [0,0,0]
+euler = [0, 341, 0]
 scale = [1.2, 1.2, 1.2]
 
 [[prefab_instances]]
 name = "VillageOak_5054"
-prefab = "VillageOak"
+prefab = "VillageTree_OakBroad"
 position = [18, 0, -26]
-euler = [0,0,0]
+euler = [0, 118, 0]
 scale = [1.1, 1.1, 1.1]
 
 [[prefab_instances]]
 name = "VillageOak_5055"
-prefab = "VillageOak"
+prefab = "VillageTree_OakTall"
 position = [-34, 0, -28]
-euler = [0,0,0]
+euler = [0, 255, 0]
 scale = [1.3, 1.3, 1.3]
 
 [[prefab_instances]]
 name = "VillageOak_5056"
 prefab = "VillageOak"
 position = [35, 0, 35]
-euler = [0,0,0]
+euler = [0, 32, 0]
 scale = [1.2, 1.2, 1.2]
 
 [[prefab_instances]]
 name = "VillageOak_5057"
-prefab = "VillageOak"
+prefab = "VillageTree_OakOld"
 position = [-35, 0, 35]
-euler = [0,0,0]
+euler = [0, 169, 0]
 scale = [1.2, 1.2, 1.2]
 
 [[prefab_instances]]
 name = "VillageOak_5058"
 prefab = "VillageOak"
 position = [-35, 0, -35]
-euler = [0,0,0]
+euler = [0, 306, 0]
 scale = [1.1, 1.1, 1.1]
+
+[[prefab_instances]]
+name = "VillageTree_98802"
+prefab = "VillageTree_Birch"
+position = [-12.0, 0, -33.5]
+euler = [0, 234, 0]
+scale = [0.9, 0.9, 0.9]
+
+[[prefab_instances]]
+name = "VillageTree_98803"
+prefab = "VillageTree_Birch"
+position = [14.0, 0, -33.0]
+euler = [0, 11, 0]
+scale = [1.1, 1.1, 1.1]
+
+[[prefab_instances]]
+name = "VillageTree_98804"
+prefab = "VillageTree_Birch"
+position = [18.2, 0, -30.0]
+euler = [0, 148, 0]
+scale = [0.95, 0.95, 0.95]
+
+[[prefab_instances]]
+name = "VillageTree_98805"
+prefab = "VillageTree_Birch"
+position = [12.0, 0, -35.5]
+euler = [0, 285, 0]
+scale = [1.2, 1.2, 1.2]
+
+[[prefab_instances]]
+name = "VillageTree_98806"
+prefab = "VillageTree_Birch"
+position = [-24.0, 0, 34.8]
+euler = [0, 62, 0]
+scale = [1.0, 1.0, 1.0]
+
+[[prefab_instances]]
+name = "VillageTree_98807"
+prefab = "VillageTree_Birch"
+position = [-27.7, 0, 31.0]
+euler = [0, 199, 0]
+scale = [1.1, 1.1, 1.1]
+
+[[prefab_instances]]
+name = "VillageTree_98808"
+prefab = "VillageTree_Birch"
+position = [22.849, 0, 33.849]
+euler = [0, 336, 0]
+scale = [1.05, 1.05, 1.05]
+
+[[prefab_instances]]
+name = "VillageTree_98809"
+prefab = "VillageTree_Birch"
+position = [26.2, 0, 31.0]
+euler = [0, 113, 0]
+scale = [0.9, 0.9, 0.9]
+
+[[prefab_instances]]
+name = "VillageTree_98810"
+prefab = "VillageTree_Birch"
+position = [-33.0, 0, 18.0]
+euler = [0, 250, 0]
+scale = [1.0, 1.0, 1.0]
+
+[[prefab_instances]]
+name = "VillageTree_98811"
+prefab = "VillageTree_Birch"
+position = [-35.0, 0, 12.0]
+euler = [0, 27, 0]
+scale = [1.15, 1.15, 1.15]
+
+[[prefab_instances]]
+name = "VillageTree_98812"
+prefab = "VillageTree_Apple"
+position = [-36.0, 0, 10.8]
+euler = [0, 164, 0]
+scale = [1.0, 1.0, 1.0]
+
+[[prefab_instances]]
+name = "VillageTree_98813"
+prefab = "VillageTree_Apple"
+position = [-33.0, 0, 10.8]
+euler = [0, 301, 0]
+scale = [1.1, 1.1, 1.1]
+
+[[prefab_instances]]
+name = "VillageTree_98814"
+prefab = "VillageTree_Apple"
+position = [-36.6, 0, 13.0]
+euler = [0, 78, 0]
+scale = [0.95, 0.95, 0.95]
+
+[[prefab_instances]]
+name = "VillageTree_98815"
+prefab = "VillageTree_Apple"
+position = [-33.0, 0, 13.0]
+euler = [0, 215, 0]
+scale = [1.0, 1.0, 1.0]
+
+[[prefab_instances]]
+name = "VillageTree_98816"
+prefab = "VillageTree_Apple"
+position = [-36.0, 0, 17.0]
+euler = [0, 352, 0]
+scale = [1.05, 1.05, 1.05]
+
+[[prefab_instances]]
+name = "VillageTree_98817"
+prefab = "VillageTree_Apple"
+position = [-34.273, 0, 20.227]
+euler = [0, 129, 0]
+scale = [0.9, 0.9, 0.9]
+
+[[prefab_instances]]
+name = "VillageTree_98818"
+prefab = "VillageTree_Apple"
+position = [-36.0, 0, 21.5]
+euler = [0, 266, 0]
+scale = [1.1, 1.1, 1.1]
+
+[[prefab_instances]]
+name = "VillageTree_98819"
+prefab = "VillageTree_Fir"
+position = [-20.0, 0, 37.0]
+euler = [0, 43, 0]
+scale = [1.1, 1.1, 1.1]
+
+[[prefab_instances]]
+name = "VillageTree_98820"
+prefab = "VillageTree_Fir"
+position = [-15.273, 0, 36.727]
+euler = [0, 180, 0]
+scale = [1.25, 1.25, 1.25]
+
+[[prefab_instances]]
+name = "VillageTree_98821"
+prefab = "VillageTree_Fir"
+position = [-7.0, 0, 37.5]
+euler = [0, 317, 0]
+scale = [1.0, 1.0, 1.0]
+
+[[prefab_instances]]
+name = "VillageTree_98822"
+prefab = "VillageTree_Fir"
+position = [7.0, 0, 38.0]
+euler = [0, 94, 0]
+scale = [1.2, 1.2, 1.2]
+
+[[prefab_instances]]
+name = "VillageTree_98823"
+prefab = "VillageTree_Fir"
+position = [14.0, 0, 37.0]
+euler = [0, 231, 0]
+scale = [1.05, 1.05, 1.05]
+
+[[prefab_instances]]
+name = "VillageTree_98824"
+prefab = "VillageTree_Fir"
+position = [22.0, 0, 38.0]
+euler = [0, 8, 0]
+scale = [1.3, 1.3, 1.3]
+
+[[prefab_instances]]
+name = "VillageTree_98825"
+prefab = "VillageTree_Fir"
+position = [-24.6, 0, -37.0]
+euler = [0, 145, 0]
+scale = [1.2, 1.2, 1.2]
+
+[[prefab_instances]]
+name = "VillageTree_98826"
+prefab = "VillageTree_Fir"
+position = [-18.0, 0, -38.0]
+euler = [0, 282, 0]
+scale = [1.0, 1.0, 1.0]
+
+[[prefab_instances]]
+name = "VillageTree_98827"
+prefab = "VillageTree_Fir"
+position = [16.2, 0, -37.0]
+euler = [0, 59, 0]
+scale = [1.15, 1.15, 1.15]
+
+[[prefab_instances]]
+name = "VillageTree_98828"
+prefab = "VillageTree_Fir"
+position = [23.576, 0, -38.424]
+euler = [0, 196, 0]
+scale = [1.3, 1.3, 1.3]
+
+[[prefab_instances]]
+name = "VillageTree_98829"
+prefab = "VillageTree_Fir"
+position = [30.0, 0, -37.0]
+euler = [0, 333, 0]
+scale = [1.0, 1.0, 1.0]
+
+[[prefab_instances]]
+name = "VillageTree_98830"
+prefab = "VillageTree_Ash"
+position = [-30.0, 0, 16.0]
+euler = [0, 110, 0]
+scale = [1.1, 1.1, 1.1]
+
+[[prefab_instances]]
+name = "VillageTree_98831"
+prefab = "VillageTree_Ash"
+position = [-29.151, 0, 23.151]
+euler = [0, 247, 0]
+scale = [1.0, 1.0, 1.0]
+
+[[prefab_instances]]
+name = "VillageTree_98835"
+prefab = "VillageTree_OakBroad"
+position = [-19.0, 0, -5.0]
+euler = [0, 75, 0]
+scale = [1.0, 1.0, 1.0]
+
+[[prefab_instances]]
+name = "VillageTree_98836"
+prefab = "VillageTree_OakOld"
+position = [-21.0, 0, 2.0]
+euler = [0, 212, 0]
+scale = [0.95, 0.95, 0.95]
+
+[[prefab_instances]]
+name = "VillageTree_98837"
+prefab = "VillageTree_OakBroad"
+position = [22.0, 0, 0.2]
+euler = [0, 349, 0]
+scale = [1.0, 1.0, 1.0]
+
+[[prefab_instances]]
+name = "VillageTree_98838"
+prefab = "VillageTree_OakTall"
+position = [24.0, 0, 4.5]
+euler = [0, 126, 0]
+scale = [1.05, 1.05, 1.05]
+
+[[prefab_instances]]
+name = "VillageTree_98840"
+prefab = "VillageTree_OakTall"
+position = [8.6, 0, -28.0]
+euler = [0, 40, 0]
+scale = [1.1, 1.1, 1.1]
+
+[[prefab_instances]]
+name = "VillageTree_98842"
+prefab = "VillageTree_OakOld"
+position = [15.576, 0, -12.576]
+euler = [0, 314, 0]
+scale = [1.0, 1.0, 1.0]
 
 [[entities]]
 name = "KayKit water lily 0"
@@ -128255,3 +128507,463 @@ albedo = "project://assets/vendor/polyhaven/medieval_blocks_03.png"
 roughness = 0.93
 metallic = 0
 receive_shadows = true
+
+[[entities]]
+name = 'VillageDressing woodlight'
+position = [0,0,0]
+scale = [1,1,1]
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/VillageDressing.gltf'
+index = 0
+[entities.material]
+base_color = [0.86,0.77,0.64,1]
+roughness = 0.93
+metallic = 0
+albedo = 'project://assets/vendor/polyhaven/weathered_brown_planks.png'
+
+[[entities]]
+name = 'VillageDressing wood'
+position = [0,0,0]
+scale = [1,1,1]
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/VillageDressing.gltf'
+index = 1
+[entities.material]
+base_color = [0.58,0.52,0.43,1]
+roughness = 0.93
+metallic = 0
+albedo = 'project://assets/vendor/polyhaven/weathered_brown_planks.png'
+
+[[entities]]
+name = 'VillageDressing blue'
+position = [0,0,0]
+scale = [1,1,1]
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/VillageDressing.gltf'
+index = 2
+[entities.material]
+base_color = [0.24,0.35,0.44,1]
+roughness = 0.93
+metallic = 0
+
+[[entities]]
+name = 'VillageDressing plaster'
+position = [0,0,0]
+scale = [1,1,1]
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/VillageDressing.gltf'
+index = 3
+[entities.material]
+base_color = [0.88,0.9,0.85,1]
+roughness = 0.93
+metallic = 0
+albedo = 'project://assets/vendor/polyhaven/rough_plaster_03.png'
+
+[[entities]]
+name = 'VillageDressing cream'
+position = [0,0,0]
+scale = [1,1,1]
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/VillageDressing.gltf'
+index = 4
+[entities.material]
+base_color = [0.9,0.84,0.67,1]
+roughness = 0.93
+metallic = 0
+
+[[entities]]
+name = 'VillageDressing gold'
+position = [0,0,0]
+scale = [1,1,1]
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/VillageDressing.gltf'
+index = 5
+[entities.material]
+base_color = [0.73,0.54,0.24,1]
+roughness = 0.93
+metallic = 0
+
+[[entities]]
+name = 'VillageDressing leaflight'
+position = [0,0,0]
+scale = [1,1,1]
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/VillageDressing.gltf'
+index = 6
+[entities.material]
+base_color = [0.29,0.4,0.18,1]
+roughness = 0.93
+metallic = 0
+
+[[entities]]
+name = 'VillageDressing ore'
+position = [0,0,0]
+scale = [1,1,1]
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/VillageDressing.gltf'
+index = 7
+[entities.material]
+base_color = [0.78,0.44,0.22,1]
+roughness = 0.93
+metallic = 0
+
+[[entities]]
+name = 'VillageDressing flower'
+position = [0,0,0]
+scale = [1,1,1]
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/VillageDressing.gltf'
+index = 8
+[entities.material]
+base_color = [0.49,0.35,0.35,1]
+roughness = 0.93
+metallic = 0
+
+[[entities]]
+name = 'VillageDressing stone'
+position = [0,0,0]
+scale = [1,1,1]
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/VillageDressing.gltf'
+index = 9
+[entities.material]
+base_color = [0.84,0.88,0.85,1]
+roughness = 0.93
+metallic = 0
+albedo = 'project://assets/vendor/polyhaven/medieval_blocks_03.png'
+
+[[entities]]
+name = 'VillageDressing iron'
+position = [0,0,0]
+scale = [1,1,1]
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/VillageDressing.gltf'
+index = 10
+[entities.material]
+base_color = [0.22,0.24,0.23,1]
+roughness = 0.93
+metallic = 0
+
+[[entities]]
+name = 'VillageDressing ember'
+position = [0,0,0]
+scale = [1,1,1]
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/VillageDressing.gltf'
+index = 11
+[entities.material]
+base_color = [0.72,0.32,0.08,1]
+roughness = 0.93
+metallic = 0
+emissive = [1.4,0.48,0.08]
+
+[[entities]]
+name = 'VillageDressing water'
+position = [0,0,0]
+scale = [1,1,1]
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/VillageDressing.gltf'
+index = 12
+[entities.material]
+base_color = [0.12,0.255,0.27,1]
+roughness = 0.93
+metallic = 0
+
+[[entities]]
+name = 'VillageDressing grassdry'
+position = [0,0,0]
+scale = [1,1,1]
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/VillageDressing.gltf'
+index = 13
+[entities.material]
+base_color = [0.33,0.35,0.19,1]
+roughness = 0.93
+metallic = 0
+
+[[entities]]
+name = 'VillageDressing soil'
+position = [0,0,0]
+scale = [1,1,1]
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/VillageDressing.gltf'
+index = 14
+[entities.material]
+base_color = [0.7,0.68,0.61,1]
+roughness = 0.93
+metallic = 0
+albedo = 'project://assets/vendor/polyhaven/dirt.png'
+
+[[entities]]
+name = 'VillageDressing leaf'
+position = [0,0,0]
+scale = [1,1,1]
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/VillageDressing.gltf'
+index = 15
+[entities.material]
+base_color = [0.19,0.3,0.13,1]
+roughness = 0.93
+metallic = 0
+
+[[entities]]
+name = 'VillageDressing eye'
+position = [0,0,0]
+scale = [1,1,1]
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/VillageDressing.gltf'
+index = 16
+[entities.material]
+base_color = [0.09,0.11,0.1,1]
+roughness = 0.93
+metallic = 0
+
+[[entities]]
+name = 'VillageDressing stonedark'
+position = [0,0,0]
+scale = [1,1,1]
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/VillageDressing.gltf'
+index = 17
+[entities.material]
+base_color = [0.53,0.59,0.57,1]
+roughness = 0.93
+metallic = 0
+albedo = 'project://assets/vendor/polyhaven/medieval_blocks_03.png'
+
+[[entities]]
+name = 'VillageDressing stonelight'
+position = [0,0,0]
+scale = [1,1,1]
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/VillageDressing.gltf'
+index = 18
+[entities.material]
+base_color = [0.98,1.0,0.94,1]
+roughness = 0.93
+metallic = 0
+albedo = 'project://assets/vendor/polyhaven/medieval_blocks_03.png'
+
+[[entities]]
+name = 'VillageDressing moss'
+position = [0,0,0]
+scale = [1,1,1]
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/VillageDressing.gltf'
+index = 19
+[entities.material]
+base_color = [0.76,0.82,0.67,1]
+roughness = 0.93
+metallic = 0
+albedo = 'project://assets/vendor/polyhaven/mossy_rock.png'
+
+[[entities]]
+name = 'VillageDressing roofdark'
+position = [0,0,0]
+scale = [1,1,1]
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/VillageDressing.gltf'
+index = 20
+[entities.material]
+base_color = [0.3,0.37,0.44,1]
+roughness = 0.93
+metallic = 0
+albedo = 'project://assets/vendor/polyhaven/roof_09.jpg'
+
+[[entities]]
+name = 'VillageDressing roof'
+position = [0,0,0]
+scale = [1,1,1]
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/VillageDressing.gltf'
+index = 21
+[entities.material]
+base_color = [0.44,0.51,0.59,1]
+roughness = 0.93
+metallic = 0
+albedo = 'project://assets/vendor/polyhaven/roof_09.jpg'
+
+
+[[entities]]
+name = "Warm lantern 98507"
+position = [-5.5, 2.2, 5.5]
+[entities.point_light]
+color = [1.0,0.62,0.28]
+intensity = 1.4
+radius = 5
+shadow = false
+
+[[entities]]
+name = "Warm lantern 98508"
+position = [7.0, 2.2, 5.6]
+[entities.point_light]
+color = [1.0,0.62,0.28]
+intensity = 1.4
+radius = 5
+shadow = false
+
+[[entities]]
+name = "Warm lantern 98509"
+position = [3.8, 2.2, -5.5]
+[entities.point_light]
+color = [1.0,0.62,0.28]
+intensity = 1.4
+radius = 5
+shadow = false
+
+[[entities]]
+name = "Warm lantern 98510"
+position = [-5.5, 2.2, -5.0]
+[entities.point_light]
+color = [1.0,0.62,0.28]
+intensity = 1.4
+radius = 5
+shadow = false
+
+[[entities]]
+name = "Warm lantern 98516"
+position = [-7.6, 2.2, -6.3]
+[entities.point_light]
+color = [1.0,0.62,0.28]
+intensity = 1.4
+radius = 5
+shadow = false
+
+[[entities]]
+name = "Warm lantern 98524"
+position = [8.546, 2.2, -6.046]
+[entities.point_light]
+color = [1.0,0.62,0.28]
+intensity = 1.4
+radius = 5
+shadow = false
+
+[[entities]]
+name = "Warm lantern 98535"
+position = [-2.354, 2.2, 9.046]
+[entities.point_light]
+color = [1.0,0.62,0.28]
+intensity = 1.4
+radius = 5
+shadow = false
+
+[[entities]]
+name = "Warm lantern 98536"
+position = [1.739, 2.2, 8.339]
+[entities.point_light]
+color = [1.0,0.62,0.28]
+intensity = 1.4
+radius = 5
+shadow = false
+
+[[entities]]
+name = "Warm lantern 98581"
+position = [3.4, 2.2, -16.0]
+[entities.point_light]
+color = [1.0,0.62,0.28]
+intensity = 1.4
+radius = 5
+shadow = false
+
+[[entities]]
+name = "Warm lantern 98582"
+position = [-3.4, 2.2, -16.0]
+[entities.point_light]
+color = [1.0,0.62,0.28]
+intensity = 1.4
+radius = 5
+shadow = false
+
+[[entities]]
+name = "Warm lantern 98583"
+position = [3.4, 2.2, -24.0]
+[entities.point_light]
+color = [1.0,0.62,0.28]
+intensity = 1.4
+radius = 5
+shadow = false
+
+[[entities]]
+name = "Warm lantern 98584"
+position = [-3.4, 2.201, -24.0]
+[entities.point_light]
+color = [1.0,0.62,0.28]
+intensity = 1.4
+radius = 5
+shadow = false
+
+[[entities]]
+name = "Warm lantern 98585"
+position = [3.4, 2.2, -32.0]
+[entities.point_light]
+color = [1.0,0.62,0.28]
+intensity = 1.4
+radius = 5
+shadow = false
+
+[[entities]]
+name = "Warm lantern 98586"
+position = [-3.4, 2.2, -32.0]
+[entities.point_light]
+color = [1.0,0.62,0.28]
+intensity = 1.4
+radius = 5
+shadow = false
+
+[[entities]]
+name = "Warm lantern 98593"
+position = [2.846, 2.2, 21.646]
+[entities.point_light]
+color = [1.0,0.62,0.28]
+intensity = 1.4
+radius = 5
+shadow = false
+
+[[entities]]
+name = "Warm lantern 98594"
+position = [-3.2, 2.2, 30.0]
+[entities.point_light]
+color = [1.0,0.62,0.28]
+intensity = 1.4
+radius = 5
+shadow = false
+
+[[entities]]
+name = "Warm lantern 98636"
+position = [25.4, 2.2, 12.8]
+[entities.point_light]
+color = [1.0,0.62,0.28]
+intensity = 1.4
+radius = 5
+shadow = false
+
+[[entities]]
+name = "Warm lantern 98637"
+position = [29.939, 2.2, 19.461]
+[entities.point_light]
+color = [1.0,0.62,0.28]
+intensity = 1.4
+radius = 5
+shadow = false

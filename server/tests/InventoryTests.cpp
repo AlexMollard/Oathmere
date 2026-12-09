@@ -187,7 +187,16 @@ namespace
 	{
 		auto world = Make(); const auto welcome = Hello(world); Hello(world, 2);
 		const auto spawn = Definition()["spawn"];
-		const Point destination{spawn["x"].get<double>() + 10, spawn["z"]};
+		// Village props can sit on any fixed bearing, so walk to the first open ground 10 m from spawn
+		Point destination{};
+		bool open = false;
+		for (int bearing = 0; bearing < 16 && !open; ++bearing)
+		{
+			const double angle = bearing * 3.14159265358979 / 8;
+			destination = {spawn["x"].get<double>() + 10 * std::cos(angle), spawn["z"].get<double>() + 10 * std::sin(angle)};
+			open = world.IsWalkable(destination);
+		}
+		Check(open, "open ground lies 10 m from spawn");
 		Check(Send(world, {{"type", "move"}, {"seq", 1}, {"x", destination.x}, {"z", destination.z}}).accepted, "drop owner walks away");
 		TickUntil(world, [&]
 		{
