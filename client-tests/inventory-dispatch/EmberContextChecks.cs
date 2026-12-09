@@ -25,6 +25,7 @@ public sealed partial class OathmereClient
 		Check(InventoryUiLogic.ContextTargetRun("Use Willow logs on Oak tree",new[]{"Use Willow logs on Oak","tree"},"Oak tree") is (19,8),"target split across a wrap covers the break");
 		Check(InventoryUiLogic.ContextTargetRun("Parler à Élowen",new[]{"Parler à Élowen"},"Élowen") is (10,7),"non-ASCII names use byte offsets");
 		Check(InventoryUiLogic.ContextTargetRun("Parler à Élowen",new[]{"Parler à","Élowen"},"Élowen") is (10,7),"non-ASCII target on a wrapped line");
+		Check(InventoryUiLogic.ContextTargetRun("Use  -> Wren",new[]{"Use  -> Wren"},"Wren") is (11,4),"an item icon token counts its three UTF-8 bytes before the target");
 		Check(InventoryUiLogic.ContextTargetRun("Examine","Examine".Split(' '),"Willow logs")==null && InventoryUiLogic.ContextTargetRun("Examine",new[]{"Examine"},"")==null,"labels without the target stay plain");
 		Check(ContextRowColor("drop",1)==HudTheme.Error && ContextRowColor("drop",0)==HudTheme.Error,"Drop stays red, even as the default row");
 		Check(ContextRowColor("cancel",3)==HudTheme.Muted && ContextRowColor("use",0)==HudTheme.TextBright && ContextRowColor("examine",2)==HudTheme.MenuText,"default, regular and Cancel row colours");

@@ -61,7 +61,7 @@ public sealed partial class OathmereClient
 		if(!speaker && colon>0 && colon<28)foreach(Actor resident in residents.Values)if(Feedback[..colon]==resident.Name){speaker=true;break;}
 		FeedbackHeading=ContextOpen ? ContextTitle : speaker ? Feedback[..colon].ToUpperInvariant() : "WORLD";
 		FeedbackBody=ContextOpen && ContextPreview.Length>0 ? ContextPreview : speaker ? Feedback[(colon+1)..].Trim() : Feedback;
-		Ui.SetText(feedbackHeading,FeedbackHeading);Ui.SetText(messageText,FeedbackBody.Length>0 ? FeedbackBody : "A light still burns in Willowmere. Speak with Elowen to begin.");
+		Ui.SetText(feedbackHeading,FeedbackHeading);Ui.SetText(messageText,FeedbackBody.Length>0 ? ItemText(FeedbackBody) :"A light still burns in Willowmere. Speak with Elowen to begin.");
 		if(!SkillsOpen && !JournalOpen && Contains(backpackLayout.Panel,HudPointer) && SelectedItem.Length==0)Ui.SetText(hoverText,"Click to use / Drag to arrange / Right-click: actions");
 	}
 }

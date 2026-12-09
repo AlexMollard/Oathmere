@@ -88,6 +88,8 @@ static class ApprovedStoryUiChecks
 		Check(desk.Panel.X==18 && desk.Panel.Z==932 && desk.Body.X==18+18+150+20 && desk.Body.Z==722 && desk.Frame.Z==150 && desk.Frame.Y==desk.Panel.Y+18-48 && desk.Frame.X==36,"desktop slab is the mockup's 932 with its 150 portrait column and 722 speech");
 		Check(desk.Title.Z==150 && desk.Title.Y==desk.Frame.Y+150+8 && desk.ChatLine==new Vector4(18,236,300,28),"name sits centred under the portrait and the chat line under the tracker, as the mockup");
 		Check(desk.Panel.X+desk.Panel.Z<HudLayout.Calculate(1280,720).Sidebar.X,"the slab stops short of the docked bag");
+		Vector4 octagon=HudTheme.OctagonFill(desk.Frame);Vector2 centre=new(desk.Frame.X+desk.Frame.Z/2,desk.Frame.Y+desk.Frame.W/2);
+		Check(MathF.Abs(octagon.Z/2*MathF.Cos(MathF.PI/8)-desk.Frame.Z/2)<.001f && MathF.Abs(octagon.X+octagon.Z/2-centre.X)<.001f && MathF.Abs(octagon.Y+octagon.W/2-centre.Y)<.001f,"the portrait octagon's flats meet its box edges about the same centre");
 		Check(DialogueUiLogic.Reply(true,false,false,false)==DialogueUiLogic.Action && DialogueUiLogic.Reply(false,true,false,false)==DialogueUiLogic.About && DialogueUiLogic.Reply(false,false,true,false)==DialogueUiLogic.Goodbye,"1, 2 and 3 answer action, About and Goodbye");
 		Check(DialogueUiLogic.Reply(true,true,true,true)==DialogueUiLogic.None && DialogueUiLogic.Reply(false,false,false,false)==DialogueUiLogic.None,"typing keeps its digits and no key is no reply");
 		// The portrait camera stands in front of the resident's face and looks back at its head and shoulders

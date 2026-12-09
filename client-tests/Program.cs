@@ -5,6 +5,7 @@ static void Check(bool ok, string what) { if (!ok) throw new Exception(what); }
 CameraDensityChecks.Run();
 Check(OathmereIcons.All.Length==99 && OathmereIcons.All.Distinct().Count()==OathmereIcons.All.Length,"every icon constant is listed once with its own codepoint");
 Check(OathmereIcons.All.All(icon=>icon.Length==1 && icon[0]>=0xE000 && icon[0]<=0xF8FF),"icon constants are single private-use codepoints");
+ItemIconChecks.Run();
 CombatTimelineChecks.Run();
 CombatFlowChecks.Run();
 Vector2 downwardOrbit=PerspectiveCameraMath.OrbitDrag(new(40,40));

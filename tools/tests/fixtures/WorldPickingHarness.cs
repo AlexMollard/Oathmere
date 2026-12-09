@@ -31,7 +31,7 @@ public sealed partial class OathmereClient
  bool TrySocialLabel(out int id){id=labelledPlayer;return id!=0;}
  /* SOCIAL_BODY */
  bool TryResident(int id,out Actor? actor){actor=null;return false;}string ResidentDescription(int id)=>"";
- void PickResidents(Action<Vector3,int,string,string,float,Vector3> candidate){}string ItemName(string id)=>id;string ItemExamine(string id)=>id;
+ void PickResidents(Action<Vector3,int,string,string,float,Vector3> candidate){}string ItemName(string id)=>id;string ItemIcon(string id)=>id;string ItemExamine(string id)=>id;
  void AddSpecialtyActions(int id,List<MenuAction> actions){if(id==602)actions.Add(new("Forge tempered sword","work","tempered_sword",602));}
  void OpenContext(string heading,List<MenuAction> actions){title=heading;opened=actions;}
  bool TryGround(Vector2 pointer,out Vector2 point){point=Vector2.Zero;return true;}

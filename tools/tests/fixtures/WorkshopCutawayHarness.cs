@@ -34,7 +34,7 @@ public sealed partial class OathmereClient
  bool PointerOnHud()=>false;bool TryCombatPlateTarget(out int id){id=0;return false;}Actor? CombatActor(ulong id)=>null;
  bool TrySocialLabel(out int id){id=0;return false;}
  /* SOCIAL_BODY */
- void PickResidents(Action<Vector3,int,string,string,float,Vector3> candidate){}string ItemName(string item)=>item;
+ void PickResidents(Action<Vector3,int,string,string,float,Vector3> candidate){}string ItemName(string item)=>item;string ItemIcon(string item)=>item;
  bool TryInteractionRay(out Vector3 origin,out Vector3 direction){origin=new(CameraX,CameraY,CameraZ);return PerspectiveCameraMath.TryRay(Input.MousePosition,new(ScreenWidth,ScreenHeight),origin,CameraYaw,CameraPitch,CameraFov,out direction);}
  float InteractionGroundHeight(float x,float z)=>0;void ResetStories(){}
  /* DISCOVER */

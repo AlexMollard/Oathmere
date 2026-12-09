@@ -185,3 +185,68 @@ public static class InventoryUiLogic
 	public static bool CloseContextOnResize(bool menuOpen,Vector2 previousSize,Vector2 currentSize) => menuOpen && previousSize!=currentSize;
 	public static Vector4 ContextTextRect(Vector4 panel,int row,float header=34,float rowHeight=30)=>row<0 ? new(panel.X+12,panel.Y+6,panel.Z-24,header-10) : new(panel.X+16,panel.Y+header+4+row*rowHeight,panel.Z-32,rowHeight-6);
 }
+public readonly record struct ItemTextMatch(int Start,int Length,string Item);
+// Item icons inside UI text. Each known item owns one private-use codepoint, clear of the OathmereIcons
+// font's E000 range, that HUD labels draw as the item's icon (Ui.SetTextInlineImages); hovering one names
+// the item. Structured copy writes Token(id) where it used to write the name. Server-authored free text
+// goes through Iconize, which swaps whole display names only and never touches the server's data.
+public static class ItemIconText
+{
+	public const char First='';
+	// The whole block is reserved, so text from the wire can never smuggle in an icon of its own.
+	public const char Last='';
+	// Alex: never "logs" alone. The log item's whole display name is the bare word "Logs", so free text
+	// keeps it as a word; structured copy ("[log] 0/5") still shows the icon.
+	public static readonly string[] FreeTextExcluded={"log"};
+	public static string Token(string item){int index=Array.IndexOf(InventoryUiLogic.ItemOrder,item);return index<0 ? "" : ((char)(First+index)).ToString();}
+	public static string Item(int codepoint)=>codepoint>=First && codepoint<First+InventoryUiLogic.ItemOrder.Length ? InventoryUiLogic.ItemOrder[codepoint-First] : "";
+	public static bool IsReserved(char c)=>c>=First && c<=Last;
+	public static string Strip(string text)
+	{
+		if(text.AsSpan().IndexOfAnyInRange(First,Last)<0)return text;
+		var builder=new System.Text.StringBuilder(text.Length);foreach(char c in text)if(!IsReserved(c))builder.Append(c);
+		return builder.ToString();
+	}
+	// World labels draw no images: each token reads as its item's name there.
+	public static string Names(string text,Func<string,string> name)
+	{
+		if(text.AsSpan().IndexOfAnyInRange(First,Last)<0)return text;
+		var builder=new System.Text.StringBuilder(text.Length);foreach(char c in text)builder.Append(IsReserved(c) ? name(Item(c)) : c.ToString());
+		return builder.ToString();
+	}
+	// Text from the wire (server messages, chat, names) passes Strip on arrival; Iconize keeps the tokens
+	// that client copy already placed.
+	public static string Iconize(string text,IReadOnlyDictionary<string,string> names)
+	{
+		// The server's station receipt names its item by id ("Received copper_bar."): a structured reference
+		if(text.StartsWith("Received ",StringComparison.Ordinal) && text.EndsWith('.') && Token(text[9..^1]) is {Length:>0} received)return "Received "+received+".";
+		var matches=Matches(text,names);if(matches.Count==0)return text;
+		var builder=new System.Text.StringBuilder(text.Length);int at=0;
+		foreach(ItemTextMatch match in matches){builder.Append(text,at,match.Start-at).Append(Token(match.Item));at=match.Start+match.Length;}
+		return builder.Append(text,at,text.Length-at).ToString();
+	}
+	// Whole display names and their +s/+es plurals, case-insensitive, whole words, longest name first.
+	public static List<ItemTextMatch> Matches(string text,IReadOnlyDictionary<string,string> names)
+	{
+		List<(string Form,string Item)> forms=new();
+		foreach(string item in InventoryUiLogic.ItemOrder)
+		{
+			if(Array.IndexOf(FreeTextExcluded,item)>=0 || !names.TryGetValue(item,out string? name) || string.IsNullOrWhiteSpace(name))continue;
+			forms.Add((name,item));forms.Add((name+"s",item));forms.Add((name+"es",item));
+		}
+		forms.Sort((a,b)=>b.Form.Length.CompareTo(a.Form.Length));
+		static bool Word(char c)=>char.IsLetterOrDigit(c) || c=='_';
+		List<ItemTextMatch> found=new();
+		for(int i=0;i<text.Length;i++)
+		{
+			if(i>0 && Word(text[i-1]))continue;
+			foreach((string form,string item) in forms)
+			{
+				int end=i+form.Length;
+				if(end>text.Length || end<text.Length && Word(text[end]) || string.Compare(text,i,form,0,form.Length,StringComparison.OrdinalIgnoreCase)!=0)continue;
+				found.Add(new(i,form.Length,item));i=end-1;break;
+			}
+		}
+		return found;
+	}
+}

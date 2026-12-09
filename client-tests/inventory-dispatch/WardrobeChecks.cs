@@ -46,7 +46,7 @@ public sealed partial class OathmereClient
 		using(var world=JsonDocument.Parse("{\"shop\":{\"npc\":101,\"stock\":[{\"item\":\"ranger_hood\",\"price\":8},{\"item\":\"ranger_body\",\"price\":14},{\"item\":\"ranger_legs\",\"price\":10},{\"item\":\"ranger_boots\",\"price\":6}]}}"))ReadWardrobeWorld(world.RootElement);
 		OpenSupplies();Input.MousePosition=new(400,220);Check(PointerOnWardrobe() && HandleWardrobeInput(),"shop blocks world input outside panel");
 		Ui.Activated=shopButtons[0].Id;HandleWardrobeInput();Check(connection.Sent.Count==2 && ShopFeedback.Contains("2m"),"distant purchase sends no intent and explains distance");
-		actors[PlayerId]=new(){Target=guide.Target};Coins=0;HandleWardrobeInput();Check(connection.Sent.Count==2 && ShopFeedback.Contains("coins"),"unaffordable purchase explains cost without sending a known-invalid intent");
+		actors[PlayerId]=new(){Target=guide.Target};Coins=0;HandleWardrobeInput();Check(connection.Sent.Count==2 && ShopFeedback.Contains("more "+ItemIcon("coin")),"unaffordable purchase explains cost without sending a known-invalid intent");
 		Coins=40;InventorySlotsUsed=28;HandleWardrobeInput();Check(connection.Sent.Count==2 && ShopFeedback.Contains("space"),"full bag purchase explains the free-slot requirement without an intent");
 		Coins=8;HandleWardrobeInput();Check(connection.Sent.Count==3 && Coins==8,"exact payment can consume the last coin stack to free a bag slot without predicting payment");
 		Coins=40;InventorySlotsUsed=0;HandleWardrobeInput();Ui.Activated=null;Check(connection.Sent.Count==4 && Coins==40,"nearby purchase sends one intent without predicted coins");

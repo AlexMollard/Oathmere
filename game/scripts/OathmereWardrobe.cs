@@ -398,13 +398,13 @@ public sealed partial class OathmereClient
 			bool show=SuppliesOpen && i<shopStock.Count;SetHudActive(shopButtons[i],show);shopLabels[i].SetActive(show);
 			if(i<shopStock.Count)
 			{
-				var stock=shopStock[i];SetIcon(shopIcons[i],stock.Item);Ui.SetText(shopLabels[i],ItemName(stock.Item)+"\n"+stock.Price+" coins");
+				var stock=shopStock[i];SetIcon(shopIcons[i],stock.Item);Ui.SetText(shopLabels[i],ItemName(stock.Item)+"\n"+stock.Price+" "+ItemIcon("coin"));
 				if(hudSkins.TryGetValue(shopButtons[i],out HudSkin? buy))Ui.SetText(buy.Label,!NearShop() ? "Too far" : Coins<stock.Price ? "Need coins" : !ShopHasSpace(stock.Price) ? "Bag full" : "Buy");
 				SetHudInteractable(shopButtons[i],Connected && NearShop() && Coins>=stock.Price && ShopHasSpace(stock.Price));
 			}
 			shopIcons[i].SetActive(show);
 		}
-		Ui.SetText(shopStatus,ShopFeedback.Length>0 ? ShopFeedback : NearShop() ? Coins+" coins available\nItems go into your backpack." : Coins+" coins available\nSpeak with Elowen to trade.");
+		Ui.SetText(shopStatus,ShopFeedback.Length>0 ? ShopFeedback : NearShop() ? Coins+" "+ItemIcon("coin")+" available\nItems go into your backpack." : Coins+" "+ItemIcon("coin")+" available\nSpeak with Elowen to trade.");
 		UpdateAppearancePortrait();
 	}
 	private bool NearShop()=>actors.TryGetValue(PlayerId,out Actor? actor) && guide!=null && Vector3.Distance(actor.Target,guide.Target)<=2;
@@ -442,9 +442,9 @@ public sealed partial class OathmereClient
 			for(int i=0;i<shopStock.Count;i++)if(Ui.WasActivated(shopButtons[i]))
 			{
 				var stock=shopStock[i];if(!NearShop()){ShopFeedback="Move within 2m of Elowen first.";continue;}
-				if(Coins<stock.Price){ShopFeedback="You need "+(stock.Price-Coins)+" more coins for "+ItemName(stock.Item)+".";continue;}
+				if(Coins<stock.Price){ShopFeedback="You need "+(stock.Price-Coins)+" more "+ItemIcon("coin")+" for "+ItemIcon(stock.Item)+".";continue;}
 				if(!ShopHasSpace(stock.Price)){ShopFeedback="Make space in your backpack before buying.";continue;}
-				ShopFeedback="Requested "+ItemName(stock.Item)+".";SendItemCommand("trade",stock.Item,target:shopNpc);
+				ShopFeedback="Requested "+ItemIcon(stock.Item)+".";SendItemCommand("trade",stock.Item,target:shopNpc);
 			}
 			return true;
 		}

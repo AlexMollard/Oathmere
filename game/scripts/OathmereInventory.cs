@@ -59,6 +59,7 @@ public sealed partial class OathmereClient
 	// Last painted well state per slot (0 rest, 1 hover, 2 selected), so wells restyle only when it changes.
 	private readonly int[] slotWellState=new int[28];
 	private Entity weaponIcon,weaponText,bagPageText,bagPrevious,bagNext,tooltipPanel,tooltipTitle,tooltipText,contextPanel,contextHover,tooltipCanvas;
+	private Entity iconTipCanvas,iconTipPanel,iconTipText;
 	private Entity bagRuleLeft,bagRuleRight,bagClose,coinIcon,usePanel,useIcon,useText,useCancel;
 	private string capacityCopy="",useCopy="";
 	private BackpackLayout backpackLayout;
@@ -66,6 +67,40 @@ public sealed partial class OathmereClient
 	private bool itemHudReady;
 	private bool contextClosedForResize;
 	private string ItemName(string id) => itemCatalog.TryGetValue(id,out ItemInfo? info) ? info.Name : id;
+	private readonly Dictionary<string,string> itemNames=new(),iconizedText=new();
+	private readonly List<Entity> itemTextLabels=new(),contextItemLabels=new();
+	private TextInlineImage[] itemInlineImages=[];
+	// HUD copy names an item by its icon (ItemIconText); hovering the icon names it. Unknown items keep the name.
+	private string ItemIcon(string id)=>itemCatalog.ContainsKey(id) && ItemIconText.Token(id) is {Length:>0} token ? token : ItemName(id);
+	// Server-authored free text with whole item names drawn as icons. Memoised: several labels reset theirs every frame.
+	private string ItemText(string text)
+	{
+		if(text.Length==0)return text;
+		if(iconizedText.TryGetValue(text,out string? done))return done;
+		if(iconizedText.Count>=128)iconizedText.Clear();
+		return iconizedText[text]=ItemIconText.Iconize(text,itemNames);
+	}
+	// Every label that can show item copy carries the icon table, including those that only measure it.
+	private Entity ItemTextLabel(Entity label,bool context=false){(context ? contextItemLabels : itemTextLabels).Add(label);Ui.SetTextInlineImages(label,itemInlineImages);return label;}
+	private void ApplyItemIcons()
+	{
+		List<TextInlineImage> images=new();itemNames.Clear();iconizedText.Clear();
+		for(int i=0;i<InventoryUiLogic.ItemOrder.Length;i++)
+		{
+			if(!itemCatalog.TryGetValue(InventoryUiLogic.ItemOrder[i],out ItemInfo? info))continue;
+			itemNames[info.Id]=info.Name;if(info.Icon.Length>0)images.Add(new(ItemIconText.First+i,info.Icon));
+		}
+		itemInlineImages=images.ToArray();
+		foreach(Entity label in itemTextLabels)Ui.SetTextInlineImages(label,itemInlineImages);
+	}
+	// The item whose icon is under the pointer in any shown HUD label, newest (topmost) first.
+	private string ItemIconUnderPointer()
+	{
+		Vector2 pointer=Input.MousePosition;
+		foreach(List<Entity> labels in new[]{contextItemLabels,itemTextLabels})
+			for(int i=labels.Count-1;i>=0;i--){string item=ItemIconText.Item(Ui.TextInlineImageAt(labels[i],pointer));if(item.Length>0)return item;}
+		return "";
+	}
 	private string ItemExamine(string id) => itemCatalog.TryGetValue(id,out ItemInfo? info) ? info.Description+$"\nValue {info.Value} coins / Weight {info.Weight:0.#}"+(info.Damage>0 ? $" / Damage {info.Damage}" : "")+(info.Defense>0 ? $" / Defense {info.Defense}" : "")+(info.RequiredCombatLevel>1 ? $"\nRequires Combat {info.RequiredCombatLevel}" : "") : "An unfamiliar item.";
 	private void ReadItemsAndScenery(JsonElement root)
 	{
@@ -78,6 +113,7 @@ public sealed partial class OathmereClient
 			if(item.TryGetProperty("defense",out JsonElement defense))itemCatalog[id].Defense=defense.GetInt32();
 			if(item.TryGetProperty("requiredCombatLevel",out JsonElement required)) itemCatalog[id].RequiredCombatLevel=required.GetInt32();
 		}
+		ApplyItemIcons();
 		HashSet<int> authoredIds=new();
 		if(root.TryGetProperty("scenery",out JsonElement authored))foreach(JsonElement value in authored.EnumerateArray())
 		{
@@ -146,9 +182,13 @@ public sealed partial class OathmereClient
 		SetHudActive(usePanel,false);useIcon.SetActive(false);useText.SetActive(false);SetHudActive(useCancel,false);
 		Entity gameplayCanvas=canvas;tooltipCanvas=hudWidgets.Own(Ui.CreateCanvas());ConfigureHudCanvas(tooltipCanvas);
 		if(!Ui.SetCanvasSortBias(tooltipCanvas,10))throw new InvalidOperationException("Tooltip canvas layer is unavailable");
-		try {canvas=tooltipCanvas;tooltipPanel=FramedPanel(Vector2.Zero,0,0,260,94);tooltipTitle=TextElement(Vector2.Zero,0,0,240,22,"",15,Gold);tooltipText=TextElement(Vector2.Zero,0,0,240,82,"",13,Cream);}
+		// The item-icon name tip sits above the conversation and recipe layers (15), whose text shows icons too
+		iconTipCanvas=hudWidgets.Own(Ui.CreateCanvas());ConfigureHudCanvas(iconTipCanvas);
+		if(!Ui.SetCanvasSortBias(iconTipCanvas,22))throw new InvalidOperationException("Item name tip layer is unavailable");
+		try {canvas=tooltipCanvas;tooltipPanel=FramedPanel(Vector2.Zero,0,0,260,94);tooltipTitle=TextElement(Vector2.Zero,0,0,240,22,"",15,Gold);tooltipText=TextElement(Vector2.Zero,0,0,240,82,"",13,Cream);
+			canvas=iconTipCanvas;iconTipPanel=FramedPanel(Vector2.Zero,0,0,120,40);iconTipText=TextElement(Vector2.Zero,0,0,100,22,"",15,Gold);Ui.SetTextWrap(iconTipText,false);}
 		finally {canvas=gameplayCanvas;}
-		tooltipCanvas.SetActive(false);
+		tooltipCanvas.SetActive(false);iconTipCanvas.SetActive(false);
 		SetHudActive(tooltipPanel,false);tooltipTitle.SetActive(false);tooltipText.SetActive(false);
 		BuildSkillsHud();BuildInventoryGestureHud();itemHudReady=true;LayoutItemHud();
 	}
@@ -217,14 +257,14 @@ public sealed partial class OathmereClient
 		BackpackItems=string.Join("|",displayedSlots.ConvertAll(slot=>slot.Item));
 		SetIcon(weaponIcon,EquippedWeapon);
 		Ui.SetImageColor(weaponIcon,InventoryDragging && DragFromEquipment && draggedEquipmentSlot=="weapon" ? new(1,1,1,.35f) : Vector4.One);
-		Ui.SetText(weaponText,EquippedWeapon.Length>0 ? ItemName(EquippedWeapon)+"\nEquipped" : "Unarmed\nWeapon slot");
+		Ui.SetText(weaponText,EquippedWeapon.Length>0 ? ItemIcon(EquippedWeapon)+"\nEquipped" : "Unarmed\nWeapon slot");
 		Ui.SetText(bagPageText,pages>1 ? $"{BackpackPage+1}/{pages}"+(BackpackPage>0 ? " / no drag" : "") : "");
 		SetHudActive(bagPrevious,BackpackVisible && pages>1);SetHudActive(bagNext,BackpackVisible && pages>1);bagPageText.SetActive(BackpackVisible && pages>1);inventoryText.SetActive(pages==1 && BackpackVisible);coinsText.SetActive(pages==1 && BackpackVisible);
 		SetIcon(coinIcon,"coin");if(pages>1 || !BackpackVisible)coinIcon.SetActive(false);
 		Ui.SetText(coinsText,PendingCoins>0 ? $"{CompactCount(Coins)} +{CompactCount(PendingCoins)} held" : CompactCount(Coins));
 		string capacity=$"{InventorySlotsUsed} / 28";
 		if(capacity!=capacityCopy){capacityCopy=capacity;Ui.SetText(inventoryText,capacity);Ui.SetTextRunColors(inventoryText,[new TextColorRun(0,capacity.IndexOf(' '),HudTheme.Text)]);Ui.SetTextRunFonts(inventoryText,[new TextFontRun(0,capacity.IndexOf(' '),HudTheme.BoldFont)]);}
-		if(SelectedItem.Length>0) Ui.SetText(hoverText,"Use "+ItemName(SelectedItem)+" on a world target / Esc: cancel");
+		if(SelectedItem.Length>0) Ui.SetText(hoverText,"Use "+ItemIcon(SelectedItem)+" on a world target / Esc: cancel");
 		UpdateUsePill();
 		foreach(GroundDrop drop in groundItems.Values)
 		{
@@ -245,7 +285,7 @@ public sealed partial class OathmereClient
 		UsePillShown=SelectedItem.Length>0 && Connected && !CompactFullModal && !MapExpanded && !DialogueOpen;
 		SetHudActive(usePanel,UsePillShown);useText.SetActive(UsePillShown);SetHudActive(useCancel,UsePillShown);
 		if(!UsePillShown){useIcon.SetActive(false);usePillRect=default;UseCancelX=UseCancelY=0;return;}
-		string name=ItemName(SelectedItem),copy="Use "+name+" on a world target";
+		string name=ItemIcon(SelectedItem),copy="Use "+name+" on a world target";
 		if(copy!=useCopy){useCopy=copy;Ui.SetText(useText,copy);Ui.SetTextRunColors(useText,[new TextColorRun(4,System.Text.Encoding.UTF8.GetByteCount(name),HudTheme.Accent)]);}
 		float width=Ui.MeasureTextWidth(useText,copy);
 		UsePillLayout pill=UsePillLayout.For(HudLayout.Calculate(HudWidth,HudHeight),width>0 ? width+4 : copy.Length*8);usePillRect=pill.Panel;
@@ -271,8 +311,9 @@ public sealed partial class OathmereClient
 		int slot=SlotUnderPointer();HoverItem=slot>=0 ? displayedSlots[slot].Item : !CompactOverlay && Contains(backpackLayout.Weapon,HudPointer) ? EquippedWeapon : "";
 		string gearSlot=EquipmentSlotUnderPointer();if(GearOpen && gearSlot.Length>0 && Contains(wardrobeLayout.Board,HudPointer))HoverItem=EquipmentAt(gearSlot);
 		if(HoverItem!=previousHover || slot!=previousHoverSlot) {previousHover=HoverItem;previousHoverSlot=slot;hoverStarted=inventoryUiClock;tooltipScroll=0;}
-		InventoryActionHint=HoverItem.Length==0 || ContextOpen || inventoryGesture.Active ? "" : (slot<0 ? "Unequip" : InventoryUiLogic.IsEquipment(HoverItem) ? "Equip" : InventoryUiLogic.IsFood(HoverItem) ? "Eat" : "Use")+" "+ItemName(HoverItem)+" / right-click for more";
+		InventoryActionHint=HoverItem.Length==0 || ContextOpen || inventoryGesture.Active ? "" : (slot<0 ? "Unequip" : InventoryUiLogic.IsEquipment(HoverItem) ? "Equip" : InventoryUiLogic.IsFood(HoverItem) ? "Eat" : "Use")+" "+ItemIcon(HoverItem)+" / right-click for more";
 		if(InventoryActionHint.Length>0) Ui.SetText(hoverText,InventoryActionHint);
+		IconTooltip=HoverItem.Length==0 && !inventoryGesture.Active && !UiHidden ? ItemNameTip() : "";iconTipCanvas.SetActive(IconTooltip.Length>0);
 		bool show=HoverItem.Length>0 && !DialogueCoversHud && !MapExpanded && !SessionOpen && !AppearanceOpen && !SuppliesOpen && !ContextOpen && !inventoryGesture.Active && inventoryUiClock-hoverStarted>=.3f;
 		// A worn piece on the Gear board gets RsGear's item card instead of the plain tooltip
 		bool card=show && GearOpen && gearSlot.Length>0 && Contains(wardrobeLayout.Board,HudPointer);
@@ -280,7 +321,7 @@ public sealed partial class OathmereClient
 		ShowGearCard(card ? gearSlot : "");
 		tooltipShowing=show;if(!show || card) return;
 		float width=MathF.Min(316,HudWidth-16);
-		string copy=ItemExamine(HoverItem)+(inventory.TryGetValue(HoverItem,out int amount) ? amount>1 ? $"\n\nCarrying {amount}" : "" : "\n\nEquipped");
+		string copy=ItemText(ItemExamine(HoverItem))+(inventory.TryGetValue(HoverItem,out int amount) ? amount>1 ? $"\n\nCarrying {amount}" : "" : "\n\nEquipped");
 		Ui.SetFontSize(tooltipTitle,16);Ui.SetFontSize(tooltipText,14);
 		if(Ui.MeasureTextWidth(tooltipTitle,"M")<0 || Ui.MeasureTextWidth(tooltipText,"M")<0){tooltipCanvas.SetActive(false);tooltipShowing=false;return;}
 		string key=ItemName(HoverItem)+"\n"+copy;
@@ -304,6 +345,18 @@ public sealed partial class OathmereClient
 		Ui.SetTextLineHeight(tooltipText,20);Ui.SetTextWrap(tooltipText,false);
 		Ui.SetText(tooltipText,string.Join("\n",tooltipBodyLines.GetRange(tooltipScroll,rows))+(overflow ? "\nWheel over item for more" : ""));
 
+	}
+	// An item icon inside HUD text names its item in a small tip beside the pointer.
+	public string IconTooltip="";
+	private string ItemNameTip()
+	{
+		string item=ItemIconUnderPointer();if(item.Length==0)return "";
+		string name=ItemName(item);Ui.SetFontSize(iconTipText,16);float measured=Ui.MeasureTextWidth(iconTipText,name);
+		if(measured<0)return "";
+		Vector4 rect=InventoryUiLogic.ClampPopup(HudPointer+new Vector2(14,18),new(MathF.Min(measured+28,HudWidth-16),40),new(HudWidth,HudHeight));
+		Place(iconTipPanel,Vector2.Zero,rect.X,rect.Y,rect.Z,rect.W);Place(iconTipText,Vector2.Zero,rect.X+14,rect.Y+9,rect.Z-28,22);
+		Ui.SetTextLineHeight(iconTipText,22);Ui.SetText(iconTipText,name);
+		return name;
 	}
 	private bool HandleItemInput()
 	{
@@ -367,7 +420,7 @@ public sealed partial class OathmereClient
 			actions.Add(new("Use","select",item,Slot:slot));actions.Add(new("Drop one","drop",item,Count:1,Slot:slot));
 			if(count>1) actions.Add(new("Drop stack","drop",item,Count:count,Slot:slot));
 		}
-		actions.Add(new("Examine","examine",item));actions.Add(new("Cancel","cancel"));OpenContext(ItemName(item),actions);
+		actions.Add(new("Examine","examine",item));actions.Add(new("Cancel","cancel"));OpenContext(ItemIcon(item),actions);
 	}
 	private void OpenWorldMenu()
 	{
@@ -396,7 +449,7 @@ public sealed partial class OathmereClient
 		else if(hoverTarget==wardenId && WardenAlive && warden!=null) {title=warden.Name;description="The Mire Warden guards the southeast mire. Speak with Elowen, then equip a copper sword or an unlocked stronger blade.";actions.Add(new("Attack","attack",Target:wardenId));}
 		else if(hoverTarget==slimeId && slime!=null && slime.Entity.ActiveInHierarchy){title="Meadow Slime remains";description="The restless creature has fallen. The meadow is quiet again, for now.";}
 		else if(hoverTarget==wardenId && warden!=null && warden.Entity.ActiveInHierarchy){title="Mire Warden remains";description="The old guardian lies still. A brief opening of peace in the mire.";}
-		else if(groundItems.TryGetValue(hoverTarget,out GroundDrop? drop)) {title=ItemName(drop.Item);description=ItemExamine(drop.Item);actions.Add(new("Take","pickup",Target:drop.Id));}
+		else if(groundItems.TryGetValue(hoverTarget,out GroundDrop? drop)) {title=ItemIcon(drop.Item);description=ItemExamine(drop.Item);actions.Add(new("Take","pickup",Target:drop.Id));}
 		foreach(Station station in stations) if(hoverTarget==station.Id) {title=station.Name;description=station.Description;actions.Add(new(AdventureUiLogic.StationAction(station.Id),"interact",Target:station.Id,Hint:station.Description));AddSpecialtyActions(station.Id,actions);}
 		if(title is "Ground" or "Sky")
 		{
@@ -410,7 +463,7 @@ public sealed partial class OathmereClient
 			}
 		}
 		if(groundHit && contextGround.X>=minBounds.X && contextGround.X<maxBounds.X && contextGround.Y>=minBounds.Y && contextGround.Y<maxBounds.Y) actions.Add(new("Walk here","move",Ground:contextGround));
-		if(SelectedItem.Length>0 && title!="Sky" && !playerTarget) actions.Insert(0,new("Use "+ItemName(SelectedItem)+" -> "+title,"use",SelectedItem,hoverTarget));
+		if(SelectedItem.Length>0 && title!="Sky" && !playerTarget) actions.Insert(0,new("Use "+ItemIcon(SelectedItem)+" -> "+title,"use",SelectedItem,hoverTarget));
 		actions.Add(new("Examine","world-examine",description));actions.Add(new("Cancel","cancel"));OpenContext(title,actions);
 	}
 	private SceneryInfo? PickSceneryVolume()
@@ -434,7 +487,7 @@ public sealed partial class OathmereClient
 			titleRows=ChatUiLogic.WrapMeasured(title,inner,text=>Ui.MeasureTextWidth(tooltipTitle,text));
 			for(int i=0;i<actions.Count;i++){var lines=ChatUiLogic.WrapMeasured(actions[i].Label,inner,text=>RowWidth(i,text));wrapped.Add(lines);maxLines=Math.Max(maxLines,lines.Count);}
 			Ui.SetFont(tooltipText,HudTheme.BodyFont);Ui.SetFontSize(tooltipText,InventoryUiLogic.ContextHintSize);
-			foreach(MenuAction action in actions)if(action.Hint.Length>0)hintRows=Math.Max(hintRows,ChatUiLogic.WrapMeasured(action.Hint,inner,text=>Ui.MeasureTextWidth(tooltipText,text)).Count);
+			foreach(MenuAction action in actions)if(action.Hint.Length>0)hintRows=Math.Max(hintRows,ChatUiLogic.WrapMeasured(ItemText(action.Hint),inner,text=>Ui.MeasureTextWidth(tooltipText,text)).Count);
 			hintRows=InventoryUiLogic.ContextHintRows(hintRows,HudHeight,titleRows.Count,maxLines);
 		}
 		finally{Ui.SetTextLetterSpacing(tooltipTitle,0);Ui.SetFontSize(tooltipTitle,16);Ui.SetFont(tooltipText,HudTheme.BodyFont);Ui.SetFontSize(tooltipText,14);}
@@ -452,13 +505,13 @@ public sealed partial class OathmereClient
 		Entity rule=contextWidgets.Own(Ui.CreateImage(canvas));Place(rule,Vector2.Zero,rect.X,rect.Y+menu.HeaderHeight-1,rect.Z,1);Ui.SetImageColor(rule,HudTheme.Outer);
 		contextHover=contextWidgets.Own(Ui.CreateImage(canvas));Ui.SetImageColor(contextHover,HudTheme.MenuTint);Ui.SetImageCornerRadius(contextHover,0);contextHover.SetActive(false);
 		float padX=InventoryUiLogic.ContextPadX,textWidth=rect.Z-2*padX;
-		Entity heading=contextWidgets.Own(Ui.CreateText(canvas,string.Join("\n",titleRows)));heading.Name="Oathmere context heading";Place(heading,Vector2.Zero,rect.X+padX,rect.Y+6,textWidth,InventoryUiLogic.ContextTitleLine*titleRows.Count);Ui.SetTextColor(heading,HudTheme.Accent);Ui.SetFont(heading,HudTheme.HeadingFont);Track(heading,InventoryUiLogic.ContextTitleSize,HudTheme.LabelTracking);Ui.SetTextLineHeight(heading,InventoryUiLogic.ContextTitleLine);Ui.SetTextWrap(heading,false);
-		contextHint=contextWidgets.Own(Ui.CreateText(canvas,""));contextHint.Name="Oathmere context hint";Ui.SetFont(contextHint,HudTheme.BodyFont);Place(contextHint,Vector2.Zero,rect.X+padX,rect.Y+6+InventoryUiLogic.ContextTitleLine*titleRows.Count+InventoryUiLogic.ContextHintGap,textWidth,hintRows*InventoryUiLogic.ContextHintLine);Ui.SetFontSize(contextHint,InventoryUiLogic.ContextHintSize);Ui.SetTextLineHeight(contextHint,InventoryUiLogic.ContextHintLine);Ui.SetTextColor(contextHint,HudTheme.Muted);Ui.SetTextWrap(contextHint,false);Ui.SetClip(contextHint,true);
+		Entity heading=ItemTextLabel(contextWidgets.Own(Ui.CreateText(canvas,string.Join("\n",titleRows))),true);heading.Name="Oathmere context heading";Place(heading,Vector2.Zero,rect.X+padX,rect.Y+6,textWidth,InventoryUiLogic.ContextTitleLine*titleRows.Count);Ui.SetTextColor(heading,HudTheme.Accent);Ui.SetFont(heading,HudTheme.HeadingFont);Track(heading,InventoryUiLogic.ContextTitleSize,HudTheme.LabelTracking);Ui.SetTextLineHeight(heading,InventoryUiLogic.ContextTitleLine);Ui.SetTextWrap(heading,false);
+		contextHint=ItemTextLabel(contextWidgets.Own(Ui.CreateText(canvas,"")),true);contextHint.Name="Oathmere context hint";Ui.SetFont(contextHint,HudTheme.BodyFont);Place(contextHint,Vector2.Zero,rect.X+padX,rect.Y+6+InventoryUiLogic.ContextTitleLine*titleRows.Count+InventoryUiLogic.ContextHintGap,textWidth,hintRows*InventoryUiLogic.ContextHintLine);Ui.SetFontSize(contextHint,InventoryUiLogic.ContextHintSize);Ui.SetTextLineHeight(contextHint,InventoryUiLogic.ContextHintLine);Ui.SetTextColor(contextHint,HudTheme.Muted);Ui.SetTextWrap(contextHint,false);Ui.SetClip(contextHint,true);
 		for(int row=0;row<menu.VisibleRows;row++)
 		{
 			int index=menu.Scroll+row;MenuAction action=actions[index];Vector4 at=menu.Row(row);
 			if(action.Command=="cancel"){Entity split=contextWidgets.Own(Ui.CreateImage(canvas));Place(split,Vector2.Zero,at.X,at.Y,at.Z,1);Ui.SetImageColor(split,HudTheme.MenuHeaderTop);}
-			Entity label=contextWidgets.Own(Ui.CreateText(canvas,string.Join("\n",wrapped[index])));label.Name="Oathmere context action";Ui.SetFont(label,index==0 ? HudTheme.SemiBoldFont : HudTheme.BodyFont);Place(label,Vector2.Zero,at.X+padX,at.Y+InventoryUiLogic.ContextRowPad,textWidth,at.W-2*InventoryUiLogic.ContextRowPad);Ui.SetTextColor(label,ContextRowColor(action.Command,index));Ui.SetFontSize(label,InventoryUiLogic.ContextRowSize);Ui.SetTextLineHeight(label,InventoryUiLogic.ContextRowLine);Ui.SetTextWrap(label,false);
+			Entity label=ItemTextLabel(contextWidgets.Own(Ui.CreateText(canvas,string.Join("\n",wrapped[index]))),true);label.Name="Oathmere context action";Ui.SetFont(label,index==0 ? HudTheme.SemiBoldFont : HudTheme.BodyFont);Place(label,Vector2.Zero,at.X+padX,at.Y+InventoryUiLogic.ContextRowPad,textWidth,at.W-2*InventoryUiLogic.ContextRowPad);Ui.SetTextColor(label,ContextRowColor(action.Command,index));Ui.SetFontSize(label,InventoryUiLogic.ContextRowSize);Ui.SetTextLineHeight(label,InventoryUiLogic.ContextRowLine);Ui.SetTextWrap(label,false);
 			if(InventoryUiLogic.ContextTargetRun(action.Label,wrapped[index],title) is {} run)Ui.SetTextRunColors(label,new TextColorRun[]{new(run.Start,run.Length,HudTheme.ItemOrange)});
 		}
 		if(menu.FooterHeight>0)
@@ -473,14 +526,16 @@ public sealed partial class OathmereClient
 	{
 		if(HudPointer!=contextLastPointer){ContextKeyboard=false;contextLastPointer=HudPointer;}
 		int row=(int)((HudPointer.Y-contextRect.Y-contextHeaderHeight)/contextRowHeight);bool hover=Contains(new(contextRect.X,contextRect.Y+contextHeaderHeight,contextRect.Z,ContextVisibleRows*contextRowHeight),HudPointer) && row>=0 && row<ContextVisibleRows;
-		if(!ContextKeyboard)ContextSelectedIndex=hover ? ContextScroll+row : -1;
+		// The header keeps the last row's preview so the pointer can reach its item icons
+		bool header=Contains(new(contextRect.X,contextRect.Y,contextRect.Z,contextHeaderHeight),HudPointer);
+		if(!ContextKeyboard && !header)ContextSelectedIndex=hover ? ContextScroll+row : -1;
 		int selected=ContextSelectedIndex-ContextScroll;bool highlighted=ContextSelectedIndex>=0 && selected>=0 && selected<ContextVisibleRows;
 		// One tint: the hovered or keyboard row, else the default row (RsHud shows it tinted at rest)
 		int tinted=highlighted ? selected : ContextSelectedIndex<0 && ContextScroll==0 ? 0 : -1;
 		contextHover.SetActive(tinted>=0);if(tinted>=0)Place(contextHover,Vector2.Zero,contextRect.X,contextRect.Y+contextHeaderHeight+tinted*contextRowHeight,contextRect.Z,contextRowHeight);
 		ContextPreview=ContextSelectedIndex>=0 && ContextSelectedIndex<contextActions.Count ? contextActions[ContextSelectedIndex].Hint : "";
 		contextHint.SetActive(contextHintRows>0 && ContextPreview.Length>0);
-		if(contextHintRows>0){float hintWidth=contextRect.Z-2*InventoryUiLogic.ContextPadX;var lines=ChatUiLogic.WrapMeasured(ContextPreview,hintWidth,text=>Ui.MeasureTextWidth(contextHint,text));Ui.SetText(contextHint,StoryPanelLayout.Preview(lines,contextHintRows,hintWidth,text=>Ui.MeasureTextWidth(contextHint,text)));}
+		if(contextHintRows>0){float hintWidth=contextRect.Z-2*InventoryUiLogic.ContextPadX;var lines=ChatUiLogic.WrapMeasured(ItemText(ContextPreview),hintWidth,text=>Ui.MeasureTextWidth(contextHint,text));Ui.SetText(contextHint,StoryPanelLayout.Preview(lines,contextHintRows,hintWidth,text=>Ui.MeasureTextWidth(contextHint,text)));}
 	}
 	private bool HandleContextKeyboard()
 	{
@@ -506,7 +561,7 @@ public sealed partial class OathmereClient
 	}
 	private void CloseContext()
 	{
-		contextWidgets.DestroyAll(DestroyOwned);contextPanel=contextHint=default;ContextOpen=ContextKeyboard=false;ContextSelectedIndex=-1;contextHintRows=0;contextActions.Clear();ContextTitle=ContextActions=ContextPreview="";
+		contextWidgets.DestroyAll(DestroyOwned);contextItemLabels.Clear();contextPanel=contextHint=default;ContextOpen=ContextKeyboard=false;ContextSelectedIndex=-1;contextHintRows=0;contextActions.Clear();ContextTitle=ContextActions=ContextPreview="";
 	}
 	private void RunMenuAction(MenuAction action)
 	{
@@ -517,9 +572,9 @@ public sealed partial class OathmereClient
 			case "social-invite":InvitePlayer(action.Target);return;
 			case "social-mute":ToggleMuted(action.Target);return;
 			case "shop":OpenSupplies();return;
-			case "examine":commandNotice.Show(ItemName(action.Item)+": "+ItemExamine(action.Item));return;
+			case "examine":commandNotice.Show(ItemIcon(action.Item)+": "+ItemExamine(action.Item));return;
 			case "world-examine":commandNotice.Show(action.Item);return;
-			case "select":SelectedItem=action.Item;selectedItemSlot=action.Slot;commandNotice.Show("Use "+ItemName(action.Item)+" on a world target.");return;
+			case "select":SelectedItem=action.Item;selectedItemSlot=action.Slot;commandNotice.Show("Use "+ItemIcon(action.Item)+" on a world target.");return;
 			case "equip":case "unequip":case "drop":case "eat":SendItemCommand(action.Command,action.Item,action.Count,slotHint:action.Slot,equipmentSlot:action.Equipment);return;
 			case "use":SelectedItem=action.Item;UseSelected(action.Target);return;
 			case "work":SendWorkCommand(action.Target,action.Item);return;

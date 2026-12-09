@@ -87,7 +87,7 @@ public sealed partial class OathmereClient
 		if(!recipeLayout.Compact && Input.ScrollDelta.Y!=0 && Contains(recipeLayout.List,HudPointer)){RecipeFirstRow=Math.Clamp(RecipeFirstRow+(Input.ScrollDelta.Y<0 ? rowCount : -rowCount),0,lastRow);UpdateStationRecipeHud();return true;}
 		if(recipeCraft.ActiveInHierarchy && Ui.WasActivated(recipeCraft) && SelectedStationRecipe() is StationRecipe selected)
 		{
-			RecipeStatus=StationRecipeUiLogic.Blocked(selected,inventory,StationRecipeLevel(selected),AdventureStage);
+			RecipeStatus=StationRecipeUiLogic.Blocked(selected,inventory,StationRecipeLevel(selected),AdventureStage,ItemIcon);
 			if(RecipeStatus.Length>0 || !Connected || Ui.MeasureTextWidth(recipeBody,"M")<0){if(RecipeStatus.Length>0)RecipePage=0;UpdateStationRecipeHud();return true;}
 			int before=CommandSequence;if(selected.Command=="interact")SendCommand("interact",selected.Target);else SendWorkCommand(selected.Target,selected.Id);
 			if(Connected && CommandSequence>before){RecipePending=true;recipePendingSequence=CommandSequence;RecipeStatus="Waiting for the world...";}else RecipeStatus="Not connected. Open Menu to reconnect.";
@@ -121,10 +121,10 @@ public sealed partial class OathmereClient
 		{
 			Ui.SetText(recipeName,selected.Name);Ui.SetFontSize(recipeName,layout.Font);Ui.SetTextLineHeight(recipeName,layout.LineHeight);if(layout.Icon.Z>0)SetIcon(recipeIcon,selected.Output);
 			Ui.SetFontSize(recipeBody,layout.Font);Ui.SetTextLineHeight(recipeBody,layout.LineHeight);
-			var lines=new List<string>(StationRecipeUiLogic.Lines(selected,inventory,StationRecipeLevel(selected),AdventureStage,ItemName));if(RecipeStatus.Length>0)lines.Insert(0,RecipeStatus);
+			var lines=new List<string>(StationRecipeUiLogic.Lines(selected,inventory,StationRecipeLevel(selected),AdventureStage,ItemIcon));if(RecipeStatus.Length>0)lines.Insert(0,RecipeStatus);
 			var pages=StationRecipeUiLogic.Pages(lines,layout.BodyRows,layout.Body.Z,text=>Ui.MeasureTextWidth(recipeBody,text));RecipePages=pages.Count;RecipePage=Math.Clamp(RecipePage,0,RecipePages-1);RecipeSummary=string.Join("\n",lines);
 			Ui.SetText(recipeBody,Ui.MeasureTextWidth(recipeBody,"M")<0 ? "Loading recipe font..." : pages[RecipePage]);
-			if(hudSkins.TryGetValue(recipeCraft,out HudSkin? craft)){Ui.SetFontSize(craft.Label,layout.Font);Ui.SetText(craft.Label,RecipePending ? "Waiting..." : selected.Target==601 ? "Smelt "+ItemName(selected.Output) : "Forge "+ItemName(selected.Output));}
+			if(hudSkins.TryGetValue(recipeCraft,out HudSkin? craft)){Ui.SetFontSize(craft.Label,layout.Font);Ui.SetText(craft.Label,RecipePending ? "Waiting..." : selected.Target==601 ? "Smelt "+ItemIcon(selected.Output) : "Forge "+ItemIcon(selected.Output));}
 		}
 		int visibleRows=Math.Max(1,layout.RowCount);RecipeVisibleRows=layout.RowCount;
 		int listPages=Math.Max(1,(visibleStationRecipes.Count+visibleRows-1)/visibleRows);bool paged=(list ? listPages : RecipePages)>1;

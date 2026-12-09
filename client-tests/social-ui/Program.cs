@@ -302,6 +302,7 @@ public sealed partial class OathmereClient
 	private readonly SocialState social=new();
 	private bool socialReady=true,socialCaptureFrame,socialHeaderPassFrame,keyboardUiMode,DialogueOpen,SessionOpen,MapExpanded,ContextOpen,AppearanceOpen,SuppliesOpen,GearOpen,BackpackOpen,SkillsOpen,JournalOpen,socialDockModal,socialDockFullscreen;
 	private bool CompactHud=>HudLayout.Calculate(HudWidth,HudHeight).Compact;
+	private static string ItemText(string text)=>text;
 	private bool SocialKeyboardCaptured=>ChatUiLogic.KeyboardCaptured(socialHeaderPassFrame,socialCaptureFrame,chatInput.IsValid && Ui.IsEditing(chatInput));
 	private bool SocialModalOpen=>SkillsOpen || JournalOpen || DialogueOpen || SessionOpen || MapExpanded || AppearanceOpen || SuppliesOpen || GearOpen || CompactHud && BackpackOpen;
 	private float storyPending;

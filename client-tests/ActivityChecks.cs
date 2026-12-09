@@ -12,7 +12,7 @@ static class ActivityChecks
 		Check(ActivityUiLogic.MovementText(false,50,false)=="Walking" && ActivityUiLogic.MovementText(true,70,true)=="Running","walk/run state uses snapshot flags");
 		ActivityReceiptTracker tracker=new();Dictionary<string,int> items=new(){{"log",1}};int[] xp={10,0,0,0};
 		Check(tracker.Observe(items,xp)=="","initial state suppresses old receipt notices");items["log"]=2;xp[0]=20;
-		string receipt=tracker.Observe(items,xp);Check(receipt.Contains("+1 log") && receipt.Contains("+10 Woodcutting XP"),"accepted item and skill XP delta produces receipt");
+		string receipt=tracker.Observe(items,xp);Check(receipt.Contains("+1 "+ItemIconText.Token("log")) &&receipt.Contains("+10 Woodcutting XP"),"accepted item and skill XP delta produces receipt");
 		Check(tracker.Observe(items,xp)=="","duplicate snapshot cannot replay reward");tracker.Reset();Check(tracker.Observe(items,xp)=="","reconnect suppresses replayed reward");
 		items["log"]=0;xp[0]=10;Check(tracker.Observe(items,xp)=="","consumption or downward correction never pretends positive reward");
 		using(var packet=JsonDocument.Parse(ActivityUiLogic.RunPacket(9,true))) Check(packet.RootElement.EnumerateObject().Count()==4 && packet.RootElement.GetProperty("type").GetString()=="run" && packet.RootElement.GetProperty("enabled").GetBoolean(),"exact authoritative run command shape");

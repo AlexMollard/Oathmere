@@ -387,10 +387,10 @@ public sealed partial class OathmereClient
 	{
 		foreach(SpecialtyRecipe recipe in specialtyRecipes) if(recipe.Target==target)
 		{
-			List<string> materials=new();foreach(var input in recipe.Inputs){inventory.TryGetValue(input.Key,out int owned);materials.Add(ItemName(input.Key)+" "+owned+"/"+input.Value);}
+			List<string> materials=new();foreach(var input in recipe.Inputs){inventory.TryGetValue(input.Key,out int owned);materials.Add(ItemIcon(input.Key)+" "+owned+"/"+input.Value);}
 			int index=Array.IndexOf(SkillUiLogic.Ids,recipe.Skill);bool unlocked=index>=0 && skillLogic.Level(skillXp[index])>=recipe.Level && AdventureStage>=recipe.Stage;
 			string hint=(unlocked ? "Requires " : "Locked: ")+"Smithing "+recipe.Level+(recipe.Stage>0 ? " / Village protector" : "")+"\n"+string.Join(" / ",materials);
-			actions.Add(new(recipe.Name+" / Smithing "+recipe.Level,"work",recipe.Id,target,Hint:hint));
+			actions.Add(new(ItemText(recipe.Name)+" / Smithing "+recipe.Level,"work",recipe.Id,target,Hint:hint));
 		}
 	}
 	private void SendWorkCommand(int target,string recipe)

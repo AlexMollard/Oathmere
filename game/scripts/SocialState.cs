@@ -82,7 +82,7 @@ public static class SocialProtocol
 	{
 		string text=value.GetProperty(key).GetString() ?? throw new JsonException("Missing social text.");
 		if(System.Text.Encoding.UTF8.GetByteCount(text)>bytes || text.Length==0)throw new JsonException("Invalid social text length.");
-		foreach(char c in text)if(char.IsControl(c))throw new JsonException("Invalid social text character.");return text;
+		foreach(char c in text)if(char.IsControl(c))throw new JsonException("Invalid social text character.");return ItemIconText.Strip(text);
 	}
 	public static SocialMessage ReadMessage(JsonElement root)
 	{

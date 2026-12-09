@@ -39,7 +39,7 @@ public sealed partial class OathmereClient
 			Ui.SetImageColor(trim,HudTheme.TileEdge);Ui.SetImageColor(body,HudTheme.Body);
 			// The colour carries the state; this gradient only shades it from top to bottom.
 			Ui.SetImageGradient(body,UiGradient.Linear,Vector4.One,new(.72f,.72f,.72f,1),180);
-			Ui.SetButtonLabel(entity,"");Entity text=hudWidgets.Own(Ui.CreateText(canvas,label));skin.Label=text;
+			Ui.SetButtonLabel(entity,"");Entity text=ItemTextLabel(hudWidgets.Own(Ui.CreateText(canvas,label)));skin.Label=text;
 			// An empty CreateText shows the engine's placeholder; glyph-only buttons clear it explicitly.
 			if(label.Length==0)Ui.SetText(text,"");
 			Ui.SetTextColor(text,HudTheme.Text);Ui.SetTextAlign(text,UiHAlign.Center,UiVAlign.Middle);Ui.SetTextWrap(text,false);Ui.SetClip(text,true);Ui.SetFont(text,HudTheme.BoldFont);Ui.SetFontSize(text,HudTheme.ButtonFont);

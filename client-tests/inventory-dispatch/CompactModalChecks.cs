@@ -76,9 +76,10 @@ public sealed partial class OathmereClient
 		ActivityLayout brief=CurrentActivityLayout();Check(brief.Panel.Z<=300&&brief.Panel.W<=76&&!Active(activityIcon)&&!Active(activityTrack)&&!Active(activityProgressText)&&!Active(activityReceipt)&&!Active(activityStop),"brief reward has no blank progress, icon gutter, repeated receipt or Stop");
 		Input.MousePosition=HudScreen(new Vector2(brief.Panel.X+brief.Panel.Z+4,brief.Panel.Y+30));Input.Left=true;Check(!HandleActivityInput(),"removed normal card area does not intercept world input");
 		Input.MousePosition=HudScreen(new Vector2(brief.Panel.X+20,brief.Panel.Y+30));Check(HandleActivityInput(),"visible brief message still consumes its actual pointer rectangle");Input.Left=false;
-		receiptNotice.Show("+2 copper bar / +1 copper sword / +60 Smithing XP");UpdateActivityHud();
+		string bar=ItemIconText.Token("copper_bar"),sword=ItemIconText.Token("copper_sword");
+		receiptNotice.Show($"+2 {bar} / +1 {sword} / +60 Smithing XP");UpdateActivityHud();
 		var rewardLines=ChatUiLogic.WrapMeasured(Ui.TextValues[activityDetail.Id],brief.Detail.Z,line=>Ui.MeasureTextWidth(activityDetail,line));
-		Check(rewardLines.Count<=2&&Ui.TextValues[activityDetail.Id]=="+2 bar / +1 copper sword / +60 Smith XP"&&Ui.FontSizes[activityDetail.Id]==14,"long actual reward copy fits two wrapped readable lines without discarding quantities");
+		Check(rewardLines.Count<=2&&Ui.TextValues[activityDetail.Id]==$"+2 {bar} / +1 {sword} / +60 Smith XP"&&Ui.FontSizes[activityDetail.Id]==14,"long actual reward copy fits two wrapped readable lines without discarding quantities");
 		receiptNotice.Clear();RecoveryFeedback="Recovered in Willowmere / belongings kept";UpdateActivityHud();
 		Check(Ui.TextValues[activityTitle.Id]=="RECOVERED"&&Ui.TextValues[activityDetail.Id].Contains("belongings kept")&&!Active(activityReceipt),"recovery message is shown once in the compact brief card");
 		RecoveryFeedback="";LevelUpFeedback="Level up! Mining level 3 / Faster copper mining";UpdateActivityHud();

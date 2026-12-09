@@ -60,7 +60,8 @@ def qualify(api):
         fixture = next(s for s in world['stations'] if s['id'] == recipe['target'])
         click(approach(fixture), 'right')
         opened = wait(lambda s: s['ContextOpen'])
-        label = next(label for label in opened['ContextActions'].split(' | ') if label.startswith(recipe['name']))
+        # The label names its output by icon token ("Forge <token> / Smithing 3"), so match verb and level.
+        label = next(label for label in opened['ContextActions'].split(' | ') if label.startswith(recipe['name'].split()[0]) and label.endswith(f" / Smithing {recipe['requiredLevel']}"))
         menu_action(label)
         return wait(changed)
 

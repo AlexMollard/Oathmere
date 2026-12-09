@@ -50,6 +50,13 @@ public static class HudTheme
 	public static Vector4 ButtonLabel(Vector4 rect)=>Shrink(rect,3);
 	// Regular octagon for tiles and slots: 8 sides, a flat edge at the bottom
 	public static readonly Vector4 Octagon=new(8,0,0,0);
+	// The engine inscribes the octagon in the box's circle, so its flats sit cos(22.5 deg) inside the box.
+	// Growing the box about its centre by the inverse puts the flats on the original edges.
+	public static Vector4 OctagonFill(Vector4 box)
+	{
+		float scale=1/MathF.Cos(MathF.PI/8),w=box.Z*scale,h=box.W*scale;
+		return new(box.X-(w-box.Z)/2,box.Y-(h-box.W)/2,w,h);
+	}
 	public static Vector4 Segment(Vector4 track,int count,int index,float gap=3,float pad=3)
 	{
 		float width=MathF.Max(0,(track.Z-pad*2-gap*(count-1))/count);

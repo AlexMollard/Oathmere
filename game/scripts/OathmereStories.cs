@@ -143,7 +143,7 @@ public sealed partial class OathmereClient
 		UiHAlign heading=t.Inline ? UiHAlign.Left : UiHAlign.Center;Ui.SetTextAlign(dialogueTitle,heading,UiVAlign.Top);Ui.SetTextAlign(dialogueRole,heading,UiVAlign.Top);
 		void Rect(Entity entity,Vector4 r)=>Place(entity,Vector2.Zero,r.X,r.Y,r.Z,r.W);
 		Rect(dialogueVignette,layout.Vignette);Rect(dialogueVignetteRadial,layout.Vignette);
-		Rect(dialoguePanel,layout.Panel);Rect(dialoguePortraitFrame,layout.Frame);Rect(dialoguePortraitBackdrop,layout.Portrait);Rect(dialoguePortrait,layout.Portrait);
+		Rect(dialoguePanel,layout.Panel);Rect(dialoguePortraitFrame,HudTheme.OctagonFill(layout.Frame));Rect(dialoguePortraitBackdrop,HudTheme.OctagonFill(layout.Portrait));Rect(dialoguePortrait,HudTheme.OctagonFill(layout.Portrait));
 		Rect(dialogueTitle,layout.Title);Rect(dialogueRole,layout.Role);Rect(dialogueStory,layout.Story);
 		Rect(dialoguePrevious,layout.Previous);Rect(dialogueNext,layout.Next);Rect(dialoguePageLabel,layout.Page);Rect(dialogueDivider,layout.Divider);Rect(dialogueHint,layout.Hint);Rect(dialogueFooter,layout.Footer);
 		Rect(dialogueText,layout.Body);Rect(dialogueAction,layout.Action);Rect(dialogueAbout,layout.About);Rect(dialogueClose,layout.Close);
@@ -199,7 +199,7 @@ public sealed partial class OathmereClient
 		if(!Connected && DialogueOpen)CloseDialogue();
 		if(DialogueOpen && DialogueDisplaced){if(storyPending>0)SendCommand("stop");CloseDialogue();}
 		dialogueCanvas.SetActive(DialogueOpen);dialogueBackdrop.SetActive(DialogueOpen);UpdateDialoguePortrait();if(!DialogueOpen)return;
-		DialogueSpeaker=ResidentName(DialogueTarget);DialogueBody=dialogueAboutPlace ? ResidentDescription(DialogueTarget) : conversationText;
+		DialogueSpeaker=ResidentName(DialogueTarget);DialogueBody=ItemText(dialogueAboutPlace ? ResidentDescription(DialogueTarget) : conversationText);
 		LocalStoryDefinition? story=ConversationStory();DialogueAction="Open journal";
 		if(story!=null)
 		{
@@ -207,8 +207,8 @@ public sealed partial class OathmereClient
 			DialogueAction=state.Length==0 ? "Offer help" : step!.Items.Count>0 ? "Hand over supplies" : "Continue";
 			if(!dialogueAboutPlace)
 			{
-				string prompt=state.Length==0 ? story.Intro : step!.Text;if(!DialogueBody.Contains(prompt,StringComparison.Ordinal))DialogueBody+="\n\n"+prompt;
-				if(step!=null && step.Items.Count>0)foreach(var item in step.Items)DialogueBody+="\n"+ItemName(item.Key)+": "+(inventory.TryGetValue(item.Key,out int amount) ? Math.Min(amount,item.Value) : 0)+" / "+item.Value;
+				string prompt=ItemText(state.Length==0 ? story.Intro : step!.Text);if(!DialogueBody.Contains(prompt,StringComparison.Ordinal))DialogueBody+="\n\n"+prompt;
+				if(step!=null && step.Items.Count>0)foreach(var item in step.Items)DialogueBody+="\n"+ItemIcon(item.Key)+": "+(inventory.TryGetValue(item.Key,out int amount) ? Math.Min(amount,item.Value) : 0)+" / "+item.Value;
 			}
 		}
 		dialogueStoryTitle=story?.Title ?? "";if(!LayoutStoriesHud())return;
@@ -263,7 +263,7 @@ public sealed partial class OathmereClient
 		if(state.Length>0)
 		{
 			var step=LocalStoryRules.Step(story,state)!;List<string> progress=new();
-			foreach(var item in step.Items)progress.Add(ItemName(item.Key)+" "+(inventory.TryGetValue(item.Key,out int amount) ? Math.Min(amount,item.Value) : 0)+"/"+item.Value);
+			foreach(var item in step.Items)progress.Add(ItemIcon(item.Key)+" "+(inventory.TryGetValue(item.Key,out int amount) ? Math.Min(amount,item.Value) : 0)+"/"+item.Value);
 			if(progress.Count>0)instruction=string.Join(", ",progress)+". Bring to "+ResidentName(step.Resident)+".";
 		}
 		return new(story.Title,instruction,"resident:"+LocalStoryRules.Target(story,state),"coin");

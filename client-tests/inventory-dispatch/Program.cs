@@ -20,6 +20,7 @@ new OathmereClient().CheckStationRecipeDispatch();
 new OathmereClient().CheckContextKeyboardDispatch();
 new OathmereClient().CheckEmberBackpack();
 new OathmereClient().CheckEmberContextMenu();
+new OathmereClient().CheckItemIconText();
 Console.WriteLine("Actual inventory input/menu command dispatch checks passed.");
 
 public sealed partial class OathmereClient
@@ -266,7 +267,7 @@ public sealed partial class OathmereClient
 	private readonly List<Resource> resources=new();private readonly Dictionary<int,Resource> resourcesById=new();private readonly List<Station> stations=new();private readonly Dictionary<int,Actor> actors=new();
 	private int InsideHouseId;
 	private Actor guide=new(),slime=new();private Actor? warden;private int guideId,slimeId,wardenId,hoverTarget,PlayerId,sequence;
-	private bool slimeAlive,WardenAlive,CameraDragging,Connected,AutoReconnectPending,SessionOpen,MapExpanded;
+	private bool slimeAlive,WardenAlive,CameraDragging,Connected,AutoReconnectPending,SessionOpen,MapExpanded,UiHidden;
 	private bool WorldLabelsVisible=>!MapExpanded && !SessionOpen && !GearOpen && !AppearanceOpen && !SuppliesOpen;
 	public int CommandSequence,Experience,Coins;
 	public OathmereClient(){tooltipTitle=new(Ui.NextId++);tooltipText=new(Ui.NextId++);}
@@ -434,7 +435,11 @@ namespace AetherCore
 		public static void SetTextRunColors(Entity e,ReadOnlySpan<TextColorRun> runs)=>RunColors[e.Id]=runs.ToArray();
 		public static bool SetTextRunFonts(Entity e,ReadOnlySpan<TextFontRun> runs)=>e.IsValid;
 		public static bool SetTextLetterSpacing(Entity e,float spacing){Spacings[e.Id]=spacing;return e.IsValid;}
+		public static readonly Dictionary<uint,TextInlineImage[]> InlineImages=new();public static readonly Dictionary<uint,int> InlineImageHits=new();
+		public static bool SetTextInlineImages(Entity e,ReadOnlySpan<TextInlineImage> images){InlineImages[e.Id]=images.ToArray();return e.IsValid;}
+		public static int TextInlineImageAt(Entity e,Vector2 point)=>e.ActiveInHierarchy ? InlineImageHits.GetValueOrDefault(e.Id) : 0;
 	}
+	public readonly record struct TextInlineImage(int Codepoint,string Texture,bool PixelArt=false);
 	public readonly record struct TextColorRun(int Start,int Length,Vector4 Color);
 	public readonly record struct TextFontRun(int Start,int Length,string Font);
 }

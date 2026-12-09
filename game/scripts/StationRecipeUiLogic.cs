@@ -34,11 +34,11 @@ public static class StationRecipeUiLogic
 		}
 		return result;
 	}
-	public static string Blocked(StationRecipe recipe,IReadOnlyDictionary<string,int> inventory,int level,int stage)
+	public static string Blocked(StationRecipe recipe,IReadOnlyDictionary<string,int> inventory,int level,int stage,Func<string,string>? itemName=null)
 	{
 		if(level<recipe.Level)return "Requires "+SkillName(recipe.Skill)+" "+recipe.Level;
 		if(stage<recipe.Stage)return "Requires village story stage "+recipe.Stage;
-		foreach(var input in recipe.Inputs)if(!inventory.TryGetValue(input.Key,out int count) || count<input.Value)return "Need more "+input.Key.Replace('_',' ');
+		foreach(var input in recipe.Inputs)if(!inventory.TryGetValue(input.Key,out int count) || count<input.Value)return "Need more "+(itemName?.Invoke(input.Key) ?? input.Key.Replace('_',' '));
 		return "";
 	}
 	public static string SkillName(string skill)=>char.ToUpperInvariant(skill[0])+skill[1..];
@@ -47,7 +47,7 @@ public static class StationRecipeUiLogic
 		List<string> lines=new(){itemName(recipe.Output)+" x"+recipe.OutputCount,recipe.Seconds.ToString("0.##",CultureInfo.InvariantCulture)+" seconds / "+recipe.Xp+" "+SkillName(recipe.Skill)+" XP",SkillName(recipe.Skill)+" "+level+" / Required "+recipe.Level};
 		if(recipe.Stage>0)lines.Add("Story stage "+stage+" / Required "+recipe.Stage);
 		foreach(var input in recipe.Inputs){inventory.TryGetValue(input.Key,out int owned);lines.Add(itemName(input.Key)+" "+owned+" / "+input.Value);}
-		string blocked=Blocked(recipe,inventory,level,stage);lines.Add(blocked.Length==0 ? "Ready to craft" : blocked);return lines;
+		string blocked=Blocked(recipe,inventory,level,stage,itemName);lines.Add(blocked.Length==0 ? "Ready to craft" : blocked);return lines;
 	}
 	public static IReadOnlyList<string> Pages(IReadOnlyList<string> lines,int rows,float width,Func<string,float> measure)
 	{

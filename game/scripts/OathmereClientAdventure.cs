@@ -62,7 +62,7 @@ public sealed partial class OathmereClient
 			JourneyGoal? local=TrackedLocalJourney();JourneyGoal goal=local ?? MainJourney();
 			UpdateTracker(goal,local==null,local?.Title ?? "");
 		}
-		foreach(Station station in stations) station.Label.Track(station.Position+Vector3.UnitY*2,Connected && WorldLabelsVisible && HudLayout.ShowWorldLabel(station.Id,hoverTarget) ? station.Name+" / "+AdventureUiLogic.StationAction(station.Id) : "");
+		foreach(Station station in stations) station.Label.Track(station.Position+Vector3.UnitY*2,Connected && WorldLabelsVisible && HudLayout.ShowWorldLabel(station.Id,hoverTarget) ? station.Name+" / "+ItemIconText.Names(AdventureUiLogic.StationAction(station.Id),ItemName) : "");
 		if(warden!=null) warden.Label.Track(warden.Target+Vector3.UnitY*2.5f,Connected && WorldLabelsVisible && !CombatPlateVisible(wardenId) && HudLayout.ShowWorldLabel(wardenId,hoverTarget,CurrentAction=="attack" && ShowTarget(wardenId,warden.Target)) ? EnemyHealthLabel(warden,WardenAlive,"Mire Warden") : "");
 	}
 	private void ReadAdventureSnapshot(JsonElement root)

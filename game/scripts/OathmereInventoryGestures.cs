@@ -111,7 +111,7 @@ public sealed partial class OathmereClient
 		else if(SelectedItem.Length>0) {commandNotice.Show("Those items cannot be combined.");SelectedItem="";selectedItemSlot=-1;}
 		else if(InventoryUiLogic.IsEquipment(item)) SendItemCommand("equip",item,slotHint:hint);
 		else if(InventoryUiLogic.IsFood(item)) SendItemCommand("eat",item,slotHint:hint);
-		else {SelectedItem=item;selectedItemSlot=hint;commandNotice.Show("Use "+ItemName(item)+" on a world target.");}
+		else {SelectedItem=item;selectedItemSlot=hint;commandNotice.Show("Use "+ItemIcon(item)+" on a world target.");}
 	}
 	private void SendReorder(int from,int to)
 	{
@@ -127,7 +127,7 @@ public sealed partial class OathmereClient
 		float size=MathF.Max(22,MathF.Min(36,backpackLayout.Cell));Vector2 at=HudPointer+new Vector2(10,10);
 		Place(dragGhost,Vector2.Zero,at.X,at.Y,size,size);Place(dragGhostCount,Vector2.Zero,at.X,at.Y+size-12,90,16);
 		Ui.SetText(dragGhostCount,DragWillDrop ? "Drop" : DragItem=="coin" && inventory.TryGetValue("coin",out int coins) ? CompactCount(coins) : "");
-		if(DragWillDrop) Ui.SetText(hoverText,"Release to drop "+ItemName(DragItem));
+		if(DragWillDrop) Ui.SetText(hoverText,"Release to drop "+ItemIcon(DragItem));
 		if(DragTargetSlot!=-1) {Vector4 target=DragTargetSlot==-2 ? EquipmentRect(dragEquipmentTarget) : backpackLayout.Slot(DragTargetSlot);Place(dragTargetHighlight,Vector2.Zero,target.X,target.Y,target.Z,target.W);}
 	}
 }

@@ -45,7 +45,7 @@ public sealed partial class OathmereClient
 		CancelInventoryGesture();
 		if(ContextOpen){CloseContext();contextClosedForResize=true;}
 		hudViewport=next;ScreenWidth=size.X;ScreenHeight=size.Y;HudScale=next.Scale;
-		ConfigureHudCanvas(canvas);ConfigureHudCanvas(dialogueCanvas);ConfigureHudCanvas(dialogueBackdrop);ConfigureHudCanvas(tooltipCanvas);ConfigureHudCanvas(appearanceCanvas);ConfigureHudCanvas(hiddenCanvas);
+		ConfigureHudCanvas(canvas);ConfigureHudCanvas(dialogueCanvas);ConfigureHudCanvas(dialogueBackdrop);ConfigureHudCanvas(tooltipCanvas);ConfigureHudCanvas(iconTipCanvas);ConfigureHudCanvas(appearanceCanvas);ConfigureHudCanvas(hiddenCanvas);
 		minimapLayoutWidth=0;dialogueLayoutWidth=-1;skillHudState=null;
 		LayoutHud(next.Size.X,next.Size.Y);
 	}

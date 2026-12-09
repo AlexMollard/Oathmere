@@ -660,7 +660,7 @@ public sealed partial class OathmereClient : EntityScript
 			float distance=Vector2.DistanceSquared(Input.MousePosition,screen);
 			if (distance <= radius*radius && distance < best) { best=distance;hoverTarget=id;hoverCommand=command;hoverName=name;hoverScenery=null; }
 		}
-		foreach(GroundDrop drop in groundItems.Values) Candidate(drop.Position+Vector3.UnitY*.35f,drop.Id,"pickup","Take "+ItemName(drop.Item),24,Vector3.Zero);
+		foreach(GroundDrop drop in groundItems.Values) Candidate(drop.Position+Vector3.UnitY*.35f,drop.Id,"pickup","Take "+ItemIcon(drop.Item),24,Vector3.Zero);
 		Candidate(guide.Target+Vector3.UnitY,guideId,"talk","Talk to Guide Elowen",35,HumanBody);
 		PickResidents(Candidate);
 		if (slimeAlive) Candidate(slime.Target+Vector3.UnitY*.5f,slimeId,"attack","Attack Meadow Slime",35,SlimeBody);
@@ -788,7 +788,7 @@ public sealed partial class OathmereClient : EntityScript
 	}
 	private Entity TextElement(Vector2 anchor,float x,float y,float w,float h,string text,float size,Vector4 color)
 	{
-		Entity e=hudWidgets.Own(Ui.CreateText(canvas,text));Place(e,anchor,x,y,w,h);Ui.SetFont(e,HudTheme.BodyFont);Ui.SetFontSize(e,size);Ui.SetTextColor(e,color);Ui.SetTextAlign(e,UiHAlign.Left,UiVAlign.Top);Ui.SetTextWrap(e,true);return e;
+		Entity e=ItemTextLabel(hudWidgets.Own(Ui.CreateText(canvas,text)));Place(e,anchor,x,y,w,h);Ui.SetFont(e,HudTheme.BodyFont);Ui.SetFontSize(e,size);Ui.SetTextColor(e,color);Ui.SetTextAlign(e,UiHAlign.Left,UiVAlign.Top);Ui.SetTextWrap(e,true);return e;
 	}
 	// Size and CSS-style tracking together: the engine's spacing is in canvas units, so it follows the size it is set with.
 	private static void Track(Entity e,float size,float em){Ui.SetFontSize(e,size);Ui.SetTextLetterSpacing(e,size*em);}
@@ -830,7 +830,8 @@ public sealed partial class OathmereClient : EntityScript
 		UpdateSessionHud();
 	}
 	private static int Integer(JsonElement e,string name) => e.GetProperty(name).GetInt32();
-	private static string Text(JsonElement e,string name) => e.GetProperty(name).GetString() ?? "";
+	// Wire text never carries item icon tokens; only client copy places them.
+	private static string Text(JsonElement e,string name) => ItemIconText.Strip(e.GetProperty(name).GetString() ?? "");
 	private static float Number(JsonElement e,string name)
 	{
 		float value=e.GetProperty(name).GetSingle();
@@ -859,7 +860,7 @@ public sealed partial class OathmereClient : EntityScript
 		slimeCombatVisual=null;
 		DestroyOwned(marker); marker=default;
 		// UI parenting controls layout; every widget must be destroyed explicitly.
-		hudWidgets.DestroyAll(DestroyOwned);
+		hudWidgets.DestroyAll(DestroyOwned);itemTextLabels.Clear();
 		combatPlates.Clear();combatBadges.Clear();
 		hudSkins.Clear();
 		minimapFeatures.Clear();minimapPanel=minimapTitle=minimapPlayer=default;

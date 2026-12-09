@@ -195,7 +195,7 @@ public static class VillageProtocol
 	{
 		string? value=e.GetProperty(key).GetString();
 		if (value == null || value.Length > maximum || (required && value.Length == 0)) throw new JsonException("Invalid "+key+".");
-		return value;
+		return ItemIconText.Strip(value);
 	}
 	private static void Coordinates(JsonElement e)
 	{

@@ -119,7 +119,7 @@ public sealed partial class OathmereClient
 		string heading=Connected ? ActivityUiLogic.Heading(ActionPhase,CurrentAction,ActionName,ActionTarget) : AutoReconnectPending ? "RECONNECTING" : "OFFLINE",detail=!Connected ? AutoReconnectPending ? "Returning to your saved character..." : "Open Connection to return" : ActionPhase=="idle" ? ActivityUiLogic.MovementText(RunEnabled,RunEnergy,Running) : ActivityUiLogic.Detail(ActionName,ActionTarget,CurrentAction);
 		bool danger=Connected && Health>0 && HudLayout.HealthFill(Health,MaxHealth)<=.25f;
 		if(Connected && ActionPhase=="idle"){heading="MOVEMENT";}
-		string receipt=receiptNotice.TextFor("").Replace("Woodcutting","Wood").Replace("Smithing","Smith").Replace("Mining","Mine").Replace("copper bar","bar");
+		string receipt=receiptNotice.TextFor("").Replace("Woodcutting","Wood").Replace("Smithing","Smith").Replace("Mining","Mine");
 		if(!ActivityWorking && receipt.Length>0){heading="GAINED";detail=receipt;}
 		if(RecoveryFeedback.Length>0 && !danger){heading="RECOVERED";detail="Back in Willowmere / belongings kept";}
 		if(danger){heading="LOW HEALTH";detail=Bread>0 ? "Eat bread from your bag to heal" : "Buy bread at the village bakery";}
