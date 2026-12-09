@@ -74,7 +74,8 @@ class TreeInteractionChecks(unittest.TestCase):
   placements=presentation_scene.placements(ROOT/'game/assets',self.world)
   self.assertFalse(any(str(p.get('instanceKey','')).startswith('Backdrop_') for p in placements))
   scene=tomllib.loads(presentation_scene.scene_additions(ROOT/'game/assets',self.world))
-  self.assertEqual(sum(p['prefab']=='VillageOak' for p in scene['prefab_instances']),20)
+  # The twenty original oaks keep their entities; each now takes one of several oak shapes.
+  self.assertEqual(sum(p['name'].startswith('VillageOak_') for p in scene['prefab_instances']),20)
 
  def test_shore_pick_volumes_enclose_actual_scene_model_vertices(self):
   from tools.import_kaykit import Asset

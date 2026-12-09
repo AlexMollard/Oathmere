@@ -112,8 +112,8 @@ def scene_additions(assets,world):
    doorway_lights.append((building['name']+' doorway',[a+b for a,b in zip(position,offset)],1.55,2.75))
  for resource in world['resources']:
   if resource.get('visual')=='village_oak':
-   lines+=['','[[prefab_instances]]','name = '+json.dumps(resource['entityName']),'prefab = "VillageOak"',
-    'position = '+json.dumps([resource['x'],0,resource['z']]),'euler = [0,0,0]','scale = '+json.dumps([resource['visualScale']]*3)]
+   lines+=['','[[prefab_instances]]','name = '+json.dumps(resource['entityName']),'prefab = '+json.dumps(resource.get('prefab','VillageOak')),
+    'position = '+json.dumps([resource['x'],resource.get('baseY',0),resource['z']]),'euler = '+json.dumps([0,resource.get('visualYaw',0),0]),'scale = '+json.dumps([resource['visualScale']]*3)]
  if __package__:from .geometry_lod import levels
  else:from geometry_lod import levels
  for p in placements(assets,world):
@@ -150,4 +150,6 @@ def scene_additions(assets,world):
  else:from ground_grass import scene_descriptor
  if __package__:from .world_landmarks import scene_additions as landmarks
  else:from world_landmarks import scene_additions as landmarks
- return '\n'.join(lines)+'\n'+scene_descriptor(world)+landmarks(world)
+ if __package__:from .village_props import scene_additions as village_props
+ else:from village_props import scene_additions as village_props
+ return '\n'.join(lines)+'\n'+scene_descriptor(world)+landmarks(world)+village_props(world)

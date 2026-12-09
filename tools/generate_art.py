@@ -198,7 +198,7 @@ def mesh_entities(name,colors,parent=None):
   roughness=.16 if name=='Village' and color=='water' else .93
   result+=f"[entities.mesh]\nkind = 'model'\npath = 'project://assets/models/{name}.gltf'\nindex = {i}\n[entities.material]\nbase_color = [{','.join(str(v) for v in material_color(color))},1]\nroughness = {roughness}\nmetallic = 0\n"
   if name=='VillageFurnace' and color=='gold':result+='emissive = [2.2,0.65,0.14]\n'
-  if name=='Village' and color=='ember':result+='emissive = [1.4,0.48,0.08]\n'
+  if name in ('Village','VillageDressing') and color=='ember':result+='emissive = [1.4,0.48,0.08]\n'
   if USE_TEXTURES and color in TEXTURES:result+=f"albedo = 'project://assets/{texture_uri(color)}'\n"
   if name=='Village' and (color.startswith('terrain_') or color in ('grass','landscape','water')):result+='vertex_color = true\n'
   if color.startswith('terrain_'):result+='alpha_blend = true\nreceive_shadows = true\n'
@@ -364,9 +364,8 @@ def oak(m,x,z,scale=1,geometry=True):
  m.rock((x,4*scale,z),(1.3*scale,.95*scale,1.25*scale),'leaf',7)
  # The canonical obstacle reserves a root bed, not just the thin trunk.
  for i in range(7):
-  t=i*math.tau/7+.3; radius=(.85 if i%2 else 1.05)*scale
-  m.beam((x,.16,z),(x+radius*math.cos(t),.05,z+radius*math.sin(t)),.16*scale,'wood',5,end_radius=.07*scale)
-  m.rock((x+radius*math.cos(t),.13*scale,z+radius*math.sin(t)),(.25*scale,.20*scale,.23*scale),'stonedark',5,phase=t)
+  t=i*math.tau/7+.3; radius=(.45 if i%2 else .55)*scale
+  m.beam((x,.4*scale,z),(x+radius*math.cos(t),-.04,z+radius*math.sin(t)),.17*scale,'wood',5,end_radius=.05*scale)
 
 
 def pond(m,p):
@@ -781,6 +780,8 @@ def village(world,scenery_only=False):
   if rectangle_distance(x,z,water)<2 or any(rectangle_distance(x,z,b)<2 for b in world['buildings']):continue
   m.label('Meadow flowers' if i%3==0 else 'Meadow plants','Low leaves and small wildflowers grow between the village lanes.',x,z,.4,id=90000+i,blocksMovement=False,pickHeight=.3)
  m.scenery.extend(dict(p) for p in world.get('worldLandmarks',[]))
+ m.scenery.extend(dict(p) for p in world.get('villageProps',[]))
+ m.scenery.extend(dict(p) for p in world.get('villageTrees',[]))
  if __package__:from .interaction_bounds import apply as apply_pick_bounds
  else:
   try:from interaction_bounds import apply as apply_pick_bounds
@@ -1003,6 +1004,20 @@ def generate_terrain():
    if error.name!='world_landmarks':raise
    from tools.world_landmarks import generate as generate_landmarks
  generate_landmarks(ASSETS,world)
+ if __package__:from .village_props import generate as generate_village_props
+ else:
+  try:from village_props import generate as generate_village_props
+  except ModuleNotFoundError as error:
+   if error.name!='village_props':raise
+   from tools.village_props import generate as generate_village_props
+ generate_village_props(ASSETS,world)
+ if __package__:from .village_trees import generate as generate_village_trees
+ else:
+  try:from village_trees import generate as generate_village_trees
+  except ModuleNotFoundError as error:
+   if error.name!='village_trees':raise
+   from tools.village_trees import generate as generate_village_trees
+ generate_village_trees(ASSETS,world)
  if __package__:from .geometry_lod import generate as generate_lod
  else:
   try:from geometry_lod import generate as generate_lod

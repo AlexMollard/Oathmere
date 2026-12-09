@@ -72,7 +72,8 @@ def height(x,z,world):
  # authored around Y=0. Leave a real three-metre bank, then a smooth transition.
  for water in world.get('water',[]):distance=min(distance,_rect_distance(x,z,water,3))
  for resource in world.get('resources',[]):
-  if resource.get('visual')=='village_oak':distance=min(distance,max(0,math.hypot(x-resource['x'],z-resource['z'])-1.5))
+  # Added village trees are placed only where the ground is already level; they must not regrade the old terrain.
+  if resource.get('visual')=='village_oak' and not resource.get('villageTree'):distance=min(distance,max(0,math.hypot(x-resource['x'],z-resource['z'])-1.5))
  for rect in RIGID_FOUNDATIONS:distance=min(distance,_rect_distance(x,z,rect))
  for ax,az,bx,bz in BOUNDARY_WALLS:
   rect=dict(minX=min(ax,bx),maxX=max(ax,bx),minZ=min(az,bz),maxZ=max(az,bz))

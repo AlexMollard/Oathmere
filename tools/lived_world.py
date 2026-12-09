@@ -248,4 +248,6 @@ def compose(world):
  else:from world_density import compose as densify
  if __package__:from .world_landmarks import compose as landmarks
  else:from world_landmarks import compose as landmarks
- return landmarks(compose_vignettes(densify(world)))
+ if __package__:from .village_props import compose as village_life
+ else:from village_props import compose as village_life
+ return landmarks(village_life(compose_vignettes(densify(world))))

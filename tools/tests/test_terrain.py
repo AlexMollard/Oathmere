@@ -217,6 +217,13 @@ class TerrainTests(unittest.TestCase):
     expected.update('assets/models/'+name+'.'+extension for name in ('GreywatchBeacon','WardenWestWard','WardenEastWard') for extension in ('gltf','bin'))
     expected.update('assets/vendor/kenney_castle/'+name for name in ('License.txt','CREDITS.txt','import-manifest.json'))
     expected.add('assets/vendor/polyhaven/medieval_blocks_03.png')
+    # The baked village kit and each tree shape in use, with the textures the kit copies beside it.
+    expected.update(f'assets/models/VillageDressing.{extension}' for extension in ('gltf','bin'))
+    dressing=json.loads(first['assets/models/VillageDressing.gltf'])
+    expected.update('assets/vendor/polyhaven/'+Path(image['uri']).name for image in dressing.get('images',[]))
+    for variant in {t['variant'] for t in self.world['villageTrees']}|{'oak_broad','oak_tall','oak_old'}:
+     name='VillageOak' if variant=='oak' else 'VillageTree_'+''.join(p.capitalize() for p in variant.split('_'))
+     expected.update([f'assets/models/{name}.gltf',f'assets/models/{name}.bin',f'assets/prefabs/{name}.prefab.toml'])
     self.assertEqual(set(first),expected)
     doc=json.loads(first['assets/models/Village.gltf'])
     blob=first['assets/models/Village.bin']

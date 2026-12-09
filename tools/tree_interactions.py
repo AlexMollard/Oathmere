@@ -77,15 +77,11 @@ def promote(world,canonical_scenery):
   trees.append(dict(id=prop['id'],name='Oak tree',kind='tree',x=prop['x'],z=prop['z'],capacity=3,respawnSeconds=45,
    collisionRadius=prop['radius'],introducedResourceRevision=3,harvestTree=True,visual='village_oak',visualScale=prop['radius']/1.3,
    entityName='VillageOak_'+str(prop['id'])))
-  scale=prop['radius']/1.3
-  if __package__:from . import generate_art as art
-  else:import generate_art as art
-  mesh=art.Mesh();art.oak(mesh,0,0);vertices=[v for part in mesh.parts.values() for v in part]
-  hx=max(abs(v[0]) for v in vertices)*scale;hz=max(abs(v[2]) for v in vertices)*scale
-  trunk=[v for color,part in mesh.parts.items() if not color.startswith('leaf') for v in part]
-  trees[-1].update(pickHalfX=hx,pickHalfZ=hz,pickRadius=math.hypot(hx,hz),pickHeight=max(v[1] for v in vertices)*scale,
-   pickTrunkHalfX=max(abs(v[0]) for v in trunk)*scale,pickTrunkHalfZ=max(abs(v[2]) for v in trunk)*scale,
-   pickTrunkHeight=max(v[1] for v in trunk)*scale,
+  # Each old oak keeps its identity and place but takes one of several oak shapes.
+  if __package__:from . import village_trees as shapes
+  else:import village_trees as shapes
+  shape=shapes.oak_shape(prop['id'])
+  trees[-1].update(shapes.picking(shape,prop['radius']/1.3),prefab=shapes.prefab_name(shape),visualYaw=shapes.yaw_for(prop['id']),
    examine='An old village oak. Chop it for logs; the roots rest before new growth returns.')
  world['resources']=original+trees;world['resourceRevision']=max(3,world.get('resourceRevision',1))
  return world

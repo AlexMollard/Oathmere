@@ -32,7 +32,8 @@ class WorldTests(unittest.TestCase):
   self.assertGreaterEqual(world['bounds']['maxX']-world['bounds']['minX'],80)
   self.assertTrue({1,2,3,4,5}<={r['id'] for r in world['resources']})
   self.assertEqual(len([r for r in world['resources'] if not r.get('harvestTree')]),23)
-  self.assertEqual(len(world['resources']),706)
+  # 706 original gathering resources plus the choppable trees added to the village.
+  self.assertEqual(len(world['resources']),706+len(world['villageTrees']))
   self.assertEqual(len(world['regions']),9)
   self.assertEqual(world['bounds'],dict(minX=-120,maxX=120,minZ=-120,maxZ=120,cellSize=1))
   self.assertEqual({b['id'] for b in world['buildings']},{301,302,303,*range(310,317)})
@@ -279,6 +280,9 @@ class WorldTests(unittest.TestCase):
     self.assertEqual({(e['name'],e['mesh']['index']) for e in leaves},
                      {('WillowTree leaflight',2),('WillowTree leaf',3),('WillowTree leafdark',4)})
     self.assertTrue(all(e['mesh_renderer'] for e in leaves))
+    # The village dressing avoids the saved scenery, so the first pass from an empty scenery list
+    # settles the world; regeneration must then be a fixed point.
+    art.generate_world()
     first={p.relative_to(directory).as_posix():p.read_bytes() for p in Path(directory).rglob('*') if p.is_file()}
     art.generate_world()
     second={p.relative_to(directory).as_posix():p.read_bytes() for p in Path(directory).rglob('*') if p.is_file()}
@@ -300,6 +304,10 @@ class WorldTests(unittest.TestCase):
     expected.update('assets/models/'+name+'.'+extension for name in ('GreywatchBeacon','WardenWestWard','WardenEastWard') for extension in ('gltf','bin'))
     expected.update('assets/vendor/kenney_castle/'+name for name in ('License.txt','CREDITS.txt','import-manifest.json'))
     expected.add('assets/vendor/polyhaven/medieval_blocks_03.png')
+    # The procedural village kit: one baked dressing mesh, one model and prefab per tree shape, and the textures they use.
+    expected.update('assets/models/'+name+'.'+extension for name in ('VillageDressing','VillageTree_Apple','VillageTree_Ash','VillageTree_Birch','VillageTree_Fir','VillageTree_OakBroad','VillageTree_OakOld','VillageTree_OakTall') for extension in ('gltf','bin'))
+    expected.update('assets/prefabs/'+name+'.prefab.toml' for name in ('VillageTree_Apple','VillageTree_Ash','VillageTree_Birch','VillageTree_Fir','VillageTree_OakBroad','VillageTree_OakOld','VillageTree_OakTall'))
+    expected.update('assets/vendor/polyhaven/'+name for name in ('weathered_brown_planks.png','dirt.png','rough_plaster_03.png','roof_09.jpg','mossy_rock.png'))
     self.assertEqual(set(first),expected)
    finally:art.ASSETS,art.SCENES=assets,scenes
 
