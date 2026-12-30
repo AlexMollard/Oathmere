@@ -28,11 +28,11 @@ static class BackpackChecks
 			Check(MathF.Abs(bag.Slot(1).X-bag.Slot(0).X-bag.StepX)<.001f && MathF.Abs(bag.Slot(4).Y-bag.Slot(0).Y-bag.Cell)<.001f,"published slot steps match the grid "+size);
 			Check(MathF.Abs(bag.Slot(0).X-panel.X-(panel.X+panel.Z-bag.Slot(3).X-bag.Slot(3).Z))<.001f,"grid is centred in the panel "+size);
 			Check(Inside(bag.TitleRow,panel) && bag.TitleRow.Y+bag.TitleRow.W<=bag.Slot(0).Y,"title row sits above the grid "+size);
-			Check(bag.HasClose==hud.Compact && (!bag.HasClose || Inside(bag.Close,bag.TitleRow)),"only the compact sheet has a close button, inside the title row "+size);
+			Check(Inside(bag.Close,bag.TitleRow),"every size has a close button inside the title row "+size);
 			foreach(float text in new[]{0f,90f,400f})
 			{
 				Vector4 title=bag.Title(text),left=bag.LeftRule(text),right=bag.RightRule(text);
-				Check(Inside(title,bag.TitleRow) && !Overlap(title,left) && !Overlap(title,right) && (!bag.HasClose || title.X+title.Z<=bag.Close.X),"title and its rules share the row without crossing the close "+size);
+				Check(Inside(title,bag.TitleRow) && !Overlap(title,left) && !Overlap(title,right) && title.X+title.Z<=bag.Close.X,"title and its rules share the row without crossing the close "+size);
 			}
 			Check(Inside(bag.Footer,panel) && bag.Footer.Y>=bag.GridBottom,"footer follows the grid inside the panel "+size);
 			Check(Inside(bag.CoinIcon,bag.Footer) && Inside(bag.Coins,bag.Footer) && Inside(bag.Capacity,bag.Footer) && !Overlap(bag.Coins,bag.Capacity) && !Overlap(bag.CoinIcon,bag.Coins),"coins left and capacity right "+size);

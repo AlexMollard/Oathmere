@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using System.Text.Json;
+using System.Linq;
 using AetherCore;
 
 public sealed partial class OathmereClient
@@ -37,16 +38,16 @@ public sealed partial class OathmereClient
 	private Entity gearToggle,gearPanel,gearTitle,gearClose,appearanceToggle,suppliesToggle,appearancePanel,appearanceTitle,appearanceApply,appearanceCancel,suppliesPanel,suppliesTitle,suppliesClose,shopStatus,shopWalk;
 	private Entity appearanceHint;
 	private Entity appearanceCanvas;
-	private readonly Entity[] gearRows=new Entity[5],gearIcons=new Entity[5],gearLabels=new Entity[5],appearanceButtons=new Entity[6],shopIcons=new Entity[4],shopLabels=new Entity[4],shopButtons=new Entity[4];
+	private readonly Entity[] gearRows=new Entity[AvatarRules.Slots.Length],gearIcons=new Entity[AvatarRules.Slots.Length],gearLabels=new Entity[AvatarRules.Slots.Length],appearanceButtons=new Entity[6],shopIcons=new Entity[4],shopLabels=new Entity[4],shopButtons=new Entity[4];
 	// RsGear board: stat tiles, the paper doll's decoration and the try-from-backpack strip.
 	public string GearStats="",GearTries="",GearHint="";
 	public float GearCloseX,GearCloseY,GearWeaponX,GearWeaponY,TryX,TryY,TryStep;
 	private static readonly Vector4 GearLabel=new(0x78/255f,0x6c/255f,0x66/255f,1),GearSame=new(0xcf/255f,0xc2/255f,0xb3/255f,1),GearWorse=new(0xe0/255f,0xa3/255f,0x9a/255f,1);
-	private static readonly string[] StatNames={"DAMAGE","DEFENSE","HEALTH","COMBAT"},StatGlyphs={OathmereIcons.Sword,OathmereIcons.Gear,OathmereIcons.Heart,OathmereIcons.CrossedSwords};
+	private static readonly string[] StatNames={"DAMAGE","BLOCK","HEALTH","COMBAT"},StatGlyphs={OathmereIcons.Sword,OathmereIcons.Gear,OathmereIcons.Heart,OathmereIcons.CrossedSwords};
 	private static readonly Vector4[] StatColors={HudTheme.Gold,HudTheme.Mana,HudTheme.Error,HudTheme.Accent};
 	private Entity gearRuleLeft,gearRuleRight,dollWell,dollRing,dollVertical,dollHorizontal,tryHeading,tryHint,statDelta;
 	private readonly Entity[] statTiles=new Entity[4],statIcons=new Entity[4],statLabels=new Entity[4],statValues=new Entity[4],tryWells=new Entity[WardrobeLayout.Tries],tryIcons=new Entity[WardrobeLayout.Tries],tryLocks=new Entity[WardrobeLayout.Tries];
-	private readonly int[] dollWellState={-1,-1,-1,-1,-1},tryWellState={-1,-1,-1};
+	private readonly int[] dollWellState=new int[AvatarRules.Slots.Length],tryWellState={-1,-1,-1};
 	private readonly List<string> tryItems=new();
 	private string tryKey="\n",tryHintCopy="\n";
 	private int compareState=-1;
@@ -110,7 +111,7 @@ public sealed partial class OathmereClient
 		dollVertical=Panel(Vector2.Zero,0,0,1,1);dollHorizontal=Panel(Vector2.Zero,0,0,1,1);
 		foreach(Entity line in new[]{dollVertical,dollHorizontal})Ui.SetImageColor(line,new(HudTheme.Accent.X,HudTheme.Accent.Y,HudTheme.Accent.Z,.25f));
 		dollRing=Panel(Vector2.Zero,0,0,1,1);Ui.SetImageColor(dollRing,new(HudTheme.Accent.X,HudTheme.Accent.Y,HudTheme.Accent.Z,.18f));Ui.SetImageShape(dollRing,UiImageShape.Ring,new(1,0,360,0));
-		for(int i=0;i<5;i++)
+		for(int i=0;i<AvatarRules.Slots.Length;i++)
 		{
 			gearRows[i]=hudWidgets.Own(Ui.CreateImage(canvas));gearIcons[i]=ItemImage(canvas);
 			gearLabels[i]=GearText(char.ToUpperInvariant(AvatarRules.Slots[i][0])+AvatarRules.Slots[i][1..],11,GearLabel,UiHAlign.Center,HudTheme.BoldFont);
@@ -230,7 +231,7 @@ public sealed partial class OathmereClient
 			}
 		}
 		WardrobeRect(dollWell,l.DollWell);WardrobeRect(dollVertical,l.DollVertical);WardrobeRect(dollHorizontal,l.DollHorizontal);WardrobeRect(dollRing,l.DollRing);
-		for(int i=0;i<5;i++)
+		for(int i=0;i<AvatarRules.Slots.Length;i++)
 		{
 			Vector4 cell=l.Doll(i);float icon=MathF.Round(cell.Z*40/56);
 			WardrobeRect(gearRows[i],cell);WardrobeRect(gearIcons[i],new(cell.X+(cell.Z-icon)/2,cell.Y+(cell.W-icon)/2,icon,icon));WardrobeRect(gearLabels[i],l.DollSlotLabel(i));
@@ -266,7 +267,7 @@ public sealed partial class OathmereClient
 		if(key!=tryKey)
 		{
 			tryKey=key;tryItems.Clear();
-			tryItems.AddRange(WardrobeUiLogic.TryCandidates(InventoryUiLogic.DisplaySlots(inventory,authoritativeBagSlots,0).ConvertAll(slot=>slot.Item),EquippedWeapon,InventoryUiLogic.IsWeapon));
+			tryItems.AddRange(WardrobeUiLogic.TryCandidates(InventoryUiLogic.DisplaySlots(inventory,authoritativeBagSlots,0).ConvertAll(slot=>slot.Item).OrderByDescending(item=>itemCatalog.TryGetValue(item,out ItemInfo? info) ? info.Damage : 0),EquippedWeapon,InventoryUiLogic.IsWeapon));
 			GearTries=string.Join("|",tryItems);
 		}
 		int? wielded=EquippedWeapon.Length>0 && itemCatalog.TryGetValue(EquippedWeapon,out ItemInfo? weapon) ? weapon.Damage : null;
@@ -276,7 +277,7 @@ public sealed partial class OathmereClient
 		var hint=WardrobeUiLogic.TryHint(candidate?.Name ?? "",candidate?.Damage ?? 0,candidate?.RequiredCombatLevel ?? 1,CombatLevel,wielded,candidate!=null,tryItems.Count>0);
 		bool compare=candidate!=null && hint.Tone is GearHintTone.Better or GearHintTone.Worse or GearHintTone.Same;
 		int diff=compare && wielded!=null ? candidate!.Damage-wielded.Value : 0;
-		string[] values={WardrobeUiLogic.StatValue(compare ? candidate!.Damage : wielded ?? 0,compare || wielded!=null),WardrobeUiLogic.StatValue(defense,Connected),WardrobeUiLogic.StatValue(MaxHealth,MaxHealth>0),WardrobeUiLogic.StatValue(CombatLevel,Connected)};
+		string[] values={WardrobeUiLogic.StatValue(compare ? candidate!.Damage : wielded ?? 0,compare || wielded!=null),WardrobeUiLogic.StatValue(defense,Connected)+(Connected ? "%" : ""),WardrobeUiLogic.StatValue(MaxHealth,MaxHealth>0),WardrobeUiLogic.StatValue(CombatLevel,Connected)};
 		GearStats=$"damage:{values[0]}|defense:{values[1]}|health:{values[2]}|combat:{values[3]}";GearHint=hint.Text;
 		for(int i=0;i<4;i++)
 		{
@@ -297,7 +298,7 @@ public sealed partial class OathmereClient
 			WardrobeRect(statDelta,at);Ui.SetTextAlign(statDelta,wardrobeLayout.StatGrid ? UiHAlign.Left : UiHAlign.Right,UiVAlign.Middle);
 			Ui.SetText(statDelta,WardrobeUiLogic.Delta(diff));Ui.SetTextColor(statDelta,diff>0 ? HudTheme.Accent : HudTheme.Error);
 		}
-		for(int i=0;i<5;i++)
+		for(int i=0;i<AvatarRules.Slots.Length;i++)
 		{
 			string slot=AvatarRules.Slots[i],item=EquipmentAt(slot);
 			bool hover=item.Length>0 && !ContextOpen && !InventoryDragging && Contains(wardrobeLayout.Doll(i),HudPointer);
@@ -364,14 +365,14 @@ public sealed partial class OathmereClient
 		Ui.SetFontSize(shopStatus,compact ? 12 : 14);
 		void Center(Vector4 r,out float x,out float y){x=(r.X+r.Z/2)*HudScale;y=(r.Y+r.W/2)*HudScale;}
 		Center(wardrobeLayout.GearButton,out GearToggleX,out GearToggleY);Center(wardrobeLayout.GearAppearance,out AppearanceToggleX,out AppearanceToggleY);Center(wardrobeLayout.GearSupplies,out SuppliesToggleX,out SuppliesToggleY);Center(wardrobeLayout.Apply,out AppearanceApplyX,out AppearanceApplyY);Center(wardrobeLayout.Cancel,out AppearanceCancelX,out AppearanceCancelY);
-		Center(wardrobeLayout.Doll(1),out HeadSlotX,out HeadSlotY);Center(wardrobeLayout.Doll(2),out BodySlotX,out BodySlotY);Center(wardrobeLayout.Doll(3),out LegsSlotX,out LegsSlotY);Center(wardrobeLayout.Doll(4),out FeetSlotX,out FeetSlotY);
+		Center(wardrobeLayout.Doll(Array.IndexOf(AvatarRules.Slots,"head")),out HeadSlotX,out HeadSlotY);Center(wardrobeLayout.Doll(WardrobeLayout.BodyPlace),out BodySlotX,out BodySlotY);Center(wardrobeLayout.Doll(Array.IndexOf(AvatarRules.Slots,"legs")),out LegsSlotX,out LegsSlotY);Center(wardrobeLayout.Doll(Array.IndexOf(AvatarRules.Slots,"feet")),out FeetSlotX,out FeetSlotY);
 		Center(wardrobeLayout.Doll(0),out GearWeaponX,out GearWeaponY);Center(wardrobeLayout.BoardClose,out GearCloseX,out GearCloseY);Center(wardrobeLayout.Try(0),out TryX,out TryY);TryStep=(wardrobeLayout.TrySize+6)*HudScale;
 		Center(wardrobeLayout.Choice(0),out AppearanceChoiceX,out AppearanceChoiceY);AppearanceChoiceStep=(wardrobeLayout.Choice(1).Y-wardrobeLayout.Choice(0).Y)*HudScale;
 		Vector4 buy=wardrobeLayout.Slot(0);ShopBuyX=(buy.X+buy.Z-(compact ? 28 : 32))*HudScale;ShopBuyY=(buy.Y+buy.W/2)*HudScale;ShopBuyStep=wardrobeLayout.Step*HudScale;
 	}
 	private string EquipmentSlotUnderPointer()
 	{
-		if(GearOpen && !AppearanceOpen && !SuppliesOpen)for(int i=0;i<5;i++)if(Contains(wardrobeLayout.Doll(i),HudPointer))return AvatarRules.Slots[i];
+		if(GearOpen && !AppearanceOpen && !SuppliesOpen)for(int i=0;i<AvatarRules.Slots.Length;i++)if(Contains(wardrobeLayout.Doll(i),HudPointer))return AvatarRules.Slots[i];
 		return !CompactOverlay && Contains(backpackLayout.Weapon,HudPointer) ? "weapon" : "";
 	}
 	private Vector4 EquipmentRect(string slot)=>GearOpen && !AppearanceOpen && !SuppliesOpen ? wardrobeLayout.Doll(Math.Max(0,Array.IndexOf(AvatarRules.Slots,slot))) : backpackLayout.Weapon;
@@ -388,7 +389,7 @@ public sealed partial class OathmereClient
 		StyleTab(gearToggle,GearOpen || AppearanceOpen || SuppliesOpen);if(hudSkins.TryGetValue(gearToggle,out HudSkin? gearTab))Ui.SetFontSize(gearTab.Label,CompactHud ? 12 : 13);
 		SetHudActive(gearToggle,!MapExpanded);UpdateGearBoard(gear);
 		SetHudActive(appearancePanel,AppearanceOpen);appearanceTitle.SetActive(AppearanceOpen);SetHudActive(appearanceApply,AppearanceOpen);SetHudActive(appearanceCancel,AppearanceOpen);appearanceHint.SetActive(AppearanceOpen);
-		AvatarStyle a=appearancePreview;string[] choices={"Body: "+(a.BodyType==0 ? "Broad" : "Lean"),"Hair: "+new[]{"Bald","Buzzed","Parted","Buns","Long","Cropped"}[a.Hair],"Skin tone: "+(a.Skin+1),"Hair colour: "+(a.HairColor+1),"Clothing palette: "+(a.Clothing+1),"Beard: "+(a.Beard ? "Yes" : "No")};AppearanceChoices=string.Join(" | ",choices);
+		AvatarStyle a=appearancePreview;string[] choices={"Body: "+(a.BodyType==0 ? "Broad" : "Lean"),"Hair: "+new[]{"Tousled","Shaggy","Swept","Ponytail","Long","Cropped"}[a.Hair],"Skin tone: "+(a.Skin+1),"Hair colour: "+(a.HairColor+1),"Clothing palette: "+(a.Clothing+1),"Beard: "+(a.Beard ? "Yes" : "No")};AppearanceChoices=string.Join(" | ",choices);
 		for(int i=0;i<6;i++){SetHudActive(appearanceButtons[i],AppearanceOpen);if(hudSkins.TryGetValue(appearanceButtons[i],out HudSkin? skin))Ui.SetText(skin.Label,choices[i]+"  >");}
 		Ui.SetText(appearanceTitle,AppearanceSaving ? "SAVING..." : "APPEARANCE");
 		SetHudInteractable(appearanceApply,Connected && !AppearanceSaving);

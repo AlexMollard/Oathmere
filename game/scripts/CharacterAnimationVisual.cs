@@ -10,7 +10,7 @@ public sealed class CharacterAnimationVisual
 		public required Entity Entity;
 		public string Name="";
 		public readonly CharacterClipSelection Selection=new();
-		public readonly int[] Clips={-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1};
+		public readonly int[] Clips={-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1};
 		public int Count;
 		public bool Active=true;
 		public float Speed=-1;
@@ -18,7 +18,7 @@ public sealed class CharacterAnimationVisual
 		public float Duration;
 		public bool Snap;
 	}
-	private static readonly string[] Names={"Idle","Walk","Chop","Mine","Attack","Hit","Run","Work","Hammer","Death","UnarmedAttack"};
+	private static readonly string[] Names={"Idle","Walk","Chop","Mine","Attack","Hit","Run","Work","Hammer","Death","UnarmedAttack","Fish","Shoot","Kindle"};
 	private readonly Entity root;
 	private readonly IReadOnlySet<string>? bodyParts;
 	private readonly Func<string,bool>? partVisible;

@@ -9,6 +9,8 @@
     <Compile Include="../../game/scripts/HudTheme.cs" Link="HudTheme.cs" />
     <Compile Include="../../game/scripts/PartyPanelLayout.cs" Link="PartyPanelLayout.cs" />
     <Compile Include="../../game/scripts/ActivityUiLogic.cs" Link="ActivityUiLogic.cs" />
+    <Compile Include="../../game/scripts/SkillUiLogic.cs" Link="SkillUiLogic.cs" />
+    <Compile Include="../../game/scripts/SkillPanelLayout.cs" Link="SkillPanelLayout.cs" />
     <Compile Include="../../game/scripts/InventoryUiLogic.cs" Link="InventoryUiLogic.cs" />
     <Compile Include="../../game/scripts/AdventureUiLogic.cs" Link="AdventureUiLogic.cs" />
     <Compile Include="../../tools/hud-layout/FontMetrics.cs" Link="FontMetrics.cs" />

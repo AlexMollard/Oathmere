@@ -11,6 +11,11 @@ public sealed partial class OathmereClient
 	private readonly DisplayNameState displayIdentity=new();
 	public string DisplayName="Traveller";
 	public int SocialOnlineCount,SocialNearbyCount,ChatMessageCount,PartyMemberCount,PartyInviteCount;
+	public int ChatAwayUnread;
+	public float ChatOpenX,ChatOpenY;
+	private ulong chatClosedVersion;
+	private Entity chatOpen,chatOpenIcon,chatOpenBadge,chatOpenCount;
+	private bool ChatAway=>ChatCollapsed && ribbonShown;
 	public bool ChatEditing,ChatExpanded,ChatCollapsed,PartyRosterOpen;
 	public float ChatCollapseX,ChatCollapseY;
 	public bool ChatReading,ChatCanOlder,ChatCanNewer;
@@ -39,7 +44,7 @@ public sealed partial class OathmereClient
 	private float SocialChatCanvasExtraHeight=>ChatExpanded && !ChatCollapsed ?ChatUiLogic.Layout(HudWidth,HudHeight,true).Panel.W-ChatUiLogic.Layout(HudWidth,HudHeight,false).Panel.W : 0;
 	public float SocialChatExtraHeight=>SocialChatCanvasExtraHeight*HudScale;
 	public float SocialPanelTop=>chatLayout.Panel.Y*HudScale;
-	private bool SocialContainsPointer()=>socialReady && socialDock.Visible && (Contains(socialDock.Panel,HudPointer) || socialDock.HistoryVisible && (PartyRosterOpen && Contains(partyRect,HudPointer) || partyToggle.ActiveInHierarchy && Ui.Contains(partyToggle,Input.MousePosition)));
+	private bool SocialContainsPointer()=>socialReady && ChatAway && (chatOpen.ActiveInHierarchy && Ui.Contains(chatOpen,Input.MousePosition) || PartyRosterOpen && Contains(partyRect,HudPointer)) || socialReady && socialDock.Visible && (Contains(socialDock.Panel,HudPointer) || socialDock.HistoryVisible && (PartyRosterOpen && Contains(partyRect,HudPointer) || partyToggle.ActiveInHierarchy && Ui.Contains(partyToggle,Input.MousePosition)));
 	private void BuildSocialHud()
 	{
 		RestorePreferredName();
@@ -55,6 +60,9 @@ public sealed partial class OathmereClient
 		chatExpand=FlatButton("More");
 		// RsChat's header chevron: a client-only collapse to the tabs and well. The glyph is a separate label so it can turn about its centre.
 		chatCollapse=FlatButton("");chatCollapseIcon=ShellText(OathmereIcons.ChevronDown,16,HudTheme.Muted,OathmereIcons.Family);Ui.SetTextAlign(chatCollapseIcon,UiHAlign.Center,UiVAlign.Middle);
+		chatOpen=Button("",Vector2.Zero,0,0,1,1);chatOpenIcon=ShellText(OathmereIcons.Chat,20,HudTheme.Accent,OathmereIcons.Family);Ui.SetTextAlign(chatOpenIcon,UiHAlign.Center,UiVAlign.Middle);
+		chatOpenBadge=Panel(Vector2.Zero,0,0,1,1);Ui.SetImageColor(chatOpenBadge,HudTheme.Error);Ui.SetImageCornerRadius(chatOpenBadge,8);
+		chatOpenCount=ShellText("",11,PartyBadgeInk,HudTheme.BoldFont);Ui.SetTextAlign(chatOpenCount,UiHAlign.Center,UiVAlign.Middle);
 		chatOlder=Button("Older",Vector2.Zero,0,0,1,1);chatNewer=Button("Newer",Vector2.Zero,0,0,1,1);chatLatest=FlatButton("Latest");
 		for(int i=0;i<4;i++)chatChannels[i]=FlatButton(ChatUiLogic.Channel(i).Label);
 		chatPartyBadge=Panel(Vector2.Zero,0,0,1,1);Ui.SetImageColor(chatPartyBadge,HudTheme.Error);Ui.SetImageCornerRadius(chatPartyBadge,8);
@@ -71,11 +79,11 @@ public sealed partial class OathmereClient
 		string badgeText=ChatUiLogic.BadgeText(ChatPartyUnread);
 		float badgeWidth=badgeText.Length==0 ? 0 : ChatLayout.BadgeWidth(Ui.MeasureTextWidth(chatPartyBadgeText,badgeText));
 		chatLayout=ChatUiLogic.Layout(HudWidth,HudHeight,ChatExpanded,ChatReaderActive,ChatCollapsed,ChatLayout.BadgeSpace(badgeWidth,!CompactHud));
-		socialDockModal=SocialModalOpen;socialDockFullscreen=MapExpanded || AppearanceOpen || DialogueOpen;socialDock=ChatUiLogic.Dock(HudLayout.Calculate(HudWidth,HudHeight),chatLayout,socialDockModal,socialDockFullscreen);
+		socialDockModal=SocialModalOpen;socialDockFullscreen=MapExpanded || AppearanceOpen || DialogueOpen;socialDock=ChatUiLogic.Dock(HudLayout.Calculate(HudWidth,HudHeight),chatLayout,socialDockModal,socialDockFullscreen,ChatAway);
 		void Put(Entity entity,Vector4 rect)=>Place(entity,Vector2.Zero,rect.X,rect.Y,rect.Z,rect.W);
 		Put(bottomPanel,socialDock.Panel);Put(chatLog,chatLayout.Log);Put(chatInput,socialDock.Input);Put(chatExpand,chatLayout.Expand);
 		Put(chatOlder,chatLayout.Older);Put(chatNewer,chatLayout.Newer);Put(chatLatest,chatLayout.Latest);Put(chatCollapse,chatLayout.Chevron);
-		Vector4 chevron=chatLayout.Chevron;PlaceTurned(chatCollapseIcon,new(chevron.X+chevron.Z/2,chevron.Y+chevron.W/2),chevron.Z,chevron.W,ChatCollapsed ? 180 : 0);
+		Vector4 chevron=chatLayout.Chevron;PlaceTurned(chatCollapseIcon,new(chevron.X+chevron.Z/2,chevron.Y+chevron.W/2),chevron.Z,chevron.W,ChatCollapsed && !ribbonShown ? 180 : 0);Ui.SetText(chatCollapseIcon,ribbonShown ? OathmereIcons.Close : OathmereIcons.ChevronDown);
 		ChatCollapseX=(chevron.X+chevron.Z/2)*HudScale;ChatCollapseY=(chevron.Y+chevron.W/2)*HudScale;
 		foreach(Entity control in new[]{chatExpand,chatOlder,chatNewer,chatLatest})if(hudSkins.TryGetValue(control,out HudSkin? label))Ui.SetFontSize(label.Label,control==chatExpand && !CompactHud ? 14 : 12);
 		Vector2 Center(Vector4 r)=>r.Z>0 && r.W>0 ? HudScreen(new Vector2(r.X+r.Z/2,r.Y+r.W/2)) : default;
@@ -204,9 +212,17 @@ public sealed partial class OathmereClient
 	private void DestroySocial(){SocialDisconnected();socialReady=false;}
 	private void RestorePreferredName()
 	{
-		string? saved=null;
+		RestorePanels();string? saved=null;
 		try{if(SaveData.TryRead("oathmere_name",out string value))saved=value;}catch(System.IO.IOException){saveWarning="This device could not read its preferred name.";}
 		pendingName=DisplayName=DisplayNameState.Preferred(saved);Ui.SetTextBoxText(nameBox,pendingName);
+	}
+	private void SavePanels()
+	{
+		try{SaveData.Write("oathmere_panels",ChatUiLogic.PanelState(BackpackClosed,ChatCollapsed));}catch(System.IO.IOException){saveWarning="This device could not remember which panels you closed.";}
+	}
+	private void RestorePanels()
+	{
+		try{if(SaveData.TryRead("oathmere_panels",out string value))(BackpackClosed,ChatCollapsed)=ChatUiLogic.ReadPanelState(value);}catch(System.IO.IOException){}
 	}
 	private void ReadDisplayName()
 	{

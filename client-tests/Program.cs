@@ -202,6 +202,7 @@ Check(CharacterAnimationState.Tool(CharacterPose.Mine,"bronze_sword",true)=="Too
 Check(CharacterAnimationState.Tool(CharacterPose.Chop,"",false)=="ToolAxe" && CharacterAnimationState.Tool(CharacterPose.Mine,"",false)=="ToolPickaxe","remote public gathering activity selects tool");
 Check(CharacterAnimationState.Tool(CharacterPose.Attack,"bronze_sword",false)=="ToolSword","remote public combat uses generic sword without exposing a private weapon tier");
 Check(CharacterAnimationState.Tool(CharacterPose.Idle,"",true)=="","unarmed local player has no held weapon");
+Check(CharacterAnimationState.Swung("axe","steel_mace")=="ToolMace" && CharacterAnimationState.Swung("sword","")=="ToolSword" && CharacterAnimationState.Swung("","steel_mace")=="","the worn weapon is drawn whatever swing it borrows");
 Console.WriteLine("25 Oathmere character state/clip assertions passed.");
 var edgeMenu=new Vector4(880,290,250,188);
 Check(InventoryUiLogic.ContextTextRect(edgeMenu,-1)==new Vector4(892,296,226,24),"menu heading uses absolute canvas coordinates");

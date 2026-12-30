@@ -35,6 +35,7 @@ public sealed partial class OathmereClient
 	{
 		if(id==(ulong)slimeId)return slime;
 		if(id==(ulong)wardenId)return warden;
+		if(TryFoe(id,out Foe? foe))return foe.Actor;
 		return id<=int.MaxValue && actors.TryGetValue((int)id,out Actor? actor) ? actor : null;
 	}
 	private void ObserveCombat(Actor actor,int tick,bool alive,JsonElement source)
@@ -86,7 +87,7 @@ public sealed partial class OathmereClient
 		if(frame.Alive)return true;
 		if(frame.DeathTick==0)return false;
 		float duration=actor.Animation?.Duration ?? 0;
-		double hold=actor==slime ? 1.45 : Math.Clamp(duration+.25f,1.5f,5);
+		double hold=actor.Animation==null ? 1.45 : Math.Clamp(duration+.25f,1.5f,5);
 		return presentationTime.Tick>=frame.DeathTick && presentationTime.Tick-frame.DeathTick<hold*20;
 	}
 	private void ResetEnemyCombatInterest(Actor actor)
@@ -132,7 +133,7 @@ public sealed partial class OathmereClient
 			badge=combatBadges[0];foreach(CombatBadge candidate in combatBadges)if(candidate.EndTick<badge.EndTick)badge=candidate;
 		}
 		badge.Active=true;badge.StartTick=impact.Tick;badge.EndTick=impact.Tick+24;badge.Target=impact.Target;
-		badge.Position=victim.Entity.Position+Vector3.UnitY*(victim==slime ? .9f : 1.45f);
+		badge.Position=victim.Entity.Position+Vector3.UnitY*(!victim.Player && victim.Animation==null ? .9f : 1.45f);
 		badge.Value=impact.Outcome=="hit" ? impact.Damage.ToString(System.Globalization.CultureInfo.InvariantCulture) : "Miss";
 		Ui.SetText(badge.Text,badge.Value);Ui.SetFontSize(badge.Text,impact.Outcome=="hit" ? 20 : 13);
 		Ui.SetImageColor(badge.Body,impact.Outcome=="hit" ? new(.48f,.105f,.075f,.96f) : new(.13f,.20f,.24f,.94f));
@@ -148,11 +149,12 @@ public sealed partial class OathmereClient
 	{
 		recoveryNotice.Tick(deltaTime);
 		foreach(var pair in actors)DrainCombat(pair.Value,pair.Key==PlayerId);
-		if(slime!=null)DrainCombat(slime,false);if(warden!=null)DrainCombat(warden,false);
+		if(slime!=null)DrainCombat(slime,false);if(warden!=null)DrainCombat(warden,false);foreach(Foe foe in foes)DrainCombat(foe.Actor,false);
 		RecoveryFeedback=recoveryNotice.TextFor("");
 		EnemyCorpsesVisible=0;
 		if(slime!=null && !(slime.CombatObserved ? slime.CombatFrame.Alive : slimeAlive) && slime.Entity.ActiveInHierarchy)EnemyCorpsesVisible++;
 		if(warden!=null && !(warden.CombatObserved ? warden.CombatFrame.Alive : WardenAlive) && warden.Entity.ActiveInHierarchy)EnemyCorpsesVisible++;
+		foreach(Foe foe in foes)if(!(foe.Actor.CombatObserved ? foe.Actor.CombatFrame.Alive : foe.Alive) && foe.Actor.Entity.ActiveInHierarchy)EnemyCorpsesVisible++;
 		combatLabelRequests.Clear();combatLabelObstacles.Clear();
 		combatLabelObstacles.AddRange(socialLabelObstacles);
 		foreach(SocialLabelPlacement placement in socialLabelPlacements.Values)combatLabelObstacles.Add(placement.Bounds);
@@ -166,7 +168,7 @@ public sealed partial class OathmereClient
 			bool shownAlive=actor.CombatObserved ? actor.CombatFrame.Alive : alive;
 			bool targeted=CurrentAction=="attack" && ActionTarget==id;
 			if(shownAlive && !targeted && hoverTarget!=id && !(actor.CombatObserved && actor.CombatFrame.Melee.Target==(ulong)PlayerId && actor.CombatFrame.Melee.IsActiveAt(presentationTime.Tick)))return;
-			Vector2 screen=Camera.WorldToScreen(actor.Entity.Position+Vector3.UnitY*(actor==slime ? 1.5f : 2.7f));
+			Vector2 screen=Camera.WorldToScreen(actor.Entity.Position+Vector3.UnitY*(actor.Animation==null ? 1.5f : 2.7f));
 			if(screen.X<0 || screen.Y<0)return;
 			HudLayout hud=HudLayout.Calculate(HudWidth,HudHeight);Vector4 frame=hud.CombatTarget;
 			combatLabelRequests.Add(new(id,Center(frame),new(frame.Z,frame.W),default,targeted ? -1 : 0));
@@ -175,6 +177,7 @@ public sealed partial class OathmereClient
 			Ui.SetTextColor(plate.Text,shownAlive ? targeted ? Gold : Cream : HudTheme.Muted);
 		}
 		Plate(slimeId,slime,slimeAlive);Plate(wardenId,warden,WardenAlive);
+		foreach(Foe foe in foes)Plate(foe.Id,foe.Actor,foe.Alive);
 		for(int index=0;index<combatBadges.Count;index++)
 		{
 			CombatBadge badge=combatBadges[index];badge.Active=badge.Active && presentationTime.Tick<badge.EndTick;
@@ -208,6 +211,7 @@ public sealed partial class OathmereClient
 		recoveryNotice.Clear();RecoveryFeedback="";CombatPhase="idle";CombatTarget=CombatSequence=0;CombatAuthoredTime=-1;CombatHitsShown=CombatMissesShown=EnemyCorpsesVisible=0;
 		foreach(CombatBadge badge in combatBadges){badge.Active=false;badge.Body.SetActive(false);badge.Text.SetActive(false);}
 		foreach(CombatPlate plate in combatPlates.Values){plate.Visible=false;plate.Body.SetActive(false);plate.Text.SetActive(false);plate.Track.SetActive(false);plate.Fill.SetActive(false);}
-		foreach(Actor? actor in new Actor?[]{slime,warden})if(actor!=null){actor.Combat.Reset();actor.Motion.Reset();actor.CombatObserved=false;actor.CombatTick=-1;}
+		void Clear(Actor? actor){if(actor!=null){actor.Combat.Reset();actor.Motion.Reset();actor.CombatObserved=false;actor.CombatTick=-1;}}
+		Clear(slime);Clear(warden);foreach(Foe foe in foes){Clear(foe.Actor);foe.SlimeVisual?.Reset();}
 	}
 }

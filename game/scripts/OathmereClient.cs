@@ -39,13 +39,15 @@ public sealed partial class OathmereClient : EntityScript
 		public string Name = "";
 		public int Hp, MaxHp;
 		public string Action="idle";
+		public Entity Arrow;
 		public bool Player,CombatObserved,EnemyPresent;
 		public int CombatTick=-1,MissingSince=-1;
 		public ulong RecoveryEpoch;
 		public readonly ActorCombatTimeline Combat=new();
 		public CombatPoseSample CombatFrame;
 		public string NpcWorkKind="";
-		public float Facing;
+		public float Facing,ServerFacing;
+		public float? TurnTo;
 		public readonly ConversationFacing Conversation=new();
 		public readonly CharacterAnimationState Motion=new();
 		public readonly AuthoritativeMotion Positions=new();
@@ -62,6 +64,7 @@ public sealed partial class OathmereClient : EntityScript
 		public string Kind = "",Name="",Description="",Visual="",VisualName="";
 		public Vector3 Position;
 		public Entity Entity;
+		public string Yield="";
 		public bool Available=true,Depleted,OwnsVisual;
 		public bool HasState;
 		public int Remaining;
@@ -177,6 +180,8 @@ public sealed partial class OathmereClient : EntityScript
 			Resource resource = new() { Id = Integer(r,"id"), Kind = Text(r,"kind"), Position = Position(r) };
 			resource.Name=r.TryGetProperty("name",out var resourceName) ? resourceName.GetString() ?? "Tree" : resource.Kind=="tree" ? "Willow tree" : "Copper rock";
 			resource.Description=r.TryGetProperty("examine",out var resourceExamine) ? resourceExamine.GetString() ?? "Useful timber." : resource.Kind=="tree" ? "Long leaves shelter a supply of flexible willow wood." : "Copper glints between the rock's rough edges.";
+			int tier=r.TryGetProperty("tier",out var resourceTier) ? resourceTier.GetInt32() : 1;
+			foreach(JsonElement yield in root.GetProperty("gathering").EnumerateArray())if(Text(yield,"kind")==resource.Kind && Integer(yield,"tier")==tier)resource.Yield=Text(yield,"item");
 			BindResourceVisual(resource,r);
 			resources.Add(resource);
 			resourcesById.Add(resource.Id,resource);
@@ -191,6 +196,7 @@ public sealed partial class OathmereClient : EntityScript
 		slimeId = Integer(s,"id");
 		slime = Spawn("MeadowSlime",Position(s),Text(s,"name"));
 		slime.Entity.SetActive(false);
+		ReadFoes(root);
 		ReadAdventure(root);
 		ReadHouses(root);
 		ReadLocalStories(root);
@@ -205,7 +211,6 @@ public sealed partial class OathmereClient : EntityScript
 		Ticks++;
 		commandNotice.Tick(deltaTime);
 		inventoryUiClock+=deltaTime;
-		levelUpNotice.Tick(deltaTime);
 		TickActivityHud(deltaTime);
 		RefreshHudViewport();
 		PollNetwork(deltaTime);
@@ -214,7 +219,7 @@ public sealed partial class OathmereClient : EntityScript
 		UpdateWardenCombat(deltaTime);
 		PrioritizeCompactDanger();
 		// While the UI is hidden no HUD handler runs, so its hit rectangles cannot swallow world clicks.
-		bool socialInputConsumed=hudViewportChanged || HandleHudShellInput() || !UiHidden && HandleSocialInput();
+		bool socialInputConsumed=hudViewportChanged || HandleHudShellInput() || !UiHidden && (HandleLevelUpInput() || HandleSocialInput());
 		bool itemInputConsumed=socialInputConsumed || !UiHidden && (SocialKeyboardCaptured || HandleStationRecipeInput() || HandleDialogueInput() || HandleSessionInput() || HandleWardrobeInput() || HandleMapInput() || HandleActivityInput() || HandleItemInput());
 		AnimatedActorCount=ReadyAnimatedActorCount=GroundedActorCount=FootIkOverrideCount=0;
 		FootIkReadyActors=FootIkSolvedActors=0;LocalFootIkSummary=CreatureFootIkSummary="";
@@ -240,6 +245,7 @@ public sealed partial class OathmereClient : EntityScript
 		}
 		if(slime!=null){SampleCombat(slime);slime.Entity.SetActive(EnemyCombatVisible(slime,slimeAlive));}
 		UpdateSlimeGrounding(deltaTime);
+		UpdateFoes(deltaTime,simulationDeltaTime);
 		UpdateHouses(deltaTime,simulationDeltaTime);
 		UpdateCamera(deltaTime);
 		UpdateHouseCutaways();
@@ -253,7 +259,7 @@ public sealed partial class OathmereClient : EntityScript
 		if (slime != null) slime.Label.Track(slime.Target+new Vector3(0,1.7f,0),WorldLabelsVisible && !CombatPlateVisible(slimeId) && HudLayout.ShowWorldLabel(slimeId,hoverTarget,CurrentAction=="attack" && ShowTarget(slimeId,slime.Target)) ? EnemyHealthLabel(slime,slimeAlive,"Meadow Slime") : "");
 		UpdateAdventure();
 		if(Connected && WorldLabelsVisible && resourcesById.TryGetValue(hoverTarget,out Resource? hoveredResource))
-			resourceHoverLabel?.Track(hoveredResource.Position+new Vector3(0,hoveredResource.Kind=="tree" ? 2.2f : 1.3f,0),!hoveredResource.Depleted ? (hoveredResource.Kind=="tree" ? "Tree / CHOP" : "Copper / MINE")+$"  {hoveredResource.Remaining}" : "Regrowing...");
+			resourceHoverLabel?.Track(hoveredResource.Position+new Vector3(0,hoveredResource.Kind=="tree" ? 2.2f : 1.3f,0),!hoveredResource.Depleted ? hoveredResource.Name+" / "+GatherVerb(hoveredResource.Kind).ToUpperInvariant()+$"  {hoveredResource.Remaining}" : SpentText(hoveredResource.Kind));
 		else resourceHoverLabel?.Track(Vector3.Zero,"");
 		if (Input.IsMousePressed(MouseButton.Left) && InventoryUiLogic.WorldInputAllowed(ContextOpen,itemInputConsumed) && PerspectiveCameraMath.AllowWorldClick(PointerOnHud(),CameraDragging || Input.IsMouseDown(MouseButton.Middle) || Input.IsMouseReleased(MouseButton.Middle),Connected))
 		{
@@ -261,7 +267,7 @@ public sealed partial class OathmereClient : EntityScript
 			if (SelectedItem.Length>0) UseSelected(hoverTarget);
 			else if(hoverCommand=="interact" && TryOpenStationRecipes(hoverTarget)) { }
 			else if (hoverCommand.Length > 0) SendCommand(hoverCommand,hoverTarget);
-			else if (TryGround(Input.MousePosition,out Vector2 ground) && ground.X >= minBounds.X && ground.Y >= minBounds.Y && ground.X < maxBounds.X && ground.Y < maxBounds.Y)
+			else if (TryWalkPoint(out Vector2 ground) && ground.X >= minBounds.X && ground.Y >= minBounds.Y && ground.X < maxBounds.X && ground.Y < maxBounds.Y)
 			{
 				SendCommand("move",0,ground);
 				marker.Position = GroundMarker(ground);
@@ -283,6 +289,7 @@ public sealed partial class OathmereClient : EntityScript
 		UpdateHudSkins();
 		UpdateSocial(deltaTime);
 		UpdateStationRecipeHud();
+		UpdateLevelUp(deltaTime);
 		UpdateDockVisibility();
 		UpdateHudShell(deltaTime);
 	}
@@ -316,12 +323,13 @@ public sealed partial class OathmereClient : EntityScript
 				if(index>=0) workStation=stations[index];
 			}
 		}
-		CharacterPose pose=actor.Motion.Step(deltaTime,velocity,actor.NpcWorkKind.Length>0 ? actor.NpcWorkKind : nearest?.Kind ?? "",local ? ActionTarget : actor.NpcWorkKind=="smith" ? 602 : workStation?.Id ?? 0);
+		CharacterPose pose=actor.Motion.Step(deltaTime,velocity,actor.NpcWorkKind.Length>0 ? actor.NpcWorkKind : nearest?.Kind ?? "",local ? LocalWorkTarget() : actor.NpcWorkKind=="smith" ? 602 : workStation?.Id ?? 0);
 		MeleeCycle melee=actor.CombatObserved ? actor.CombatFrame.Melee : MeleeCycle.Idle;
 		bool swinging=(!actor.CombatObserved || actor.CombatFrame.Alive && actor.CombatFrame.LastDeathTick<melee.StartTick) && melee.IsActiveAt(animationTick);
 		if(swinging && new Vector2(velocity.X,velocity.Z).LengthSquared()<=.0144f)pose=CharacterPose.Attack;
 		else if(actor.CombatObserved && displayedAction=="attack" && pose==CharacterPose.Attack)pose=CharacterPose.Idle;
 		if(actor.Player && pose==CharacterPose.Attack && (melee.Style=="unarmed" || melee.Style.Length==0&&local&&(!actor.Equipment.TryGetValue("weapon",out string? weapon)||weapon.Length==0)))pose=CharacterPose.UnarmedAttack;
+		if(actor.Player && pose==CharacterPose.Attack && melee.Style=="bow")pose=CharacterPose.Shoot;
 		double slamTick=wardenCombat?.Clock ?? animationTick;
 		bool slam=actor==warden && wardenCombat?.AnimationActiveAt(slamTick)==true;
 		if(slam)pose=CharacterPose.Attack;
@@ -336,7 +344,11 @@ public sealed partial class OathmereClient : EntityScript
 				if(enemy==null && local)enemy=CombatActor((ulong)Math.Max(0,ActionTarget));
 				if(enemy!=null) direction=enemy.Target-actor.Entity.Position;
 			}
-			else direction=actor.Conversation.Direction(actor.Entity.Position,actor.Action);
+			else
+			{
+				direction=actor.Conversation.Direction(actor.Entity.Position,actor.Action);
+				if(direction==default && actor.TurnTo is float turn)direction=new(MathF.Sin(turn*MathF.PI/180),0,MathF.Cos(turn*MathF.PI/180));
+			}
 		}
 		if(actor==warden && wardenCombat?.AimAtTarget==true)direction=wardenCombat.Target-actorPosition;
 		if(new Vector2(direction.X,direction.Z).LengthSquared()>.0001f)
@@ -346,12 +358,16 @@ public sealed partial class OathmereClient : EntityScript
 			actor.Entity.EulerDegrees=new(0,actor.Facing,0);
 		}
 		float speed=new Vector2(velocity.X,velocity.Z).Length();
-		bool attackPose=pose is CharacterPose.Attack or CharacterPose.UnarmedAttack;
-		float authoredTime=attackPose&&slam ? wardenCombat!.AnimationTimeAt(slamTick) : attackPose&&swinging ? melee.AuthoredTime(animationTick,pose==CharacterPose.UnarmedAttack ? .2600f : actor==warden ? .625f : .432655f,pose==CharacterPose.UnarmedAttack ? 1 : actor==warden ? 1.25f : 1.5333333f) : float.NaN;
+		bool creature=actor.Avatar==null && !actor.Player && actor!=guide && actor.NpcWorkKind.Length==0;
+		bool attackPose=pose is CharacterPose.Attack or CharacterPose.UnarmedAttack or CharacterPose.Shoot;
+		float authoredTime=attackPose&&slam ? wardenCombat!.AnimationTimeAt(slamTick) : attackPose&&swinging ? pose==CharacterPose.Shoot ? melee.AuthoredTime(animationTick,1,2) : melee.AuthoredTime(animationTick,pose==CharacterPose.UnarmedAttack ? .2600f : creature ? .625f : .432655f,pose==CharacterPose.UnarmedAttack ? 1 : creature ? 1.25f : 1.5333333f) : float.NaN;
 		string heldTool=CharacterAnimationState.Tool(pose,actor.Equipment.TryGetValue("weapon",out string? heldWeapon) ? heldWeapon : "",local);
-		if(actor.Player&&attackPose&&melee.Style.Length>0)heldTool=melee.Style switch{"sword"=>"ToolSword","axe"=>"ToolAxe","pickaxe"=>"ToolPickaxe",_=>""};
+		if(actor.Player&&attackPose&&melee.Style.Length>0)heldTool=CharacterAnimationState.Swung(melee.Style,heldWeapon);
+		if(pose==CharacterPose.Shoot && CharacterAnimationState.StringDrawn(authoredTime))heldTool="ToolBowDrawn";
+		if(actor.Player)UpdateArrow(actor,melee,animationTick,pose==CharacterPose.Shoot && swinging);
+		actor.Avatar?.Hold(heldTool,HeldItem(actor,heldTool,local),pose is CharacterPose.Chop or CharacterPose.Mine or CharacterPose.Fish or CharacterPose.Hammer or CharacterPose.Work or CharacterPose.Kindle);
 		actor.Animation.Step(deltaTime,pose,speed,heldTool,simulationDeltaTime,authoredTime);
-		actor.Grounding?.Step(deltaTime,simulationDeltaTime,pose,groundingContact ??= SampleGroundContact,local || actor==warden);
+		actor.Grounding?.Step(deltaTime,simulationDeltaTime,pose,groundingContact ??= SampleGroundContact,local || creature);
 		if(actor.Grounding?.Ready==true)
 		{
 			GroundedActorCount++;FootIkReadyActors++;FootIkOverrideCount+=actor.Grounding.OverrideCount;
@@ -500,6 +516,9 @@ public sealed partial class OathmereClient : EntityScript
 			actor.Positions.Observe(tick,position);
 			actor.Hp = Integer(p,"hp"); actor.MaxHp = Integer(p,"maxHp");
 			actor.Action=Text(p,"action");
+			// The server turns a standing player too, such as back to a fire they just lit
+			if(p.TryGetProperty("facing",out JsonElement turned) && turned.TryGetSingle(out float turn) && float.IsFinite(turn) && turn!=actor.ServerFacing){actor.ServerFacing=turn;actor.TurnTo=turn;}
+			if(actor.Action is not ("idle" or "walking"))actor.TurnTo=null;
 			actor.Player=true;
 			if(actor.Hp<=0) actor.Conversation.Clear();
 			else if(id!=PlayerId) actor.Conversation.ObserveAction(actor.Action,actor.Action=="talk" ? NearestTalkDestination(position) : null);
@@ -529,7 +548,7 @@ public sealed partial class OathmereClient : EntityScript
 			if (actor.MissingSince<0) actor.MissingSince=tick;
 			if (presentationTime.Tick>=actor.MissingSince) removed.Add(id);
 		}
-		foreach (int id in removed) { actors[id].Label.Destroy(); actors[id].Entity.Destroy(); actors.Remove(id); socialNameColors.Remove(id); }
+		foreach (int id in removed) { actors[id].Label.Destroy(); actors[id].Entity.Destroy(); if(actors[id].Arrow.IsValid)actors[id].Arrow.Destroy(); actors.Remove(id); socialNameColors.Remove(id); }
 		PlayerCount=actors.Count;
 		foreach (JsonElement r in root.GetProperty("resources").EnumerateArray())
 		{
@@ -554,6 +573,7 @@ public sealed partial class OathmereClient : EntityScript
 		}
 		if(!slimePresent)ResetEnemyCombatInterest(slime);
 		if (!slimeAlive) slime.Label.Track(new Vector3(0,-1000,0),"");
+		ReadFoeSnapshot(root.GetProperty("enemies"),tick);
 		LastMessage=Text(root,"message");
 		QuestComplete=root.GetProperty("questComplete").GetBoolean();
 		ReadAdventureSnapshot(root);
@@ -561,16 +581,23 @@ public sealed partial class OathmereClient : EntityScript
 		ReadBagSnapshot(root);
 		ReadActivitySnapshot(root);
 		ReadGroundItems(root);
+		ReadFires(root);
 		ReadResidentSnapshot(root,tick);
 		ReadStorySnapshot(root);
 		ReadSocialSnapshot(root);
 	}
 
-	private void SendCommand(string type,int target=0,Vector2 ground=default)
+	// Lighting a fire is work at no station; it kneels where bag crafting stands.
+	private int LocalWorkTarget()
+	{
+		if(ActionTarget==0 && CurrentAction=="work")foreach(StationRecipe recipe in stationRecipeCatalog)if(recipe.FireSeconds>0 && recipe.Name==ActionName)return CharacterAnimationState.KindleTarget;
+		return ActionTarget;
+	}
+	private void SendCommand(string type,int target=0,Vector2 ground=default,int count=1)
 	{
 		if (!Connected || connection == null) return;
 		CommandSequence=sequence+1;
-		string extra=type == "move" ? ",\"x\":"+ground.X.ToString("R",CultureInfo.InvariantCulture)+",\"z\":"+ground.Y.ToString("R",CultureInfo.InvariantCulture) : target != 0 ? ",\"target\":"+target : "";
+		string extra=type == "move" ? ",\"x\":"+ground.X.ToString("R",CultureInfo.InvariantCulture)+",\"z\":"+ground.Y.ToString("R",CultureInfo.InvariantCulture) : target != 0 ? ",\"target\":"+target+(count>1 ? ",\"count\":"+count : "") : "";
 		if (!connection.Send("{\"v\":1,\"type\":"+Quote(type)+",\"seq\":"+(++sequence)+extra+"}")) {LoseConnection("Send failed: "+connection.LastError);return;}
 		CancelConversationFacing();
 		if(type!="talk")CloseDialogue();
@@ -586,7 +613,9 @@ public sealed partial class OathmereClient : EntityScript
 			if(target==guideId && guide!=null) destination=guide.Target;
 			if(target==slimeId && slime!=null) destination=slime.Target;
 			if(target==wardenId && warden!=null) destination=warden.Target;
+			if(TryFoe((ulong)target,out Foe? foe)) destination=foe.Actor.Target;
 			foreach(Station station in stations) if(station.Id==target) destination=station.Position;
+			if(fires.TryGetValue(target,out Campfire? fire)) destination=fire.Position;
 			destination=ResidentDestination(target) ?? destination;
 			if(destination.HasValue)
 			{
@@ -617,6 +646,11 @@ public sealed partial class OathmereClient : EntityScript
 	}
 	private Vector3 GroundMarker(Vector2 ground)=>new(ground.X,terrainSurface.Height(ground.X,ground.Y)+.08f,ground.Y);
 	private float InteractionGroundHeight(float x,float z)=>terrainSurface.Height(x,z);
+	private float TerrainDistance(Vector3 origin,Vector3 direction)
+	{
+		Vector2 flat=new(direction.X,direction.Z);
+		return flat.LengthSquared()>.000001f && terrainSurface.TryRay(origin,direction,out Vector2 ground) ? Vector2.Dot(ground-new Vector2(origin.X,origin.Z),flat)/flat.LengthSquared() : float.PositiveInfinity;
+	}
 	private bool TryInteractionRay(out Vector3 origin,out Vector3 direction)
 	{
 		origin=new(CameraX,CameraY,CameraZ);
@@ -631,7 +665,7 @@ public sealed partial class OathmereClient : EntityScript
 		if(TryCombatPlateTarget(out int combatTarget))
 		{
 			hoverTarget=combatTarget;Actor? enemy=CombatActor((ulong)combatTarget);
-			bool alive=combatTarget==slimeId ? slimeAlive : WardenAlive;
+			bool alive=EnemyAlive(combatTarget);
 			hoverCommand=alive ? "attack" : "";hoverName=alive ? "Attack "+enemy?.Name : enemy?.Name+" remains";
 			return;
 		}
@@ -642,6 +676,8 @@ public sealed partial class OathmereClient : EntityScript
 			hoverTarget=picked.Target;hoverCommand=picked.Command;hoverName=picked.Name;hoverScenery=picked.Scenery;
 			if(picked.Scenery?.Kind!="water")opaqueDistance=picked.OcclusionDistance;
 		}
+		// A hill hides what stands behind it; the allowance keeps a click at someone's feet on them
+		if(hasRay)opaqueDistance=MathF.Min(opaqueDistance,TerrainDistance(origin,ray)+1.5f/ray.Length());
 		if(hasRay && TrySocialPlayer(out int bodyPlayer,out float bodyDistance) && bodyDistance<opaqueDistance)
 		{
 			hoverTarget=bodyPlayer;hoverCommand="";hoverName=actors[bodyPlayer].Name;hoverScenery=null;
@@ -667,7 +703,16 @@ public sealed partial class OathmereClient : EntityScript
 		else if(slime!=null && slime.Entity.ActiveInHierarchy)Candidate(slime.Target+Vector3.UnitY*.35f,slimeId,"","Meadow Slime remains",35,Vector3.Zero);
 		if(WardenAlive && warden!=null) Candidate(warden.Target+Vector3.UnitY,wardenId,"attack","Attack Mire Warden",42,WardenBody);
 		else if(warden!=null && warden.Entity.ActiveInHierarchy)Candidate(warden.Target+Vector3.UnitY*.5f,wardenId,"","Mire Warden remains",42,Vector3.Zero);
+		foreach(Foe foe in foes)
+		{
+			bool tall=foe.Actor.Animation!=null;
+			if(foe.Alive)Candidate(foe.Actor.Target+Vector3.UnitY*(tall ? 1 : .5f),foe.Id,"attack","Attack "+foe.Actor.Name,35,tall ? HumanBody : BeastBody);
+			else if(foe.Actor.Entity.ActiveInHierarchy)Candidate(foe.Actor.Target+Vector3.UnitY*.35f,foe.Id,"",foe.Actor.Name+" remains",35,Vector3.Zero);
+		}
 	}
+
+	private static string GatherVerb(string kind)=>kind switch {"tree"=>"Chop","fish"=>"Fish",_=>"Mine"};
+	private static string SpentText(string kind)=>kind switch {"tree"=>"Regrowing...","fish"=>"The water is still...",_=>"Nothing left yet..."};
 
 	private Actor Spawn(string prefab,Vector3 position,string name)
 	{
@@ -680,13 +725,13 @@ public sealed partial class OathmereClient : EntityScript
 			if(avatarManifest!=null){actor.Avatar=new AvatarVisual(entity,avatarManifest);actor.Avatar.Apply(actor.Appearance,actor.Equipment);actor.Animation=new CharacterAnimationVisual(entity,avatarManifest.BodyNames,actor.Avatar.IsVisible);}
 			else actor.Animation=new CharacterAnimationVisual(entity);
 		}
-		else if(prefab=="MireWarden")
+		else if(prefab is "MireWarden" or "QuarryGhoul" or "SlateWight")
 		{
 			HashSet<string> parts=new(StringComparer.Ordinal);
 			for(int i=0;i<entity.ChildCount;i++)parts.Add(entity.GetChild(i).Name);
 			actor.Animation=new CharacterAnimationVisual(entity,parts);
 		}
-		if(actor.Animation!=null)actor.Grounding=new CharacterGroundingVisual(entity,actor.Animation,prefab=="MireWarden");
+		if(actor.Animation!=null)actor.Grounding=new CharacterGroundingVisual(entity,actor.Animation,!prefab.EndsWith("Animated",StringComparison.Ordinal));
 		return actor;
 	}
 	private WorldLabel Label(float size)
@@ -697,7 +742,7 @@ public sealed partial class OathmereClient : EntityScript
 	{
 		RestoreAppearancePortrait();
 		ResetCombatPresentation();
-		foreach (Actor a in actors.Values) { a.Label.Destroy(); a.Entity.Destroy(); }
+		foreach (Actor a in actors.Values) { a.Label.Destroy(); a.Entity.Destroy(); if(a.Arrow.IsValid)a.Arrow.Destroy(); }
 		actors.Clear(); PlayerCount=0; ServerTick=0;
 		foreach (Resource resource in resources) resource.PendingStates.Clear();
 		Health=MaxHealth=Experience=Logs=Ore=Coins=0;
@@ -711,7 +756,7 @@ public sealed partial class OathmereClient : EntityScript
 		AnimationPose="Idle";AnimationState=AnimationTransitions=AnimationHitCount=AnimationClipCount=AnimationModelId=0;
 		AnimationClip=-1;AnimationTime=-1;AnimationSpeed=AnimationFacing=0;
 		inventory.Clear(); EquippedWeapon=""; InventorySlotsUsed=PendingCoins=0;
-		ClearGroundItems(); CloseContext(); SelectedItem="";
+		ClearFires();ClearGroundItems(); CloseContext(); SelectedItem="";
 	}
 
 	private void BuildHud()
@@ -798,7 +843,7 @@ public sealed partial class OathmereClient : EntityScript
 		PlaceSkin(e,anchor,x,y,w,h);
 	}
 	private bool PointerOnHud() => HudShortcuts.PointerOnHud(UiHidden,PointerOnRestore(),VisibleHudPointer());
-	private bool VisibleHudPointer() => PointerOnHudShell() || RecipeOpen || SkillsOpen || JournalOpen || DialogueOpen || SessionOpen || PointerOnWardrobe() || MapExpanded || SocialContainsPointer() || ActivityContainsPointer() || ContextOpen || sessionToggle.IsValid && sessionToggle.ActiveInHierarchy && Ui.Contains(sessionToggle,Input.MousePosition) || stopButton.IsValid && stopButton.ActiveInHierarchy && Ui.Contains(stopButton,Input.MousePosition) || Ui.Contains(topPanel,Input.MousePosition) || BackpackVisible && Ui.Contains(statsPanel,Input.MousePosition) || UsePillContainsPointer() || vitalsPanel.ActiveInHierarchy && Ui.Contains(vitalsPanel,Input.MousePosition) || Ui.Contains(bottomPanel,Input.MousePosition) || (adventurePanel.IsValid && Ui.Contains(adventurePanel,Input.MousePosition)) || MinimapContainsPointer();
+	private bool VisibleHudPointer() => PointerOnHudShell() || PointerOnLevelUp() || RecipeOpen || SkillsOpen || JournalOpen || DialogueOpen || SessionOpen || PointerOnWardrobe() || MapExpanded || SocialContainsPointer() || ActivityContainsPointer() || ContextOpen || sessionToggle.IsValid && sessionToggle.ActiveInHierarchy && Ui.Contains(sessionToggle,Input.MousePosition) || stopButton.IsValid && stopButton.ActiveInHierarchy && Ui.Contains(stopButton,Input.MousePosition) || Ui.Contains(topPanel,Input.MousePosition) || BackpackVisible && Ui.Contains(statsPanel,Input.MousePosition) || UsePillContainsPointer() || vitalsPanel.ActiveInHierarchy && Ui.Contains(vitalsPanel,Input.MousePosition) || Ui.Contains(bottomPanel,Input.MousePosition) || (adventurePanel.IsValid && Ui.Contains(adventurePanel,Input.MousePosition)) || MinimapContainsPointer();
 	private static (int Hp,int MaxHp) PresentedHealth(Actor actor)
 	{
 		return actor.CombatObserved ? (actor.CombatFrame.Hp,actor.CombatFrame.MaxHp) : (actor.Hp,actor.MaxHp);
@@ -857,7 +902,7 @@ public sealed partial class OathmereClient : EntityScript
 		resources.Clear();resourcesById.Clear();resourceHoverLabel?.Destroy();resourceHoverLabel=null;
 		if (guide != null) { guide.Label.Destroy(); DestroyOwned(guide.Entity); guide=null!; }
 		if (slime != null) { slime.Label.Destroy(); DestroyOwned(slime.Entity); slime=null!; }
-		slimeCombatVisual=null;
+		slimeCombatVisual=null;DestroyFoes();
 		DestroyOwned(marker); marker=default;
 		// UI parenting controls layout; every widget must be destroyed explicitly.
 		hudWidgets.DestroyAll(DestroyOwned);itemTextLabels.Clear();

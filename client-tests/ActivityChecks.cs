@@ -10,7 +10,7 @@ static class ActivityChecks
 		Check(ActivityUiLogic.Progress("active",10,20)==.5f && ActivityUiLogic.Progress("active",30,20)==1 && ActivityUiLogic.Progress("active",0,0)==0,"active authoritative bounded progress");
 		Check(ActivityUiLogic.MovementText(true,0,false).Contains("Low energy") && ActivityUiLogic.MovementText(true,3,false).Contains("Low energy"),"run fallback remains explicit below restart energy");
 		Check(ActivityUiLogic.MovementText(false,50,false)=="Walking" && ActivityUiLogic.MovementText(true,70,true)=="Running","walk/run state uses snapshot flags");
-		ActivityReceiptTracker tracker=new();Dictionary<string,int> items=new(){{"log",1}};int[] xp={10,0,0,0};
+		ActivityReceiptTracker tracker=new();Dictionary<string,int> items=new(){{"log",1}};int[] xp=new int[SkillUiLogic.Count];xp[0]=10;
 		Check(tracker.Observe(items,xp)=="","initial state suppresses old receipt notices");items["log"]=2;xp[0]=20;
 		string receipt=tracker.Observe(items,xp);Check(receipt.Contains("+1 "+ItemIconText.Token("log")) &&receipt.Contains("+10 Woodcutting XP"),"accepted item and skill XP delta produces receipt");
 		Check(tracker.Observe(items,xp)=="","duplicate snapshot cannot replay reward");tracker.Reset();Check(tracker.Observe(items,xp)=="","reconnect suppresses replayed reward");
@@ -32,11 +32,11 @@ static class ActivityChecks
 			Check(activity.Run==hud.RunControl && activity.Progress.Y+activity.Progress.W<=activity.Receipt.Y,"run has its own vital region and work progress precedes receipt text");
 			// The run toggle is the minimap's round run gem now (was a 70+ unit row button).
 			Check(activity.Run.Z>=22 && activity.Run.Z==activity.Run.W && activity.Progress.Z>=120,"compact activity retains usable run/strip");
-			for(int i=0;i<4;i++) {Vector4 tile=skills.SkillTile(i);Check(tile.Y>=0 && tile.Y+tile.W<=size.Y && tile.X+tile.Z<=size.X,"skill cards fit the canvas "+size);}
+			for(int i=0;i<SkillUiLogic.Count;i++) {Vector4 tile=skills.SkillTile(i);Check(tile.Y>=0 && tile.Y+tile.W<=size.Y && tile.X+tile.Z<=size.X,"skill cards fit the canvas "+size);}
 			for(int b=0;b<SkillPanelLayout.Bands;b++) {Vector4 band=skills.Band(b);Check(band.Y+band.W<=skills.Grid.Y && skills.Grid.Y+skills.Grid.W<=skills.Selected.Y,"level bands precede the all-level grid and its selected bar "+size);}
-			for(int level=1;level<=20;level++) Check(SkillPanelLayout.PageForLevel(level,SkillPanelLayout.GuideRows)>=0 && SkillPanelLayout.PageForLevel(level,SkillPanelLayout.GuideRows)<skills.PageCount,"all20levels reachable by finite pages");
+			for(int level=1;level<=SkillUiLogic.MaxLevel;level++) Check(SkillPanelLayout.PageForLevel(level,SkillPanelLayout.BandLevels)>=0 && SkillPanelLayout.PageForLevel(level,SkillPanelLayout.BandLevels)<skills.PageCount,"all levels reachable by finite pages");
 		}
-		SkillUiLogic skillLogic=new();Check(SkillPanelLayout.UnlockText(skillLogic.Skills[0],3).Contains("Training") && SkillPanelLayout.UnlockText(skillLogic.Skills[0],2).Contains("Faster"),"every guide level explicitly describes its unlock or absence");
+		Check(ActivityUiLogic.OrderText("work",.5f,12)=="50% / 12 left" && ActivityUiLogic.OrderText("work",.5f,1)=="50%" && ActivityUiLogic.OrderText("gather",.5f,0)=="50% / repeats","an order counts down and gathering says it goes on");
 		Console.WriteLine("Activity phases, run fallback/packets, receipt suppression and icon-grid/all-level guide layout checks passed.");
 	}
 }

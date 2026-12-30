@@ -61,7 +61,7 @@ public sealed partial class OathmereClient
 		xpSocket=Panel(Vector2.Zero,0,0,1,1);Ui.SetImageShape(xpSocket,UiImageShape.Circle,Vector4.Zero);Ui.SetImageColor(xpSocket,Vector4.One);
 		Ui.SetImageGradient(xpSocket,UiGradient.Radial,new(94/255f,39/255f,2/255f,1),new(41/255f,17/255f,1/255f,1));
 		Ui.SetImageStroke(xpSocket,1,HudTheme.Accent);Ui.SetImageShadow(xpSocket,new(HudTheme.Accent.X,HudTheme.Accent.Y,HudTheme.Accent.Z,.5f),Vector2.Zero,8);
-		xpIcon=ItemImage(canvas);
+		xpIcon=SkillPicture();
 		xpName=ShellText("",13,HudTheme.Text,HudTheme.BoldFont);xpValue=ShellText("",13,HudTheme.Muted);Ui.SetTextAlign(xpValue,UiHAlign.Right,UiVAlign.Top);
 		xpTrack=Panel(Vector2.Zero,0,0,1,1);xpFill=Panel(Vector2.Zero,0,0,1,1);StyleProgressBar(xpTrack,xpFill);Ui.SetImageColor(xpFill,HudTheme.Accent);
 		Ui.SetImageShadow(xpFill,new(HudTheme.Accent.X,HudTheme.Accent.Y,HudTheme.Accent.Z,.6f),Vector2.Zero,6);
@@ -310,11 +310,11 @@ public sealed partial class OathmereClient
 	private void UpdateXpPill(HudLayout hud)
 	{
 		Vector4 pill=hud.XpPill;int skill=xpPill.Skill;
-		bool visible=skill>=0 && skill<4 && Connected && pill.Z>0 && !CompactFullModal && !MapExpanded && !DialogueCoversHud && !SessionOpen && !(hud.Compact && ActivityExpanded);
+		bool visible=skill>=0 && skill<SkillUiLogic.Count && Connected && pill.Z>0 && !CompactFullModal && !MapExpanded && !DialogueCoversHud && !SessionOpen && !(hud.Compact && ActivityExpanded);
 		foreach(Entity e in new[]{xpPanel,xpSocket,xpName,xpValue,xpTrack,xpFill})e.SetActive(visible);
 		xpIcon.SetActive(false);xpGain.SetActive(visible && xpPill.GainRemaining>0);
 		if(!visible){XpPillText="";return;}
-		SetIcon(xpIcon,SkillIcons[skill]);
+		SetSkillPicture(xpIcon,skill);xpIcon.SetActive(true);
 		int xp=skillXp[skill],level=skillLogic.Level(xp);string name=skillLogic.Skills[skill].Name,label=name+" "+level;
 		Ui.SetText(xpName,label);Ui.SetTextRunColors(xpName,[new TextColorRun(System.Text.Encoding.UTF8.GetByteCount(name+" "),System.Text.Encoding.UTF8.GetByteCount(level.ToString(System.Globalization.CultureInfo.InvariantCulture)),HudTheme.Accent)]);
 		string progress=XpPillTracker.Progress(xp,level,skillLogic.Thresholds);Ui.SetText(xpValue,progress);

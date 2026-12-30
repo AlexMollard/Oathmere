@@ -4,7 +4,7 @@ Willowmere's starter adventure connects gathering, crafting, preparation and com
 The server saves your items, equipment, XP and adventure progress when you leave.
 The on-screen journal shows the current task and destination.
 
-1. **Repair Willowmere.** Bring five willow logs to Guide Elowen by the fountain.
+1. **Repair Willowmere.** Bring five logs to Guide Elowen by the fountain.
    The willows grow beside the mere northwest of the square. Carry your axe;
    left-click a tree to chop. Elowen pays five coins and 50 XP.
 2. **Make a blade.** Mine four copper ore at the northeast quarry and gather two
@@ -13,8 +13,8 @@ The on-screen journal shows the current task and destination.
    Show the sword to Elowen, then equip it from your backpack.
 3. **Prepare and fight.** The bakery beside the Copper Kettle sells bread for two
    coins. Each loaf heals 25 HP. The Mire Warden waits southeast of the village,
-   beyond the slime meadow. You must have shown Elowen your new blade and have it
-   equipped to challenge the Warden. Eat during battle when injured. One food
+   beyond the slime meadow. You must have shown Elowen your new blade and have a
+   forged blade equipped to challenge the Warden. Eat during battle when injured. One food
    click waits for your next available action; it does not cancel your attack.
    Every third Warden attack marks a circle beneath its target. Move outside it
    before the 1.2-second countdown ends; stopping your attack alone will not save
@@ -28,7 +28,7 @@ The on-screen journal shows the current task and destination.
 
 | Activity | Cost | Result |
 | --- | --- | --- |
-| Smelt at furnace | 2 copper ore + 1 willow log | 1 copper bar, 20 XP |
+| Smelt at furnace | 2 copper ore + 1 log | 1 copper bar, 20 XP |
 | Forge at anvil | 2 copper bars | 1 copper sword, 30 XP |
 | Buy bread | 2 coins | 1 loaf |
 | Eat bread | 1 loaf, while injured | Up to 25 HP |

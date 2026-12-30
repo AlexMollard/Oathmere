@@ -3,16 +3,14 @@ using System.Collections.Generic;
 using System.Text.Json;
 
 public readonly record struct AvatarStyle(int BodyType,int Hair,int Skin,int HairColor,int Clothing,bool Beard);
-public readonly record struct AvatarPart(string Name,int BodyType,string Role,string Slot="",int Hair=-1,string Tint="");
+public readonly record struct AvatarPart(string Name,int BodyType,string Role,string Slot="",int Hair=-1,string Tint="",string Set="");
 
 public static class AvatarRules
 {
-	public static readonly string[] Slots={"weapon","head","body","legs","feet"};
-	public static string EquipmentSlot(string item)=>item switch
-	{
-		"ranger_hood"=>"head","ranger_body"=>"body","ranger_legs"=>"legs","ranger_boots"=>"feet",
-		_=>InventoryUiLogic.IsWeapon(item) ? "weapon" : ""
-	};
+	public static readonly string[] Slots={"weapon","offhand","head","body","hands","legs","feet","trinket"};
+	public static string EquipmentSlot(string item)=>InventoryUiLogic.EquipmentSlot(item);
+	// Two wearable sets, worn by both metals and both leathers in their own colour.
+	public static string ArmorSet(string item)=>item.StartsWith("copper_",StringComparison.Ordinal) || item.StartsWith("iron_",StringComparison.Ordinal) || item.StartsWith("steel_",StringComparison.Ordinal) ? "plate" : item.StartsWith("ranger_",StringComparison.Ordinal) || item.StartsWith("hound_",StringComparison.Ordinal) || item.StartsWith("boar_",StringComparison.Ordinal) ? "leather" : "";
 	public static bool Valid(AvatarStyle value)=>value.BodyType is >=0 and <=1 && value.Hair is >=0 and <=5 && value.Skin is >=0 and <=3 && value.HairColor is >=0 and <=3 && value.Clothing is >=0 and <=1;
 	public static AvatarStyle ReadStyle(JsonElement value)
 	{
@@ -39,21 +37,21 @@ public static class AvatarRules
 	public static bool PartVisible(AvatarPart part,AvatarStyle style,IReadOnlyDictionary<string,string> equipment)
 	{
 		if(part.BodyType>=0 && part.BodyType!=style.BodyType)return false;
-		bool hood=equipment.TryGetValue("head",out string? head) && head=="ranger_hood";
-		bool armor=equipment.TryGetValue(part.Slot,out string? item) && EquipmentSlot(item)==part.Slot;
+		string head=equipment.TryGetValue("head",out string? headItem) ? ArmorSet(headItem) : "";
+		string worn=equipment.TryGetValue(part.Slot,out string? item) && EquipmentSlot(item)==part.Slot ? ArmorSet(item) : "";
 		return part.Role switch
 		{
 			"head" or "eyes" or "brows"=>true,
-			"hair"=>!hood && part.Hair==style.Hair,
-			"beard"=>!hood && style.Beard,
-			"base"=>!armor,
-			"armor"=>armor,
+			"hair"=>head.Length==0 && part.Hair==style.Hair,
+			"beard"=>head!="leather" && style.Beard,
+			"base"=>worn!="leather" && !(worn=="plate" && part.Name.EndsWith("PeasantBody",StringComparison.Ordinal)), // Plate straps over the plain clothes; its shirt is cut to fit.
+			"armor"=>worn.Length>0 && worn==part.Set,
 			_=>false
 		};
 	}
 	public static Dictionary<string,string> ReadEquipment(JsonElement value)
 	{
-		if(value.ValueKind!=JsonValueKind.Array || value.GetArrayLength()>5)throw new JsonException("Invalid equipment array.");
+		if(value.ValueKind!=JsonValueKind.Array || value.GetArrayLength()>Slots.Length)throw new JsonException("Invalid equipment array.");
 		Dictionary<string,string> result=new();
 		foreach(JsonElement entry in value.EnumerateArray())
 		{

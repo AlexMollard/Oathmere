@@ -66,11 +66,12 @@ public readonly record struct WardrobeLayout(Vector4 Panel,Vector4 GearButton,Ve
 	public float TrySize=>MathF.Floor(MathF.Min(48,(StatsColumn.Z-2*6)/Tries));
 	public Vector4 Try(int index)=>new(StatsColumn.X+index*(TrySize+6),TryHeading.Y+TryHeading.W+6,TrySize,TrySize);
 	public Vector4 TryHint {get {float top=Try(0).Y+TrySize+6;return new(StatsColumn.X,top,StatsColumn.Z,MathF.Max(0,GearSupplies.Y-8-top));}}
-	// Paper doll: the five real slots in the mockup's places (the off-hand cell is left out); index follows AvatarRules.Slots.
+	// Paper doll: the eight slots by index into AvatarRules.Slots; the mockup's first corner stays empty.
 	public Vector4 DollWell=>new(DollColumn.X,DollColumn.Y,DollColumn.Z,MathF.Max(0,GearAppearance.Y-8-DollColumn.Y));
 	public const float DollLabel=14;
 	public float DollCell=>MathF.Floor(Math.Clamp(MathF.Min((DollWell.Z-40)/3,(DollWell.W-16-66)/3),24,56));
-	private static readonly (int Column,int Row)[] DollPlaces={(0,1),(1,0),(1,1),(1,2),(2,2)};
+	private static readonly (int Column,int Row)[] DollPlaces={(0,1),(2,1),(1,0),(1,1),(0,2),(1,2),(2,2),(2,0)};
+	public static readonly int BodyPlace=Array.IndexOf(AvatarRules.Slots,"body");
 	public Vector4 Doll(int index)
 	{
 		// The mockup sits the doll 10 from the well's top and 28 from its bottom; keep that bias as the well shrinks
@@ -83,10 +84,10 @@ public readonly record struct WardrobeLayout(Vector4 Panel,Vector4 GearButton,Ve
 	}
 	public Vector4 DollRing
 	{
-		get {Vector4 body=Doll(2);float r=MathF.Round(DollCell*70/56);return new(body.X+body.Z/2-r,body.Y+body.W/2-r,r*2,r*2);}
+		get {Vector4 body=Doll(BodyPlace);float r=MathF.Round(DollCell*70/56);return new(body.X+body.Z/2-r,body.Y+body.W/2-r,r*2,r*2);}
 	}
-	public Vector4 DollVertical=>new(Doll(2).X+DollCell/2,DollWell.Y+20,1,MathF.Max(0,DollWell.W-40));
-	public Vector4 DollHorizontal=>new(Doll(2).X+DollCell/2-(DollCell+4),Doll(2).Y+DollCell/2,2*(DollCell+4),1);
+	public Vector4 DollVertical=>new(Doll(BodyPlace).X+DollCell/2,DollWell.Y+20,1,MathF.Max(0,DollWell.W-40));
+	public Vector4 DollHorizontal=>new(Doll(BodyPlace).X+DollCell/2-(DollCell+4),Doll(BodyPlace).Y+DollCell/2,2*(DollCell+4),1);
 }
 public enum GearHintTone {Muted,Better,Worse,Same,Locked}
 public static class WardrobeUiLogic
@@ -107,7 +108,7 @@ public static class WardrobeUiLogic
 		return new(new(compact && width<900 ? 8 : MathF.Max(8,hud.Sidebar.X-w-8),MathF.Max(8,(height-h)/2),w,h),hud.Tab(3),new(MathF.Max(8,hud.Sidebar.X-8-bw),by,bw,bh));
 	}
 	public static bool CanEquip(string item,string slot)=>slot.Length>0 && AvatarRules.EquipmentSlot(item)==slot;
-	// Weapons in the backpack other than the wielded one, in backpack order, at most three; nothing is invented.
+	// Weapons in the backpack other than the wielded one, in the order given, at most three; nothing is invented.
 	public static List<string> TryCandidates(IEnumerable<string> bagOrder,string wielded,Func<string,bool> isWeapon)
 	{
 		List<string> result=new();
@@ -130,7 +131,7 @@ public static class WardrobeUiLogic
 	public static float CardWidthFor(Vector2 viewport)=>MathF.Min(CardWidth,MathF.Floor(viewport.X*.45f));
 	public static float CardHeight(int descriptionLines,int footerLines,int nextRows=0)=>12+CardHeader+8+descriptionLines*CardLine+(footerLines>0 ? 17+footerLines*CardFootLine : 0)+NextHeight(nextRows)+12;
 	// The card's subtitle carries the stat the game models for that piece; no hit formula is invented.
-	public static string CardSubtitle(bool weapon,int damage,int defense)=>weapon ? $"WIELDED - DAMAGE {damage}" : $"WORN - DEFENSE {defense}";
+	public static string CardSubtitle(bool weapon,int damage,int block)=>weapon ? $"WIELDED - DAMAGE {damage}" : $"WORN - BLOCK {block}%"+(damage>0 ? $" / DAMAGE +{damage}" : "");
 	// RsGear's "Next:" row: the weapon with the lowest Combat requirement above the wielded one's (the stronger on a tie); none past the last.
 	public static string? NextWeapon(IEnumerable<(string Id,int RequiredCombat,int Damage)> weapons,int wieldedRequired)
 	{

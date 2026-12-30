@@ -48,7 +48,7 @@ public sealed partial class OathmereClient
 		resource.TrunkHalfX=HarvestNumber(definition,"pickTrunkHalfX",.55f);
 		resource.TrunkHalfZ=HarvestNumber(definition,"pickTrunkHalfZ",.55f);
 		bool harvest=definition.TryGetProperty("harvestTree",out var promoted) && promoted.GetBoolean();
-		resource.GatherReach=harvest ? MathF.Max(1.6f,HarvestNumber(definition,"collisionRadius",.45f)+.37f) : 1.8f;
+		resource.GatherReach=harvest ? MathF.Max(1.6f,HarvestNumber(definition,"collisionRadius",.45f)+.37f) : resource.Kind=="fish" ? 2.4f : 1.8f;
 		if(resource.Visual=="woodland")
 		{
 			resource.VisualName="Canopy_"+resource.Id;
@@ -77,7 +77,7 @@ public sealed partial class OathmereClient
 		}
 		else if(resource.Visual.Length==0)
 		{
-			resource.Entity=Scene.Instantiate(tree ? "WillowTree" : "CopperRock",resource.Position);resource.OwnsVisual=true;
+			resource.Entity=Scene.Instantiate(definition.TryGetProperty("prefab",out var prefab) ? prefab.GetString() ?? "" : tree ? "WillowTree" : "CopperRock",resource.Position);resource.OwnsVisual=true;
 			DiscoverHarvestParts(resource,resource.Entity);
 		}
 		else throw new InvalidOperationException("Unknown resource visual "+resource.Visual);
@@ -102,7 +102,7 @@ public sealed partial class OathmereClient
 			resource.Depleted=depleted;
 			foreach(HarvestPart trunk in resource.Trunks)
 			{
-				if(resource.StumpVisual!=null)trunk.Show(!depleted);
+				if(resource.StumpVisual!=null || resource.Kind=="fish")trunk.Show(!depleted);
 				else trunk.Stump(depleted,resource.Position.Y);
 			}
 			foreach(HarvestPart leaf in resource.Leaves)leaf.Show(!depleted && !resource.CanopyHidden);

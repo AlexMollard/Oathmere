@@ -30,7 +30,7 @@ static class AdventureChecks
 		Check(string.Join("|",AdventureUiLogic.RewardTiles("Reward: 20 XP per bar / 30 XP sword"))=="20 XP per bar|30 XP sword","stage 1 pays per bar and for the sword, not coins");
 		Check(string.Join("|",AdventureUiLogic.RewardTiles("Reward: 3 coins\n25 Woodcutting XP"))=="3 coins|25 Woodcutting XP" && AdventureUiLogic.RewardTiles("").Count==0,"local rewards and an empty line");
 		for(int stage=0;stage<=4;stage++)foreach(string line in AdventureUiLogic.Journal(stage,0,0,0,false,0).Split('\n'))if(line.StartsWith("Reward:"))Check(AdventureUiLogic.RewardTiles(line).Count>=2 && !line.Contains("Warden blade"),"main story shows only what the code pays");
-		foreach(int id in new[]{601,602,603,604}) Check(AdventureUiLogic.StationAction(id).Length>0,"station primary action");
+		foreach(int id in new[]{601,602,603,604,605,606}) Check(AdventureUiLogic.StationAction(id).Length>0,"station primary action");
 		Check(AdventureUiLogic.StationAction(999)=="","unknown station has no primary action");
 		foreach(var size in new[]{new Vector2(640,360),new Vector2(800,450),new Vector2(1280,720)})
 		{

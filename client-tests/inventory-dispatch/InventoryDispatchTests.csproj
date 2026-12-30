@@ -32,5 +32,5 @@
   <ItemGroup><Compile Include="../../game/scripts/HudViewport.cs" Link="HudViewport.cs" /><Compile Include="../../game/scripts/OathmereHudViewport.cs" Link="OathmereHudViewport.cs" /><Compile Include="../../game/scripts/SocialState.cs" Link="SocialState.cs" /></ItemGroup>
   <ItemGroup><Compile Include="../../game/scripts/StoryPanelLayout.cs" Link="StoryPanelLayout.cs" /><Compile Include="../../game/scripts/ChatUiLogic.cs" Link="ChatUiLogic.cs" /></ItemGroup>
   <ItemGroup><Compile Include="../../game/scripts/OathmereStationRecipes.cs" Link="OathmereStationRecipes.cs" /><Compile Include="../../game/scripts/StationRecipeUiLogic.cs" Link="StationRecipeUiLogic.cs" /><Compile Include="../../game/scripts/StationRecipeLayout.cs" Link="StationRecipeLayout.cs" /></ItemGroup>
-  <ItemGroup><Compile Include="../../game/scripts/OathmereWorldPicking.cs" Link="OathmereWorldPicking.cs" /></ItemGroup>
+  <ItemGroup><Compile Include="../../game/scripts/OathmereWorldPicking.cs" Link="OathmereWorldPicking.cs" /><Compile Include="../../game/scripts/OathmereLevelUp.cs" Link="OathmereLevelUp.cs" /><Compile Include="../../game/scripts/OathmereHandwork.cs" Link="OathmereHandwork.cs" /><Compile Include="../../game/scripts/ActorCombatTimeline.cs" Link="ActorCombatTimeline.cs" /></ItemGroup>
 </Project>

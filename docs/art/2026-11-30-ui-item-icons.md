@@ -1,5 +1,8 @@
 # Reviewed Ranger inventory icons
 
+> Superseded. `tools/item_icons.py` now sculpts and lights every item icon the same
+> way, and the reviewed files and tools described below have been removed.
+
 The four `ranger_*.png` item icons use the actual textured Quaternius Ranger
 pieces from `game/assets/vendor/quaternius/OathmereAdultModular.gltf`. Their
 CC0 notice is `game/assets/vendor/quaternius/licenses/outfits-License_Standard.txt`.

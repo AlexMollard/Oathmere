@@ -83,7 +83,15 @@ static class EmberHudChecks
 			// The freed strip is world: no collapsed dock rect reaches above the header.
 			HudLayout hud=HudLayout.Calculate(size.X,size.Y);ChatDockLayout dock=ChatUiLogic.Dock(hud,shut,false);
 			Check(dock.Panel==shut.Panel && dock.Panel.Y>open.Panel.Y,"the collapsed dock gives the freed space back to world clicks "+size);
+			ChatDockLayout away=ChatUiLogic.Dock(hud,shut,false,false,true),behind=ChatUiLogic.Dock(hud,shut,true,false,true);
+			Check(!away.Visible && !away.HistoryVisible && away.HeaderVisible && away.Panel==default && away.Input==default,"a closed chat takes no space and no clicks "+size);
+			Check(!behind.Visible && behind.Stop==ChatUiLogic.Dock(hud,shut,true).Stop,"a closed chat stays closed behind a window, and Stop keeps its place "+size);
+			Vector4 button=ChatUiLogic.OpenButton(hud);Check(button.X>=0 && button.Y>=0 && button.Y+button.W<=size.Y && (!hud.HasRibbon || !Overlap(button,hud.Sidebar)),"the button that reopens it is on screen "+size);
 		}
+		List<SocialMessage> said=new(){new(10,0,"chat","nearby",2,"Wren","before",0),new(11,0,"chat","nearby",2,"Wren","after",0),new(12,0,"chat","nearby",7,"Me","mine",0),new(13,0,"system","",0,"","note",0),new(14,0,"chat","world",3,"Muted","hush",0)};
+		Check(ChatUiLogic.UnreadSince(said,10,10,7,id=>id==3)==1,"the closed chat counts new lines from others, not your own, system or muted ones");
+		foreach(bool bag in new[]{false,true})foreach(bool chat in new[]{false,true})Check(ChatUiLogic.ReadPanelState(ChatUiLogic.PanelState(bag,chat))==(bag,chat),"closed panels survive a restart");
+		Check(ChatUiLogic.ReadPanelState("junk")==(false,false),"an unreadable save opens both panels");
 	}
 	public static void Run()
 	{
@@ -180,11 +188,11 @@ static class EmberHudChecks
 		}
 
 		// XP pill: only an observed authoritative gain names a skill.
-		XpPillTracker xp=new();xp.Observe(new[]{120,0,0,0});Check(xp.Skill==-1,"the first snapshot is a baseline, not a gain");
-		xp.Observe(new[]{130,0,0,0});Check(xp.Skill==0 && xp.Gain==10 && xp.GainRemaining==XpPillTracker.GainSeconds,"a woodcutting gain selects it");
-		xp.Observe(new[]{130,20,0,0});Check(xp.Skill==1 && xp.Gain==20,"the most recent gain wins");
+		XpPillTracker xp=new();xp.Observe(new[]{120,0,0,0,0,0,0});Check(xp.Skill==-1,"the first snapshot is a baseline, not a gain");
+		xp.Observe(new[]{130,0,0,0,0,0,0});Check(xp.Skill==0 && xp.Gain==10 && xp.GainRemaining==XpPillTracker.GainSeconds,"a woodcutting gain selects it");
+		xp.Observe(new[]{130,20,0,0,0,0,0});Check(xp.Skill==1 && xp.Gain==20,"the most recent gain wins");
 		xp.Tick(1);Check(MathF.Abs(xp.GainRemaining-1.5f)<.0001f,"the gain label fades on its own timer");xp.Tick(float.NaN);xp.Tick(5);Check(xp.GainRemaining==0,"timer clamps");
-		xp.Reset();xp.Observe(new[]{500,0,0,0});Check(xp.Skill==-1,"reconnect re-baselines instead of reporting the whole total");
+		xp.Reset();xp.Observe(new[]{500,0,0,0,0,0,0});Check(xp.Skill==-1,"reconnect re-baselines instead of reporting the whole total");
 		int[] thresholds=new int[20];for(int i=0;i<20;i++)thresholds[i]=25*i*(i+1);
 		Check(XpPillTracker.Progress(120,2,thresholds)=="120 / 150 XP" && XpPillTracker.Progress(9999,20,thresholds)=="9999 XP / Mastered","pill reads XP toward the next threshold and the cap");
 

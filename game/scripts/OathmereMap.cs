@@ -96,7 +96,7 @@ public sealed partial class OathmereClient
 			}
 			Vector2 min=new(Number(value,"minX"),Number(value,"minZ")),max=new(Number(value,"maxX"),Number(value,"maxZ"));Feature((min+max)/2,max-min,kind=="water" ? new(.15f,.33f,.38f,1) : kind=="buildings" ? new(.62f,.47f,.28f,1) : new(.44f,.38f,.26f,1));
 		}
-		foreach(Resource resource in resources)Feature(new(resource.Position.X,resource.Position.Z),resource.Visual.Length>0 ? new(2,2) : Vector2.Zero,resource.Kind=="tree" ? resource.Visual.Length>0 ? new(.12f,.19f,.12f,1) : new(.34f,.56f,.30f,1) : new(.76f,.52f,.32f,1));
+		foreach(Resource resource in resources)Feature(new(resource.Position.X,resource.Position.Z),resource.Visual.Length>0 ? new(2,2) : Vector2.Zero,resource.Kind=="fish" ? new(.42f,.60f,.64f,1) : resource.Kind=="tree" ? resource.Visual.Length>0 ? new(.12f,.19f,.12f,1) : new(.34f,.56f,.30f,1) : new(.76f,.52f,.32f,1));
 		if(root.TryGetProperty("dressing",out JsonElement dressing))foreach(JsonElement prop in dressing.EnumerateArray())
 		{
 			if(resourcesById.ContainsKey(Integer(prop,"id")))continue;
@@ -124,6 +124,13 @@ public sealed partial class OathmereClient
 		if(!authoredTargets.Contains(slimeId))Pin("Slime meadow",slime.Target,"Starter combat training",target:slimeId);
 		foreach(Station station in stations)if(!authoredTargets.Contains(station.Id))Pin(station.Name,station.Position,station.Description,target:station.Id);
 		if(warden!=null && !authoredTargets.Contains(wardenId))Pin("Mire Warden",warden.Target,"A dangerous foe / Bring a blade and food",target:wardenId);
+		foreach(Resource resource in resources)if(resource.Kind=="fish" || resource.Yield is "iron_ore" or "coal")Pin(resource.Name,resource.Position,resource.Description,target:resource.Id);
+		foreach(string kind in new[]{"rat","hound","ghoul","boar","wight"})
+		{
+			List<Foe> pack=foes.FindAll(foe=>foe.Kind==kind);if(pack.Count==0)continue;
+			Vector3 middle=Vector3.Zero;foreach(Foe foe in pack)middle+=foe.Actor.Target/pack.Count;
+			Pin(pack[0].Actor.Name+"s",middle,"Dangerous ground / Bring food",target:pack[0].Id);
+		}
 		if(root.TryGetProperty("landmarks",out JsonElement landmarks))foreach(JsonElement place in landmarks.EnumerateArray())Pin(Text(place,"name"),Position(place),place.TryGetProperty("description",out JsonElement d) ? d.GetString() ?? "" : "",place.TryGetProperty("target",out JsonElement target) ? target.GetInt32() : 0);
 		foreach(MapLocation location in mapLocations){location.Label=TextElement(Vector2.Zero,0,0,1,1,location.Name,location.Region ? 12 : 10,location.Region ? Gold : Cream);Ui.SetTextWrap(location.Label,false);}
 		mapVignette=DiscChild();Ui.SetImageShape(mapVignette,UiImageShape.Circle,Vector4.Zero);Ui.SetImageColor(mapVignette,Vector4.One);Ui.SetImageGradient(mapVignette,UiGradient.Radial,Vector4.Zero,Vector4.Zero,new(0,0,0,.6f),.7f);

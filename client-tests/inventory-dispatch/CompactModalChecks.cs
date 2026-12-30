@@ -65,9 +65,9 @@ public sealed partial class OathmereClient
 		Check(Ui.FontSizes[activityTitle.Id]==16 && Ui.FontSizes[activityDetail.Id]==14 && Ui.FontSizes[activityReceipt.Id]==12 && Ui.LineHeights[activityDetail.Id]==18,"compact reduction preserves approved fonts/line height");
 		Ui.Activated=activityStop.Id;HandleActivityInput();Ui.Activated=null;Check(connection.Sent.Count==beforeHiddenStop,"hidden compact duplicate Stop cannot issue gameplay commands");
 		Reset();HudWidth=1280;HudHeight=720;
-		RecoveryFeedback=LevelUpFeedback="";receiptNotice.Clear();Health=MaxHealth=100;ActionTarget=0;ActionName="";ActionPhase="approaching";CurrentAction="walking";UpdateActivityHud();
+		RecoveryFeedback="";receiptNotice.Clear();Health=MaxHealth=100;ActionTarget=0;ActionName="";ActionPhase="approaching";CurrentAction="walking";UpdateActivityHud();
 		Check(!Active(activityPanel)&&!Active(activityDetail)&&!Active(activityReceipt)&&!Active(activityProgressText),"plain movement uses vitals and header Stop without a redundant activity card");
-		resourcesById[999]=new(){Id=999,Kind="ore"};ActionTarget=999;ActionName="Copper ore";UpdateActivityHud();
+		resourcesById[999]=new(){Id=999,Kind="ore",Yield="ore"};ActionTarget=999;ActionName="Copper ore";UpdateActivityHud();
 		Check(Active(activityPanel)&&Active(activityProgressText)&&Ui.TextValues[activityTitle.Id]=="APPROACHING","walking to an actual resource retains the approach card");resourcesById.Remove(999);
 		stations.Add(new(){Id=999});ActionTarget=999;UpdateActivityHud();Check(Active(activityPanel),"walking to an actual refining station retains the approach card");stations.RemoveAt(stations.Count-1);
 		ActionTarget=201;ActionPhase="active";CurrentAction="attack";UpdateActivityHud();Check(!Active(activityPanel),"plain combat uses target plate/vitals instead of an activity card");
@@ -82,9 +82,7 @@ public sealed partial class OathmereClient
 		Check(rewardLines.Count<=2&&Ui.TextValues[activityDetail.Id]==$"+2 {bar} / +1 {sword} / +60 Smith XP"&&Ui.FontSizes[activityDetail.Id]==14,"long actual reward copy fits two wrapped readable lines without discarding quantities");
 		receiptNotice.Clear();RecoveryFeedback="Recovered in Willowmere / belongings kept";UpdateActivityHud();
 		Check(Ui.TextValues[activityTitle.Id]=="RECOVERED"&&Ui.TextValues[activityDetail.Id].Contains("belongings kept")&&!Active(activityReceipt),"recovery message is shown once in the compact brief card");
-		RecoveryFeedback="";LevelUpFeedback="Level up! Mining level 3 / Faster copper mining";UpdateActivityHud();
-		Check(Ui.TextValues[activityTitle.Id]=="LEVEL UP"&&CurrentActivityLayout().Panel.W==76&&!Active(activityProgressText),"level-up feedback uses the brief layout without work rows");LevelUpFeedback="";
-		RecoveryFeedback="";itemCatalog["ore"]=new(){Id="ore",Icon="ore.png"};CurrentAction="gather";ActionPhase="active";ActionName="Copper ore";ActionTotalTicks=20;ActionProgressTicks=10;UpdateActivityHud();
+		RecoveryFeedback="";itemCatalog["ore"]=new(){Id="ore",Icon="ore.png"};CurrentAction="gather";resourcesById[999]=new(){Id=999,Kind="ore",Yield="ore"};ActionTarget=999;ActionPhase="active";ActionName="Copper rock";ActionTotalTicks=20;ActionProgressTicks=10;UpdateActivityHud();
 		ActivityLayout work=CurrentActivityLayout();Check(work.Panel.Z<=320&&work.Panel.W<=108&&Active(activityIcon)&&Active(activityTrack)&&Active(activityProgressText)&&!Active(activityStop),"normal gathering retains real progress and readable compact card");
 		Check(Ui.FontSizes[activityTitle.Id]==16&&Ui.FontSizes[activityDetail.Id]==14&&Ui.FontSizes[activityReceipt.Id]==12,"normal work card preserves approved font sizes");
 		Ui.Activated=activityStop.Id;int beforeNormalStop=connection.Sent.Count;HandleActivityInput();Ui.Activated=null;Check(connection.Sent.Count==beforeNormalStop,"removed normal card Stop has no ghost command binding");

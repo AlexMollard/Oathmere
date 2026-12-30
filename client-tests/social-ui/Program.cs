@@ -82,8 +82,28 @@ public sealed partial class OathmereClient
 			Check(ChatPreview.Replace('\n',' ').Contains("Message 30"),"restored log shows the newest line "+size);
 			Check(sentCommands.Count==0 && socialCommands.Count==0,"collapse is client-only "+size);
 		}
+		CheckChatClosed();
 		ChatCollapsed=false;
 		Console.WriteLine("Chat collapse hides the log, keeps tabs and input, passes freed-space clicks and restores at every tier.");
+	}
+	private void CheckChatClosed()
+	{
+		static void Check(bool value,string message){if(!value)throw new Exception(message);}
+		HudWidth=1280;HudHeight=720;ribbonShown=true;ChatCollapsed=false;panelSaves=0;LayoutSocialHud();UpdateSocial(0);
+		Entity[] parts={chatLog,chatInput,chatCollapse,chatWell,chatTabRule,chatSpeaker,chatChannels[0]};Vector4 was=chatLayout.Panel;
+		void Click(Entity button){Ui.Activated=button.Id;HandleSocialInput();Ui.Activated=null;UpdateSocial(0);}
+		Check(!Ui.ActiveValues[chatOpen.Id],"an open chat has no reopen button");
+		Click(chatCollapse);
+		Check(ChatAway && parts.All(part=>!Ui.ActiveValues[part.Id]) && Ui.ActiveValues[chatOpen.Id] && !Ui.ActiveValues[chatOpenBadge.Id] && panelSaves==1,"closing removes the whole chat, leaves its button and remembers it");
+		Input.MousePosition=new(was.X+was.Z/2,was.Y+was.W/2);Input.MousePressed=true;bool swallowed=HandleSocialInput();Input.MousePressed=false;Input.MousePosition=new(-100,-100);
+		Check(!swallowed,"the closed chat lets the world be clicked");
+		social.Add(new(900,900,"chat","nearby",7,"Mara","Anyone there?",0));UpdateSocial(0);
+		Check(ChatAwayUnread==1 && Ui.ActiveValues[chatOpenBadge.Id],"a new line shows on the button");
+		Click(chatOpen);
+		Check(!ChatAway && Ui.ActiveValues[chatLog.Id] && Ui.ActiveValues[chatInput.Id] && !Ui.ActiveValues[chatOpen.Id] && chatLayout.Panel==was && panelSaves==2,"the button brings the chat back where it was");
+		Click(chatCollapse);Input.PressedKeys.Add(Key.Enter);HandleSocialInput();Input.PressedKeys.Clear();UpdateSocial(0);
+		Check(!ChatAway && Ui.IsEditing(chatInput),"Enter reopens the chat ready to type");
+		Ui.ClearFocus();ribbonShown=false;
 	}
 	public void CheckShortReaderNavigation()
 	{
@@ -331,7 +351,7 @@ public sealed partial class OathmereClient
 	private static bool Contains(Vector4 rect,Vector2 point)=>point.X>=rect.X && point.Y>=rect.Y && point.X<rect.X+rect.Z && point.Y<rect.Y+rect.W;
 	private bool SocialContainsPointer()=>socialReady && socialDock.Visible && (Contains(socialDock.Panel,HudPointer) || socialDock.HistoryVisible && (PartyRosterOpen && Contains(partyRect,HudPointer) || Ui.Contains(partyToggle,Input.MousePosition)));
 	private static bool IsSocialPartyMember(int id)=>false;
-	private void LayoutSocialHud(){chatLayout=ChatUiLogic.Layout(HudWidth,HudHeight,ChatExpanded,ChatReaderActive,ChatCollapsed);Ui.SetFontSize(chatLog,chatLayout.Font);Ui.SetFontSize(chatMeasure,chatLayout.Font);Ui.SetFontSize(chatMeasureBold,chatLayout.Font);socialDockModal=SocialModalOpen;socialDockFullscreen=MapExpanded || AppearanceOpen;socialDock=ChatUiLogic.Dock(HudLayout.Calculate(HudWidth,HudHeight),chatLayout,socialDockModal,socialDockFullscreen);hudSkins[chatExpand]=new(){Label=expandLabel};partyLayoutKey=PartyLayoutKey();PartyPanelLayout party=PartyPanelLayout.Calculate(HudLayout.Calculate(HudWidth,HudHeight),chatLayout,PartyRosterNow(),PartyMeasure);partyRect=party.Panel;partyBoard=party.Board;}
+	private void LayoutSocialHud(){chatLayout=ChatUiLogic.Layout(HudWidth,HudHeight,ChatExpanded,ChatReaderActive,ChatCollapsed);Ui.SetFontSize(chatLog,chatLayout.Font);Ui.SetFontSize(chatMeasure,chatLayout.Font);Ui.SetFontSize(chatMeasureBold,chatLayout.Font);socialDockModal=SocialModalOpen;socialDockFullscreen=MapExpanded || AppearanceOpen;socialDock=ChatUiLogic.Dock(HudLayout.Calculate(HudWidth,HudHeight),chatLayout,socialDockModal,socialDockFullscreen,ChatAway);hudSkins[chatExpand]=new(){Label=expandLabel};partyLayoutKey=PartyLayoutKey();PartyPanelLayout party=PartyPanelLayout.Calculate(HudLayout.Calculate(HudWidth,HudHeight),chatLayout,PartyRosterNow(),PartyMeasure);partyRect=party.Panel;partyBoard=party.Board;}
 	// The real board is painted by OathmereParty.cs (not linked here); the layout, roster and measures it uses are real, with authored Bold metrics.
 	private PartyBoardLayout partyBoard;private readonly List<bool> partyRendered=new();
 	private void RenderPartyBoard(bool open)=>partyRendered.Add(open);
@@ -357,6 +377,9 @@ public sealed partial class OathmereClient
 	private void ReleaseSocialFocus(){Ui.ClearFocus();keyboardUiMode=false;}
 	// Ember chat chrome lives in the HUD shell partial; these doubles record only what the social partial asks of it.
 	private bool ribbonShown;private Vector4 chatTextRect;
+	private bool ChatAway=>ChatCollapsed && ribbonShown;private int ChatAwayUnread,panelSaves;private float ChatOpenX,ChatOpenY;private ulong chatClosedVersion;
+	private readonly Entity chatOpen=new(50),chatOpenIcon=new(51),chatOpenBadge=new(52),chatOpenCount=new(53);
+	private void SavePanels()=>panelSaves++;
 	private readonly Entity chatTabRule=new(40),chatUnderline=new(41),chatWell=new(42),chatChip=new(43),chatChipText=new(44),chatSpeaker=new(45),chatTabGlint=new(46),activityStop=new(47),chatCollapse=new(48),chatCollapseIcon=new(49);
 	private const float TextBoxPadding=8;
 	// Targets the production LayoutSocialHud writes when tools/tests/test_party_layout_dispatch.py links it in.

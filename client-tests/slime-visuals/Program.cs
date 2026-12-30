@@ -82,6 +82,12 @@ Check(!visual.Apply(grounded,euler,target,106,attack,_=>null),"missing support r
 visual.Reset();Near(root.Position,new(2,0,3),0,"reset restores captured root");Near(root.Scale,scale,0,"reset restores authored root scale");
 for(int i=0;i<5;i++){Near(root.Children[i].Position,original[i].Position,0,"child position restored exactly");Near(root.Children[i].EulerDegrees,original[i].EulerDegrees,0,"child rotation restored exactly");Near(root.Children[i].Scale,original[i].Scale,0,"child original scale restored exactly");}
 Check(visual.Apply(new(12,-.005f,14),euler,new(12,0,15),130,idle,Flat),"new authoritative base after reset accepted");Near(root.Position,new(12,-.005f,14),0,"reset never locks subsequent authoritative target");
+var beastDead=CreatureCombatVisual.Calculate(grounded,90,.2f,999,new(false,0,false,0,0,0));
+Check(MathF.Abs(beastDead.EulerDegrees.Z-90)<1e-3f&&MathF.Abs(beastDead.Position.Y-grounded.Y-.2f)<1e-4f,"a dead beast lies on its flank, not in the ground");
+var beastBite=CreatureCombatVisual.Calculate(grounded,90,.2f,106,attack);
+Check(beastBite.Position.X>grounded.X+.3f&&MathF.Abs(beastBite.Position.Z-grounded.Z)<1e-3f,"the bite lunges the way the beast faces on the impact tick");
+Near(CreatureCombatVisual.Calculate(grounded,90,.2f,119.99,attack).Position,grounded,.01f,"the lunge returns to its own ground");
+for(double t=100;t<120;t+=.05)Near(CreatureCombatVisual.Calculate(grounded,0,.2f,t,attack).Position,CreatureCombatVisual.Calculate(grounded,0,.2f,t+.05,attack).Position,.05f,"the lunge never jumps");
 Console.WriteLine($"Slime visual: {checks} checks passed");
 
 namespace AetherCore

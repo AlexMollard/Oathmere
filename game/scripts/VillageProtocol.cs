@@ -97,7 +97,7 @@ public static class VillageProtocol
 			if (id == localPlayer)
 			{
 				Nonnegative(player,"xp"); HashSet<string> items=new();
-				foreach (JsonElement item in Array(player,"inventory",32).EnumerateArray())
+				foreach (JsonElement item in Array(player,"inventory",InventoryUiLogic.ItemOrder.Length).EnumerateArray())
 				{
 					string name=Text(item,"item",32,true); Nonnegative(item,"count");
 					if (!items.Add(name) || !InventoryUiLogic.IsKnown(name)) throw new JsonException("Invalid inventory item.");
@@ -118,7 +118,7 @@ public static class VillageProtocol
 		}
 		if(root.TryGetProperty("action",out JsonElement action))
 		{
-			ExactFields(action,"target","name","phase","progressTicks","totalTicks");
+			ExactFields(action,"target","name","phase","progressTicks","totalTicks","remaining");if(Nonnegative(action,"remaining")>1000)throw new JsonException("Invalid work order.");
 			Nonnegative(action,"target");Text(action,"name",128);
 			string phase=Text(action,"phase",16);int progress=Nonnegative(action,"progressTicks"),total=Nonnegative(action,"totalTicks");
 			if(phase is not ("idle" or "approaching" or "active") || total>100000 || progress>total || phase=="active" && total==0 || phase=="idle" && total!=0 || phase=="approaching" && progress!=0) throw new JsonException("Invalid authoritative action progress.");
@@ -139,8 +139,18 @@ public static class VillageProtocol
 			if(skills.ValueKind!=JsonValueKind.Object) throw new JsonException("Invalid skills object.");
 			HashSet<string> seen=new();
 			foreach(JsonProperty skill in skills.EnumerateObject())
-				if(System.Array.IndexOf(SkillUiLogic.Ids,skill.Name)<0 || !seen.Add(skill.Name) || !skill.Value.TryGetInt32(out int xp) || xp<0 || xp>9500) throw new JsonException("Invalid private skill XP.");
-			if(seen.Count!=4) throw new JsonException("Missing private skill XP.");
+				if(System.Array.IndexOf(SkillUiLogic.Ids,skill.Name)<0 || !seen.Add(skill.Name) || !skill.Value.TryGetInt32(out int xp) || xp<0 || xp>SkillUiLogic.MaxXp) throw new JsonException("Invalid private skill XP.");
+			if(seen.Count!=SkillUiLogic.Count) throw new JsonException("Missing private skill XP.");
+		}
+		if(root.TryGetProperty("fires",out _))
+		{
+			HashSet<int> burning=new();
+			foreach(JsonElement fire in Array(root,"fires",256).EnumerateArray())
+			{
+				ExactFields(fire,"id","tier","x","z","seconds");int id=Positive(fire,"id");
+				if(id is <900000 or >999999 || !burning.Add(id) || Int(fire,"tier") is <1 or >3 || Nonnegative(fire,"seconds")>3600)throw new JsonException("Invalid fire.");
+				Coordinates(fire);
+			}
 		}
 		HashSet<int> resources=new();
 		foreach (JsonElement resource in Array(root,"resources",256).EnumerateArray())

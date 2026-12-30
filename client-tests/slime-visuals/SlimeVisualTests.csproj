@@ -10,6 +10,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../game/scripts/SlimeCombatVisual.cs" Link="SlimeCombatVisual.cs" />
+    <Compile Include="../../game/scripts/CreatureCombatVisual.cs" Link="CreatureCombatVisual.cs" />
   </ItemGroup>
   <ItemGroup Condition="'$(UseRealSdk)' != 'true'">
     <Compile Include="../../engine/AetherCore/managed/AetherCore/SurfaceBodyPlacement.cs" Link="SurfaceBodyPlacement.cs" />

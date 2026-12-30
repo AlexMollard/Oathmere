@@ -56,8 +56,8 @@ public static class AdventureUiLogic
 		if(ore<2)return new("Supply the village",$"Mine {Ore} {Math.Clamp(ore,0,2)}/2","ore","ore");
 		return new("Supply order ready","Deliver 3 logs + 2 ore at the board","contract","coin");
 	}
-	public static bool IsFood(string item)=>item=="bread";
-	public static string StationAction(int id)=>id switch {601=>"Smelt "+Bar,602=>"Forge "+ItemIconText.Token("copper_sword"),603=>"Buy "+ItemIconText.Token("bread")+" (2 "+Coin+")",604=>"Deliver supplies",_=>""};
+	public static bool IsFood(string item)=>item is "bread" or "minnow" or "perch" or "fish_stew" or "pike" or "roast_boar" or "pike_pie";
+	public static string StationAction(int id)=>id switch {601=>"Smelt "+Bar,602=>"Forge "+ItemIconText.Token("copper_sword"),603=>"Buy "+ItemIconText.Token("bread")+" (2 "+Coin+")",604=>"Deliver supplies",605=>"Cook "+ItemIconText.Token("raw_minnow"),606=>"Cure "+ItemIconText.Token("leather"),_=>""};
 	// Goal counts name their item by its icon (ItemIconText); the prose around them keeps words.
 	private static string Log=>ItemIconText.Token("log");
 	private static string Ore=>ItemIconText.Token("ore");

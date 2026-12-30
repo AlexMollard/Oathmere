@@ -38,16 +38,27 @@ public readonly record struct ChatLayout(Vector4 Panel,Vector4 Log,Vector4 Input
 }
 public static class ChatUiLogic
 {
-	public static ChatDockLayout Dock(HudLayout hud,ChatLayout chat,bool modal,bool fullScreen=false)
+	public static ChatDockLayout Dock(HudLayout hud,ChatLayout chat,bool modal,bool fullScreen=false,bool away=false)
 	{
+		if(away && !modal)return new(default,default,false,false,true);
 		if(!modal)return new(chat.Panel,chat.Input,true,true,true);
 		if(hud.Compact || fullScreen)return new(default,default,false,false,false);
 		Vector4 panel=new(chat.Panel.X,hud.Height-50,chat.Panel.Z,38);
 		// Menu lives on the ribbon (was in this bar, Z-132). A desktop modal can cover the activity card's slot,
 		// so Stop keeps the bar's right end while one is open; the well spans the rest.
 		Vector4 stop=new(panel.X+panel.Z-8-52,panel.Y+3,52,32);
-		return new(panel,new(panel.X+8,panel.Y+4,panel.Z-16-56,30),true,false,true,stop);
+		return away ? new(default,default,false,false,true,stop) : new(panel,new(panel.X+8,panel.Y+4,panel.Z-16-56,30),true,false,true,stop);
 	}
+	// What is left of a closed desktop chat: one square in its corner
+	public static Vector4 OpenButton(HudLayout hud)=>new(hud.Bottom.X,hud.Height-12-40,40,40);
+	public static int UnreadSince(IReadOnlyList<SocialMessage> messages,ulong firstKey,ulong version,ulong self,Func<ulong,bool> muted)
+	{
+		int unread=0;
+		for(int i=0;i<messages.Count;i++)if(firstKey+(ulong)i>version && messages[i].Kind=="chat" && messages[i].Player!=self && !muted(messages[i].Player))unread++;
+		return unread;
+	}
+	public static string PanelState(bool backpackClosed,bool chatClosed)=>(backpackClosed ? "1" : "0")+(chatClosed ? "1" : "0");
+	public static (bool Backpack,bool Chat) ReadPanelState(string value)=>value.Length==2 ? (value[0]=='1',value[1]=='1') : (false,false);
 	public static bool ResumeFromModal(bool modal,bool enter,bool click,bool nameEditing,bool submitted)=>modal && (enter || click) && !nameEditing && !submitted;
 	private static readonly ChatChannelOption[] Channels={new("Near","nearby","nearby"),new("World","world","world"),new("Party","party","party"),new("All","nearby","all")};
 	public static ChatChannelOption Channel(int index)=>Channels[index];

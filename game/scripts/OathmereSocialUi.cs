@@ -44,9 +44,33 @@ public sealed partial class OathmereClient
 		partySeenVersion=social.HistoryVersion;
 		if(ChatUiLogic.BadgeText(ChatPartyUnread)!=before)LayoutSocialHud();
 	}
+	// Closed on desktop, the chat leaves one button that counts what other travellers have said since.
+	private void SetChatCollapsed(bool collapsed)
+	{
+		if(ChatCollapsed==collapsed)return;
+		ChatCollapsed=collapsed;chatClosedVersion=social.HistoryVersion;SavePanels();
+	}
+	private void UpdateChatOpenButton(bool away)
+	{
+		SetHudActive(chatOpen,away);chatOpenIcon.SetActive(away);
+		ulong firstKey=social.HistoryVersion-(ulong)social.Messages.Count+1;
+		ChatAwayUnread=ChatAway ? ChatUiLogic.UnreadSince(social.Messages,firstKey,chatClosedVersion,(ulong)PlayerId,social.IsMuted) : 0;
+		string count=ChatUiLogic.BadgeText(ChatAwayUnread);bool badge=away && count.Length>0;
+		chatOpenBadge.SetActive(badge);chatOpenCount.SetActive(badge);Ui.SetText(chatOpenCount,count);if(!away)return;
+		Vector4 r=ChatUiLogic.OpenButton(HudLayout.Calculate(HudWidth,HudHeight));Vector4 pill=new(r.X+r.Z-12,r.Y-4,18,16);
+		Place(chatOpen,Vector2.Zero,r.X,r.Y,r.Z,r.W);Place(chatOpenIcon,Vector2.Zero,r.X,r.Y,r.Z,r.W);
+		Place(chatOpenBadge,Vector2.Zero,pill.X,pill.Y,pill.Z,pill.W);Place(chatOpenCount,Vector2.Zero,pill.X,pill.Y,pill.Z,pill.W);
+		ChatOpenX=(r.X+r.Z/2)*HudScale;ChatOpenY=(r.Y+r.W/2)*HudScale;
+	}
+	// The action hint normally borrows the chat's input row; without one it sits beside the button.
+	private void PlaceAwayHint()
+	{
+		Vector4 r=ChatUiLogic.OpenButton(HudLayout.Calculate(HudWidth,HudHeight));float x=r.X+r.Z+8;
+		Place(chatWell,Vector2.Zero,x,r.Y+3,340,34);Place(hoverText,Vector2.Zero,x+12,r.Y+3,316,34);
+	}
 	private void ResumeSocialChat()
 	{
-		CloseAllPanels();
+		CloseAllPanels();if(ChatAway)SetChatCollapsed(false);
 		LayoutSocialHud();Ui.BeginEdit(chatInput);socialCaptureFrame=true;ChatEditing=true;
 	}
 	private bool HandleSocialInput()
@@ -76,13 +100,15 @@ public sealed partial class OathmereClient
 		ChatFocusPolicy focus=new(SocialModalOpen || ContextOpen,Ui.IsEditing(nameBox) || editing,keyboardUiMode && Ui.HasFocus);
 		if(Input.IsKeyPressed(Key.Enter) && focus.EnterToChatAllowed && !submitted)
 		{
+			if(ChatAway){SetChatCollapsed(false);LayoutSocialHud();}
 			Ui.BeginEdit(chatInput);opened=true;
 		}
 		socialCaptureFrame=ChatUiLogic.CaptureKeys(editing,opened,submitted,cancelled);ChatEditing=Ui.IsEditing(chatInput);
 		if(socialCaptureFrame)return true;
 		if(!focus.PointerControlsAllowed){PartyRosterOpen=false;return false;}
+		if(ChatAway && Ui.WasActivated(chatOpen)){SetChatCollapsed(false);LayoutSocialHud();LayoutActivityHud();ReleaseSocialFocus();return true;}
 		// Collapsing returns the reader to the latest line so expanding shows the newest history.
-		if(socialDock.HistoryVisible && Ui.WasActivated(chatCollapse)){ChatCollapsed=!ChatCollapsed;ScrollChat(0);LayoutActivityHud();ReleaseSocialFocus();return true;}
+		if(socialDock.HistoryVisible && Ui.WasActivated(chatCollapse)){SetChatCollapsed(!ChatCollapsed);ScrollChat(0);if(ChatAway)LayoutSocialHud();LayoutActivityHud();ReleaseSocialFocus();return true;}
 		if(socialDock.HistoryVisible && !ChatCollapsed && Ui.WasActivated(chatExpand)){ChatExpanded=!ChatExpanded;LayoutSocialHud();LayoutActivityHud();ReleaseSocialFocus();return true;}
 		if(socialDock.HistoryVisible && ChatExpanded && Ui.WasActivated(chatOlder)){ScrollChat(chatScroll+ChatReaderRows);ReleaseSocialFocus();return true;}
 		if(socialDock.HistoryVisible && ChatExpanded && Ui.WasActivated(chatNewer)){ScrollChat(chatScroll-ChatReaderRows);ReleaseSocialFocus();return true;}
@@ -151,12 +177,14 @@ public sealed partial class OathmereClient
 		SetHudActive(sessionToggle,socialDock.HeaderVisible);SetHudActive(stopButton,StopAvailable && !ribbonShown);
 		// Reuse the inactive input row for the world's existing hover/action hint.
 		// Clicking it still starts the real textbox; editing always shows the draft.
-		bool hint=history && !ChatEditing && Ui.GetTextBoxText(chatInput).Length==0 && (hoverName.Length>0 || InventoryActionHint.Length>0 || DragItem.Length>0 || SelectedItem.Length>0);
+		bool away=ChatAway && !socialDockModal;UpdateChatOpenButton(away);
+		bool hint=(history || away) && !ChatEditing && Ui.GetTextBoxText(chatInput).Length==0 && (hoverName.Length>0 || InventoryActionHint.Length>0 || DragItem.Length>0 || SelectedItem.Length>0);
 		hoverText.SetActive(hint);Place(hoverText,Vector2.Zero,chatTextRect.X+TextBoxPadding,chatTextRect.Y,MathF.Max(0,chatTextRect.Z-2*TextBoxPadding),chatTextRect.W);Ui.SetFontSize(hoverText,chatLayout.Font);Ui.SetTextWrap(hoverText,false);Ui.SetClip(hoverText,true);
+		if(hint && away)PlaceAwayHint();
 		Ui.SetPlaceholder(chatInput,hint ? "" : ribbonShown ? "Press Enter to chat" : "["+ChatChannel+"] Enter to chat...");
 		for(int i=0;i<chatChannels.Length;i++){SetHudActive(chatChannels[i],history);StyleTab(chatChannels[i],chatFilter==i);}
 		UpdatePartyUnread();chatPartyBadge.SetActive(history && ChatPartyUnread>0);chatPartyBadgeText.SetActive(history && ChatPartyUnread>0);
-		chatTabRule.SetActive(history);chatUnderline.SetActive(history);chatWell.SetActive(visible);chatChip.SetActive(visible);chatChipText.SetActive(visible);chatSpeaker.SetActive(visible);
+		chatTabRule.SetActive(history);chatUnderline.SetActive(history);chatWell.SetActive(visible || hint && away);chatChip.SetActive(visible);chatChipText.SetActive(visible);chatSpeaker.SetActive(visible);
 		chatTabGlint.SetActive(history && chatLayout.Desktop);
 		// RsChat's 2 unit underline is the active tab's bottom border.
 		if(history){Vector4 tab=chatLayout.Channel(chatFilter);Place(chatUnderline,Vector2.Zero,tab.X,tab.Y+tab.W-2,tab.Z,2);}
@@ -213,7 +241,7 @@ public sealed partial class OathmereClient
 	private void UpdatePartyUi()
 	{
 		if(partyLayoutKey!=PartyLayoutKey())LayoutSocialHud();
-		bool visible=socialDock.HistoryVisible,open=PartyRosterOpen && visible;
+		bool visible=socialDock.HistoryVisible || ChatAway && !socialDockModal,open=PartyRosterOpen && visible;
 		if(hudSkins.TryGetValue(partyToggle,out HudSkin? toggle))Ui.SetText(toggle.Label,"Party "+social.Members.Count+"/4"+(social.Invites.Count>0 ? " !" : ""));
 		SetHudActive(partyToggle,Connected && visible && !ribbonShown);SetHudActive(partyPanel,open);SetHudActive(partyClose,open && partyBoard.Titled);
 		// Party chat and Leave only mean something inside a party

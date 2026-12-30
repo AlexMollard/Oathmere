@@ -5,24 +5,24 @@ static class HudViewportChecks
 	public static void Run()
 	{
 		static void Check(bool ok,string why){if(!ok)throw new Exception(why);}
-		var baseline=HudLayout.Calculate(1280,720);
+		Vector2 reference=HudViewport.Reference;var baseline=HudLayout.Calculate(reference.X,reference.Y);
 		foreach(Vector2 physical in new[]{new Vector2(640,360),new Vector2(1280,720),new Vector2(1920,1080),new Vector2(2560,1440),new Vector2(3440,1440)})
 		{
 			HudViewport view=HudViewport.FromScreen(physical);
-			float expected=MathF.Max(1,MathF.Min(physical.X/1280,physical.Y/720));
+			float expected=MathF.Max(1,MathF.Min(physical.X/reference.X,physical.Y/reference.Y));
 			Check(view.Scale==expected,"HUD uses a uniform reference scale without shrinking compact canvases "+physical);
-			Check(view.Size==physical/expected,"HUD dimensions stay logical "+physical);
+			Check(Vector2.Distance(view.Size,physical/expected)<.001,"HUD dimensions stay logical "+physical);
 			HudLayout layout=HudLayout.Calculate(view.Size.X,view.Size.Y);
 			if(physical==new Vector2(640,360))Check(layout.Compact,"compact branch survives");
-			if(physical.X/physical.Y==1280f/720 && physical.Y>=720)Check(layout.Sidebar==baseline.Sidebar,"reference layout is identical at larger outputs");
+			if(physical.X/physical.Y==1280f/720 && physical.Y>=reference.Y)Check(Vector4.Distance(layout.Sidebar,baseline.Sidebar)<.01,"reference layout is identical at larger outputs");
 			Vector4 slot=layout.Slot(0),screenSlot=view.CanvasToScreen(slot);
 			Vector2 pointer=new(screenSlot.X+screenSlot.Z/2,screenSlot.Y+screenSlot.W/2);
 			Check(Vector2.Distance(view.ScreenToCanvas(pointer),new(slot.X+slot.Z/2,slot.Y+slot.W/2))<.001,"inventory hit/drag pointer roundtrip");
-			Check(view.ScreenToCanvas(screenSlot)==slot,"logical popup/label obstacles match physical rects");
+			Check(Vector4.Distance(view.ScreenToCanvas(screenSlot),slot)<.001,"logical popup/label obstacles match physical rects");
 			Check(view.SamePhysicalSize(HudViewport.FromScreen(physical)),"resize detection is stable across repeated frames");
 			Check(!view.SamePhysicalSize(HudViewport.FromScreen(physical+new Vector2(1,0))),"actual physical resize is detected even when logical reference is unchanged");
-			if(physical==new Vector2(2560,1440))Check(screenSlot==baseline.Slot(0)*2 && 13*view.Scale==26,"physical slots and text double at1440p");
-			if(physical==new Vector2(3440,1440))Check(view.Size==new Vector2(1720,720),"ultrawide keeps extra width");
+			if(physical==new Vector2(2560,1440))Check(Vector4.Distance(screenSlot,baseline.Slot(0)*expected)<.01 && 13*view.Scale is >22 and <23,"slots and text grow together at 1440p");
+			if(physical==new Vector2(3440,1440))Check(MathF.Abs(view.Size.Y-reference.Y)<.01f && view.Size.X>reference.X*1.3f,"ultrawide keeps extra width");
 			VillageMapLayout map=VillageMapLayout.Calculate(view.Size.X,view.Size.Y,true);
 			var worldMap=new WorldMapView(new(-200,-200),new(200,200));Vector2 destination=new(12,-18);
 			Vector2 mapPixel=view.CanvasToScreen(worldMap.Pixel(destination,map.Viewport));
@@ -46,8 +46,8 @@ static class HudViewportChecks
 				Check(SocialLabelLayout.Hit(label.Speech,view.ScreenToCanvas(projected+physicalOffset)),"scaled speech hit rect follows displayed label");
 			}
 			Check(PerspectiveCameraMath.TryRay(physical*.37f,physical,new(0,10,10),35,38,45,out Vector3 ray),"physical world ray valid");
-			Check(PerspectiveCameraMath.TryRay(new Vector2(1280,720)*.37f,new(1280,720),new(0,10,10),35,38,45,out Vector3 reference),"reference ray valid");
-			if(physical.X/physical.Y==1280f/720)Check(Vector3.Distance(ray,reference)<.00001,"equal normalized clicks retain world rays at every HUD scale");
+			Check(PerspectiveCameraMath.TryRay(new Vector2(1280,720)*.37f,new(1280,720),new(0,10,10),35,38,45,out Vector3 baseRay),"reference ray valid");
+			if(physical.X/physical.Y==1280f/720)Check(Vector3.Distance(ray,baseRay)<.00001,"equal normalized clicks retain world rays at every HUD scale");
 		}
 		Check(HudViewport.FromScreen(new(float.NaN,0)).Size==new Vector2(1280,720),"unresolved first frame uses finite authored reference fallback");
 		foreach(Vector2 css in new[]{new Vector2(574,323),new Vector2(640,360),new Vector2(1280,720),new Vector2(1720,720),new Vector2(1920,1080)})

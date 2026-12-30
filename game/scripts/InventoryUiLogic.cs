@@ -22,14 +22,12 @@ public readonly record struct BackpackLayout(HudLayout Hud)
 	public float TitleFont=>Hud.Small ? 13 : 14;
 	public float FooterFont=>Hud.Compact ? 12 : 13;
 	public float CountFont=>Hud.Compact ? 11 : 13;
-	// Only the compact sheet can be closed; the desktop dock has no closed state.
-	public bool HasClose=>Hud.Compact;
 	public Vector4 TitleRow=>new(Panel.X+HudLayout.BagPad,Panel.Y+(Hud.Small ? 8 : HudLayout.BagPad),Panel.Z-2*HudLayout.BagPad,24);
-	public Vector4 Close=>HasClose ? new(TitleRow.X+TitleRow.Z-24,TitleRow.Y,24,24) : default;
+	public Vector4 Close=>new(TitleRow.X+TitleRow.Z-24,TitleRow.Y,24,24);
 	// Rule, gap, title, gap, rule, then the close button: the title is centred between the row start and the close.
 	public Vector4 Title(float textWidth)
 	{
-		float end=HasClose ? Close.X-8 : TitleRow.X+TitleRow.Z,width=MathF.Min(MathF.Max(0,textWidth),end-TitleRow.X);
+		float end=Close.X-8,width=MathF.Min(MathF.Max(0,textWidth),end-TitleRow.X);
 		return new(TitleRow.X+(end-TitleRow.X-width)/2,TitleRow.Y,width,TitleRow.W);
 	}
 	public Vector4 LeftRule(float textWidth)
@@ -38,7 +36,7 @@ public readonly record struct BackpackLayout(HudLayout Hud)
 	}
 	public Vector4 RightRule(float textWidth)
 	{
-		Vector4 title=Title(textWidth);float start=title.X+title.Z+8,end=HasClose ? Close.X-8 : TitleRow.X+TitleRow.Z;
+		Vector4 title=Title(textWidth);float start=title.X+title.Z+8,end=Close.X-8;
 		return new(start,TitleRow.Y+TitleRow.W/2,MathF.Max(0,end-start),1);
 	}
 	public float GridBottom=>Slot(27).Y+Slot(27).W;
@@ -130,15 +128,37 @@ public static class InventoryUiLogic
 		Vector4 panel=new(inner.X+ContextRing,inner.Y+ContextRing,inner.Z,inner.W);
 		return new(panel,header,row,scroll,visible,footer);
 	}
-	public static readonly string[] ItemOrder={"bronze_axe","bronze_pickaxe","bronze_sword","log","ore","coin","copper_bar","copper_sword","bread","tempered_sword","warden_blade","ranger_hood","ranger_body","ranger_legs","ranger_boots"};
+	public static readonly string[] ItemOrder={"bronze_axe","bronze_pickaxe","bronze_sword","log","ore","coin","copper_bar","copper_sword","bread","tempered_sword","warden_blade","ranger_hood","ranger_body","ranger_legs","ranger_boots",
+		"reed_rod","rat_hide","hound_hide","leather","hound_leather","ghoul_tooth","iron_ore","oak_log",
+		"raw_minnow","minnow","raw_perch","perch","copper_mace","copper_dagger","copper_axe","copper_pickaxe",
+		"copper_shield","copper_helm","copper_body","copper_legs","copper_gauntlets","copper_boots","iron_bar","iron_sword",
+		"iron_mace","iron_dagger","iron_axe","iron_pickaxe","iron_shield","iron_helm","iron_body","iron_legs",
+		"iron_gauntlets","iron_boots","ranger_gloves","hound_hood","hound_body","hound_legs","hound_gloves","hound_boots",
+		"copper_charm","iron_charm",
+		"boar_hide","boar_leather","wight_bone","coal","elm_log","fish_stew","raw_pike","pike","raw_boar","roast_boar","pike_pie","bound_rod","elm_rod",
+		"steel_bar","steel_sword","steel_mace","steel_dagger","steel_axe","steel_pickaxe","steel_shield","steel_helm","steel_body","steel_legs","steel_gauntlets","steel_boots",
+		"boar_hood","boar_body","boar_legs","boar_gloves","boar_boots","steel_charm",
+		"knife","needle","tinderbox","arrow_shaft","copper_arrowhead","iron_arrowhead","steel_arrowhead","copper_arrow","iron_arrow","steel_arrow","softwood_bow","oak_bow","elm_bow"};
 	public static bool IsKnown(string item) => Array.IndexOf(ItemOrder,item)>=0;
-	public static bool IsWeapon(string item) => item is "bronze_axe" or "bronze_pickaxe" or "bronze_sword" or "copper_sword" or "tempered_sword" or "warden_blade";
-	public static bool IsEquipment(string item) => IsWeapon(item) || item is "ranger_hood" or "ranger_body" or "ranger_legs" or "ranger_boots";
+	// Item ids end in what they are; world.json carries the same slot for every item (ItemIconChecks compares them).
+	public static string EquipmentSlot(string item)
+	{
+		if(!IsKnown(item))return "";
+		return item[(item.LastIndexOf('_')+1)..] switch
+		{
+			"sword" or "blade" or "mace" or "dagger" or "axe" or "pickaxe" or "rod" or "bow"=>"weapon","shield"=>"offhand",
+			"hood" or "helm"=>"head","body"=>"body","gloves" or "gauntlets"=>"hands","legs"=>"legs","boots"=>"feet","charm"=>"trinket",_=>""
+		};
+	}
+	public static bool IsWeapon(string item) => EquipmentSlot(item)=="weapon";
+	public static bool IsEquipment(string item) => EquipmentSlot(item).Length>0;
+	// Coins and everything an archer counts in dozens share one slot, as world.json says (ItemIconChecks compares them).
+	public static bool Stacks(string item)=>item=="coin" || item=="arrow_shaft" || item.EndsWith("_arrow",StringComparison.Ordinal) || item.EndsWith("_arrowhead",StringComparison.Ordinal);
 	public static bool IsFood(string item) => AdventureUiLogic.IsFood(item);
 	public static int SlotCount(IReadOnlyDictionary<string,int> inventory)
 	{
 		long count=0;
-		foreach(string item in ItemOrder) if(inventory.TryGetValue(item,out int amount) && amount>0) count+=item=="coin" ? 1 : amount;
+		foreach(string item in ItemOrder) if(inventory.TryGetValue(item,out int amount) && amount>0) count+=Stacks(item) ? 1 : amount;
 		return (int)Math.Min(int.MaxValue,count);
 	}
 	public static List<BackpackSlot> Slots(IReadOnlyDictionary<string,int> inventory,int offset=0,int limit=10000)
@@ -147,10 +167,10 @@ public static class InventoryUiLogic
 		foreach(string item in ItemOrder)
 		{
 			if (!inventory.TryGetValue(item,out int count) || count<=0) continue;
-			int physical=item=="coin" ? 1 : count;
+			int physical=Stacks(item) ? 1 : count;
 			if(offset>=physical) {offset-=physical;continue;}
 			int take=Math.Min(physical-offset,limit-result.Count);offset=0;
-			for(int i=0;i<take;i++) result.Add(new(item,item=="coin" ? count : 1));
+			for(int i=0;i<take;i++) result.Add(new(item,Stacks(item) ? count : 1));
 			if(result.Count>=limit) break;
 		}
 		return result;
@@ -161,12 +181,12 @@ public static class InventoryUiLogic
 		if(placement==null) result=Slots(inventory,page*28,28);
 		else if(page==0)
 		{
-			result=new(28);foreach(string item in placement) result.Add(new(item,item.Length==0 ? 0 : item=="coin" && inventory.TryGetValue(item,out int coins) ? coins : 1));
+			result=new(28);foreach(string item in placement) result.Add(new(item,item.Length==0 ? 0 : Stacks(item) && inventory.TryGetValue(item,out int amount) ? amount : 1));
 		}
 		else
 		{
 			Dictionary<string,int> remaining=new();foreach(var pair in inventory) remaining[pair.Key]=pair.Value;
-			foreach(string item in placement) if(item.Length>0 && remaining.TryGetValue(item,out int count)) remaining[item]=item=="coin" ? 0 : count-1;
+			foreach(string item in placement) if(item.Length>0 && remaining.TryGetValue(item,out int count)) remaining[item]=Stacks(item) ? 0 : count-1;
 			result=Slots(remaining,(page-1)*28,28);
 		}
 		while(result.Count<28) result.Add(new("",0));return result;

@@ -17,7 +17,7 @@ public static class AvatarChecks
 		Check(AvatarRules.EquipmentSlot("ranger_body")=="body"&&AvatarRules.EquipmentSlot("ranger_boots")=="feet"&&AvatarRules.EquipmentSlot("copper_sword")=="weapon","Actual equipment slot follows item catalog");
 		var gear=new Dictionary<string,string>();
 		var basePart=new AvatarPart("MalePeasantBody",0,"base","body");
-		var armor=new AvatarPart("MaleRangerBody",0,"armor","body");
+		var armor=new AvatarPart("MaleRangerBody",0,"armor","body",Set:"leather");
 		var male=new AvatarStyle(0,2,0,0,0,true);
 		Check(AvatarRules.PartVisible(basePart,male,gear)&&!AvatarRules.PartVisible(armor,male,gear),"Empty slot shows clothing instead of fused armor");
 		gear["body"]="ranger_body";

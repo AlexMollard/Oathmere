@@ -54,7 +54,7 @@ public sealed partial class OathmereClient
 		Entity oak=Scene.Add("VillageOak_20",ground,Vector3.One,Vector3.Zero),wood=Scene.Add("Trunk_wood",position,scale,euler),foliage=Scene.Add("Canopy_leaf",position,scale,euler),dark=Scene.Add("Canopy_leafdark",position,scale,euler,false);oak.State.Children.AddRange([wood,foliage,dark]);
 		Resource village=client.Bind("{\"id\":20,\"visual\":\"village_oak\",\"entityName\":\"VillageOak_20\"}",ground);ApplyResourceState(village,false,0);Check(village.Trunks.Count==1 && village.Leaves.Count==2 && !foliage.State.Visible,"oak prefab children bind to one authoritative resource");
 		Resource willow=client.Bind("{\"id\":30}",ground);Resource copper=new(){Id=31,Kind="ore",Position=ground};using(var doc=JsonDocument.Parse("{\"id\":31}"))client.BindResourceVisual(copper,doc.RootElement);
-		Check(willow.Trunks.Count==2 && willow.Leaves.Count==3 && copper.Trunks.Count==3,"actual WillowTree and CopperRock prefab mesh children bind; empty roots are excluded");
+		Check(willow.Trunks.Count==1 && willow.Leaves.Count==1 && copper.Trunks.Count==3,"actual WillowTree and CopperRock prefab mesh children bind; empty roots are excluded");
 		foreach(Resource owned in new[]{willow,copper})
 		{
 			var original=owned.Trunks.Select(part=>(part.Entity,part.Entity.Position,part.Entity.Scale,part.Entity.EulerDegrees)).ToArray();

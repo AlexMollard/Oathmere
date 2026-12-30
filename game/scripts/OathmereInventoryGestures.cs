@@ -87,7 +87,7 @@ public sealed partial class OathmereClient
 				{
 					if(canPlace) {if(inventoryGesture.FromEquipment) SendItemCommand("unequip",inventoryGesture.Item,slotHint:target,equipmentSlot:draggedEquipmentSlot);else SendReorder(inventoryGesture.Source,target);}
 					else if(canEquip) SendItemCommand("equip",inventoryGesture.Item,slotHint:inventoryGesture.Source);
-					else if(DragWillDrop) SendItemCommand("drop",inventoryGesture.Item,inventoryGesture.Item=="coin" ? displayedSlots[inventoryGesture.Source].Count : 1,slotHint:inventoryGesture.Source);
+					else if(DragWillDrop) SendItemCommand("drop",inventoryGesture.Item,InventoryUiLogic.Stacks(inventoryGesture.Item) ? displayedSlots[inventoryGesture.Source].Count : 1,slotHint:inventoryGesture.Source);
 				}
 				else if(inventoryGesture.FromEquipment ? EquipmentSlotUnderPointer()==draggedEquipmentSlot : slot==inventoryGesture.Source) ClickInventoryItem(inventoryGesture.Item,inventoryGesture.FromEquipment,inventoryGesture.Source);
 				CancelInventoryGesture(false);return true;
@@ -108,10 +108,10 @@ public sealed partial class OathmereClient
 	{
 		int hint=authoritativeBagSlots!=null && BackpackPage==0 ? slot : -1;
 		if(equipped) SendItemCommand("unequip",item,equipmentSlot:draggedEquipmentSlot);
-		else if(SelectedItem.Length>0) {commandNotice.Show("Those items cannot be combined.");SelectedItem="";selectedItemSlot=-1;}
+		else if(SelectedItem.Length>0) {string held=SelectedItem;SelectedItem="";selectedItemSlot=-1;if(held!=item && !TryCombine(held,item))commandNotice.Show("Those items cannot be combined.");}
 		else if(InventoryUiLogic.IsEquipment(item)) SendItemCommand("equip",item,slotHint:hint);
 		else if(InventoryUiLogic.IsFood(item)) SendItemCommand("eat",item,slotHint:hint);
-		else {SelectedItem=item;selectedItemSlot=hint;commandNotice.Show("Use "+ItemIcon(item)+" on a world target.");}
+		else {SelectedItem=item;selectedItemSlot=hint;commandNotice.Show("Use "+ItemIcon(item)+" on another item or something in the world.");}
 	}
 	private void SendReorder(int from,int to)
 	{
@@ -126,7 +126,7 @@ public sealed partial class OathmereClient
 		SetIcon(dragGhost,DragItem);Ui.SetImageColor(dragGhost,new(1,1,1,.8f));
 		float size=MathF.Max(22,MathF.Min(36,backpackLayout.Cell));Vector2 at=HudPointer+new Vector2(10,10);
 		Place(dragGhost,Vector2.Zero,at.X,at.Y,size,size);Place(dragGhostCount,Vector2.Zero,at.X,at.Y+size-12,90,16);
-		Ui.SetText(dragGhostCount,DragWillDrop ? "Drop" : DragItem=="coin" && inventory.TryGetValue("coin",out int coins) ? CompactCount(coins) : "");
+		Ui.SetText(dragGhostCount,DragWillDrop ? "Drop" : InventoryUiLogic.Stacks(DragItem) && inventory.TryGetValue(DragItem,out int coins) ? CompactCount(coins) : "");
 		if(DragWillDrop) Ui.SetText(hoverText,"Release to drop "+ItemIcon(DragItem));
 		if(DragTargetSlot!=-1) {Vector4 target=DragTargetSlot==-2 ? EquipmentRect(dragEquipmentTarget) : backpackLayout.Slot(DragTargetSlot);Place(dragTargetHighlight,Vector2.Zero,target.X,target.Y,target.Z,target.W);}
 	}

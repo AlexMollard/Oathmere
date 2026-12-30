@@ -22,5 +22,14 @@ static class ItemIconChecks
 		Check(ItemIconText.Iconize("Received copper_bar.",names)=="Received "+T("copper_bar")+"." && ItemIconText.Iconize("Received log.",names)=="Received "+T("log")+".","the server receipt names its item id by icon, logs included");
 		Check(ItemIconText.Names("Forge "+T("copper_sword")+" / 2 "+T("coin"),id=>names[id])=="Forge Copper sword / 2 Coins" && ItemIconText.Names("Talk",id=>"x")=="Talk","world labels read tokens back as names");
 		Check(ItemIconText.Iconize("Received a_stone.",names)=="Received a_stone." && ItemIconText.Iconize("Received copper_bar today.",names)=="Received copper_bar today.","only a whole receipt of a known item id converts");
+		using System.Text.Json.JsonDocument world=System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.GetFullPath(Path.Combine(AppContext.BaseDirectory,"../../../../game/assets/world/world.json"))));
+		var items=world.RootElement.GetProperty("items").EnumerateArray().ToList();
+		Check(items.Count==InventoryUiLogic.ItemOrder.Length && InventoryUiLogic.ItemOrder.Distinct().Count()==items.Count,"the client knows exactly the world's items");
+		foreach(var item in items)
+		{
+			string id=item.GetProperty("id").GetString()!;
+			Check(InventoryUiLogic.Stacks(id)==item.GetProperty("stackable").GetBoolean(),"stacking matches the world: "+id);
+			Check(InventoryUiLogic.IsKnown(id) && InventoryUiLogic.EquipmentSlot(id)==(item.GetProperty("equipmentSlot").GetString() ?? "") && InventoryUiLogic.IsFood(id)==(item.TryGetProperty("heal",out var heal) && heal.GetInt32()>0),"slot and food rules match the world for "+id);
+		}
 	}
 }

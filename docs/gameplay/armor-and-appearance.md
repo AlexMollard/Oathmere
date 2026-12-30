@@ -1,19 +1,43 @@
 # Armor and appearance
 
-Elowen sells ranger equipment for earned coins while you stand within two metres
-of her. Buying supplies grants no experience. You need backpack space for the
-purchase; a refused purchase spends no coins.
+You have eight equipment slots: weapon, offhand, head, body, hands, legs, feet and
+trinket. Each piece equips independently. Defeating rats, hounds and boars supplies the
+leather sets, ore supplies the metal ones, and Elowen sells ranger gear for coins.
 
-| Supply | Equipment slot | Price | Defense |
-| --- | --- | ---: | ---: |
-| Ranger hood | Head | 8 | 1 |
-| Ranger body | Body | 14 | 2 |
-| Ranger legs | Legs | 10 | 1 |
-| Ranger boots | Feet | 6 | 1 |
+**Block** is the share of a hit your gear turns away. It adds up across every slot
+to at most 75%, and a hit that lands always deals at least one damage.
 
-Each piece equips independently alongside your weapon. Defense subtracts from
-incoming hits, with at least one damage per hit. Empty armor slots use ordinary
-clothing. Existing profiles keep every item and receive no free ranger armor.
+| Piece | Copper | Iron | Steel | Ranger | Houndhide | Boarhide |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Head | 4% | 6% | 8% | 3% | 4% | 6%, +1 damage |
+| Body | 8% | 11% | 14% | 5%, +1 damage | 8%, +2 damage | 10%, +3 damage |
+| Legs | 6% | 8% | 10% | 4% | 6% | 8%, +1 damage |
+| Hands | 3% | 4% | 5% | 2%, +1 damage | 3%, +1 damage | 4%, +1 damage |
+| Feet | 3% | 4% | 5% | 2% | 3% | 4%, +1 damage |
+| Shield | 6% | 8% | 10% | | | |
+| Trinket | 2%, +1 damage | 3%, +2 damage | 3%, +3 damage | | | |
+
+| Weapon | Copper damage | Iron damage | Steel damage | Time between swings |
+| --- | ---: | ---: | ---: | ---: |
+| Dagger | 7 | 15 | 23 | 1.1 s |
+| Sword | 10 | 22 | 34 | 1.6 s |
+| Mace | 14 | 30 | 46 | 2.2 s |
+
+Copper and ranger gear need no Combat level. Iron and houndhide need Combat 10.
+Steel and boarhide need Combat 20. Axes and pickaxes never need one. See [skills and recipes](../skills-and-unlocks.md)
+for how each piece is made.
+
+Metal plate is worn over your ordinary clothes; leather replaces them. A helm or
+hood covers your hair.
+
+## Elowen's supplies
+
+Elowen sells a reed rod for 4 coins and the ranger set while you stand within two
+metres of her: hood 8, coat 14, leggings 10, gloves 6 and boots 6. Buying grants no
+experience. You need backpack space for the purchase; a refused purchase spends no
+coins.
+
+## Appearance
 
 Appearance has six choices: body type (0–1), hair (0–5), skin (0–3), hair color
 (0–3), clothing (0–1), and beard (on/off). Existing profiles start at choice zero

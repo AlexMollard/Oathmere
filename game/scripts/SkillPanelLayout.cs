@@ -7,9 +7,9 @@ using System.Numerics;
 public readonly record struct SkillPanelLayout(Vector4 Detail,Vector4 List,float K,bool Inline,bool Spotlight)
 {
 	public const float DetailWidth=440,DetailHeight=620,ListWidth=248,ListHeight=472,PanelGap=8,MinK=.7f,MinFont=9;
-	public const int Levels=20,BandLevels=10,Bands=Levels/BandLevels,GuideRows=BandLevels;
-	// Gathering, Artisan, Combat & support, holding only the game's four skills (SkillUiLogic.Ids order).
-	public static readonly (string Title,int[] Skills)[] Groups={("GATHERING",new[]{0,1}),("ARTISAN",new[]{2}),("COMBAT & SUPPORT",new[]{3})};
+	public const int Levels=SkillUiLogic.MaxLevel,BandLevels=10,Bands=Levels/BandLevels,MaxTiles=28;
+	// Gathering, Artisan, Combat & support, by index into SkillUiLogic.Ids.
+	public static readonly (string Title,int[] Skills)[] Groups={("GATHERING",new[]{SkillUiLogic.Woodcutting,SkillUiLogic.Mining,SkillUiLogic.Fishing}),("ARTISAN",new[]{SkillUiLogic.Cooking,SkillUiLogic.Smithing,SkillUiLogic.Leatherworking,SkillUiLogic.Fletching,SkillUiLogic.Firemaking}),("COMBAT & SUPPORT",new[]{SkillUiLogic.Combat})};
 	public static int GroupOf(int skill)=>Array.FindIndex(Groups,g=>Array.IndexOf(g.Skills,skill)>=0);
 
 	// Outline 4+4, padding 14+14, hero 86, bands 68, spotlight 70, selected 64, 10 unit gaps; the grid takes the rest.
@@ -48,8 +48,8 @@ public readonly record struct SkillPanelLayout(Vector4 Detail,Vector4 List,float
 	public Vector4 Hero=>new(X0,Inline ? Strip.Y+Strip.W+U(10) : Top,W0,U(86));
 	public Vector4 Ring=>new(Hero.X,Hero.Y,U(86),U(86));
 	public Vector4 RingDisc=>Shrink(Ring,U(8));
-	public Vector4 RingGlyph=>new(Ring.X+Ring.Z/2-U(10),Ring.Y+U(20),U(20),U(20));
-	public Vector4 RingLevel=>new(Ring.X,Ring.Y+U(39),Ring.Z,U(30));
+	public Vector4 RingPicture=>new(Ring.X+U(14),Ring.Y+U(8),U(58),U(58));
+	public Vector4 RingLevel=>new(Ring.X+Ring.Z/2-U(19),Ring.Y+U(60),U(38),U(24));
 	public Vector4 Close=>new(X0+W0-U(30),Hero.Y,U(30),U(30));
 	public Vector4 Name=>new(Ring.X+Ring.Z+U(14),Hero.Y+U(12),MathF.Max(0,Close.X-U(14)-(Ring.X+Ring.Z+U(14))),U(30));
 	public Vector4 Chips=>new(Name.X,Hero.Y+U(48),Name.Z,U(26));
@@ -70,13 +70,19 @@ public readonly record struct SkillPanelLayout(Vector4 Detail,Vector4 List,float
 	public Vector4 SpotToGo(float toGoWidth)=>new(Spot.X+Spot.Z-U(13)-toGoWidth,Spot.Y+U(26),toGoWidth,U(18));
 	public Vector4 Selected=>new(X0,Box.Y+Box.W-U(14)-U(64),W0,U(64));
 	public Vector4 Grid {get {float top=(Spotlight ? Spot.Y+Spot.W : BandStrip.Y+BandStrip.W)+U(10);return new(X0,top,W0,MathF.Max(0,Selected.Y-U(10)-top));}}
-	// Eight columns as drawn; the one-row strip layout spreads a band's ten levels across one row.
-	public int GridColumns=>Inline ? BandLevels : 8;
-	public float GridTile=>MathF.Min((Grid.Z-U(12)-U(5)*(GridColumns-1))/GridColumns,(Grid.W-U(12)-U(5)*((BandLevels+GridColumns-1)/GridColumns-1))/((BandLevels+GridColumns-1)/GridColumns));
-	public Vector4 Tile(int index)=>new(Grid.X+U(6)+(index%GridColumns)*(GridTile+U(5)),Grid.Y+U(6)+(index/GridColumns)*(GridTile+U(5)),GridTile,GridTile);
-	public Vector4 TileGlyph(int index){Vector4 t=Tile(index);float g=MathF.Round(t.Z*24/44.125f);return new(t.X+(t.Z-g)/2,t.Y+(t.W-g)/2,g,g);}
-	public Vector4 TileLock(int index){Vector4 t=Tile(index);return new(t.X+t.Z-U(15),t.Y+U(4),U(11),U(11));}
-	public Vector4 TileBadge(int index,float textWidth){Vector4 t=Tile(index);float w=textWidth+U(4);return new(t.X+t.Z-U(3)-w,t.Y+t.W-U(2)-U(12),w,U(12));}
+	// The largest tiles that show every unlock of the band at once; past ten columns the rest go behind a "more" tile.
+	public (int Columns,int Capacity,float Tile) Guide(int count)
+	{
+		for(int columns=Inline ? BandLevels : 6;;columns++)
+		{
+			float tile=MathF.Min((Grid.Z-U(12)-U(5)*(columns-1))/columns,Grid.W-U(12));int rows=Math.Max(1,(int)((Grid.W-U(7))/(tile+U(5))));
+			if(columns*rows>=count || columns>=BandLevels)return (columns,Math.Min(MaxTiles,columns*rows),tile);
+		}
+	}
+	public Vector4 Tile(int index,int count){var (columns,_,tile)=Guide(count);return new(Grid.X+U(6)+(index%columns)*(tile+U(5)),Grid.Y+U(6)+(index/columns)*(tile+U(5)),tile,tile);}
+	public static Vector4 TilePicture(Vector4 t)=>Shrink(t,MathF.Round(t.Z*.1f));
+	public Vector4 TileLock(Vector4 t)=>new(t.X+t.Z-U(15),t.Y+U(4),U(11),U(11));
+	public Vector4 TileBadge(Vector4 t,float textWidth){float w=textWidth+U(6);return new(t.X+t.Z-U(3)-w,t.Y+t.W-U(3)-U(14),w,U(14));}
 	public Vector4 SelectedWell=>new(Selected.X+U(6),Selected.Y+(Selected.W-U(40))/2,U(40),U(40));
 	public Vector4 SelectedName(float pillWidth)=>new(Selected.X+U(56),Selected.Y+U(12),MathF.Max(0,SelectedPill(pillWidth).X-U(10)-(Selected.X+U(56))),U(21));
 	public Vector4 SelectedSubGlyph=>new(Selected.X+U(56),Selected.Y+U(35),U(12),U(12));
@@ -106,34 +112,33 @@ public readonly record struct SkillPanelLayout(Vector4 Detail,Vector4 List,float
 	public Vector4 GroupTitle(int group){Vector4 h=GroupHeading(group);return new(h.X+U(18),h.Y,h.Z-U(18),h.W);}
 	public Vector4 SkillTile(int skill)
 	{
-		if(Inline){float w=(Strip.Z-U(12))/4;return new(Strip.X+skill*(w+U(4)),Strip.Y,w,Strip.W);}
+		if(Inline){float w=(Strip.Z-U(4)*(SkillUiLogic.Count-1))/SkillUiLogic.Count;return new(Strip.X+skill*(w+U(4)),Strip.Y,w,Strip.W);}
 		int group=GroupOf(skill),slot=Array.IndexOf(Groups[group].Skills,skill);
 		return new(TitleRow.X+(slot%3)*(ListTileWidth+U(4)),GroupTop(group)+U(17)+(slot/3)*U(50),ListTileWidth,U(46));
 	}
-	public Vector4 SkillGlyph(int skill){Vector4 t=SkillTile(skill);return new(t.X+U(6),t.Y+U(7),U(18),U(18));}
-	public Vector4 SkillLevel(int skill){Vector4 t=SkillTile(skill);return new(t.X+U(26),t.Y+U(6),t.Z-U(32),U(20));}
+	public Vector4 SkillPicture(int skill){Vector4 t=SkillTile(skill);float size=MathF.Min(U(36),t.Z*(Inline ? .42f : .56f));return new(t.X+U(2),t.Y+U(2)+(U(36)-size)/2,size,size);}
+	public Vector4 SkillLevel(int skill){Vector4 t=SkillTile(skill),p=SkillPicture(skill);float x=p.X+p.Z;return new(x,t.Y+U(8),t.X+t.Z-U(Inline ? 2 : 5)-x,U(20));}
 	public Vector4 SkillTrack(int skill){Vector4 t=SkillTile(skill);return new(t.X+U(6),t.Y+t.W-U(8),t.Z-U(12),U(3));}
-	public Vector4 SkillReady(int skill){Vector4 t=SkillTile(skill);return new(t.X+U(5),t.Y+t.W-U(16),U(6),U(6));}
+	public Vector4 SkillReady(int skill){Vector4 t=SkillTile(skill);return new(t.X+t.Z-U(12),t.Y+t.W-U(16),U(6),U(6));}
 	public Vector4 FooterRule=>Inline ? default : new(TitleRow.X,ListBox.Y+ListBox.W-U(12)-U(27),TitleRow.Z,1);
 	public Vector4 FooterStar=>new(TitleRow.X,FooterRule.Y+U(11),U(14),U(14));
 	public Vector4 FooterTotal=>new(TitleRow.X+U(19),FooterRule.Y+U(9),TitleRow.Z/2-U(19),U(18));
 	public Vector4 FooterCombat(float textWidth)=>new(TitleRow.X+TitleRow.Z-textWidth,FooterRule.Y+U(9),textWidth,U(18));
 	public Vector4 FooterCombatGlyph(float textWidth)=>new(TitleRow.X+TitleRow.Z-textWidth-U(19),FooterRule.Y+U(11),U(14),U(14));
 
-	// The level bands are the guide's pages: two pages of ten levels for the cap of 20.
+	// The level bands are the guide's pages, ten levels each.
 	public int PageCount=>Bands;
 	public static int PageForLevel(int level,int rows)=>(Math.Clamp(level,1,Levels)-1)/rows;
 	public bool Contains(Vector2 point)=>In(Detail,point) || !Inline && In(List,point);
 	private static bool In(Vector4 r,Vector2 p)=>p.X>=r.X && p.Y>=r.Y && p.X<r.X+r.Z && p.Y<r.Y+r.W;
-	public static string UnlockText(SkillDefinition skill,int level)=>"L"+level+"  "+LevelLabel(skill,level);
 	public static string LevelLabel(SkillDefinition skill,int level)
 	{
-		string copy="";foreach(var unlock in skill.Unlocks) if(unlock.Level==level) copy+=(copy.Length>0 ? "; " : "")+unlock.Label;
-		return copy.Length==0 ? "Training / no added ability" : copy;
+		string copy="";foreach(var unlock in skill.Unlocks) if(unlock.Level==level) copy+=(copy.Length>0 ? ", " : "")+unlock.Label;
+		return copy;
 	}
 	public static string NextBenefit(SkillDefinition skill,int level)
 	{
 		foreach(var unlock in skill.Unlocks)if(unlock.Level>level)return "Next: L"+unlock.Level+" / "+unlock.Label;
-		return level==20 ? "Mastered / all abilities unlocked" : "Next: level 20 mastery";
+		return level==SkillUiLogic.MaxLevel ? "Mastered" : $"Next: level {SkillUiLogic.MaxLevel} mastery";
 	}
 }

@@ -14,7 +14,7 @@ public readonly record struct MeleeCycle(string Phase,ulong Target,ulong Sequenc
 		if(fields==9)
 		{
 			if(!value.TryGetProperty("style",out var styleValue)||styleValue.ValueKind!=JsonValueKind.String)return false;
-			style=styleValue.GetString()!;if(style is not ("unarmed" or "sword" or "axe" or "pickaxe" or "body"))return false;
+			style=styleValue.GetString()!;if(style is not ("unarmed" or "sword" or "axe" or "pickaxe" or "bow" or "body"))return false;
 		}
 		if(!value.TryGetProperty("phase",out var phaseValue)||phaseValue.ValueKind!=JsonValueKind.String||!value.TryGetProperty("outcome",out var outcomeValue)||outcomeValue.ValueKind!=JsonValueKind.String)return false;
 		string phase=phaseValue.GetString()!,outcome=outcomeValue.GetString()!;

@@ -23,7 +23,7 @@ public sealed partial class OathmereClient
 	private readonly Dictionary<Entity,HudSkin> hudSkins=new();
 	// RsDialogue's lit number diamond ink (#291101)
 	private static readonly Vector4 RowBadgeInk=new(41/255f,17/255f,1/255f,1);
-	private Entity healthTrack,healthFill,weaponSocket,coinsText,levelUpPanel,vitalsPanel,playerNameText;
+	private Entity healthTrack,healthFill,weaponSocket,coinsText,vitalsPanel,playerNameText;
 	private void Skin(Entity entity,bool button=false,string label="")
 	{
 		Entity shadow=hudWidgets.Own(Ui.CreateImage(canvas)),trim=hudWidgets.Own(Ui.CreateImage(canvas)),body=hudWidgets.Own(Ui.CreateImage(canvas));

@@ -19,7 +19,7 @@ static bool Overlap(Vector4 a,Vector4 b)=>a.Z>0&&a.W>0&&b.Z>0&&b.W>0&&a.X<b.X+b.
 foreach(Vector2 size in new[]{new Vector2(416,234),new Vector2(574,323),new Vector2(834,469),new Vector2(1280,720)})foreach(bool detail in new[]{false,true})
 {
  var layout=StationRecipeLayout.Calculate(size.X,size.Y,detail);Check(layout.Font>=12&&layout.BodyRows>=1,"readable actual supported canvas");
- Check(layout.Panel.W<=MathF.Min(layout.Compact ? 260 : 360,size.Y-24),"V2 content cap removes unused full-height sheet");
+ Check(layout.Panel.W<=MathF.Min(layout.Compact ? 260 : 470,size.Y-24),"V2 content cap removes unused full-height sheet");
  if(size.X==834&&detail)Check(layout.BodyRows>=6,"current six requirement lines fit compact detail");if(size.X==1280)Check(layout.BodyRows>=7,"normal detail fits requirements plus new status");
  foreach(Vector4 rect in new[]{layout.Title,layout.Close,layout.Body,layout.Back,layout.Craft,layout.Previous,layout.Page,layout.Next})if(rect.Z>0&&rect.W>0)Check(Inside(rect,layout.Panel),"visible controls contained");
  Check(!Overlap(layout.Body,layout.Craft)&&!Overlap(layout.Body,layout.Previous)&&!Overlap(layout.Close,layout.Title),"text/actions never overlap");

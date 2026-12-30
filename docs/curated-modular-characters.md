@@ -16,7 +16,7 @@ families: the actual free content is narrower.
 | https://quaternius.itch.io/universal-base-characters | 15861669 | Superhero male/female, six hair/beard styles and brows |
 | https://quaternius.itch.io/modular-character-outfits-fantasy | 16289385 | Regular adult Peasant/Ranger male/female; two colorways each |
 | https://quaternius.itch.io/universal-animation-library | 17958403 | Standard non-root-motion animation library |
-| https://quaternius.itch.io/universal-animation-library-2 | 17958478 | Standard non-root-motion library; TreeChopping_Loop |
+| https://quaternius.itch.io/universal-animation-library-2 | 17958478 | Standard non-root-motion library; no clip is used now |
 
 The full source identities, archive SHA256s, per-file SHA256s and sizes are in
 `third_party/quaternius/source/source-manifest.json`. Original license notices
@@ -163,15 +163,17 @@ is added to the Quaternius rig.
 | Idle | Idle_Loop | UAL1 |
 | Walk | Walk_Loop | UAL1 |
 | Run | Jog_Fwd_Loop | UAL1 |
-| Chop | TreeChopping_Loop | UAL2 |
-| Mine | Pickaxing | KayKit Character Animations |
+| Chop, Mine, Hammer, Fish | Original | `tools/work_motion.py` |
 | Attack | Sword_Attack | UAL1 |
 | Hit | Hit_Chest | UAL1 |
 | Work | Working_A | KayKit Character Animations |
-| Hammer | Hammering | KayKit Character Animations |
 | Death | Death01 | UAL1 |
 
-All ten are distinct source motions. The adapter samples at approximately 30Hz,
+The four work swings are our own. Each is an arc for the tool, and the arms, torso
+and planted legs are solved to it, so both hands stay on the haft and the cutting
+edge leads the strike. Tools sit in the palm with the edge facing away from the elbow.
+
+The rest are distinct source motions. The adapter samples at approximately 30Hz,
 transfers anatomical world-space rotational deltas from each source rest pose,
 recovers canonical local rotations, retains canonical bone lengths and transfers
 scaled vertical root/pelvis displacement. Root/pelvis lateral translation is

@@ -1,9 +1,11 @@
 # Backpack controls
 
 The backpack has28 persistent slots. Empty spaces stay empty when you use an item;
-new items fill the first available space. Coins share one stack. Positions are saved
+new items fill the first available space. Coins, arrows, shafts and arrowheads stack. Positions are saved
 with your character on the dedicated server and restored across both clients.
 
+- Close the backpack with its cross, the bag button or B, and open it the same way.
+  The game remembers the choice on this device. Gear and the shop still bring it up.
 - Click and release an item to equip, eat or select Use.
 - Hold and move at least6 pixels to drag. A floating icon follows the pointer,
   the source dims and a valid destination highlights.
@@ -12,12 +14,14 @@ with your character on the dedicated server and restored across both clients.
   ownership and Combat requirements. A previous weapon returns to the source slot.
 - Drag equipped gear into an empty slot to remove it.
 - Drag a backpack item over the game world and release to drop it at your
-  character's feet. This drops one physical item, or the whole coin stack.
+  character's feet. This drops one physical item, or the whole stack.
   The floating icon says Drop before release. The server validates the source
-  slot and owns the resulting shared ground item; click it to pick it up again.
+  slot and owns the resulting shared ground item; click it to pick it up again. A world holds 256 dropped piles;
+  after that the oldest one makes room for each new drop.
 - Release over an invalid HUD area or outside the canvas, press Escape, or right-click to cancel.
   Switching tabs, resizing, disconnecting or a changed source also cancels safely.
-- Right-click for Use, Drop and Examine. Equipped gear must first return to the
+- Use an item on another one to craft from the bag, such as a knife on logs or a tinderbox on logs.
+- Right-click for Craft, Use, Drop and Examine. Equipped gear must first return to the
   backpack before it can be dropped.
 
 Short clicks act on release, so dragging cannot accidentally eat food or equip an

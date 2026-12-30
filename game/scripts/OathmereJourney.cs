@@ -33,7 +33,7 @@ public sealed partial class OathmereClient
 	private JourneyGoal CurrentJourney()=>TrackedLocalJourney() ?? MainJourney();
 	private JourneyGoal MainJourney()
 	{
-		bool Blade(string item)=>item is "copper_sword" or "tempered_sword" or "warden_blade";
+		bool Blade(string item)=>item is "copper_sword" or "copper_mace" or "copper_dagger" or "iron_sword" or "iron_mace" or "iron_dagger" or "steel_sword" or "steel_mace" or "steel_dagger" or "tempered_sword" or "warden_blade";
 		bool owned=Blade(EquippedWeapon);foreach(var item in inventory)if(Blade(item.Key) && item.Value>0)owned=true;
 		bool questBlade=AdventureStage==1 ? CopperSwords>0 || EquippedWeapon=="copper_sword" : owned;
 		int supplies=AdventureStage==2 && !WardenCombatNearby && CurrentAction!="attack" ? Bread : 2;
@@ -54,7 +54,7 @@ public sealed partial class OathmereClient
 	}
 	private void ShowJourneyOnMap()
 	{
-		if(CurrentJourney().Destination=="bag"){SetSkillsOpen(false);BackpackOpen=true;commandNotice.Show(CurrentJourney().Instruction);return;}
+		if(CurrentJourney().Destination=="bag"){SetSkillsOpen(false);BackpackOpen=true;SetBackpackClosed(false);commandNotice.Show(CurrentJourney().Instruction);return;}
 		if(!TryJourneyDestination(out Vector2 point,out string title))return;SetMapExpanded(true);SelectMapDestination(point);MapSelectionName=MapInspection=title;atlasView?.Focus(point,VillageMapLayout.Calculate(HudWidth,HudHeight,true).Viewport,3);
 	}
 	private bool JournalInputActive=>JournalOpen && !DialogueOpen && !AppearanceOpen && !SuppliesOpen && !MapExpanded && !SessionOpen && !ContextOpen;

@@ -6,7 +6,7 @@ using AetherCore;
 public sealed partial class OathmereClient
 {
 	public bool RunEnabled,Running;
-	public int RunEnergy=100,ActionTarget,ActionProgressTicks,ActionTotalTicks;
+	public int RunEnergy=100,ActionTarget,ActionProgressTicks,ActionTotalTicks,ActionRemaining;
 	public string ActionPhase="idle",ActionName="",ActivityFeedback="",EarnedFeedback="";
 	public float ActivityProgress,RunToggleX,RunToggleY,ActivityX,ActivityY,ActivityWidth,ActivityHeight;
 	private Entity activityPanel,activityIcon,activityTitle,activityDetail,activityTrack,activityFill,activityReceipt,runToggle,runEnergyText,activityStop,activityProgressText;
@@ -24,11 +24,17 @@ public sealed partial class OathmereClient
 			if(ActionPhase!="approaching")return false;
 			if(resourcesById.ContainsKey(ActionTarget))return true;
 			foreach(Station station in stations)if(station.Id==ActionTarget)return true;
-			return false;
+			return fires.ContainsKey(ActionTarget);
 		}
 	}
-	private bool ActivityExpanded=>!Connected || WardenCombatNearby && WardenAttackPhase!="idle" || ActivityWorking || LevelUpFeedback.Length>0 || RecoveryFeedback.Length>0 || receiptNotice.TextFor("").Length>0 || Health>0 && HudLayout.HealthFill(Health,MaxHealth)<=.25f;
-	private bool ActivityBrief=>!ActivityWorking || !Connected || WardenCombatNearby && WardenAttackPhase!="idle" || LevelUpFeedback.Length>0 || RecoveryFeedback.Length>0 || Health>0 && HudLayout.HealthFill(Health,MaxHealth)<=.25f;
+	private string ActionYield()
+	{
+		if(CurrentAction=="gather")return resourcesById.TryGetValue(ActionTarget,out Resource? resource) ? resource.Yield : "";
+		if(CurrentAction is "interact" or "work")foreach(StationRecipe recipe in stationRecipeCatalog)if((recipe.Target==ActionTarget || recipe.Target==605 && fires.ContainsKey(ActionTarget)) && recipe.Name==ActionName)return recipe.Picture;
+		return "";
+	}
+	private bool ActivityExpanded=>!Connected || WardenCombatNearby && WardenAttackPhase!="idle" || ActivityWorking || RecoveryFeedback.Length>0 || receiptNotice.TextFor("").Length>0 || Health>0 && HudLayout.HealthFill(Health,MaxHealth)<=.25f;
+	private bool ActivityBrief=>!ActivityWorking || !Connected || WardenCombatNearby && WardenAttackPhase!="idle" || RecoveryFeedback.Length>0 || Health>0 && HudLayout.HealthFill(Health,MaxHealth)<=.25f;
 	private ActivityLayout CurrentActivityLayout()
 	{
 		ActivityLayout layout=ActivityUiLogic.Calculate(HudLayout.Calculate(HudWidth,HudHeight),ActivityExpanded,ActivityBrief,StopAvailable);
@@ -96,14 +102,14 @@ public sealed partial class OathmereClient
 	{
 		if(root.TryGetProperty("movement",out JsonElement movement)) {RunEnabled=movement.GetProperty("runEnabled").GetBoolean();RunEnergy=Integer(movement,"energy");Running=movement.GetProperty("running").GetBoolean();}
 		else {RunEnabled=Running=false;RunEnergy=100;}
-		if(root.TryGetProperty("action",out JsonElement action)) {ActionTarget=Integer(action,"target");ActionName=Text(action,"name");ActionPhase=Text(action,"phase");ActionProgressTicks=Integer(action,"progressTicks");ActionTotalTicks=Integer(action,"totalTicks");}
-		else {ActionTarget=ActionProgressTicks=ActionTotalTicks=0;ActionName="";ActionPhase="idle";}
+		if(root.TryGetProperty("action",out JsonElement action)) {ActionTarget=Integer(action,"target");ActionName=Text(action,"name");ActionPhase=Text(action,"phase");ActionProgressTicks=Integer(action,"progressTicks");ActionTotalTicks=Integer(action,"totalTicks");ActionRemaining=Integer(action,"remaining");}
+		else {ActionTarget=ActionProgressTicks=ActionTotalTicks=ActionRemaining=0;ActionName="";ActionPhase="idle";}
 		string receipt=activityReceipts.Observe(inventory,skillXp);if(receipt.Length>0) receiptNotice.Show(receipt);
 		xpPill.Observe(skillXp);
 	}
 	private void ResetActivityHud()
 	{
-		RunEnabled=Running=false;RunEnergy=100;ActionTarget=ActionProgressTicks=ActionTotalTicks=0;ActionPhase="idle";ActionName=ActivityFeedback=EarnedFeedback="";ActivityProgress=0;activityReceipts.Reset();receiptNotice.Clear();xpPill.Reset();
+		RunEnabled=Running=false;RunEnergy=100;ActionTarget=ActionProgressTicks=ActionTotalTicks=ActionRemaining=0;ActionPhase="idle";ActionName=ActivityFeedback=EarnedFeedback="";ActivityProgress=0;activityReceipts.Reset();receiptNotice.Clear();xpPill.Reset();
 	}
 	private void UpdateActivityHud()
 	{
@@ -116,17 +122,13 @@ public sealed partial class OathmereClient
 		ActivityProgress=Connected ? ActivityUiLogic.Progress(ActionPhase,ActionProgressTicks,ActionTotalTicks) : 0;
 		bool active=expanded && layout.Progress.Z>0 && layout.Progress.W>0 && Connected && ActionPhase=="active" && ActionTotalTicks>0 && CurrentAction is "gather" or "work" or "interact";activityTrack.SetActive(active);activityFill.SetActive(active);
 		Place(activityFill,Vector2.Zero,layout.Progress.X,layout.Progress.Y,layout.Progress.Z*ActivityProgress,layout.Progress.W);
-		string heading=Connected ? ActivityUiLogic.Heading(ActionPhase,CurrentAction,ActionName,ActionTarget) : AutoReconnectPending ? "RECONNECTING" : "OFFLINE",detail=!Connected ? AutoReconnectPending ? "Returning to your saved character..." : "Open Connection to return" : ActionPhase=="idle" ? ActivityUiLogic.MovementText(RunEnabled,RunEnergy,Running) : ActivityUiLogic.Detail(ActionName,ActionTarget,CurrentAction);
+		string heading=Connected ? ActivityUiLogic.Heading(ActionPhase,CurrentAction,resourcesById.TryGetValue(ActionTarget,out Resource? gathered) ? gathered.Kind : "",ActionTarget) : AutoReconnectPending ? "RECONNECTING" : "OFFLINE",detail=!Connected ? AutoReconnectPending ? "Returning to your saved character..." : "Open Connection to return" : ActionPhase=="idle" ? ActivityUiLogic.MovementText(RunEnabled,RunEnergy,Running) : ActivityUiLogic.Detail(ActionName,CurrentAction,ItemName(ActionYield()));
 		bool danger=Connected && Health>0 && HudLayout.HealthFill(Health,MaxHealth)<=.25f;
 		if(Connected && ActionPhase=="idle"){heading="MOVEMENT";}
-		string receipt=receiptNotice.TextFor("").Replace("Woodcutting","Wood").Replace("Smithing","Smith").Replace("Mining","Mine");
+		string receipt=receiptNotice.TextFor("").Replace("Woodcutting","Wood").Replace("Smithing","Smith").Replace("Mining","Mine").Replace("Leatherworking","Leather");
 		if(!ActivityWorking && receipt.Length>0){heading="GAINED";detail=receipt;}
 		if(RecoveryFeedback.Length>0 && !danger){heading="RECOVERED";detail="Back in Willowmere / belongings kept";}
 		if(danger){heading="LOW HEALTH";detail=Bread>0 ? "Eat bread from your bag to heal" : "Buy bread at the village bakery";}
-		if(LevelUpFeedback.Length>0 && RecoveryFeedback.Length==0 && !danger)
-		{
-			heading="LEVEL UP";detail=LevelUpFeedback.Replace("Level up! ","");if(detail.Length>48) {int split=detail.IndexOf(" / ",StringComparison.Ordinal);detail=(split>=0 ? detail[..split] : "New skill level")+" / See Skills";}
-		}
 		bool slam=WardenCombatNearby && WardenAttackPhase=="windup",opening=WardenCombatNearby && WardenAttackPhase=="recovery";
 		if(slam)
 		{
@@ -137,9 +139,9 @@ public sealed partial class OathmereClient
 		if(tiny && opening)heading="OPENING";
 		Ui.SetText(activityTitle,heading);Ui.SetText(activityDetail,detail);ActivityFeedback=heading+" / "+detail;
 		Ui.SetTextColor(activityTitle,slam && WardenLocalThreat || danger && !opening ? HudTheme.Error : Gold);
-		if(expanded && layout.Icon.Z>0 && layout.Icon.W>0)SetIcon(activityIcon,ActivityUiLogic.IconFor(ActionName,ActionTarget));else activityIcon.SetActive(false);
+		if(expanded && layout.Icon.Z>0 && layout.Icon.W>0)SetIcon(activityIcon,ActivityUiLogic.IconFor(CurrentAction,ActionTarget,ActionYield(),EquippedWeapon));else activityIcon.SetActive(false);
 		EarnedFeedback=RecoveryFeedback.Length>0 ? RecoveryFeedback : receiptNotice.TextFor("");Ui.SetText(activityReceipt,ActivityBrief ? "" : receipt);activityReceipt.SetActive(expanded && layout.Receipt.Z>0 && layout.Receipt.W>0 && receipt.Length>0);
-		Ui.SetText(activityProgressText,active ? $"{ActivityProgress*100:0}% / repeats while supplied" : ActionPhase=="approaching" ? "Approaching target" : "");
+		Ui.SetText(activityProgressText,active ? ActivityUiLogic.OrderText(CurrentAction,ActivityProgress,ActionRemaining) : ActionPhase=="approaching" ? "Approaching target" : "");
 		activityProgressText.SetActive(expanded && layout.ProgressLabel.Z>0 && layout.ProgressLabel.W>0 && (active || ActionPhase=="approaching"));
 		// The run toggle is the minimap's run gem, which draws the energy and caption itself.
 		Ui.SetText(runEnergyText,$"Energy {RunEnergy}%");

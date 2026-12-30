@@ -96,7 +96,7 @@ public sealed partial class OathmereClient
 		// Hovering a worn piece shows RsGear's card from real item data; it never takes the slot's own clicks or outlives a drag.
 		itemCatalog["ranger_hood"]=new ItemInfo{Id="ranger_hood",Name="Ranger hood",Description="A light hood for long walks.",Defense=1,Value=8,Weight=.5f,EquipmentSlot="head"};
 		int sent=connection.Sent.Count;Input.MousePosition=new(HeadSlotX,HeadSlotY);inventoryUiClock=0;UpdateTooltip();inventoryUiClock=1;UpdateTooltip();
-		Check(GearCard=="Ranger hood|WORN - DEFENSE 1" && cardPanel.ActiveInHierarchy && !tooltipPanel.ActiveInHierarchy,"worn hover shows the gear card instead of the plain tooltip");
+		Check(GearCard=="Ranger hood|WORN - BLOCK 1%" && cardPanel.ActiveInHierarchy && !tooltipPanel.ActiveInHierarchy,"worn hover shows the gear card instead of the plain tooltip");
 		Check(Ui.TextValues[cardFooter.Id]=="Value 8 coins / Weight 0.5" && Ui.TextValues[cardText.Id]=="A light hood for long walks.","card keeps the tooltip's description, value and weight");
 		Input.Right=true;HandleWardrobeInput();Input.Right=false;Check(ContextOpen && connection.Sent.Count==sent,"right-click under the card still opens the slot's menu");CloseContext();
 		Input.Left=Input.Held=true;HandleWardrobeInput();Input.Left=false;UpdateTooltip();Check(inventoryGesture.Active && GearCard=="" && !cardPanel.ActiveInHierarchy,"a press on the slot starts its drag and hides the card");

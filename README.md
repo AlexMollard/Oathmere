@@ -21,13 +21,13 @@ Willowmere with belongings kept, a brief recovery cue and the shared village HUD
 - **Find your company.** Talk nearby, across the world or in a four-player party.
   Greet and invite other travellers, follow companion map markers and share
   Warden credit. See [playing together](docs/gameplay/social-world.md).
-- **Work your way up.** Train Woodcutting, Mining, Smithing and Combat. Unlock
-  faster gathering, double yields, tempered swords, warden blades and artisan orders.
+- **Work your way up.** Train seven skills from felling and fishing to smithing and
+  combat. Mine copper, iron and coal, cure hides, and forge or stitch full sets of gear.
 - **Help the village.** Help Elowen, smelt ore, forge a blade, prepare food and
   defeat the Mire Warden. Return for rewards and repeatable supply work. See the
   [starter adventure](docs/gameplay/a-light-in-the-mire.md).
-- **Make your character yours.** Arrange a persistent backpack, equip weapons
-  and Ranger armor, and choose your appearance. See [backpack controls](docs/backpack-controls.md)
+- **Make your character yours.** Arrange a persistent backpack, equip metal
+  or leather gear across eight slots, and choose your appearance. See [backpack controls](docs/backpack-controls.md)
   and [gear and appearance](docs/gameplay/armor-and-appearance.md).
 - **Walk straight inside.** Cross a doorway and the roof hides, revealing
   furniture, residents and workstations without a map transition. See

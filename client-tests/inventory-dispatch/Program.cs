@@ -17,6 +17,7 @@ new OathmereClient().CheckReferenceViewportDispatch();
 new OathmereClient().CheckApprovedMenuOverflow();
 new OathmereClient().CheckCompactModalVisibility();
 new OathmereClient().CheckStationRecipeDispatch();
+new OathmereClient().CheckLevelUps();
 new OathmereClient().CheckContextKeyboardDispatch();
 new OathmereClient().CheckEmberBackpack();
 new OathmereClient().CheckEmberContextMenu();
@@ -51,7 +52,7 @@ public sealed partial class OathmereClient
 			Check(connection.Sent.Count==before+1 && connection.Sent[^1].Contains("\"reorder\""),"scaled inventory drag dispatches one authoritative reorder");
 			OpenContext("Logs",new(){new("Examine","examine","log")});
 			Check(ContextX==contextRect.X*HudScale && ContextWidth==contextRect.Z*HudScale && ContextHeaderHeight==contextHeaderHeight*HudScale,"context public geometry remains physical while custom row math remains logical");
-			CloseContext();GearOpen=true;Vector4 gear=wardrobeLayout.Doll(2);Input.MousePosition=HudScreen(new Vector2(gear.X+gear.Z/2,gear.Y+gear.W/2));
+			CloseContext();GearOpen=true;Vector4 gear=wardrobeLayout.Doll(WardrobeLayout.BodyPlace);Input.MousePosition=HudScreen(new Vector2(gear.X+gear.Z/2,gear.Y+gear.W/2));
 			Check(EquipmentSlotUnderPointer()=="body","scaled wardrobe hit testing uses logical pointer");GearOpen=false;
 		}
 		Ui.CanvasPhysicalSize=new(1280,720);Ui.DisplayScale=1;RefreshHudViewport();RefreshHudViewport();
@@ -61,7 +62,7 @@ public sealed partial class OathmereClient
 		RefreshHudViewport();Check(!hudViewportChanged && !contextClosedForResize,"density-adjusted layout stabilizes on the following input frame");
 		Ui.DisplayScale=.75f;Ui.CanvasPhysicalSize=new(480,270);RefreshHudViewport();
 		Check(HudScale==.75f && HudWidth==640 && HudHeight==360 && Ui.GetCanvasScale(canvas)==.75f,"fractional density uses reference mode even below one");
-		Ui.CanvasPhysicalSize=new(1280,720);RefreshHudViewport();RefreshHudViewport();
+		Ui.CanvasPhysicalSize=new(2560,1440);RefreshHudViewport();RefreshHudViewport();
 		inventoryGesture.Begin(0,"log",false,new(1,1));Ui.DisplayScale=1;RefreshHudViewport();
 		Check(!hudViewportChanged && inventoryGesture.Active,"density changes that leave effective layout unchanged do not cancel gestures");
 		CancelInventoryGesture(false);Ui.DisplayScale=1;
@@ -94,31 +95,35 @@ public sealed partial class OathmereClient
 		Connected=false;SendItemCommand("drop","log",1);SendWorkCommand(602,"tempered_sword");
 		if(conversationCancellations!=2) throw new Exception("unsent commands do not change visual intent");
 	}
+	private void ReadShippedSkills()
+	{
+		using var world=JsonDocument.Parse(File.ReadAllText(Path.GetFullPath(Path.Combine(AppContext.BaseDirectory,"../../../../../game/assets/world/world.json"))));ReadSkillsWorld(world.RootElement);
+	}
 	public void CheckActivityInputs()
 	{
 		static void Check(bool ok,string why) {if(!ok) throw new Exception(why);}
 		Connected=itemHudReady=true;HudWidth=1136;HudHeight=639;connection=new();
-		BuildSkillsHud();BuildActivityHud();LayoutSkillsHud();
+		BuildSkillsHud();BuildActivityHud();LayoutSkillsHud();ReadShippedSkills();
 		Ui.Activated=runToggle.Id;Check(HandleActivityInput(),"actual Run button consumes input");Ui.Activated=null;
 		Check(connection.Sent.Count==1 && !RunEnabled,"Run toggle dispatches one intent without prediction");
 		using(var packet=JsonDocument.Parse(connection.Sent[0])) {var p=packet.RootElement;Check(p.GetProperty("type").GetString()=="run" && p.GetProperty("enabled").GetBoolean() && p.EnumerateObject().Count()==4,"actual Run button emits exact boolean command");}
-		using(var snapshot=JsonDocument.Parse("{\"movement\":{\"runEnabled\":true,\"energy\":80,\"running\":false},\"action\":{\"target\":1,\"name\":\"Willow tree\",\"phase\":\"active\",\"progressTicks\":10,\"totalTicks\":20}}")) ReadActivitySnapshot(snapshot.RootElement);
+		using(var snapshot=JsonDocument.Parse("{\"movement\":{\"runEnabled\":true,\"energy\":80,\"running\":false},\"action\":{\"target\":1,\"name\":\"Willow tree\",\"phase\":\"active\",\"progressTicks\":10,\"totalTicks\":20,\"remaining\":0}}")) ReadActivitySnapshot(snapshot.RootElement);
 		CurrentAction="gather";UpdateActivityHud();Check(RunEnabled && RunEnergy==80 && ActivityProgress==.5f && ActivityFeedback.Contains("WOODCUTTING"),"activity presents accepted server state and real progress");
 		SetSkillsOpen(true);int commands=connection.Sent.Count;
 		SkillPanelLayout skillPanels=SkillPanelLayout.Calculate(HudLayout.Calculate(HudWidth,HudHeight));
-		Vector4 smith=skillPanels.SkillTile(2);Input.MousePosition=new(smith.X+4,smith.Y+4);Input.Left=true;HandleItemInput();Input.Left=false;UpdateSkillsHud();
-		Check(SelectedSkill=="smithing" && SkillGuideText.Contains("Copper swords"),"actual skill tile opens its level guide");
+		Vector4 smith=skillPanels.SkillTile(SkillUiLogic.Smithing);Input.MousePosition=new(smith.X+4,smith.Y+4);Input.Left=true;HandleItemInput();Input.Left=false;UpdateSkillsHud();
+		Check(SelectedSkill=="smithing" && SkillGuideText.Contains("L1  Copper sword") && !SkillGuideText.Contains("L20"),"actual skill tile opens its level guide");
 		// The Next band is a real band tile under the pointer, published for the routes
 		for(int i=1;i<SkillGuidePages;i++) {Input.MousePosition=new(SkillGuideNextX/HudScale,SkillGuideNextY/HudScale);Input.Left=true;HandleItemInput();Input.Left=false;UpdateSkillsHud();}
-		Check(SkillGuidePage==1 && SkillGuideText.Contains("L20") && connection.Sent.Count==commands,"actual band tiles reach level20 without world intents");
-		Vector4 locked=skillPanels.Tile(4);Input.MousePosition=new(locked.X+4,locked.Y+4);Input.Left=true;HandleItemInput();Input.Left=false;UpdateSkillsHud();
-		Check(SkillSelectedLevel==15 && SkillSelectedState=="Locked" && SkillSelectedName=="Training / no added ability" && connection.Sent.Count==commands,"a level tile selects locally and shows its real label and lock state");
-		skillXp[2]=9500;Input.MousePosition=new(smith.X+4,smith.Y+4);Input.Left=true;HandleItemInput();Input.Left=false;UpdateSkillsHud();
-		Check(SkillGuidePage==SkillPanelLayout.PageForLevel(20,SkillPanelLayout.GuideRows) && SkillSelectedLevel==0,"choosing a trained skill opens its current level page");
+		Check(SkillGuidePage==4 && SkillGuideText=="" && connection.Sent.Count==commands,"actual band tiles reach level 50 without world intents");
+		SkillGuidePage=1;UpdateSkillsHud();int inBand=OpenBand().Count;Vector4 locked=skillPanels.Tile(4,inBand);Input.MousePosition=new(locked.X+4,locked.Y+4);Input.Left=true;HandleItemInput();Input.Left=false;UpdateSkillsHud();
+		Check(SkillPick==4 && SkillSelectedLevel>10 && SkillSelectedState=="Locked" && SkillSelectedName==OpenBand()[4].Label && connection.Sent.Count==commands,"an unlock tile selects locally and shows its real name and lock state");
+		skillXp[SkillUiLogic.Smithing]=9500;Input.MousePosition=new(smith.X+4,smith.Y+4);Input.Left=true;HandleItemInput();Input.Left=false;UpdateSkillsHud();
+		Check(SkillGuidePage==SkillPanelLayout.PageForLevel(20,SkillPanelLayout.BandLevels) && SkillPick==-1,"choosing a trained skill opens its current level page");
 		Vector4 detail=skillPanels.Detail;Input.MousePosition=new(detail.X+20,detail.Y+20);Input.ScrollDelta=new(0,1);int oldPage=SkillGuidePage;HandleItemInput();Input.ScrollDelta=Vector2.Zero;
 		Check(SkillGuidePage==oldPage-1 && connection.Sent.Count==commands,"scrolling the level guide pages locally without a gameplay command");
-		UpdateSkillsHud();Vector4 earned=skillPanels.Tile(1);Input.MousePosition=new(earned.X+4,earned.Y+4);Input.Left=true;HandleItemInput();Input.Left=false;UpdateSkillsHud();
-		Check(SkillSelectedLevel==2 && SkillSelectedState=="Unlocked" && SkillSelectedName=="Tempered sword","an earned level tile reads Unlocked with its real label");
+		UpdateSkillsHud();Vector4 earned=skillPanels.Tile(1,OpenBand().Count);Input.MousePosition=new(earned.X+4,earned.Y+4);Input.Left=true;HandleItemInput();Input.Left=false;UpdateSkillsHud();
+		Check(SkillPick==1 && SkillSelectedState=="Unlocked" && SkillSelectedName==OpenBand()[1].Label,"an earned unlock reads Unlocked with its real name");
 		ResetActivityHud();Check(!RunEnabled && EarnedFeedback=="" && ActivityProgress==0,"reconnect resets receipt and activity state");
 		Health=17;MaxHealth=100;Bread=1;UpdateActivityHud();Check(ActivityFeedback.Contains("LOW HEALTH") && ActivityFeedback.Contains("Eat bread"),"low health gives an actionable food cue when bread is available");
 		Bread=0;UpdateActivityHud();Check(ActivityFeedback.Contains("bakery") && !ActivityFeedback.Contains("Eat bread"),"no-food health cue does not imply food is available");
@@ -244,10 +249,9 @@ public sealed partial class OathmereClient
 		Ui.Editing=true;Input.K=true;HandleItemInput();Check(!SkillsOpen,"K does not open from bag during text capture");Ui.Editing=false;Input.K=false;
 		stations.Add(new(){Id=602,Name="Anvil"});hoverTarget=602;
 		using(var world=JsonDocument.Parse(File.ReadAllText(Path.GetFullPath(Path.Combine(AppContext.BaseDirectory,"../../../../../game/assets/world/world.json"))))) ReadSkillsWorld(world.RootElement);
-		OpenWorldMenu();Check(contextActions[1].Label.Contains("Smithing 2") && contextActions[2].Label.Contains("Smithing 5"),"locked specialty recipes are inspectable after primary action");
-		Input.MousePosition=new(ContextX+30,ContextY+ContextHeaderHeight+ContextRowHeight*1.5f);Input.Left=true;HandleItemInput();Input.Left=false;
-		Check(connection.Sent.Count==sent+1,"real specialty row sends exactly once");
-		using(var work=JsonDocument.Parse(connection.Sent[^1])) {var root=work.RootElement;Check(root.EnumerateObject().Count()==5 && root.GetProperty("type").GetString()=="work" && root.GetProperty("target").GetInt32()==602 && root.GetProperty("recipe").GetString()=="tempered_sword","actual specialty dispatch has exact authoritative work contract");}
+		OpenWorldMenu();Check(contextActions[0].Command=="recipes" && contextActions[0].Label=="Forge" && !contextActions.Any(a=>a.Command is "work" or "interact"),"a workbench menu opens its recipe window instead of listing forty recipes");
+		Input.MousePosition=new(ContextX+30,ContextY+ContextHeaderHeight+ContextRowHeight*.5f);Input.Left=true;HandleItemInput();Input.Left=false;
+		Check(RecipeOpen && RecipeStation==602 && connection.Sent.Count==sent,"the menu row opens the forge without a command");CloseStationRecipes();
 		groundAvailable=interactionRayAvailable=true;hoverTarget=-1;minBounds=new(-40,-40);maxBounds=new(40,40);
 		scenery.Add(new(){Id=50001,Name="Bank stone",Kind="scenery",Bounds=new(-1,-1,1,1)});
 		OpenWorldMenu();Check(ContextTitle=="Bank stone" && contextActions.Count(a=>a.Command=="move")==1,"scenery menu keeps one explicit ground walk action");
@@ -260,9 +264,14 @@ public sealed partial class OathmereClient
 		resources.Add(new(){Id=10000,Kind="tree",Name="Woodland tree",Description="Mature timber, ready to cut.",Available=true});hoverTarget=10000;
 		OpenWorldMenu();Check(ContextTitle=="Woodland tree" && contextActions.Any(a=>a.Command=="gather" && a.Target==10000) && contextActions.Any(a=>a.Command=="world-examine"),"every promoted tree offers named Chop and Examine actions");CloseContext();resources.Clear();
 	}
-	private sealed class Actor {public string Name="";public Vector3 Target;public Entity Entity;}
+	private sealed class Actor {public string Name="";public Vector3 Target;public Entity Entity,Arrow;}
+	private Actor? CombatActor(ulong id)=>null;
+	private static class terrainSurface{public static float Height(float x,float z)=>0;}
 	private bool TryResident(int id,[System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out Actor? resident)=>residents.TryGetValue(id,out resident);
-	private sealed class Resource {public int Id;public string Kind="",Name="Tree",Description="Useful timber.";public bool Available,Depleted,CanopyHidden;public Vector3 Position;public float PickHalfX=.9f,PickHalfZ=.9f,PickHeight=1.5f,TrunkHalfX=.55f,TrunkHalfZ=.55f,TrunkHeight=2;}
+	private sealed class Resource {public int Id;public string Kind="",Name="Tree",Description="Useful timber.",Yield="log";public bool Available,Depleted,CanopyHidden;public Vector3 Position;public float PickHalfX=.9f,PickHalfZ=.9f,PickHeight=1.5f,TrunkHalfX=.55f,TrunkHalfZ=.55f,TrunkHeight=2;}
+	private static string GatherVerb(string kind)=>kind switch {"tree"=>"Chop","fish"=>"Fish",_=>"Mine"};
+	private static string SpentText(string kind)=>"Regrowing...";
+	private static bool DescribeFoe(int id,out string title,out string description,out bool alive){title=description="";alive=false;return false;}
 	private sealed class Station {public int Id;public string Name="",Description="";}
 	private readonly List<Resource> resources=new();private readonly Dictionary<int,Resource> resourcesById=new();private readonly List<Station> stations=new();private readonly Dictionary<int,Actor> actors=new();
 	private int InsideHouseId;
@@ -288,7 +297,7 @@ public sealed partial class OathmereClient
 	private static readonly Vector4 NearSpeaker=new(207/255f,194/255f,179/255f,1);
 	private float WardenAttackRemaining,SocialChatCanvasExtraHeight;
 	private Vector2 minBounds,maxBounds;
-	private Entity canvas,statsPanel,journalText,healthText,questText,inventoryText,hoverText,nameBox,coinsText,levelUpPanel;
+	private Entity canvas,statsPanel,journalText,healthText,questText,inventoryText,hoverText,nameBox,coinsText;
 	private string JournalObjective="",CurrentAction="idle",RecoveryFeedback="";
 	private int Health=100,MaxHealth=100,Bread,AdventureStage,ContractsCompleted;
 	private static void BuildPlayerHeader(){}
@@ -338,11 +347,12 @@ public sealed partial class OathmereClient
 	private static bool TryGround(Vector2 p,out Vector2 ground) {ground=default;return groundAvailable;}
 	private static bool interactionRayAvailable;
 	private static bool TryInteractionRay(out Vector3 origin,out Vector3 direction){origin=new(0,.1f,10);direction=-Vector3.UnitZ;return interactionRayAvailable;}
+	private static float TerrainDistance(Vector3 origin,Vector3 direction)=>float.PositiveInfinity;
 	private static float InteractionGroundHeight(float x,float z)=>0;
 	private void Pick(){hoverScenery=null;if(hoverTarget>0&&(resources.Any(value=>value.Id==hoverTarget)||stations.Any(value=>value.Id==hoverTarget)||hoverTarget==guideId||hoverTarget==slimeId||hoverTarget==wardenId||groundItems.ContainsKey(hoverTarget)))return;if(TryInteractionRay(out Vector3 origin,out Vector3 direction)&&TryPickWorldVolume(origin,direction,out WorldPick hit)){hoverScenery=hit.Scenery;hoverTarget=hit.Target;}}
 	// The other suites retain their existing external-world boundary. Recipe tests
 	// record the base request here; specialty requests use the linked real sender.
-	private void SendCommand(string t,int target=0,Vector2 ground=default){if(!(RecipeOpen||recordContextCommands) || !Connected || connection==null)return;CommandSequence=++sequence;string extra=t=="move" ? ",\"x\":"+ground.X.ToString(System.Globalization.CultureInfo.InvariantCulture)+",\"z\":"+ground.Y.ToString(System.Globalization.CultureInfo.InvariantCulture) : target>0 ? ",\"target\":"+target : "";connection.Send("{\"v\":1,\"type\":"+Quote(t)+",\"seq\":"+sequence+extra+"}");}
+	private void SendCommand(string t,int target=0,Vector2 ground=default,int count=1){if(!(RecipeOpen||recordContextCommands) || !Connected || connection==null)return;CommandSequence=++sequence;string extra=t=="move" ? ",\"x\":"+ground.X.ToString(System.Globalization.CultureInfo.InvariantCulture)+",\"z\":"+ground.Y.ToString(System.Globalization.CultureInfo.InvariantCulture) : target>0 ? ",\"target\":"+target+(count>1 ? ",\"count\":"+count : "") : "";connection.Send("{\"v\":1,\"type\":"+Quote(t)+",\"seq\":"+sequence+extra+"}");}
 	private int conversationCancellations;
 	private void CancelConversationFacing()=>conversationCancellations++;
 	private void Leave(string reason)=>throw new Exception(reason);
@@ -356,7 +366,7 @@ namespace AetherCore
 	public enum UiGradient {None,Linear,Radial}
 	public enum UiImageShape {Rect,Circle,Polygon,Ring}
 	public enum UiVAlign {Top,Middle,Bottom}
-	public record struct Entity(uint Id) {public string Name {get;set;}=""; public Vector3 Position {get;set;} public bool IsValid=>Id!=0;public bool ActiveInHierarchy=>IsValid&&Visibility.GetValueOrDefault(Id,true);public static readonly Dictionary<uint,bool> Visibility=new();public static readonly Dictionary<uint,List<Entity>> Children=new();public int ChildCount=>Children.TryGetValue(Id,out var children) ? children.Count : 0;public Entity GetChild(int index)=>Children[Id][index];public void SetActive(bool b){Visibility[Id]=b;}}
+	public record struct Entity(uint Id) {public string Name {get;set;}=""; public Vector3 Position {get;set;} public Vector3 EulerDegrees {get;set;} public void Destroy(){} public bool IsValid=>Id!=0;public bool ActiveInHierarchy=>IsValid&&Visibility.GetValueOrDefault(Id,true);public static readonly Dictionary<uint,bool> Visibility=new();public static readonly Dictionary<uint,List<Entity>> Children=new();public int ChildCount=>Children.TryGetValue(Id,out var children) ? children.Count : 0;public Entity GetChild(int index)=>Children[Id][index];public void SetActive(bool b){Visibility[Id]=b;}}
 	public static class World
 	{
 		public static readonly HashSet<uint> InvalidEntities=new();
@@ -380,6 +390,8 @@ namespace AetherCore
 		public static bool IsMouseReleased(MouseButton button)=>button==MouseButton.Left && Released;
 	}
 	public sealed class ServerConnection {public readonly List<string> Sent=new();public string LastError="";public bool Send(string packet){Sent.Add(packet);return true;}}
+	public static class Scene {public static Entity Instantiate(string prefab)=>new(Ui.NextId++);}
+	public static class Particles {public static void Burst(Entity entity,int count){}}
 	public sealed class WorldLabel {public void Track(Vector3 p,string text){}public void Destroy(){}}
 	public static class Camera
 	{

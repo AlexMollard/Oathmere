@@ -14,22 +14,23 @@ ModularAvatarManifest data=ModularAvatarManifest.Read(text) ?? throw new Excepti
 var parts=manifest.GetProperty("parts").EnumerateArray().ToArray();
 int checks=0;
 void Check(bool condition,string message){checks++;if(!condition)throw new Exception(message);}
-Check(parts.Length==52 && data.Parts.Count==48,"actual model has48 body parts and four legacy tools");
+Check(parts.Length==75 && data.Parts.Count==66,"actual model has 66 body parts and nine tools");
 using JsonDocument model=JsonDocument.Parse(File.ReadAllText(Path.Combine(folder,"OathmereAdultModular.gltf")));
 Animation.Names=model.RootElement.GetProperty("animations").EnumerateArray().Select(x=>x.GetProperty("name").GetString()!).ToArray();
-Check(Animation.Names.Length==11&&Animation.Names[10]=="UnarmedAttack"&&Animation.Names.Take(10).SequenceEqual(new[]{"Idle","Walk","Run","Chop","Mine","Attack","Hit","Work","Hammer","Death"}),"actual runtime model retains ten established motions and appends UnarmedAttack");
+Check(Animation.Names.Length==14&&Animation.Names[12]=="Shoot"&&Animation.Names[13]=="Kindle"&&Animation.Names[11]=="Fish"&&Animation.Names[10]=="UnarmedAttack"&&Animation.Names.Take(10).SequenceEqual(new[]{"Idle","Walk","Run","Chop","Mine","Attack","Hit","Work","Hammer","Death"}),"actual runtime model retains ten established motions and appends UnarmedAttack and Fish");
 
 Entity MakeActor(string prefab)
 {
     string document=File.ReadAllText(Path.Combine(repository,"game/assets/prefabs",prefab+".prefab.toml"));
     string[] names=Regex.Matches(document,"^name = '([^']+)'",RegexOptions.Multiline).Select(m=>m.Groups[1].Value).ToArray();
-    Check(names.Length==53 && names[0]==prefab,"actual prefab declares one root and52 unique children");
+    Check(names.Length==76 && names[0]==prefab,"actual prefab declares one root and 75 unique children");
     Entity actor=new(prefab);foreach(string name in names.Skip(1))actor.Children.Add(new(name));return actor;
 }
 bool Expected(JsonElement p,AvatarStyle style,int armor)
 {
-    int body=p.GetProperty("bodyType").GetInt32();if(body!=style.BodyType)return false;
     string name=p.GetProperty("name").GetString()!,outfit=p.GetProperty("outfit").GetString() ?? "";
+    if(outfit is "Plate" or "Leather" || p.GetProperty("slot").GetString()=="hands")return false;
+    int body=p.GetProperty("bodyType").GetInt32();if(body!=style.BodyType)return false;
     string slot=p.GetProperty("slot").GetString() ?? "";
     int bit=slot switch{"head"=>1,"body"=>2,"legs"=>4,"feet"=>8,_=>0};
     if(outfit=="Peasant")return (armor&bit)==0;
@@ -47,7 +48,7 @@ Dictionary<string,string> Gear(int armor)
 foreach(string prefab in new[]{"TravellerAnimated","GuideAnimated"})
 {
     Entity root=MakeActor(prefab);Entity unrelated=new("UnrelatedFixture");root.Children.Add(unrelated);
-    AvatarVisual visual=new(root,data);Check(visual.PartCount==48,"adapter discoversall actual body parts independently of prefab default");
+    AvatarVisual visual=new(root,data);Check(visual.PartCount==66,"adapter discoversall actual body parts independently of prefab default");
     var entities=root.Children.ToDictionary(x=>x.Name,StringComparer.Ordinal);
     CharacterAnimationVisual animation=new(root,data.BodyNames,visual.IsVisible);
     for(int body=0;body<2;body++)for(int hair=0;hair<6;hair++)for(int skin=0;skin<4;skin++)for(int clothing=0;clothing<2;clothing++)for(int armor=0;armor<16;armor++)
@@ -70,7 +71,7 @@ foreach(string prefab in new[]{"TravellerAnimated","GuideAnimated"})
             }
             else if(tint=="clothing")
             {
-                string outfit=part.GetProperty("outfit").GetString()!;
+                string outfit=part.GetProperty("outfit").GetString()!;if(outfit=="Plate")outfit="Peasant";
                 string texture=manifest.GetProperty("colorways").GetProperty(outfit)[clothing].GetString()!;
                 Check(entity.Texture==ModularAvatarManifest.Root+texture,"actual source colorway reaches correct outfit: "+name);
                 Check(File.Exists(Path.Combine(folder,texture)),"referenced clothing texture exists");
@@ -78,6 +79,15 @@ foreach(string prefab in new[]{"TravellerAnimated","GuideAnimated"})
         }
         Check(unrelated.Visible && unrelated.Color==Vector3.One && unrelated.Texture==null,"adapter does not change non-avatar scene children");
     }
+    var plate=new Dictionary<string,string>{["head"]="iron_helm",["body"]="copper_body",["hands"]="hound_gloves",["legs"]="hound_legs",["feet"]="iron_boots",["offhand"]="copper_shield",["trinket"]="iron_charm",["weapon"]="iron_mace"};
+    visual.Apply(new(0,0,0,0,0,true),plate);visual.Hold("ToolMace","iron_mace",false);
+    string Sheet(string name)=>ModularAvatarManifest.Root+manifest.GetProperty("gearSheets").GetProperty(name).GetString();
+    foreach((string name,bool shown) in new[]{("MalePlateHead",true),("MaleHair0",false),("MaleBeard",true),("MalePlateBody",true),("MalePlateShirt",true),("MalePeasantBody",false),("MalePeasantArms",true),("MaleLeatherGloves",true),("MaleRangerArmsBracer",true),("MalePlateHands",false),("MaleRangerLegs",true),("MalePeasantLegs",false),("MalePlateLegs",false),("MalePlateFeet",true),("MalePeasantFeet",true),("Shield",true),("Ward",true),("FemalePlateBody",false)})
+        Check(visual.IsVisible(name)==shown,"mixed plate and leather shows the worn pieces only: "+name);
+    foreach((string name,string sheet) in new[]{("MalePlateHead","iron"),("MalePlateBody","copper"),("MaleLeatherGloves","hound"),("MalePlateFeet","iron"),("Shield","copper"),("Ward","iron"),("ToolMace","iron")})
+        Check(entities[name].Texture==Sheet(sheet) && File.Exists(Path.Combine(folder,Path.GetFileName(Sheet(sheet)))),"each piece wears its own material: "+name);
+    Check(entities["MaleRangerLegs"].Texture==ModularAvatarManifest.Root+manifest.GetProperty("colorways").GetProperty("Hound")[0].GetString(),"hound leather dyes the ranger cut");
+    visual.Hold("ToolAxe","bronze_axe",true);Check(!visual.IsVisible("Shield") && entities["ToolAxe"].Texture==Sheet("worn"),"the shield is put away while both hands work");visual.Hold("","",false);Check(visual.IsVisible("Shield"),"the shield returns after work");
     AvatarStyle selected=new(1,4,3,2,1,true);var selectedGear=Gear(15);visual.Apply(selected,selectedGear);
     int materialWrites=Material.Writes,visibilityWrites=MeshRenderer.Writes;visual.Apply(selected,new Dictionary<string,string>(selectedGear));
     Check(Material.Writes==materialWrites && MeshRenderer.Writes==visibilityWrites,"identical public snapshots avoid repeated SDK changes");
@@ -221,11 +231,6 @@ foreach(Vector3 contact in new[]{new Vector3(0,.005f,0),new Vector3(-.48f,.0165f
 Check(!slimeBody.Step(Vector3.Zero,.016f,_=>null),"missing slime support does not fabricate a contact");
 Console.WriteLine($"Avatar adapter actual-manifest suite: {checks} assertions passed.");
 
-// The production rules only need the preexisting weapon classifier here.
-public static class InventoryUiLogic
-{
-    public static bool IsWeapon(string item)=>item is "bronze_axe" or "bronze_pickaxe" or "bronze_sword" or "copper_sword";
-}
 namespace AetherCore
 {
     public struct JointPoseOverride {public int Joint;public Matrix4x4 Transform;public JointPoseOverride(int joint,Matrix4x4 transform){Joint=joint;Transform=transform;}}

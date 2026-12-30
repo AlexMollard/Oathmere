@@ -4,6 +4,10 @@
   <Compile Include="../../game/scripts/AvatarVisual.cs" Link="AvatarVisual.cs" />
   <Compile Include="../../game/scripts/AvatarFootContactProfile.cs" Link="AvatarFootContactProfile.cs" />
   <Compile Include="../../game/scripts/AvatarRules.cs" Link="AvatarRules.cs" />
+  <Compile Include="../../game/scripts/InventoryUiLogic.cs" Link="InventoryUiLogic.cs" />
+  <Compile Include="../../game/scripts/AdventureUiLogic.cs" Link="AdventureUiLogic.cs" />
+  <Compile Include="../../game/scripts/HudLayout.cs" Link="HudLayout.cs" />
+  <Compile Include="../../game/scripts/VillageMapLayout.cs" Link="VillageMapLayout.cs" />
   <Compile Include="../../game/scripts/CharacterAnimationVisual.cs" Link="CharacterAnimationVisual.cs" />
   <Compile Include="../../game/scripts/CharacterGroundingVisual.cs" Link="CharacterGroundingVisual.cs" />
   <Compile Include="$(AetherCoreRoot)/managed/AetherCore/SurfaceBodyPlacement.cs" Link="SurfaceBodyPlacement.cs" />
