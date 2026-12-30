@@ -1,0 +1,12 @@
+# Recorded checksums cover exact bytes, so art keeps the same line endings on every computer.
+*.sh text eol=lf
+game/assets/** text=auto eol=crlf
+game/assets/vendor/kenney_nature/models/*.gltf eol=lf
+game/assets/vendor/quaternius_nature/models/*.gltf eol=lf
+game/assets/vendor/**/*adventurers-License.txt eol=lf
+game/assets/vendor/**/environment-License.txt eol=lf
+third_party/** text=auto eol=lf
+third_party/**/*.txt eol=crlf
+third_party/**/*.json eol=crlf
+third_party/kaykit/source/adventurers/License.txt eol=lf
+third_party/kaykit/source/environment/License.txt eol=lf

@@ -89,7 +89,7 @@ public sealed class OathmereClient
 	private sealed class Actor
 	{
 		public Entity Entity=new();public Vector3 Target;public int Hp=100,MaxHp=100;public string Action="idle",NpcWorkKind="";public bool Player,CombatObserved;
-		public ulong RecoveryEpoch;public int CombatTick=-1;public readonly AuthoritativeMotion Positions=new();public float Facing;public readonly CharacterAnimationState Motion=new();public readonly ActorCombatTimeline Combat=new();public CombatPoseSample CombatFrame;
+		public ulong RecoveryEpoch;public int CombatTick=-1;public readonly AuthoritativeMotion Positions=new();public float Facing;public float? TurnTo;public readonly CharacterAnimationState Motion=new();public readonly ActorCombatTimeline Combat=new();public CombatPoseSample CombatFrame;
 		public readonly Dictionary<string,string> Equipment=new();public FakeAnimation? Animation=new();public FakeGrounding? Grounding;public readonly Conversation Conversation=new();public HeldGear? Avatar;
 	}
 	private sealed class HeldGear{public void Hold(string tool,string item,bool working){}}private string HeldItem(Actor actor,string tool,bool local)=>"";
