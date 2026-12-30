@@ -19,7 +19,7 @@ game rules here; keep reusable rendering, SDK, input and export behavior upstrea
 ## Published base
 
 The submodule pins published AetherCore commit
-`246c23f2eb8c13277c193b14102e54e1c20e7244` on upstream `master`. It includes the
+`ac48d636da9bd9221317414c1450af6e414979d7` on upstream `master`. It includes the
 original dedicated-world fixes plus vertex opacity, browser hierarchy/mesh
 visibility bindings, canvas context-menu handling and demand-sized animation
 scratch storage. Oathmere source
