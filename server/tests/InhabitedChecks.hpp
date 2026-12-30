@@ -10,7 +10,7 @@ namespace
 		definition["buildings"] = Json::array(); definition["water"] = Json::array(); definition["scenery"] = Json::array();
 		definition["resources"] = Json::array(); definition["spawn"] = {{"x", .5}, {"z", .5}};
 		definition["guide"]["x"] = -10; definition["guide"]["z"] = -10;
-		definition["slime"]["x"] = 20; definition["slime"]["z"] = 20;
+		definition["slime"]["x"] = 20; definition["slime"]["z"] = 20; definition["enemies"] = Json::array();
 		const auto appearance = DefaultAppearance();
 		definition["residents"] = Json::array({
 			{{"id", 102}, {"name", "Mara"}, {"x", 2.5}, {"z", .5}, {"dialogue", "The hearth is warm."}, {"appearance", appearance}},
@@ -129,15 +129,15 @@ namespace
 		world.Save(directory / "progress"); auto progress = read(directory / "progress");
 		World resumed(definition); resumed.Load(directory / "progress"); Hello(resumed, 1, welcome["resume"]);
 		Check(resumed.Snapshot(1)["residents"] == world.Snapshot(1)["residents"] && resumed.Snapshot(1)["localStories"] == world.Snapshot(1)["localStories"], "saved tick restores identical patrol phase and stable intermediate story progress");
-		Check(progress["version"] == 2, "new saves declare story-state version");
+		Check(progress["version"] == 4, "new saves declare story-state version");
 		World restored(definition); restored.Load(directory / "progress"); Hello(restored, 1, welcome["resume"]);
 		Check(restored.Snapshot(1)["localStories"] == world.Snapshot(1)["localStories"] && restored.Snapshot(1)["residents"] == world.Snapshot(1)["residents"], "restart restores progress and the same tick-derived NPC phase");
 		// Preserve every other old field while adding only an empty story map on v1 migration.
-		auto legacy = progress; legacy["version"] = 1; for (auto& profile : legacy["profiles"]) { profile.erase("localStories"); }
+		const auto legacy = OlderSave(progress, 1);
 		write(directory / "legacy", legacy); World migrated(definition); migrated.Load(directory / "legacy"); migrated.Save(directory / "migrated");
-		auto migratedSave = read(directory / "migrated"); migratedSave["version"] = 1;
-		for (auto& profile : migratedSave["profiles"]) { Check(profile["localStories"].empty(), "old profiles start with no invented errand progress"); profile.erase("localStories"); }
-		Check(migratedSave == legacy, "version-one migration preserves all profile/resource/ground/timer/identity fields");
+		const auto migratedSave = read(directory / "migrated");
+		for (const auto& profile : migratedSave["profiles"]) { Check(profile["localStories"].empty(), "old profiles start with no invented errand progress"); }
+		Check(OlderSave(migratedSave, 1) == legacy, "version-one migration preserves all profile/resource/ground/timer/identity fields");
 		// A full valid bag retains one log stack after payment, so coins must queue.
 		auto funded = progress;
 		for (auto& profile : funded["profiles"])
@@ -172,7 +172,7 @@ namespace
 			if (fault == 3) { profile.erase("localStories"); }
 			if (fault == 4) { corrupt["version"] = 1; }
 			if (fault == 5) { profile["localStories"] = Json::object(); }
-			if (fault == 6) { corrupt["version"] = 3; }
+			if (fault == 6) { corrupt["version"] = 5; }
 			write(directory / "corrupt", corrupt); bool rejected = false;
 			try { completed.Load(directory / "corrupt"); } catch (const std::exception&) { rejected = true; }
 			Check(rejected, "malformed saved story state is rejected"); completed.Save(directory / "after-corrupt");

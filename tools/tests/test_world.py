@@ -31,14 +31,15 @@ class WorldTests(unittest.TestCase):
   world=self.world
   self.assertGreaterEqual(world['bounds']['maxX']-world['bounds']['minX'],80)
   self.assertTrue({1,2,3,4,5}<={r['id'] for r in world['resources']})
-  self.assertEqual(len([r for r in world['resources'] if not r.get('harvestTree')]),23)
-  # 706 original gathering resources plus the choppable trees added to the village.
-  self.assertEqual(len(world['resources']),706+len(world['villageTrees']))
+  self.assertEqual(len([r for r in world['resources'] if not r.get('harvestTree')]),51)
+  # 733 gathering resources across the regions plus the choppable trees added to the village.
+  self.assertEqual(len(world['resources']),733+len(world['villageTrees']))
   self.assertEqual(len(world['regions']),9)
   self.assertEqual(world['bounds'],dict(minX=-120,maxX=120,minZ=-120,maxZ=120,cellSize=1))
   self.assertEqual({b['id'] for b in world['buildings']},{301,302,303,*range(310,317)})
   self.assertEqual((world['guide']['id'],world['slime']['id']),(101,201))
-  self.assertEqual({i['id'] for i in world['items']},{'log','ore','coin','bronze_axe','bronze_pickaxe','bronze_sword','copper_bar','copper_sword','bread','tempered_sword','warden_blade','ranger_hood','ranger_body','ranger_legs','ranger_boots'})
+  tiers={metal+'_'+kind for metal in ('copper','iron','steel') for kind in ('bar','sword','mace','dagger','axe','pickaxe','shield','helm','body','legs','gauntlets','boots','charm')}|{hide+'_'+kind for hide in ('ranger','hound','boar') for kind in ('hood','body','legs','gloves','boots')}
+  self.assertEqual({i['id'] for i in world['items']},tiers|{'log','oak_log','ore','iron_ore','coin','bread','bronze_axe','bronze_pickaxe','bronze_sword','reed_rod','tempered_sword','warden_blade','rat_hide','hound_hide','leather','hound_leather','ghoul_tooth','raw_minnow','minnow','raw_perch','perch','coal','elm_log','boar_hide','boar_leather','wight_bone','fish_stew','raw_pike','pike','raw_boar','roast_boar','pike_pie','bound_rod','elm_rod','knife','needle','tinderbox','arrow_shaft','softwood_bow','oak_bow','elm_bow'}|{metal+'_'+kind for metal in ('copper','iron','steel') for kind in ('arrow','arrowhead')})
   self.assertGreaterEqual(len(world.get('paths',[])),12)
   names={p['name'].lower() for p in world['landmarks']}
   self.assertTrue({'arrival','market green','willow bank','quarry','slime meadow'}<=names)
@@ -138,40 +139,45 @@ class WorldTests(unittest.TestCase):
 
  def test_skill_definitions_and_unlock_recipes_share_valid_catalog_references(self):
   progression=self.world['progression']
-  self.assertEqual(progression['maxLevel'],20)
-  self.assertEqual(progression['xpThresholds'],[25*(level-1)*level for level in range(1,21)])
+  self.assertEqual(progression['maxLevel'],50)
+  self.assertEqual(progression['xpThresholds'],[25*(level-1)*level for level in range(1,51)],'Old saves keep their levels only on this curve')
   skills={skill['id']:skill for skill in progression['skills']}
-  self.assertEqual(set(skills),{'woodcutting','mining','smithing','combat'})
+  self.assertEqual(set(skills),{'woodcutting','mining','fishing','cooking','smithing','leatherworking','fletching','firemaking','combat'})
   items={item['id']:item for item in self.world['items']}
-  stations={station['id'] for station in self.world['stations']}
+  stations={station['id']:station['kind'] for station in self.world['stations']}
   recipes={recipe['id']:recipe for recipe in self.world['recipes']}
-  self.assertEqual(set(recipes),{'copper_bar','copper_sword','tempered_sword','warden_blade','artisan_contract'})
-  for id,target,inputs,output,xp in [('copper_bar',601,{'ore':2,'log':1},'copper_bar',20),('copper_sword',602,{'copper_bar':2},'copper_sword',30)]:
-   self.assertEqual(recipes[id],dict(id=id,command='interact',target=target,name='Smelt copper bar' if target==601 else 'Forge copper sword',requiredSkill='smithing',requiredLevel=1,requiredAdventureStage=0,inputs=inputs,output={'item':output,'count':1},xp=xp,seconds=2))
-  for id in ('tempered_sword','warden_blade','artisan_contract'):self.assertEqual(recipes[id]['command'],'work')
-  for id,target,level,stage,inputs,output,count,xp,seconds in [('tempered_sword',602,2,0,{'copper_bar':2,'coin':5},'tempered_sword',1,45,2),('warden_blade',602,5,0,{'copper_bar':3,'coin':20},'warden_blade',1,75,2),('artisan_contract',604,3,4,{'copper_bar':2,'log':2},'coin',20,80,1)]:
-   recipe=recipes[id]
-   self.assertEqual((recipe['target'],recipe['requiredLevel'],recipe['requiredAdventureStage'],recipe['inputs'],recipe['output'],recipe['xp'],recipe['seconds']),(target,level,stage,inputs,{'item':output,'count':count},xp,seconds))
-  aliases={entry['id']:entry['interactionTarget'] for entry in self.world['scenery'] if 'interactionTarget' in entry}
-  self.assertEqual(aliases,{7010:602,7011:601})
-  for id,level,damage in [('tempered_sword',2,14),('warden_blade',5,18)]:
-   self.assertEqual(items[id]['requiredCombatLevel'],level)
-   self.assertEqual(items[id]['attackDamage'],damage)
-   self.assertEqual(items[id]['equipmentSlot'],'weapon')
-   self.assertEqual(recipes[id]['requiredLevel'],level)
-  for recipe in recipes.values():
-   self.assertIn(recipe['command'],('interact','work'))
-   self.assertIn(recipe['target'],stations)
-   self.assertIn(recipe['requiredSkill'],skills)
-   self.assertGreater(recipe['xp'],0)
-   self.assertTrue(set(recipe['inputs'])<=set(items))
-   self.assertIn(recipe['output']['item'],items)
-   self.assertTrue(all(count>0 for count in recipe['inputs'].values()))
-   self.assertGreater(recipe['output']['count'],0)
+  self.assertEqual(len(recipes),len(self.world['recipes']))
+  bench=dict(smithing={'furnace','anvil','contract'},cooking={'hearth'},leatherworking={'tannery'})
+  hands=dict(fletching='knife',leatherworking='needle',firemaking='tinderbox')
+  for id,recipe in recipes.items():
+   with self.subTest(recipe=id):
+    self.assertIn(recipe['command'],('interact','work'))
+    if recipe['target']==0:self.assertEqual((recipe['command'],recipe['tool']),('work',hands[recipe['requiredSkill']]));self.assertIn(recipe['tool'],items)
+    else:self.assertIn(stations[recipe['target']],bench[recipe['requiredSkill']])
+    self.assertTrue(1<=recipe['requiredLevel']<=50);self.assertGreater(recipe['xp'],0)
+    self.assertTrue(recipe['inputs'] and set(recipe['inputs'])<=set(items));self.assertTrue(all(count>0 for count in recipe['inputs'].values()))
+    self.assertEqual('fireSeconds' in recipe,'output' not in recipe)
+    if 'fireSeconds' in recipe:self.assertEqual(recipe['target'],0);continue
+    self.assertIn(recipe['output']['item'],items);self.assertGreater(recipe['output']['count'],0)
+    self.assertNotIn(recipe['output']['item'],recipe['inputs'])
+  # Clicking the furnace or anvil must keep making what the first quest asks for.
+  for id,target in (('copper_bar',601),('copper_sword',602)):self.assertEqual((recipes[id]['command'],recipes[id]['target'],recipes[id]['requiredLevel']),('interact',target,1))
   self.assertEqual((recipes['artisan_contract']['requiredLevel'],recipes['artisan_contract']['requiredAdventureStage']),(3,4))
-  for id,xp in [('woodcutting',10),('mining',15)]:
-   self.assertEqual(skills[id]['xpPerUnit'],xp)
-   self.assertEqual([(p['level'],p['intervalTicks'],p['yield']) for p in skills[id]['gatherPerks']],[(1,20,1),(2,16,1),(5,16,2),(10,12,2)])
+  aliases={entry['id']:entry['interactionTarget'] for entry in self.world['scenery'] if 'interactionTarget' in entry}
+  self.assertEqual(aliases,{7010:602,7011:601,7020:605,7021:606})
+  # Everything a player can need has a source: gathered, dropped, bought, made or given at the start.
+  have={'coin','bronze_axe','bronze_pickaxe','bronze_sword','bread'}|{rule['item'] for rule in self.world['gathering']}|{row['item'] for row in self.world['shop']['stock']}|{drop['item'] for enemy in self.world['enemies'] for drop in enemy['drops']}|{recipe['output']['item'] for recipe in recipes.values() if 'output' in recipe}
+  self.assertEqual(set(items)-have,set(),'items nobody can obtain')
+  for rule in self.world['gathering']:
+   self.assertTrue(any(node['kind']==rule['kind'] and node.get('tier',1)==rule['tier'] for node in self.world['resources']),rule)
+   self.assertTrue(any(item['tool'] and item.get('tier',1)>=rule['toolTier'] and item['tool']=={'tree':'axe','ore':'pickaxe','fish':'rod'}[rule['kind']] for item in items.values()),rule)
+  for slot in ('weapon','offhand','head','body','hands','legs','feet','trinket'):
+   worn=[item for item in items.values() if item['equipmentSlot']==slot];self.assertGreaterEqual(len(worn),2,slot)
+   if slot not in ('weapon','trinket'):
+    # A higher tier of the same weight always protects better.
+    best=[max(i.get('block',0) for i in worn if i['id'].startswith(metal+'_')) for metal in ('copper','iron','steel')];self.assertEqual(best,sorted(set(best)),slot)
+  best=sum(max((i.get('block',0) for i in items.values() if i['equipmentSlot']==slot),default=0) for slot in ('offhand','head','body','hands','legs','feet','trinket'))
+  self.assertLess(best,60,'Later tiers need room below the 75% cap')
 
  def test_scene_instantiates_three_independent_houses_on_the_same_map(self):
   from tools.presentation_scene import scene_preamble,scene_additions
@@ -236,7 +242,7 @@ class WorldTests(unittest.TestCase):
   self.assertTrue(clear[0],'The centre-top ray must reach blue sky instead of a near mountain wall')
   self.assertGreaterEqual(sum(clear),2,'An upper patch of sky must remain visible above distant terrain')
 
- def test_exported_scene_uses_portable_blue_gradient_sky_clouds_and_haze(self):
+ def test_exported_scene_uses_portable_dusk_gradient_sky_clouds_and_haze(self):
   assets,scenes=art.ASSETS,art.SCENES
   with tempfile.TemporaryDirectory() as directory:
    try:
@@ -249,14 +255,14 @@ class WorldTests(unittest.TestCase):
     skies=[e['sky'] for e in scene['entities'] if 'sky' in e]
     self.assertEqual(len(skies),1)
     sky=skies[0]
-    self.assertFalse(sky['physical_sky'],'Authored cool gradient should remain visible behind the town')
+    self.assertFalse(sky['physical_sky'],'Authored dusk gradient should remain visible behind the town')
     self.assertGreater(sky['cloud_coverage'],.1)
     self.assertGreater(sky['fog_density'],0)
     self.assertGreater(sky['zenith_color'][2],sky['zenith_color'][0])
-    self.assertGreater(sky['horizon_color'][2],sky['horizon_color'][0])
+    self.assertGreater(sky['horizon_color'][0],sky['zenith_color'][0]*2,'A warm dusk horizon under a cold zenith')
     doc=json.loads((art.ASSETS/'models/Village.gltf').read_text())
     self.assertTrue(doc.get('images'),'Curated restrained surface wear must survive world export')
-    self.assertTrue(all('/vendor/polyhaven/' in image['uri'] for image in doc['images']))
+    self.assertTrue(all('/village/' in image['uri'] for image in doc['images']))
    finally:art.ASSETS,art.SCENES=assets,scenes
 
  def test_world_regeneration_preserves_actors_and_exposes_leaf_only_visibility(self):
@@ -278,7 +284,7 @@ class WorldTests(unittest.TestCase):
     prefab=tomllib.loads((art.ASSETS/'prefabs/WillowTree.prefab.toml').read_text())
     leaves=[e for e in prefab['entities'] if e['name'].startswith('WillowTree leaf')]
     self.assertEqual({(e['name'],e['mesh']['index']) for e in leaves},
-                     {('WillowTree leaflight',2),('WillowTree leaf',3),('WillowTree leafdark',4)})
+                     {('WillowTree leafwillow',1)})
     self.assertTrue(all(e['mesh_renderer'] for e in leaves))
     # The village dressing avoids the saved scenery, so the first pass from an empty scenery list
     # settles the world; regeneration must then be a fixed point.
@@ -303,11 +309,12 @@ class WorldTests(unittest.TestCase):
     expected.add('assets/prefabs/VillageOak.prefab.toml')
     expected.update('assets/models/'+name+'.'+extension for name in ('GreywatchBeacon','WardenWestWard','WardenEastWard') for extension in ('gltf','bin'))
     expected.update('assets/vendor/kenney_castle/'+name for name in ('License.txt','CREDITS.txt','import-manifest.json'))
-    expected.add('assets/vendor/polyhaven/medieval_blocks_03.png')
+    expected.update(p for p in first if p.startswith('assets/village/'))
     # The procedural village kit: one baked dressing mesh, one model and prefab per tree shape, and the textures they use.
     expected.update('assets/models/'+name+'.'+extension for name in ('VillageDressing','VillageTree_Apple','VillageTree_Ash','VillageTree_Birch','VillageTree_Fir','VillageTree_OakBroad','VillageTree_OakOld','VillageTree_OakTall') for extension in ('gltf','bin'))
     expected.update('assets/prefabs/'+name+'.prefab.toml' for name in ('VillageTree_Apple','VillageTree_Ash','VillageTree_Birch','VillageTree_Fir','VillageTree_OakBroad','VillageTree_OakOld','VillageTree_OakTall'))
-    expected.update('assets/vendor/polyhaven/'+name for name in ('weathered_brown_planks.png','dirt.png','rough_plaster_03.png','roof_09.jpg','mossy_rock.png'))
+    # Each textured house part also carries a trim mesh.
+    expected.update(p.replace(part+'.',part+'Trim.') for p in list(expected) for part in ('Structure','Cutaway_West','Cutaway_East','Cutaway_North','Cutaway_South') if p.startswith('assets/models/WillowmereHouse') and part+'.' in p and '303Structure' not in p)
     self.assertEqual(set(first),expected)
    finally:art.ASSETS,art.SCENES=assets,scenes
 

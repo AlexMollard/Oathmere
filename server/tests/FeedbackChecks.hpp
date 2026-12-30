@@ -62,7 +62,7 @@ namespace
 		{
 			auto skilled=fixture;skilled["profiles"][0]["skillXp"]["woodcutting"]=xp;
 			world=BackpackLoad(skilled);seq=0;Check(send({{"type","gather"},{"target",1}}),"skilled gather metadata begins");Advance(world,1);
-			Check(world.Snapshot(1)["action"]["totalTicks"]==(xp==50 ? 16 : 12),"gather progress interval agrees with earned perk");
+			Check(world.Snapshot(1)["action"]["totalTicks"]==GatherTicks(20,SkillLevel(xp)-1,0),"gather progress interval agrees with earned level");
 		}
 		auto specialty=fixture;specialty["profiles"][0]["inventory"]={{"copper_bar",2},{"coin",5}};specialty["profiles"][0]["skillXp"]["smithing"]=50;
 		world=BackpackLoad(specialty);seq=0;Check(send({{"type","work"},{"target",602},{"recipe","tempered_sword"}}),"specialty progress begins");Advance(world,11);

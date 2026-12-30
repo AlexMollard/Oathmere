@@ -7,6 +7,7 @@
 #include <fstream>
 #include <limits>
 #include <set>
+#include <span>
 #include <stdexcept>
 #include <system_error>
 
@@ -33,6 +34,9 @@ namespace willowmere
 			if (number > maximum) { throw std::runtime_error(std::string("Saved integer exceeds range: ") + field); }
 			return number;
 		}
+		constexpr std::uint64_t kSaveVersion = 4;
+		constexpr std::array<const char*, 4> kVersion2Skills{"woodcutting", "mining", "smithing", "combat"};
+		constexpr std::array<const char*, 7> kVersion3Skills{"woodcutting", "mining", "fishing", "cooking", "smithing", "leatherworking", "combat"};
 	 }
 	std::string SecureToken()
 	{
@@ -75,8 +79,9 @@ namespace willowmere
 		}
 		for (const auto& resource : m_resources) { resources.push_back({{"id", resource.id}, {"remaining", resource.remaining}, {"readyAt", resource.readyAt}}); }
 		for (const auto& [id, ground] : m_ground_items) { groundItems.push_back({{"id", id}, {"item", ground.item}, {"count", ground.count}, {"x", ground.position.x}, {"z", ground.position.z}}); }
-		Json saved{{"version", 2}, {"tick", m_tick}, {"nextPlayer", m_next_id}, {"nextGround", m_next_ground}, {"groundItems", groundItems}, {"profiles", profiles}, {"resources", resources},
-		    {"enemy", {{"hp", m_enemy.hp}, {"readyAt", m_enemy.readyAt}, {"nextAttack", m_enemy.nextAttack}}}};
+		Json enemies = Json::array();
+		for (const auto& enemy : m_enemies) { enemies.push_back({{"id", enemy.id}, {"hp", enemy.hp}, {"readyAt", enemy.readyAt}, {"nextAttack", enemy.nextAttack}}); }
+		Json saved{{"version", kSaveVersion}, {"tick", m_tick}, {"nextPlayer", m_next_id}, {"nextGround", m_next_ground}, {"groundItems", groundItems}, {"profiles", profiles}, {"resources", resources}, {"enemies", enemies}};
 		saved["resourceRevision"] = m_resource_revision;
 		if (m_has_warden) { saved["warden"] = {{"hp",m_warden.hp},{"readyAt",m_warden.readyAt},{"nextAttack",m_warden.nextAttack}}; }
 		const auto temporary = dataDirectory / "world.json.tmp";
@@ -116,7 +121,7 @@ namespace willowmere
 		std::ifstream stream(path, std::ios::binary);
 		if (!stream) { throw std::runtime_error("Cannot read saved world"); }
 		const auto saved = Json::parse(stream);
-		const auto version = Unsigned(saved, "version", 2);
+		const auto version = Unsigned(saved, "version", kSaveVersion);
 		if (version < 1 || !saved.at("profiles").is_array() || saved.at("profiles").size() > 10000) { throw std::runtime_error("Invalid saved world format"); }
 		// Build and validate a replacement first so a partial/corrupt save cannot mutate the live world.
 		World restored(m_definition, m_token_factory);
@@ -128,8 +133,8 @@ namespace willowmere
 		{
 			const auto token = value.at("token").get<std::string>();
 			Profile profile;
-			if ((version == 2) != value.contains("localStories")) { throw std::runtime_error("Incomplete saved local story state"); }
-			if (version == 2)
+			if ((version >= 2) != value.contains("localStories")) { throw std::runtime_error("Incomplete saved local story state"); }
+			if (version >= 2)
 			{
 				const auto& stories = value.at("localStories");
 				if (!stories.is_array() || stories.size() > restored.m_local_stories.size()) { throw std::runtime_error("Invalid saved local stories"); }
@@ -163,8 +168,10 @@ namespace willowmere
 			if (value.contains("skillXp"))
 			{
 				const auto& skills = value.at("skillXp");
-				if (!skills.is_object() || skills.size() != kSkillIds.size()) { throw std::runtime_error("Invalid saved skills"); }
-				for (const auto* id : kSkillIds) { profile.skillXp.at(id) = static_cast<int>(Unsigned(skills, id, kMaximumSkillXp)); }
+				// Later versions brought more skills; older characters start those at zero.
+				const auto saved = version >= 4 ? std::span<const char* const>(kSkillIds) : version == 3 ? std::span<const char* const>(kVersion3Skills) : std::span<const char* const>(kVersion2Skills);
+				if (!skills.is_object() || skills.size() != saved.size()) { throw std::runtime_error("Invalid saved skills"); }
+				for (const auto* id : saved) { profile.skillXp.at(id) = static_cast<int>(Unsigned(skills, id, kMaximumSkillXp)); }
 				profile.legacyXp = static_cast<int>(Unsigned(value, "legacyXp", profile.xp));
 			}
 			else { profile.legacyXp = profile.xp; }
@@ -177,7 +184,7 @@ namespace willowmere
 			profile.adventureStage = value.contains("adventureStage") ? static_cast<int>(Unsigned(value, "adventureStage", 4)) : (profile.questComplete ? 1 : 0);
 			profile.contractsCompleted = value.contains("contractsCompleted") ? static_cast<int>(Unsigned(value, "contractsCompleted", 1000000)) : 0;
 			if (profile.questComplete != (profile.adventureStage > 0) || (profile.contractsCompleted > 0 && profile.adventureStage != 4)) { throw std::runtime_error("Inconsistent adventure progression"); }
-			profile.nextAction = Unsigned(value, "nextAction", restored.m_tick + 32);
+			profile.nextAction = Unsigned(value, "nextAction", restored.m_tick + 1200);
 			if (token.size() < 16 || token.size() > 128 || profile.id < 1000 || profile.id >= restored.m_next_id || !ids.insert(profile.id).second
 			    || !std::isfinite(profile.position.x) || !std::isfinite(profile.position.z) || profile.hp < 1 || profile.hp > 100 || profile.xp < 0 || profile.name.empty() || profile.name.size() > 32)
 			{
@@ -233,7 +240,7 @@ namespace willowmere
 		if (saved.contains("groundItems") != saved.contains("nextGround")) { throw std::runtime_error("Incomplete saved ground item state"); }
 		if (saved.contains("groundItems"))
 		{
-			if (!saved.at("groundItems").is_array() || saved.at("groundItems").size() > 256) { throw std::runtime_error("Invalid saved ground items"); }
+			if (!saved.at("groundItems").is_array() || saved.at("groundItems").size() > kMaxGroundItems) { throw std::runtime_error("Invalid saved ground items"); }
 			restored.m_next_ground = Unsigned(saved, "nextGround", 2147483647);
 			if (restored.m_next_ground < 1000000) { throw std::runtime_error("Invalid next ground item ID"); }
 			for (const auto& value : saved.at("groundItems"))
@@ -247,11 +254,12 @@ namespace willowmere
 			}
 		}
 		const auto resourceRevision = saved.contains("resourceRevision") ? Unsigned(saved, "resourceRevision", restored.m_resource_revision) : 1;
-		if (resourceRevision == 0 || !saved.at("resources").is_array() || saved.at("resources").size() > restored.m_resources.size()) { throw std::runtime_error("Saved resources do not match world"); }
+		if (resourceRevision == 0 || !saved.at("resources").is_array() || saved.at("resources").size() > restored.m_resources.size() + restored.m_retired_resources.size()) { throw std::runtime_error("Saved resources do not match world"); }
 		std::set<int> resourceIds;
 		for (const auto& value : saved.at("resources"))
 		{
 			const auto id = static_cast<int>(Unsigned(value, "id", 1000000));
+			if (restored.m_retired_resources.contains(id) && resourceIds.insert(id).second) { continue; }
 			auto resource = std::find_if(restored.m_resources.begin(), restored.m_resources.end(), [id](const Resource& entry) { return entry.id == id; });
 			if (resource == restored.m_resources.end() || !resourceIds.insert(id).second) { throw std::runtime_error("Unknown saved resource"); }
 			resource->remaining = static_cast<int>(Unsigned(value, "remaining", resource->capacity));
@@ -264,17 +272,33 @@ namespace willowmere
 		{
 			if (resource.introducedRevision <= resourceRevision && !resourceIds.contains(resource.id)) { throw std::runtime_error("Saved world omits a required resource"); }
 		}
-		restored.m_enemy.hp = static_cast<int>(Unsigned(saved.at("enemy"), "hp", restored.m_enemy.maxHp));
-		restored.m_enemy.readyAt = Unsigned(saved.at("enemy"), "readyAt", restored.m_tick + restored.m_enemy.respawnTicks);
-		restored.m_enemy.nextAttack = Unsigned(saved.at("enemy"), "nextAttack", restored.m_tick + 44);
-		if (restored.m_enemy.hp < 0 || restored.m_enemy.hp > restored.m_enemy.maxHp) { throw std::runtime_error("Invalid saved enemy"); }
-		if (saved.contains("warden") && restored.m_has_warden)
+		auto readEnemy = [&](const Json& value, Enemy& enemy)
 		{
-			restored.m_warden.hp = static_cast<int>(Unsigned(saved.at("warden"), "hp", restored.m_warden.maxHp));
-			restored.m_warden.readyAt = Unsigned(saved.at("warden"), "readyAt", restored.m_tick + restored.m_warden.respawnTicks);
-			restored.m_warden.nextAttack = Unsigned(saved.at("warden"), "nextAttack", restored.m_tick + 44);
+			enemy.hp = static_cast<int>(Unsigned(value, "hp", enemy.maxHp));
+			enemy.readyAt = Unsigned(value, "readyAt", restored.m_tick + enemy.respawnTicks);
+			enemy.nextAttack = Unsigned(value, "nextAttack", restored.m_tick + 200);
+		};
+		if (version < 3) { readEnemy(saved.at("enemy"), restored.m_enemies.front()); }
+		else
+		{
+			if (!saved.at("enemies").is_array() || saved.at("enemies").size() > 64) { throw std::runtime_error("Invalid saved enemies"); }
+			std::set<std::uint64_t> enemyIds;
+			for (const auto& value : saved.at("enemies"))
+			{
+				const auto id = Unsigned(value, "id", 1000000);
+				if (!enemyIds.insert(id).second) { throw std::runtime_error("Duplicate saved enemy"); }
+				// An enemy that later content removed has nothing left to restore.
+				if (auto* enemy = restored.FindEnemy(static_cast<int>(id)); enemy && enemy != &restored.m_warden) { readEnemy(value, *enemy); }
+			}
 		}
+		if (saved.contains("warden") && restored.m_has_warden) { readEnemy(saved.at("warden"), restored.m_warden); }
 		restored.UpdateResidents();
+		if (version < kSaveVersion)
+		{
+			// Saving replaces world.json, so keep what the previous server could still read.
+			const auto backup = dataDirectory / ("world.v" + std::to_string(version) + ".json");
+			if (!std::filesystem::exists(backup)) { std::filesystem::copy_file(path, backup); }
+		}
 		*this = std::move(restored);
 	}
 }

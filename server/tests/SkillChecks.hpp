@@ -7,6 +7,8 @@ namespace
 		auto definition = AdventureDefinition();
 		definition["resources"] = Json::array({{{"id",1},{"kind","tree"},{"x",.5},{"z",1.5},{"capacity",100},{"respawnSeconds",30}},
 			{{"id",2},{"kind","ore"},{"x",1.5},{"z",.5},{"capacity",100},{"respawnSeconds",30}}});
+		// Short, equal work keeps the timing cases readable; the authored pace is checked in ProgressionChecks.
+		for (auto& rule : definition["gathering"]) { rule["ticks"] = 20; }
 		for (const auto* id : {"tempered_sword", "warden_blade"})
 		{
 			bool present = false; for (const auto& item : definition["items"]) { if (item["id"] == id) { present = true; } }
@@ -41,13 +43,13 @@ namespace
 	void SkillChecks()
 	{
 		Check(SkillLevel(0) == 1 && SkillLevel(49) == 1 && SkillLevel(50) == 2 && SkillLevel(149) == 2 && SkillLevel(150) == 3, "exact threshold boundaries");
-		Check(SkillLevel(9499) == 19 && SkillLevel(9500) == 20 && SkillLevel(100000) == 20, "maximum level stays bounded");
-		for (int level = 1; level <= 20; ++level)
+		Check(SkillLevel(9499) == 19 && SkillLevel(9500) == 20 && SkillLevel(61249) == 49 && SkillLevel(61250) == 50 && SkillLevel(1000000) == 50, "maximum level stays bounded");
+		for (int level = 1; level <= kMaximumLevel; ++level)
 		{
 			Check(SkillLevel(25 * (level - 1) * level) == level, "every threshold derives its level");
 		}
 		World fresh(SkillDefinition(), [] { return "skills-initial-token-000"; }); Hello(fresh);
-		Check(fresh.Snapshot(1)["skills"] == EmptySkills() && fresh.Snapshot(1)["legacyXp"] == 0, "new profile has four empty skills");
+		Check(fresh.Snapshot(1)["skills"] == EmptySkills() && fresh.Snapshot(1)["legacyXp"] == 0, "new profile has nine empty skills");
 		auto save = SkillSave(fresh);
 		auto& profile = save["profiles"][0];
 		profile["xp"] = 245; profile["inventory"] = {{"bronze_axe",1},{"bronze_pickaxe",1},{"copper_bar",6},{"coin",30},{"log",4}};
@@ -58,7 +60,7 @@ namespace
 		Check(world.Snapshot(1)["legacyXp"] == 245, "one-time migration persists");
 		std::vector<Json> invalid;
 		for (const auto* key : {"skillXp","legacyXp"}) { auto corrupt = migrated; corrupt["profiles"][0].erase(key); invalid.push_back(corrupt); }
-		for (const auto& value : {Json(-1),Json(9501),Json(1.5),Json(true),Json("2")})
+		for (const auto& value : {Json(-1),Json(61251),Json(1.5),Json(true),Json("2")})
 		{
 			auto corrupt = migrated; corrupt["profiles"][0]["skillXp"]["combat"] = value; invalid.push_back(corrupt);
 		}
@@ -66,8 +68,8 @@ namespace
 		{
 			auto corrupt = migrated; corrupt["profiles"][0]["legacyXp"] = value; invalid.push_back(corrupt);
 		}
-		auto corrupt = migrated; corrupt["profiles"][0]["skillXp"]["fishing"] = 0; invalid.push_back(corrupt);
-		corrupt = migrated; corrupt["profiles"][0]["skillXp"].erase("combat"); corrupt["profiles"][0]["skillXp"]["fishing"] = 0; invalid.push_back(corrupt);
+		auto corrupt = migrated; corrupt["profiles"][0]["skillXp"]["alchemy"] = 0; invalid.push_back(corrupt);
+		corrupt = migrated; corrupt["profiles"][0]["skillXp"].erase("combat"); corrupt["profiles"][0]["skillXp"]["alchemy"] = 0; invalid.push_back(corrupt);
 		corrupt = migrated; corrupt["profiles"][0]["skillXp"] = Json::array(); invalid.push_back(corrupt);
 		for (const auto& rejected : invalid)
 		{
@@ -132,9 +134,9 @@ namespace
 		Check(!Command(world,{{"type","equip"},{"seq",2},{"item","warden_blade"}}), "warden blade wield has separate combat gate");
 		auto blade = SkillSave(world); blade["profiles"][0]["skillXp"]["combat"] = 500;
 		world = SkillLoad(blade); Check(Command(world,{{"type","equip"},{"seq",1},{"item","warden_blade"}}), "combat five unlocks warden wield");
-		fixture["profiles"][0]["skillXp"]["smithing"] = 9490;
+		fixture["profiles"][0]["skillXp"]["smithing"] = 61240;
 		world = SkillLoad(fixture); Check(Command(world,{{"type","work"},{"seq",1},{"target",602},{"recipe","warden_blade"}}), "max-level smithing work begins"); Advance(world,41);
-		Check(world.Snapshot(1)["skills"]["smithing"] == 9500 && Self(world)["xp"] == 320, "smithing cap does not truncate aggregate reward");
+		Check(world.Snapshot(1)["skills"]["smithing"] == 61250 && Self(world)["xp"] == 320, "smithing cap does not truncate aggregate reward");
 		fixture["profiles"][0]["inventory"] = {{"copper_bar",2},{"log",2}};
 		fixture["profiles"][0]["skillXp"]["smithing"] = 150;
 		world = SkillLoad(fixture); Check(!Command(world,{{"type","work"},{"seq",1},{"target",604},{"recipe","artisan_contract"}}), "artisan order requires protector stage");
@@ -148,34 +150,27 @@ namespace
 		fixture["profiles"][0]["pendingCoins"] = 0;
 		world = SkillLoad(fixture); Check(Command(world,{{"type","work"},{"seq",1},{"target",604},{"recipe","artisan_contract"}}), "pending coin order begins"); Advance(world,30);
 		Check(Self(world)["pendingCoins"] == 20 && world.Snapshot(1)["skills"]["smithing"] == 230, "coin output supports pending reward semantics");
-		// Gathering checks cover both skills and every timing/yield tier, including
-		// the exact cooldown boundary and insufficient space for a double yield.
+		// Gathering checks cover both skills and the level speed-up, including the exact cooldown boundary.
 		for (const auto* skill : {"woodcutting","mining"})
 		{
-			for (int xp : {0,50,500,2250,9490})
+			for (int xp : {0,50,500,2250,61245})
 			{
 				auto gathering = migrated; auto& p = gathering["profiles"][0];
 				p["inventory"] = {{"bronze_axe",1},{"bronze_pickaxe",1}}; p["nextAction"] = 0; p["xp"] = maximum;
 				p["skillXp"][skill] = xp;
-				world = SkillLoad(gathering); const bool tree = std::string(skill) == "woodcutting"; const auto perk = GatheringPerk(SkillLevel(xp)); const int reward = tree ? 10 : 15;
+				world = SkillLoad(gathering); const bool tree = std::string(skill) == "woodcutting"; const int interval = GatherTicks(20, SkillLevel(xp) - 1, 0);
 				Check(Command(world,{{"type","gather"},{"seq",1},{"target",tree ? 1 : 2}}), "gather tier begins"); Advance(world,1);
-				Check(Items(world,tree ? "log" : "ore") == 0, "every gather tier waits through its initial windup"); Advance(world,perk.intervalTicks);
-				Check(Items(world,tree ? "log" : "ore") == perk.yield && world.Snapshot(1)["skills"][skill] == std::min(9500,xp + reward * perk.yield) && Self(world)["xp"] == maximum, "gather skill XP uses actual yield independently of aggregate saturation");
-				Advance(world,perk.intervalTicks - 1); Check(Items(world,tree ? "log" : "ore") == perk.yield, "tier cooldown does not finish early"); Advance(world,1);
-				Check(Items(world,tree ? "log" : "ore") == 2 * perk.yield, "tier cooldown fires at boundary");
-				if (perk.yield == 2)
-				{
-					p["inventory"]["log"] = 25; world = SkillLoad(gathering);
-					Check(!Command(world,{{"type","gather"},{"seq",1},{"target",tree ? 1 : 2}}), "double yield needs two free slots"); Advance(world,50);
-					Check(world.Snapshot(1)["resources"][tree ? 0 : 1]["remaining"] == 100 && world.Snapshot(1)["skills"][skill] == xp, "failed double yield consumes no charge or XP");
-				}
+				Check(Items(world,tree ? "log" : "ore") == 0, "every gather tier waits through its initial windup"); Advance(world,interval);
+				Check(Items(world,tree ? "log" : "ore") == 1 && world.Snapshot(1)["skills"][skill] == std::min(61250,xp + 10) && Self(world)["xp"] == maximum, "gather skill XP uses actual yield independently of aggregate saturation");
+				Advance(world,interval - 1); Check(Items(world,tree ? "log" : "ore") == 1, "tier cooldown does not finish early"); Advance(world,1);
+				Check(Items(world,tree ? "log" : "ore") == 2, "tier cooldown fires at boundary");
 			}
 		}
 		auto combat = migrated; auto& fighter = combat["profiles"][0];
 		fighter["equipment"] = {{"weapon","tempered_sword"}}; fighter["inventory"] = Json::object(); fighter["adventureStage"] = 2; fighter["questComplete"] = true; fighter["nextAction"] = 0;
 		world = SkillLoad(combat);
 		Check(!Command(world,{{"type","attack"},{"seq",1},{"target",202}}), "loaded locked weapon cannot attack Warden");
-		combat["enemy"]["hp"] = 30; combat["enemy"]["nextAttack"] = 0;
+		combat["enemies"][0]["hp"] = 30; combat["enemies"][0]["nextAttack"] = 0;
 		fighter["x"] = 8.5;
 		world = SkillLoad(combat); Check(Command(world,{{"type","attack"},{"seq",1},{"target",201}}), "slime attack intent"); Advance(world,1);
 		Check(world.Snapshot(1)["enemies"][0]["hp"] == 30 && world.Snapshot(1)["skills"]["combat"] == 0, "loaded locked weapon cannot damage slime");
@@ -184,7 +179,7 @@ namespace
 		Check(world.Snapshot(1)["enemies"][1]["hp"] == 65, "tempered damage includes combat level bonus");
 		fighter["skillXp"]["combat"] = 9500; fighter["equipment"]["weapon"] = "warden_blade";
 		world = SkillLoad(combat); Check(Command(world,{{"type","attack"},{"seq",1},{"target",202}}), "warden blade admitted"); Advance(world,10);
-		Check(world.Snapshot(1)["enemies"][1]["hp"] == 53, "combat bonus caps at nine");
+		Check(world.Snapshot(1)["enemies"][1]["hp"] == 52, "combat bonus grows one per two levels");
 		fighter["skillXp"]["combat"] = 50; fighter["equipment"]["weapon"] = "tempered_sword";
 		combat["warden"]["hp"] = 15;
 		auto second = fighter; second["id"] = 1001; second["token"] = "skills-second-fighter"; combat["profiles"].push_back(second); combat["nextPlayer"] = 1002;

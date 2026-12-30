@@ -193,7 +193,8 @@ namespace
 		Check(Command(world, {{"type","attack"},{"seq",1},{"target",202}}), "one-third contributor attacks"); Advance(world,10);
 		Check(Command(world, {{"type","stop"},{"seq",2}}), "one-third contributor waits");
 		Check(Command(world, {{"type","attack"},{"seq",1},{"target",202}},2), "two-thirds contributor finishes"); Advance(world,10);
-		Check(WardenState(world)["hp"] == 0 && Self(world)["xp"] == 33 && Self(world,2)["xp"] == 67 && SocialCoins(world,1) == 5 && SocialCoins(world,2) == 10, "largest fractional remainder fairly awards unequal contributions before stable ID tie-break");
+		// Ranger gear adds one damage, so the split is 11 to 19 of 30: XP goes by remainder, the tied coin by lower ID.
+		Check(WardenState(world)["hp"] == 0 && Self(world)["xp"] == 37 && Self(world,2)["xp"] == 63 && SocialCoins(world,1) == 6 && SocialCoins(world,2) == 9, "largest fractional remainder fairly awards unequal contributions before stable ID tie-break");
 
 		world = CooperativeFixture();
 		Check(Command(world, {{"type","attack"},{"seq",1},{"target",202}}), "first player contributes before ally reconnect");

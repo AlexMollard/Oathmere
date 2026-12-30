@@ -158,7 +158,7 @@ namespace
 		Check(Command(world, {{"type", "gather"}, {"seq", 1}, {"target", 1}}), "reconnect can resume gathering");
 		world.Tick();
 		Check(Items(world, "log") == 1, "reconnect cannot bypass server action cooldown");
-		Advance(world, 19);
+		Advance(world, 49);
 		Check(Items(world, "log") == 1, "reconnect also waits the last tick of its fresh windup");
 		world.Tick(); Check(Items(world, "log") == 2, "fresh harvest windup naturally completes after reconnect");
 	}
@@ -245,7 +245,7 @@ namespace
 		altered = valid; altered["profiles"][0]["xp"] = 1.5; invalid.push_back(altered);
 		altered = valid; altered["profiles"][0]["inventory"] = {{"coin", -1}}; invalid.push_back(altered);
 		altered = valid; altered["resources"][0]["remaining"] = std::numeric_limits<std::uint64_t>::max(); invalid.push_back(altered);
-		altered = valid; altered["enemy"]["readyAt"] = -1; invalid.push_back(altered);
+		altered = valid; altered["enemies"][0]["readyAt"] = -1; invalid.push_back(altered);
 		for (const auto& saved : invalid)
 		{
 			{ std::ofstream output(path / "world.json"); output << saved.dump(); }
@@ -349,6 +349,8 @@ namespace
 }
 
 #include "AdventureChecks.hpp"
+#include "ProgressionChecks.hpp"
+#include "HandsChecks.hpp"
 #include "WardenCombatChecks.hpp"
 #include "MeleeChecks.hpp"
 #include "SocialChecks.hpp"
@@ -366,6 +368,8 @@ int main()
 {
 	try
 	{
+		ProgressionChecks();
+		HandsChecks();
 		HarvestWindupChecks();
 		RecipeConversationChecks();
 		RecipePreflightChecks();

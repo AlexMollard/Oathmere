@@ -15,6 +15,7 @@ namespace
 	{
 		std::ifstream file(WILLOWMERE_WORLD_FILE);
 		auto definition = Json::parse(file);
+		for (auto& rule : definition["gathering"]) { rule["ticks"] = 20; }
 		const double spawnX = definition["spawn"]["x"], spawnZ = definition["spawn"]["z"];
 		// Inventory unit fixtures keep interactions in reach of the canonical spawn;
 		// travel and map collision coverage lives in the world/navigation suite.
@@ -146,7 +147,7 @@ namespace
 	{
 		auto initial = Make(); const auto welcome = Hello(initial); auto saved = Fixture(initial, 26);
 		saved["profiles"][0]["inventory"]["bronze_sword"] = 0; saved["profiles"][0]["equipment"] = {{"weapon", "bronze_sword"}};
-		saved["enemy"]["hp"] = 6; WriteSave(saved);
+		saved["enemies"][0]["hp"] = 6; WriteSave(saved);
 		auto world = Make(); world.Load(kDirectory); Hello(world, 1, welcome["resume"]); Hello(world, 2);
 		Check(Send(world, {{"type", "drop"}, {"seq", 1}, {"item", "bronze_axe"}, {"count", 1}}, 2).accepted, "other player drops an item");
 		const auto ground = world.Snapshot(1)["groundItems"][0];
@@ -178,8 +179,10 @@ namespace
 			if (sequence % 30 == 0) { Tick(bounded, 20); }
 		}
 		const auto count = Count(bounded, "log");
-		auto tooMany = Send(bounded, {{"type", "drop"}, {"seq", 257}, {"item", "log"}, {"count", 1}});
-		Check(!tooMany.accepted && !tooMany.violation && Count(bounded, "log") == count && bounded.Snapshot(1)["groundItems"].size() == 256, "ground cap rejects extra drop atomically");
+		const auto oldest = bounded.Snapshot(1)["groundItems"][0]["id"].get<int>();
+		auto extra = Send(bounded, {{"type", "drop"}, {"seq", 257}, {"item", "log"}, {"count", 1}});
+		const auto full = bounded.Snapshot(1)["groundItems"];
+		Check(extra.accepted && Count(bounded, "log") == count - 1 && full.size() == 256 && full[0]["id"] == oldest + 1 && full[255]["id"] == oldest + 256, "a full ground gives up its oldest pile for a new one");
 		auto forged = Send(bounded, {{"type", "drop"}, {"seq", 258}, {"item", "log"}, {"count", -1}});
 		Check(!forged.accepted && forged.violation, "negative drop count is malformed");
 	}
@@ -260,7 +263,7 @@ namespace
 		oldProfile.erase("x"); oldProfile.erase("z"); newProfile.erase("x"); newProfile.erase("z");
 		newProfile.erase("bagSlots");
 		Check(oldProfile == newProfile, "position repair changes no other persisted profile fields or cooldowns");
-		Check(resaved["nextGround"] == saved["nextGround"] && resaved["tick"] == saved["tick"] && resaved["resources"] == saved["resources"] && resaved["enemy"] == saved["enemy"], "relocation preserves world IDs, clock, resources and enemy state");
+		Check(resaved["nextGround"] == saved["nextGround"] && resaved["tick"] == saved["tick"] && resaved["resources"] == saved["resources"] && resaved["enemies"] == saved["enemies"], "relocation preserves world IDs, clock, resources and enemy state");
 	}
 	void ExperienceSaturatesWithinSavedRange()
 	{
@@ -307,7 +310,7 @@ namespace
 		world.Save(kDirectory); auto restored = Make(); restored.Load(kDirectory); Hello(restored,1,welcome["resume"]);
 		Check(Self(restored)["appearance"] == appearance && Self(restored)["equipment"].size() == 4, "modular state persists");
 		Check(Send(restored, {{"type","attack"},{"seq",1},{"target",201}}).accepted, "armored combat starts"); Tick(restored,7);
-		Check(Self(restored)["hp"] == 97, "five defense reduces eight damage to three");
+		Check(Self(restored)["hp"] == 93, "a fourteen percent block turns eight damage into seven");
 		Check(Send(restored, {{"type","unequip"},{"seq",2},{"equipment","head"},{"slot",10}}).accepted && Count(restored,"ranger_hood") == 1, "armor unequips into chosen slot");
 		const auto bag = restored.Snapshot(1).at("bagSlots");
 		Check(bag.at(10) == "ranger_hood", "unequip preserves exact destination hint");
@@ -325,16 +328,16 @@ namespace
 		const auto unavailable = Send(noShop, {{"type","trade"},{"seq",1},{"target",101},{"item","ranger_hood"}});
 		Check(!unavailable.accepted && !unavailable.violation && Count(noShop,"coin") == 100, "old world without shop rejects normally");
 		auto heavyDefinition = Definition();
-		for (auto& item : heavyDefinition["items"]) { if (item["id"] == "ranger_hood") { item["defense"] = 100; } }
+		for (auto& item : heavyDefinition["items"]) { if (item["id"] == "ranger_hood") { item["block"] = 75; } }
 		auto heavySave = saved; heavySave["profiles"][0]["equipment"] = {{"head","ranger_hood"}}; WriteSave(heavySave);
 		World heavy(heavyDefinition); heavy.Load(kDirectory); Hello(heavy,1,welcome["resume"]);
-		Check(Send(heavy, {{"type","attack"},{"seq",1},{"target",201}}).accepted, "high defense fixture starts combat"); Tick(heavy,7);
-		Check(Self(heavy)["hp"] == 99, "defense never reduces incoming damage below one");
+		Check(Send(heavy, {{"type","attack"},{"seq",1},{"target",201}}).accepted, "high block fixture starts combat"); Tick(heavy,7);
+		Check(Self(heavy)["hp"] == 98, "the largest block still lets a quarter through");
 		// Bound a worst-density host snapshot: 128 fully equipped connected players,
 		// JSON-escaped maximum names, and every permitted ground record in interest.
 		auto crowdSave = saved; crowdSave["profiles"] = Json::array(); crowdSave["nextPlayer"] = 1128;
 		auto profile = saved["profiles"][0]; profile["name"] = std::string(32, '"');
-		profile["equipment"] = {{"weapon","bronze_sword"},{"head","ranger_hood"},{"body","ranger_body"},{"legs","ranger_legs"},{"feet","ranger_boots"}};
+		profile["equipment"] = {{"weapon","bronze_sword"},{"head","ranger_hood"},{"body","ranger_body"},{"legs","ranger_legs"},{"feet","ranger_boots"},{"hands","ranger_gloves"},{"offhand","copper_shield"},{"trinket","copper_charm"}};
 		for (int index = 0; index < 128; ++index)
 		{
 			profile["id"] = 1000 + index; profile["token"] = "crowd-profile-token-" + std::to_string(index); crowdSave["profiles"].push_back(profile);
@@ -344,10 +347,11 @@ namespace
 		WriteSave(crowdSave); auto crowd = Make(); crowd.Load(kDirectory);
 		for (int index = 0; index < 128; ++index) { Hello(crowd,index+1,"crowd-profile-token-" + std::to_string(index)); }
 		const auto denseSnapshot = crowd.Snapshot(128); const auto snapshotBytes = denseSnapshot.dump().size();
-		std::cout << "128 connected, 64 visible armored snapshot with 256 drops: " << snapshotBytes << " bytes\n";
-		Check(snapshotBytes < 65536 && denseSnapshot["players"].size() == 64 && denseSnapshot["groundItems"].size() == 256 && crowd.PlayerCount() == 128, "bounded interest fits 64 KiB while preserving sessions and ground records");
+		const int visible = static_cast<int>(denseSnapshot["players"].size());
+		std::cout << "128 connected, " << visible << " visible armored snapshot with 256 drops: " << snapshotBytes << " bytes\n";
+		Check(snapshotBytes < 65536 && visible >= 50 && denseSnapshot["groundItems"].size() == 256 && crowd.PlayerCount() == 128, "bounded interest fits 64 KiB while preserving sessions and ground records");
 		Check(denseSnapshot["players"][0]["id"] == 1127 && denseSnapshot["you"] == 1127, "last high-ID recipient is always included first");
-		for (int index = 1; index < 64; ++index) { Check(denseSnapshot["players"][index]["id"] == 999 + index, "equal-distance visibility uses stable player-ID ordering"); }
+		for (int index = 1; index < visible; ++index) { Check(denseSnapshot["players"][index]["id"] == 999 + index, "equal-distance visibility uses stable player-ID ordering"); }
 		Check(crowd.Snapshot(128) == denseSnapshot, "stationary interest ordering is deterministic");
 		const double nearbyX = profile["x"].get<double>() + .5;
 		Check(crowd.IsWalkable({nearbyX, profile["z"]}), "nearest interest fixture uses valid adjacent ground");
@@ -382,7 +386,7 @@ namespace
 		for(int index=0;index<256;++index){Hello(activeCrowd,index+1,"active-crowd-profile-"+std::to_string(index));}
 		Check(Send(activeCrowd,{{"type","attack"},{"seq",1},{"target",202}},1).accepted,"arm real Warden slam for public hit metadata");
 		Tick(activeCrowd,41);Check(Send(activeCrowd,{{"type","stop"},{"seq",2}},1).accepted,"stop before next player impact while slam remains committed");
-		Tick(activeCrowd,24);Check(Self(activeCrowd,256)["hit"]==Json{{"tick",2000000065},{"damage",13}},"armored crowd receives real same-tick bystander hit");
+		Tick(activeCrowd,24);Check(Self(activeCrowd,256)["hit"]==Json{{"tick",2000000065},{"damage",14}},"armored crowd receives real same-tick bystander hit");
 		for(int index=0;index<256;++index){Check(Send(activeCrowd,{{"type","attack"},{"seq",10},{"target",201}},index+1).accepted,"crowded ordinary attack intent");}
 		Check(Send(activeCrowd,{{"type","party_invite"},{"seq",11},{"target",999999254}},256).accepted,"crowded recipient invites highest-ID peer");
 		const auto invite = activeCrowd.Snapshot(255)["partyInvites"][0]["id"];

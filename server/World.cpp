@@ -14,6 +14,7 @@ namespace willowmere
 	namespace
 	{
 		constexpr double kReach = 1.6;
+		constexpr int kHearth = 605;
 		constexpr double kStep = 2.6 / World::kRate;
 		constexpr double kPlayerClearance = .22;
 		constexpr double kInterestHysteresis = 4;
@@ -52,6 +53,18 @@ namespace willowmere
 			}
 			return value.get<std::uint32_t>();
 		}
+		// Resource kind -> the tool that works it and the skill it trains.
+		struct Craft { const char* tool; const char* skill; };
+		const std::map<std::string, Craft>& Crafts()
+		{
+			static const std::map<std::string, Craft> crafts{{"tree", {"axe", "woodcutting"}}, {"ore", {"pickaxe", "mining"}}, {"fish", {"rod", "fishing"}}};
+			return crafts;
+		}
+		std::string SkillName(std::string id)
+		{
+			if (!id.empty()) { id[0] = static_cast<char>(id[0] - 'a' + 'A'); }
+			return id;
+		}
 		bool SlotIndex(const Json& value) { return Integer(value) && (value.is_number_unsigned() || value.get<std::int64_t>() >= 0) && value.get<std::uint64_t>() < 28; }
 		bool ItemKeys(const Json& packet, std::initializer_list<std::string_view> required)
 		{
@@ -65,27 +78,28 @@ namespace willowmere
 	World::World(Json definition, TokenFactory factory) : m_definition(std::move(definition)), m_token_factory(factory ? std::move(factory) : SecureToken)
 	{
 		if (m_definition.at("version") != 1) { throw std::runtime_error("Unsupported world version"); }
-		if (!m_definition.at("items").is_array() || m_definition.at("items").size() > 128) { throw std::runtime_error("Invalid item catalog"); }
+		if (!m_definition.at("items").is_array() || m_definition.at("items").size() > 256) { throw std::runtime_error("Invalid item catalog"); }
 		for (const auto& value : m_definition.at("items"))
 		{
 			const auto id = value.at("id").get<std::string>();
 			Item item;
 			if (!value.at("stackable").is_boolean() || !Integer(value.at("attackDamage")) || !Integer(value.at("value"))) { throw std::runtime_error("Invalid item metadata"); }
-			item.stackable = value.at("stackable"); item.equipmentSlot = value.at("equipmentSlot"); item.attackDamage = value.at("attackDamage"); item.tool = value.at("tool");
+			item.name = value.at("name"); item.stackable = value.at("stackable"); item.equipmentSlot = value.at("equipmentSlot"); item.attackDamage = value.at("attackDamage"); item.tool = value.at("tool");
 			if (value.contains("requiredCombatLevel"))
 			{
-				if (!Integer(value.at("requiredCombatLevel")) || value.at("requiredCombatLevel").get<std::int64_t>() < 1 || value.at("requiredCombatLevel").get<std::uint64_t>() > 20) { throw std::runtime_error("Invalid item combat requirement"); }
+				if (!Integer(value.at("requiredCombatLevel")) || value.at("requiredCombatLevel").get<std::int64_t>() < 1 || value.at("requiredCombatLevel").get<std::uint64_t>() > kMaximumLevel) { throw std::runtime_error("Invalid item combat requirement"); }
 				item.requiredCombatLevel = value.at("requiredCombatLevel");
 			}
 			const double weight = value.at("weight").get<double>();
-			if (value.contains("defense"))
-			{
-				const auto& defense = value.at("defense");
-				if (!Integer(defense) || (!defense.is_number_unsigned() && defense.get<std::int64_t>() < 0) || defense.get<std::uint64_t>() > 100) { throw std::runtime_error("Invalid item defense"); }
-				item.defense = defense;
-			}
+			if (value.contains("block")) { item.block = AuthoredCount(value.at("block"), 0, 75); }
+			if (value.contains("heal")) { item.heal = AuthoredCount(value.at("heal"), 1, 100); }
+			if (value.contains("ammo")) { item.ammo = value.at("ammo").get<bool>(); }
+			if (value.contains("tier")) { item.tier = AuthoredCount(value.at("tier"), 0, 5); }
+			if (value.contains("attackTicks")) { item.attackTicks = AuthoredCount(value.at("attackTicks"), 16, 64); }
+			item.style = value.value("attackStyle", item.tool == "axe" || item.tool == "pickaxe" ? item.tool : std::string("sword"));
+			if (item.style != "sword" && item.style != "axe" && item.style != "pickaxe" && item.style != "bow") { throw std::runtime_error("Invalid item attack style"); }
 			if (id.empty() || id.size() > 64 || (item.equipmentSlot != "" && !EquipmentSlot(item.equipmentSlot)) || item.attackDamage < 0 || item.attackDamage > 100
-			    || (item.tool != "" && item.tool != "axe" && item.tool != "pickaxe") || !std::isfinite(weight) || weight < 0 || weight > 1000
+			    || (item.tool != "" && item.tool != "axe" && item.tool != "pickaxe" && item.tool != "rod" && item.tool != "knife" && item.tool != "needle" && item.tool != "tinderbox") || !std::isfinite(weight) || weight < 0 || weight > 1000
 			    || value.at("value").get<std::int64_t>() < 0 || value.at("value").get<std::uint64_t>() > 1000000
 			    || value.at("name").get<std::string>().empty() || value.at("description").get<std::string>().empty() || value.at("icon").get<std::string>().empty()
 			    || !m_items.emplace(id, std::move(item)).second) { throw std::runtime_error("Invalid item definition"); }
@@ -97,34 +111,34 @@ namespace willowmere
 		if (m_definition.contains("progression"))
 		{
 			const auto& progression = m_definition.at("progression");
-			if (progression.at("maxLevel") != 20 || progression.at("combatBonusEveryLevels") != 2 || !progression.at("xpThresholds").is_array() || progression.at("xpThresholds").size() != 20
-				|| !progression.at("skills").is_array() || progression.at("skills").size() != 4) { throw std::runtime_error("Invalid skill progression"); }
-			for (int i = 0; i < 20; ++i)
+			if (progression.at("maxLevel") != kMaximumLevel || progression.at("combatBonusEveryLevels") != 2 || !progression.at("xpThresholds").is_array() || progression.at("xpThresholds").size() != kMaximumLevel
+				|| !progression.at("skills").is_array() || progression.at("skills").size() != kSkillIds.size()) { throw std::runtime_error("Invalid skill progression"); }
+			for (int i = 0; i < kMaximumLevel; ++i)
 			{
-				if (!Integer(progression.at("xpThresholds")[i]) || progression.at("xpThresholds")[i] != 25 * i * (i + 1)) { throw std::runtime_error("Invalid skill threshold"); }
+				if (!Integer(progression.at("xpThresholds")[i]) || progression.at("xpThresholds")[i] != XpForLevel(i + 1)) { throw std::runtime_error("Invalid skill threshold"); }
 			}
 			std::set<std::string> skillIds;
 			for (const auto& skill : progression.at("skills"))
 			{
 				const auto id = skill.at("id").get<std::string>();
 				if (!EmptySkills().contains(id) || !skillIds.insert(id).second || !skill.at("name").is_string() || skill.at("name").get<std::string>().empty()
-					|| !Integer(skill.at("xpPerUnit")) || skill.at("xpPerUnit") != (id == "woodcutting" ? 10 : id == "mining" ? 15 : 0) || !skill.at("unlocks").is_array()) { throw std::runtime_error("Invalid skill metadata"); }
+					|| !skill.at("unlocks").is_array()) { throw std::runtime_error("Invalid skill metadata"); }
 				for (const auto& unlock : skill.at("unlocks"))
 				{
-					if (!Integer(unlock.at("level")) || unlock.at("level").get<std::int64_t>() < 1 || unlock.at("level").get<std::uint64_t>() > 20 || !unlock.at("label").is_string() || unlock.at("label").get<std::string>().empty()) { throw std::runtime_error("Invalid skill unlock"); }
-				}
-				if (id == "woodcutting" || id == "mining")
-				{
-					const auto& perks = skill.at("gatherPerks");
-					if (!perks.is_array() || perks.size() != 4) { throw std::runtime_error("Invalid gathering perks"); }
-					int index = 0;
-					for (int level : {1, 2, 5, 10})
-					{
-						const auto expected = GatheringPerk(level); const auto& perk = perks[index++];
-						if (!Integer(perk.at("level")) || !Integer(perk.at("intervalTicks")) || !Integer(perk.at("yield")) || perk.at("level") != level || perk.at("intervalTicks") != expected.intervalTicks || perk.at("yield") != expected.yield) { throw std::runtime_error("Invalid gathering perk"); }
-					}
+					if (!Integer(unlock.at("level")) || unlock.at("level").get<std::int64_t>() < 1 || unlock.at("level").get<std::uint64_t>() > kMaximumLevel || !unlock.at("label").is_string() || unlock.at("label").get<std::string>().empty()) { throw std::runtime_error("Invalid skill unlock"); }
 				}
 			}
+		}
+		const auto& gathering = m_definition.at("gathering");
+		if (!gathering.is_array() || gathering.empty() || gathering.size() > 32) { throw std::runtime_error("Invalid gathering catalog"); }
+		for (const auto& value : gathering)
+		{
+			if (!Keys(value, {"kind", "tier", "item", "level", "toolTier", "xp", "ticks"})) { throw std::runtime_error("Invalid gathering fields"); }
+			GatherRule rule{value.at("kind").get<std::string>(), AuthoredCount(value.at("tier"), 1, 5), value.at("item").get<std::string>(),
+				AuthoredCount(value.at("level"), 1, kMaximumLevel), AuthoredCount(value.at("toolTier"), 0, 5), AuthoredCount(value.at("xp"), 1, 1000), AuthoredCount(value.at("ticks"), 1, 1200)};
+			if (!Crafts().contains(rule.kind) || !m_items.contains(rule.item)
+				|| std::any_of(m_gathering.begin(), m_gathering.end(), [&](const GatherRule& other) { return other.kind == rule.kind && other.tier == rule.tier; })) { throw std::runtime_error("Invalid gathering rule"); }
+			m_gathering.push_back(std::move(rule));
 		}
 		const auto& bounds = m_definition.at("bounds");
 		const double cell = bounds.at("cellSize");
@@ -137,6 +151,11 @@ namespace willowmere
 			throw std::runtime_error("World grid must fit within 256 by 256 cells");
 		}
 		m_resource_revision = ReadResourceRevision(m_definition, "resourceRevision");
+		if (m_definition.contains("retiredResources"))
+		{
+			for (const auto& id : m_definition.at("retiredResources")) { m_retired_resources.insert(AuthoredCount(id, 1, 1000000)); }
+			for (const auto& value : m_definition.at("resources")) { if (m_retired_resources.contains(value.at("id").get<int>())) { throw std::runtime_error("Retired resource is still in the world"); } }
+		}
 		if (!m_definition.contains("water")) { m_definition["water"] = Json::array(); }
 		const auto& water = m_definition.at("water");
 		if (!water.is_array() || water.size() > 256) { throw std::runtime_error("Invalid water collection"); }
@@ -223,7 +242,7 @@ namespace willowmere
 				else { circle(value, 0, value.value("radius", .5)); }
 			}
 		}
-		for (const auto& value : m_definition.at("resources")) { circle(value, value.at("id"), value.value("collisionRadius", .45)); }
+		for (const auto& value : m_definition.at("resources")) { if (value.at("kind") == "fish") { continue; } circle(value, value.at("id"), value.value("collisionRadius", .45)); }
 		BuildObstacleBins();
 		m_spawn = Position(m_definition.at("spawn"));
 		m_guide = Position(m_definition.at("guide"));
@@ -262,36 +281,40 @@ namespace willowmere
 			resource.introducedRevision = ReadResourceRevision(value, "introducedResourceRevision");
 			if (resource.introducedRevision > m_resource_revision) { throw std::runtime_error("Resource introduction exceeds authored resource revision"); }
 			resource.kind = value.at("kind");
-			resource.name = value.value("name", resource.kind == "tree" ? std::string("Willow tree") : std::string("Copper ore"));
+			const int tier = value.contains("tier") ? AuthoredCount(value.at("tier"), 1, 5) : 1;
+			const auto rule = std::find_if(m_gathering.begin(), m_gathering.end(), [&](const GatherRule& entry) { return entry.kind == resource.kind && entry.tier == tier; });
+			if (rule == m_gathering.end()) { throw std::runtime_error("Resource has no gathering rule: " + std::to_string(resource.id)); }
+			resource.rule = static_cast<std::size_t>(rule - m_gathering.begin());
+			const bool fish = resource.kind == "fish";
+			resource.name = value.value("name", resource.kind == "tree" ? std::string("Willow tree") : m_items.at(rule->item).name);
 			resource.harvestTree = value.value("harvestTree", false);
-			resource.reach = resource.harvestTree ? std::max(kReach, value.value("collisionRadius", .45) + kPlayerClearance + .15) : kReach;
+			resource.reach = resource.harvestTree ? std::max(kReach, value.value("collisionRadius", .45) + kPlayerClearance + .15) : fish ? 2.4 : kReach;
 			resource.position = Position(value);
 			resource.capacity = resource.remaining = value.at("capacity");
 			const auto seconds = value.at("respawnSeconds").get<int>();
-			if (resource.id <= 0 || !ids.insert(resource.id).second || !IsClear(resource.position, resource.id) || resource.capacity < 1 || resource.capacity > 100 || seconds < 1 || seconds > 3600 || (resource.kind != "tree" && resource.kind != "ore"))
+			if (resource.id <= 0 || !ids.insert(resource.id).second || (!fish && !IsClear(resource.position, resource.id)) || !std::isfinite(resource.position.x) || !std::isfinite(resource.position.z) || resource.capacity < 1 || resource.capacity > 100 || seconds < 1 || seconds > 3600)
 			{
 				throw std::runtime_error("Invalid resource definition: " + std::to_string(resource.id));
 			}
 			resource.respawnTicks = static_cast<std::uint64_t>(seconds) * kRate;
 			m_resources.push_back(std::move(resource));
 		}
-		const auto& slime = m_definition.at("slime");
-		m_enemy.id = slime.at("id");
-		m_enemy.position = Position(slime);
-		m_enemy.hp = m_enemy.maxHp = slime.at("hp");
-		m_enemy.respawnTicks = slime.at("respawnSeconds").get<std::uint64_t>() * kRate;
-		if (!ids.insert(m_enemy.id).second || !IsWalkable(m_spawn) || !IsWalkable(m_guide) || !IsWalkable(m_enemy.position) || m_enemy.hp < 1 || m_enemy.hp > 1000 || m_enemy.respawnTicks < kRate || m_enemy.respawnTicks > 3600 * kRate)
+		if (!IsWalkable(m_spawn) || !IsWalkable(m_guide)) { throw std::runtime_error("Invalid actor definition"); }
+		m_enemies.push_back(ReadEnemy(m_definition.at("slime")));
+		if (m_definition.contains("enemies"))
 		{
-			throw std::runtime_error("Invalid actor definition");
+			if (!m_definition.at("enemies").is_array() || m_definition.at("enemies").size() > 64) { throw std::runtime_error("Invalid enemies"); }
+			for (const auto& value : m_definition.at("enemies")) { m_enemies.push_back(ReadEnemy(value)); }
 		}
+		for (const auto& enemy : m_enemies) { if (!ids.insert(enemy.id).second) { throw std::runtime_error("Duplicate enemy ID"); } }
 		if (m_definition.contains("stations"))
 		{
 			const auto& stations = m_definition.at("stations");
-			if (!stations.is_array() || stations.size() != 4) { throw std::runtime_error("Invalid stations"); }
+			if (!stations.is_array() || stations.size() < 4 || stations.size() > 16) { throw std::runtime_error("Invalid stations"); }
 			for (const auto& station : stations)
 			{
 				const int id = station.at("id"); const auto point = Position(station);
-				const std::map<int, std::string> kinds{{601,"furnace"},{602,"anvil"},{603,"baker"},{604,"contract"}};
+				const std::map<int, std::string> kinds{{601,"furnace"},{602,"anvil"},{603,"baker"},{604,"contract"},{605,"hearth"},{606,"tannery"}};
 				if (!kinds.contains(id) || station.at("kind") != kinds.at(id) || !ids.insert(id).second || !std::isfinite(point.x) || !std::isfinite(point.z) || FindPath(m_spawn, point, kReach).empty()) { throw std::runtime_error("Invalid station definition"); }
 				m_stations.emplace(id, point);
 			}
@@ -300,20 +323,22 @@ namespace willowmere
 		if (m_definition.contains("warden"))
 		{
 			const auto& value = m_definition.at("warden");
-			m_warden.id = value.at("id"); m_warden.position = Position(value);
-			m_warden.hp = m_warden.maxHp = value.at("hp");
-			const int seconds = value.at("respawnSeconds");
-			if (m_warden.id != 202 || !ids.insert(m_warden.id).second || !IsWalkable(m_warden.position) || m_warden.hp != 80 || seconds != 30) { throw std::runtime_error("Invalid Warden definition"); }
-			m_warden.respawnTicks = seconds * kRate; m_has_warden = true;
+			m_warden = ReadEnemy(value);
+			if (m_warden.id != 202 || !ids.insert(m_warden.id).second || !m_warden.drops.empty()) { throw std::runtime_error("Invalid Warden definition"); }
+			m_has_warden = true;
 		}
 
 		if (m_definition.contains("recipes"))
 		{
 			const auto& recipes = m_definition.at("recipes");
-			if (!recipes.is_array() || recipes.size() > 64) { throw std::runtime_error("Invalid work recipes"); }
+			if (!recipes.is_array() || recipes.size() > 256) { throw std::runtime_error("Invalid work recipes"); }
 			for (const auto& value : recipes)
 			{
-				if (!Keys(value, {"id", "command", "target", "name", "requiredSkill", "requiredLevel", "requiredAdventureStage", "inputs", "output", "xp", "seconds"})) { throw std::runtime_error("Invalid recipe fields"); }
+				// Target zero is work done from the bag with a carried tool; lighting a fire leaves no item behind.
+				const bool hands = value.at("target") == 0, fire = hands && value.contains("fireSeconds");
+				if (!(fire ? Keys(value, {"id", "command", "target", "tool", "name", "requiredSkill", "requiredLevel", "requiredAdventureStage", "inputs", "fireSeconds", "xp", "seconds"})
+					: hands ? Keys(value, {"id", "command", "target", "tool", "name", "requiredSkill", "requiredLevel", "requiredAdventureStage", "inputs", "output", "xp", "seconds"})
+					: Keys(value, {"id", "command", "target", "name", "requiredSkill", "requiredLevel", "requiredAdventureStage", "inputs", "output", "xp", "seconds"}))) { throw std::runtime_error("Invalid recipe fields"); }
 				const auto id = value.at("id").get<std::string>();
 				Recipe recipe;
 				recipe.command = value.at("command").get<std::string>();
@@ -324,23 +349,32 @@ namespace willowmere
 				recipe.target = value.at("target"); recipe.name = value.at("name"); recipe.skill = value.at("requiredSkill"); recipe.level = value.at("requiredLevel");
 				recipe.adventureStage = value.at("requiredAdventureStage"); recipe.xp = value.at("xp"); recipe.seconds = value.at("seconds");
 				if (id.empty() || id.size() > 64 || std::any_of(id.begin(), id.end(), [](unsigned char c) { return !(c >= 'a' && c <= 'z') && c != '_' && !(c >= '0' && c <= '9'); })
-					|| !m_stations.contains(recipe.target) || (recipe.target != 601 && recipe.target != 602 && recipe.target != 604)
+					|| (hands ? recipe.command != "work" : !m_stations.contains(recipe.target)) || recipe.target == 603
 					|| (recipe.command != "interact" && recipe.command != "work") || (recipe.command == "interact" && recipe.target == 604)
-					|| !AuthoredText(recipe.name, 128) || recipe.skill != "smithing" || recipe.level < 1 || recipe.level > 20 || recipe.adventureStage > 4 || recipe.seconds < 1 || recipe.seconds > 60
-					|| !value.at("inputs").is_object() || value.at("inputs").empty() || value.at("inputs").size() > 16 || !Keys(value.at("output"), {"item", "count"})) { throw std::runtime_error("Invalid work recipe"); }
+					|| !AuthoredText(recipe.name, 128) || std::find(kSkillIds.begin(), kSkillIds.end(), recipe.skill) == kSkillIds.end() || recipe.level < 1 || recipe.level > kMaximumLevel || recipe.adventureStage > 4 || recipe.seconds < 1 || recipe.seconds > 60
+					|| !value.at("inputs").is_object() || value.at("inputs").empty() || value.at("inputs").size() > 16 || (!fire && !Keys(value.at("output"), {"item", "count"}))) { throw std::runtime_error("Invalid work recipe"); }
 				for (auto input = value.at("inputs").begin(); input != value.at("inputs").end(); ++input)
 				{
 					if (!m_items.contains(input.key()) || !Integer(input.value()) || input.value().get<std::int64_t>() < 1 || input.value().get<std::uint64_t>() > 1000000) { throw std::runtime_error("Invalid recipe input"); }
 					recipe.inputs.emplace(input.key(), input.value().get<int>());
 				}
-				recipe.output = value.at("output").at("item"); const auto& count = value.at("output").at("count");
-				if (!m_items.contains(recipe.output) || !Integer(count) || count.get<std::int64_t>() < 1 || count.get<std::uint64_t>() > 1000000) { throw std::runtime_error("Invalid recipe output"); }
-				recipe.count = count;
+				if (hands)
+				{
+					recipe.tool = value.at("tool").get<std::string>();
+					if (std::none_of(m_items.begin(), m_items.end(), [&](const auto& item) { return !recipe.tool.empty() && item.second.tool == recipe.tool; })) { throw std::runtime_error("Invalid recipe tool"); }
+				}
+				if (fire) { recipe.fireSeconds = AuthoredCount(value.at("fireSeconds"), 1, 600); }
+				else
+				{
+					recipe.output = value.at("output").at("item"); const auto& count = value.at("output").at("count");
+					if (!m_items.contains(recipe.output) || !Integer(count) || count.get<std::int64_t>() < 1 || count.get<std::uint64_t>() > 1000000) { throw std::runtime_error("Invalid recipe output"); }
+					recipe.count = count;
+				}
 				if (recipe.command == "interact" && !m_default_recipes.emplace(recipe.target, id).second) { throw std::runtime_error("Duplicate default station recipe"); }
 				if (!m_recipes.emplace(id, std::move(recipe)).second) { throw std::runtime_error("Duplicate work recipe"); }
 			}
 		}
-		for (const int target : {601, 602})
+		for (const int target : {601, 602, 605, 606})
 		{
 			if (m_stations.contains(target) && !m_default_recipes.contains(target)) { throw std::runtime_error("Missing default station recipe"); }
 		}
@@ -589,11 +623,36 @@ namespace willowmere
 		const int addedSlots = m_items.at(item).stackable ? (existing > 0 ? 0 : 1) : count;
 		return SlotsUsed(profile) <= 28 - addedSlots;
 	}
-	bool World::HasTool(const Profile& profile, const std::string& tool) const
+	int World::BestTool(const Profile& profile, const std::string& tool) const
 	{
-		for (const auto& [item, count] : profile.inventory) { if (count > 0 && m_items.at(item).tool == tool) { return true; } }
-		for (const auto& [slot, item] : profile.equipment) { if (m_items.at(item).tool == tool) { return true; } }
-		return false;
+		int best = -1;
+		auto consider = [&](const std::string& id) { const auto& item = m_items.at(id); if (item.tool == tool) { best = std::max(best, item.tier); } };
+		for (const auto& [item, count] : profile.inventory) { if (count > 0) { consider(item); } }
+		for (const auto& [slot, item] : profile.equipment) { consider(item); }
+		return best;
+	}
+	bool World::CanGather(const Profile& profile, const Resource& resource, std::string& message) const
+	{
+		const auto& rule = m_gathering[resource.rule]; const auto& craft = Crafts().at(rule.kind);
+		const int tool = BestTool(profile, craft.tool);
+		const std::string toolName = rule.kind == "fish" ? "fishing rod" : craft.tool;
+		if (tool < 0) { message = "You need the correct tool: carry " + std::string(toolName.front() == 'a' ? "an " : "a ") + toolName + "."; return false; }
+		if (SkillLevel(profile.skillXp.at(craft.skill)) < rule.level) { message = m_items.at(rule.item).name + " needs " + SkillName(craft.skill) + " level " + std::to_string(rule.level) + "."; return false; }
+		if (tool < rule.toolTier) { message = "Your " + toolName + " is too weak for this. Forge a better one."; return false; }
+		if (!CanAdd(profile, rule.item, 1)) { message = "Your backpack is full."; return false; }
+		return true;
+	}
+	int World::GatherInterval(const Profile& profile, const Resource& resource) const
+	{
+		const auto& rule = m_gathering[resource.rule]; const auto& craft = Crafts().at(rule.kind);
+		return GatherTicks(rule.ticks, SkillLevel(profile.skillXp.at(craft.skill)) - rule.level, BestTool(profile, craft.tool) - rule.toolTier);
+	}
+	void World::Eat(Profile& profile, Session& session, const std::string& item, int slot) const
+	{
+		const int healed = std::min(100 - profile.hp, m_items.at(item).heal);
+		--profile.inventory[item]; profile.hp += healed; profile.nextAction = m_tick + kRate;
+		RemoveBagItems(profile, item, 1, slot);
+		session.message = "Ate " + m_items.at(item).name + ": restored " + std::to_string(healed) + " health.";
 	}
 	void World::GrantStarter(Profile& profile) const
 	{
@@ -633,13 +692,14 @@ namespace willowmere
 	}
 	bool World::RecipeUnlocked(const Profile& profile, const Recipe& recipe, std::string& message) const
 	{
-		if (SkillLevel(profile.skillXp.at(recipe.skill)) < recipe.level) { message = "Requires Smithing level " + std::to_string(recipe.level) + "."; return false; }
+		if (SkillLevel(profile.skillXp.at(recipe.skill)) < recipe.level) { message = "Requires " + SkillName(recipe.skill) + " level " + std::to_string(recipe.level) + "."; return false; }
 		if (profile.adventureStage < recipe.adventureStage) { message = "Requires village protector: finish Elowen's story."; return false; }
 		return true;
 	}
 	bool World::RecipeExchange(Profile& profile, const Recipe& recipe, std::string& message) const
 	{
 		if (!RecipeUnlocked(profile, recipe, message)) { return false; }
+		if (!recipe.tool.empty() && BestTool(profile, recipe.tool) < 0) { message = "You need a " + recipe.tool + " for that. Elowen sells them."; return false; }
 		auto replacement = profile;
 		for (const auto& [item, count] : recipe.inputs)
 		{
@@ -650,21 +710,61 @@ namespace willowmere
 		{
 			if (!RewardCoins(replacement, recipe.count)) { message = "Claim pending coins first."; return false; }
 		}
-		else
+		else if (!recipe.output.empty())
 		{
 			if (!CanAdd(replacement, recipe.output, recipe.count)) { message = "Your backpack is too full."; return false; }
 			replacement.inventory[recipe.output] += recipe.count;
 		}
 		GrantExperience(replacement, recipe.xp); GrantSkillExperience(replacement, recipe.skill, recipe.xp);
 		ReconcileBag(replacement); profile = std::move(replacement);
-		message = recipe.command == "interact" ? "Received " + recipe.output + "." : "Completed " + recipe.name + "."; return true;
+		message = recipe.fireSeconds > 0 ? "The fire catches and the logs begin to burn." : recipe.command == "interact" ? "Received " + m_items.at(recipe.output).name + "." : "Completed " + recipe.name + "."; return true;
+	}
+
+	bool World::FireBlocked(Point position) const
+	{
+		for (const auto& [id, fire] : m_fires) { if (Distance(fire.position, position) < .9) { return true; } }
+		for (const auto& [id, station] : m_stations) { if (Distance(station, position) < 1) { return true; } }
+		for (const auto& building : m_definition.at("buildings"))
+		{
+			if (position.x > building.at("minX").get<double>() && position.x < building.at("maxX").get<double>() && position.z > building.at("minZ").get<double>() && position.z < building.at("maxZ").get<double>()) { return true; }
+		}
+		return false;
+	}
+	// Walks to the nearest open ground for the next fire, west first.
+	bool World::StepAside(const Profile& profile, Session& session) const
+	{
+		constexpr std::array<Point, 8> kDirections{{{-1, 0}, {0, 1}, {0, -1}, {1, 0}, {-.7, .7}, {-.7, -.7}, {.7, .7}, {.7, -.7}}};
+		for (const double distance : {1.2, 2.4})
+		{
+			for (const auto& direction : kDirections)
+			{
+				const Point next{profile.position.x + direction.x * distance, profile.position.z + direction.z * distance};
+				if (FireBlocked(next) || !IsSegmentClear(profile.position, next)) { continue; }
+				session.path = {profile.position, next}; session.waypoint = 0; return true;
+			}
+		}
+		return false;
+	}
+	void World::LightFire(const Profile& profile, const Recipe& recipe)
+	{
+		if (m_fires.size() >= kMaxFires) { m_fires.erase(std::min_element(m_fires.begin(), m_fires.end(), [](const auto& a, const auto& b) { return a.second.expires < b.second.expires; })); }
+		// Two percent longer for each level past the requirement.
+		const int above = SkillLevel(profile.skillXp.at(recipe.skill)) - recipe.level;
+		const std::uint64_t ticks = static_cast<std::uint64_t>(recipe.fireSeconds) * kRate * (100 + 2 * above) / 100;
+		m_fires[m_next_fire] = {profile.position, recipe.level >= 20 ? 3 : recipe.level >= 10 ? 2 : 1, m_tick + ticks};
+		m_next_fire = m_next_fire >= 999999 ? 900000 : m_next_fire + 1;
+	}
+	bool World::PerformWork(Profile& profile, const Session& session, std::string& message) const
+	{
+		const auto recipe = m_recipes.find(session.recipe);
+		return recipe != m_recipes.end() ? RecipeExchange(profile, recipe->second, message) : StationExchange(profile, session.target, message);
 	}
 
 	bool World::CanFightWarden(const Profile& profile) const
 	{
 		const auto weapon = profile.equipment.find("weapon");
 		return profile.adventureStage >= 2 && weapon != profile.equipment.end()
-			&& (weapon->second == "copper_sword" || weapon->second == "tempered_sword" || weapon->second == "warden_blade")
+			&& m_items.at(weapon->second).tier > 0 && m_items.at(weapon->second).tool.empty() && !WieldsBow(profile)
 			&& SkillLevel(profile.skillXp.at("combat")) >= m_items.at(weapon->second).requiredCombatLevel;
 	}
 
@@ -694,7 +794,7 @@ namespace willowmere
 		}
 		GrantExperience(replacement, xp);
 		ReconcileBag(replacement); profile = std::move(replacement);
-		message = output.empty() ? "Supply contract delivered: ten coins and 40 XP." : "Received " + output + ".";
+		message = output.empty() ? "Supply contract delivered: ten coins and 40 XP." : "Received " + m_items.at(output).name + ".";
 		return true;
 	}
 
@@ -1080,6 +1180,7 @@ namespace willowmere
 			double interactionReach = kReach;
 			int target = 0;
 			std::string selectedRecipe;
+			int repeats = 1;
 			int itemSlot = -1;
 			if (type == "appearance")
 			{
@@ -1100,7 +1201,7 @@ namespace willowmere
 				replacement.inventory["coin"] -= price; RemoveBagItems(replacement, "coin", price);
 				if (!CanAdd(replacement, item, 1)) { return {false, "Your backpack needs room for that supply", {}, false}; }
 				++replacement.inventory[item]; ReconcileBag(replacement); profile = std::move(replacement);
-				session.sequence = sequence; session.message = "Bought " + item + "."; return {true, {}, {}};
+				session.sequence = sequence; session.message = "Bought " + m_items.at(item).name + "."; return {true, {}, {}};
 			}
 			if (type == "run")
 			{
@@ -1121,17 +1222,13 @@ namespace willowmere
 			}
 			if (type == "eat")
 			{
-				if (!ItemKeys(packet, {"v", "type", "seq", "item"}) || !packet.at("item").is_string() || packet.at("item") != "bread") { return {false, "Invalid food command", {}}; }
+				if (!ItemKeys(packet, {"v", "type", "seq", "item"}) || !packet.at("item").is_string() || !m_items.contains(packet.at("item").get<std::string>()) || m_items.at(packet.at("item").get<std::string>()).heal == 0) { return {false, "Invalid food command", {}}; }
+				const auto food = packet.at("item").get<std::string>();
 				itemSlot = packet.contains("slot") ? packet.at("slot").get<int>() : -1;
-				if (itemSlot >= 0 && profile.bagSlots[itemSlot] != "bread") { return {false, "That backpack slot no longer contains bread", {}, false}; }
-				if (profile.hp >= 100 || profile.inventory["bread"] < 1 || session.eatPending || (m_tick < profile.nextAction && session.action != "attack")) { return {false, "You cannot eat bread yet", {}, false}; }
-				if (m_tick < profile.nextAction) { session.eatPending = true; session.foodSlot = itemSlot; session.message = "Preparing to eat bread."; }
-				else
-				{
-					--profile.inventory["bread"]; profile.hp = std::min(100, profile.hp + 25); profile.nextAction = m_tick + kRate;
-					RemoveBagItems(profile, "bread", 1, itemSlot);
-					session.message = "Ate bread, restoring up to 25 health.";
-				}
+				if (itemSlot >= 0 && profile.bagSlots[itemSlot] != food) { return {false, "That backpack slot no longer contains that food", {}, false}; }
+				if (profile.hp >= 100 || profile.inventory[food] < 1 || session.eatPending || (m_tick < profile.nextAction && session.action != "attack")) { return {false, "You cannot eat that yet", {}, false}; }
+				if (m_tick < profile.nextAction) { session.eatPending = true; session.food = food; session.foodSlot = itemSlot; session.message = "Preparing to eat."; }
+				else { Eat(profile, session, food, itemSlot); }
 				session.sequence = sequence; return {true, {}, {}};
 			}
 			if (type == "equip" || type == "drop" || type == "use")
@@ -1163,16 +1260,14 @@ namespace willowmere
 						if (itemSlot >= 0 && replacement.bagSlots[itemSlot].empty()) { replacement.bagSlots[itemSlot] = previous->second; }
 					}
 					replacement.equipment[slot] = item; ReconcileBag(replacement); profile = std::move(replacement);
-					session.sequence = sequence; session.message = "Equipped " + item + "."; return {true, {}, {}};
+					session.sequence = sequence; session.message = "Equipped " + m_items.at(item).name + "."; return {true, {}, {}};
 				}
 				if (type == "drop")
 				{
 					const int count = packet.at("count");
 					if (owned->second < count) { return {false, "You do not have that many items", {}, false}; }
-					if (m_ground_items.size() >= 256 || m_next_ground > 2147483646) { return {false, "The ground cannot hold more items", {}, false}; }
-					const int id = static_cast<int>(m_next_ground++);
-					m_ground_items.emplace(id, GroundItem{id, item, count, profile.position});
-					profile.inventory[item] -= count; RemoveBagItems(profile, item, count, itemSlot); session.sequence = sequence; session.message = "Dropped " + item + "."; return {true, {}, {}};
+					if (!PlaceOnGround(item, count, profile.position)) { return {false, "The ground cannot hold more items", {}, false}; }
+					profile.inventory[item] -= count; RemoveBagItems(profile, item, count, itemSlot); session.sequence = sequence; session.message = "Dropped " + m_items.at(item).name + "."; return {true, {}, {}};
 				}
 				if (item != "log" || packet.at("target") != m_guide_id) { return {false, "That item has no use on this target", {}, false}; }
 				type = "use_logs"; target = m_guide_id; destination = m_guide;
@@ -1215,13 +1310,16 @@ namespace willowmere
 			}
 			else if (type == "work")
 			{
-				if (!Keys(packet, {"v", "type", "seq", "target", "recipe"}) || !Integer(packet.at("target")) || !packet.at("recipe").is_string()) { return {false, "Invalid work fields", {}}; }
+				if (!(packet.contains("count") ? Keys(packet, {"v", "type", "seq", "target", "recipe", "count"}) : Keys(packet, {"v", "type", "seq", "target", "recipe"})) || !Integer(packet.at("target")) || !packet.at("recipe").is_string()) { return {false, "Invalid work fields", {}}; }
 				selectedRecipe = packet.at("recipe").get<std::string>();
-				if (selectedRecipe.empty() || selectedRecipe.size() > 64 || !m_recipes.contains(selectedRecipe) || m_recipes.at(selectedRecipe).command != "work" || packet.at("target") != m_recipes.at(selectedRecipe).target) { return {false, "Unknown work recipe or target", {}}; }
+				const auto fire = packet.at("target").get<std::int64_t>() > 0 && packet.at("target").get<std::uint64_t>() < 1000000 ? m_fires.find(packet.at("target").get<int>()) : m_fires.end();
+				if (selectedRecipe.empty() || selectedRecipe.size() > 64 || !m_recipes.contains(selectedRecipe) || (m_recipes.at(selectedRecipe).command != "work" && fire == m_fires.end())
+					|| (packet.at("target") != m_recipes.at(selectedRecipe).target && (fire == m_fires.end() || m_recipes.at(selectedRecipe).target != kHearth))) { return {false, "Unknown work recipe or target", {}}; }
 				const auto& recipe = m_recipes.at(selectedRecipe); std::string message;
 				auto preview = profile;
 				if (!RecipeExchange(preview, recipe, message)) { return {false, message, {}, false}; }
-				target = recipe.target; destination = m_stations.at(target);
+				if (packet.contains("count")) { repeats = AuthoredCount(packet.at("count"), 1, 1000); }
+				target = packet.at("target"); destination = target == 0 ? profile.position : fire != m_fires.end() ? fire->second.position : m_stations.at(target);
 			}
 			else if (type == "move")
 			{
@@ -1230,15 +1328,15 @@ namespace willowmere
 			}
 			else if (type == "gather" || type == "talk" || type == "attack" || type == "interact")
 			{
-				if (!Keys(packet, {"v", "type", "seq", "target"}) || !Integer(packet["target"]) || packet["target"].get<std::int64_t>() < 1 || packet["target"].get<std::uint64_t>() > 1000000) { return {false, "Invalid interaction fields", {}}; }
+				if (!(type == "interact" && packet.contains("count") ? Keys(packet, {"v", "type", "seq", "target", "count"}) : Keys(packet, {"v", "type", "seq", "target"})) || !Integer(packet["target"]) || packet["target"].get<std::int64_t>() < 1 || packet["target"].get<std::uint64_t>() > 1000000) { return {false, "Invalid interaction fields", {}}; }
+				if (packet.contains("count")) { repeats = AuthoredCount(packet.at("count"), 1, 1000); }
 				target = packet["target"].get<int>();
 				if (type == "talk" && target == m_guide_id) { destination = m_guide; }
 				else if (type == "talk" && m_residents.contains(target)) { destination = m_residents.at(target).position; }
-				else if (type == "attack" && target == m_enemy.id && m_enemy.hp > 0) { destination = m_enemy.position; }
-				else if (type == "attack" && m_has_warden && target == m_warden.id && m_warden.hp > 0)
+				else if (const auto* enemy = type == "attack" ? FindEnemy(target) : nullptr; enemy && enemy->hp > 0)
 				{
-					if (!CanFightWarden(profile)) { return {false, "Elowen must send you to the mire. Equip a copper sword or an unlocked stronger sword", {}, false}; }
-					destination = m_warden.position;
+					if (enemy == &m_warden && !CanFightWarden(profile)) { return {false, "Elowen must send you to the mire. Equip a copper weapon or a stronger one", {}, false}; }
+					destination = enemy->position;
 				}
 				else if (type == "interact" && m_stations.contains(target))
 				{
@@ -1254,9 +1352,7 @@ namespace willowmere
 				{
 					auto resource = std::find_if(m_resources.begin(), m_resources.end(), [target](const Resource& value) { return value.id == target; });
 					if (resource == m_resources.end() || resource->remaining <= 0) { return {false, "Resource unavailable", {}, false}; }
-					if (!HasTool(profile, resource->kind == "tree" ? "axe" : "pickaxe")) { return {false, "You need the correct tool to gather that resource", {}, false}; }
-					const auto perk = GatheringPerk(SkillLevel(profile.skillXp.at(resource->kind == "tree" ? "woodcutting" : "mining")));
-					if (!CanAdd(profile, resource->kind == "tree" ? "log" : "ore", perk.yield)) { return {false, "Your backpack needs room for the full gathering yield", {}, false}; }
+					if (std::string reason; !CanGather(profile, *resource, reason)) { return {false, reason, {}, false}; }
 					destination = resource->position;
 					interactionReach = resource->reach;
 				}
@@ -1270,14 +1366,21 @@ namespace willowmere
 			}
 			auto path = FindPath(profile.position, destination, type == "move" ? 0 : interactionReach);
 			if (path.empty()) { return {false, "Destination blocked or unreachable", {}, false}; }
+			if (type == "work" && target == 0 && m_recipes.at(selectedRecipe).fireSeconds > 0 && FireBlocked(profile.position))
+			{
+				Session aside;
+				if (!StepAside(profile, aside)) { return {false, "There is no room for a fire here", {}, false}; }
+				path = std::move(aside.path);
+			}
 			if (type == "interact" || type == "work") { session.conversation = nullptr; }
 			CancelMelee(session.melee);
 			session.stationReadyAt = 0;
 			session.gatherStartedAt = 0; session.gatherInterval = 0;
-			session.recipe = std::move(selectedRecipe);
+			session.recipe = std::move(selectedRecipe); session.remaining = repeats;
 			session.useSlot = itemSlot;
 			session.eatPending = false;
 			session.foodSlot = -1;
+			session.lookBack = false;
 			session.action = type == "move" ? "walking" : type;
 			session.target = target;
 			session.path = std::move(path);
@@ -1293,7 +1396,7 @@ namespace willowmere
 	void World::Stop(Session& session)
 	{
 		CancelMelee(session.melee);
-		session.running = false;
+		session.running = false; session.lookBack = false;
 		session.gatherStartedAt = 0; session.gatherInterval = 0;
 		session.stationReadyAt = 0;
 		session.recipe.clear();
@@ -1325,15 +1428,25 @@ namespace willowmere
 		}
 		if (session.action == "interact" || session.action == "work")
 		{
-			const auto station = m_stations.find(session.target);
-			if (station == m_stations.end() || Distance(profile.position, station->second) > kReach) { Stop(session); return; }
+			const auto station = m_stations.find(session.target); const auto fire = m_fires.find(session.target);
+			if (session.target >= 900000 && fire == m_fires.end()) { session.message = "The fire has burned out."; Stop(session); return; }
+			if (session.target != 0 && (station == m_stations.end() && fire == m_fires.end() || Distance(profile.position, fire != m_fires.end() ? fire->second.position : station->second) > kReach)) { Stop(session); return; }
 			const auto recipe = m_recipes.find(session.recipe);
 			if (session.action == "work" && recipe == m_recipes.end()) { Stop(session); return; }
 			if (session.stationReadyAt == 0) { session.stationReadyAt = m_tick + (recipe != m_recipes.end() ? recipe->second.seconds : 1) * kRate; return; }
 			if (m_tick < session.stationReadyAt) { return; }
-			if (session.action == "work") { RecipeExchange(profile, recipe->second, session.message); }
-			else { StationExchange(profile, session.target, session.message); }
+			const bool lighting = recipe != m_recipes.end() && recipe->second.fireSeconds > 0;
+			const bool done = PerformWork(profile, session, session.message);
+			if (done && lighting) { LightFire(profile, recipe->second); }
+			// Keep going while the order and the materials last.
+			auto preview = profile; std::string ignored;
+			if (done && --session.remaining > 0 && PerformWork(preview, session, ignored) && (!lighting || StepAside(profile, session)))
+			{
+				session.stationReadyAt = lighting ? 0 : m_tick + (recipe != m_recipes.end() ? recipe->second.seconds : 1) * kRate; return;
+			}
 			profile.nextAction = m_tick + kRate; Stop(session);
+			// Nobody stays standing in the flames.
+			if (done && lighting && StepAside(profile, session)) { session.action = "walking"; session.lookBack = true; }
 		}
 		else if (session.action == "pickup")
 		{
@@ -1349,25 +1462,22 @@ namespace willowmere
 			auto resource = std::find_if(m_resources.begin(), m_resources.end(), [&](const Resource& value) { return value.id == session.target; });
 			if (resource == m_resources.end() || resource->remaining <= 0) { session.message = "That resource is resting. Try another node."; Stop(session); return; }
 			if (Distance(profile.position, resource->position) > resource->reach) { return; }
-			const std::string item = resource->kind == "tree" ? "log" : "ore";
-			const std::string skill = resource->kind == "tree" ? "woodcutting" : "mining";
-			const auto perk = GatheringPerk(SkillLevel(profile.skillXp.at(skill)));
-			if (!HasTool(profile, resource->kind == "tree" ? "axe" : "pickaxe")) { session.message = "You need the correct tool."; Stop(session); return; }
-			if (!CanAdd(profile, item, perk.yield)) { session.message = "Your backpack needs room for the full gathering yield."; Stop(session); return; }
+			const auto& rule = m_gathering[resource->rule];
+			if (!CanGather(profile, *resource, session.message)) { Stop(session); return; }
 			if (session.gatherInterval == 0)
 			{
-				profile.nextAction = std::max(profile.nextAction, m_tick + perk.intervalTicks);
+				profile.nextAction = std::max(profile.nextAction, m_tick + GatherInterval(profile, *resource));
 				session.gatherStartedAt = m_tick; session.gatherInterval = profile.nextAction - m_tick;
 				return;
 			}
 			if (m_tick < profile.nextAction) { return; }
 			--resource->remaining;
-			profile.inventory[item] += perk.yield;
-			const int xp = (resource->kind == "tree" ? 10 : 15) * perk.yield;
-			GrantExperience(profile, xp); GrantSkillExperience(profile, skill, xp);
-			session.message = "Gathered " + std::to_string(perk.yield) + " " + item + ".";
-			profile.nextAction = m_tick + perk.intervalTicks;
-			session.gatherStartedAt = m_tick; session.gatherInterval = perk.intervalTicks;
+			++profile.inventory[rule.item];
+			GrantExperience(profile, rule.xp); GrantSkillExperience(profile, Crafts().at(rule.kind).skill, rule.xp);
+			session.message = "Gathered " + m_items.at(rule.item).name + ".";
+			const int interval = GatherInterval(profile, *resource);
+			profile.nextAction = m_tick + interval;
+			session.gatherStartedAt = m_tick; session.gatherInterval = interval;
 			if (resource->remaining == 0) { resource->readyAt = m_tick + resource->respawnTicks; Stop(session); }
 		}
 		else if (session.action == "talk" && m_residents.contains(session.target))
@@ -1410,6 +1520,16 @@ namespace willowmere
 		}
 	}
 
+	bool World::PlaceOnGround(const std::string& item, int count, Point position)
+	{
+		if (m_next_ground > 2147483646) { return false; }
+		// IDs only grow, so the first pile is the oldest; it makes room once the world is full.
+		if (m_ground_items.size() >= kMaxGroundItems) { m_ground_items.erase(m_ground_items.begin()); }
+		const int id = static_cast<int>(m_next_ground++);
+		m_ground_items.emplace(id, GroundItem{id, item, count, position});
+		return true;
+	}
+
 	void World::Tick()
 	{
 		++m_tick;
@@ -1419,18 +1539,20 @@ namespace willowmere
 		{
 			if (resource.remaining == 0 && m_tick >= resource.readyAt) { resource.remaining = resource.capacity; resource.readyAt = 0; }
 		}
-		for (auto* enemy : {&m_enemy, &m_warden})
+		std::erase_if(m_fires, [&](const auto& fire) { return fire.second.expires <= m_tick; });
+		auto respawn = [&](Enemy& enemy)
 		{
-			if (enemy == &m_warden && !m_has_warden) { continue; }
-			if (enemy->hp == 0 && m_tick >= enemy->readyAt)
+			if (enemy.hp == 0 && m_tick >= enemy.readyAt)
 			{
-				enemy->hp = enemy->maxHp; enemy->readyAt = 0; enemy->nextAttack = m_tick;
-				enemy->slamPhase = Enemy::SlamPhase::Idle; enemy->regularStrikes = 0;
-				enemy->melee = {};
-				enemy->hit = {};
-				enemy->contributions.clear();
+				enemy.hp = enemy.maxHp; enemy.readyAt = 0; if (&enemy != &m_warden) { enemy.position = enemy.home; } enemy.nextAttack = m_tick;
+				enemy.slamPhase = Enemy::SlamPhase::Idle; enemy.regularStrikes = 0;
+				enemy.melee = {};
+				enemy.hit = {};
+				enemy.contributions.clear();
 			}
-		}
+		};
+		for (auto& enemy : m_enemies) { respawn(enemy); }
+		if (m_has_warden) { respawn(m_warden); }
 		for (auto& [peer, session] : m_sessions)
 		{
 			auto& profile = m_profiles.at(session.token);
@@ -1438,13 +1560,8 @@ namespace willowmere
 			if (session.eatPending && m_tick >= profile.nextAction)
 			{
 				session.eatPending = false;
-				if (profile.hp < 100 && profile.inventory["bread"] > 0)
-				{
-					--profile.inventory["bread"]; profile.hp = std::min(100, profile.hp + 25);
-					RemoveBagItems(profile, "bread", 1, session.foodSlot); session.foodSlot = -1;
-					profile.nextAction = m_tick + kRate; session.message = "Ate bread, restoring up to 25 health.";
-				}
-				else { session.message = "Bread is no longer available or you are already healthy."; }
+				if (profile.hp < 100 && profile.inventory[session.food] > 0) { Eat(profile, session, session.food, session.foodSlot); session.foodSlot = -1; }
+				else { session.message = "That food is gone or you are already healthy."; }
 			}
 			if (session.runExhausted && profile.runEnergyUnits >= 100) { session.runExhausted = false; }
 			if (profile.runEnergyUnits < 20) { session.runExhausted = true; }
@@ -1462,6 +1579,10 @@ namespace willowmere
 					if (path.empty()) { session.message = "The resident cannot be reached from here."; Stop(session); }
 					else { session.path = std::move(path); session.waypoint = 0; }
 				}
+			}
+			if (session.action == "attack" && session.waypoint < session.path.size())
+			{
+				if (const auto* enemy = FindEnemy(session.target); enemy && WieldsBow(profile) && InAttackReach(profile, *enemy)) { session.path.clear(); session.waypoint = 0; }
 			}
 			double budget = kStep * (mayRun ? 1.6 : 1.0);
 			while (session.waypoint < session.path.size() && budget > 0)
@@ -1482,12 +1603,17 @@ namespace willowmere
 			else { profile.runEnergyUnits = std::min(2000, profile.runEnergyUnits + 3); }
 			if (session.waypoint >= session.path.size())
 			{
-				if (session.action == "walking") { Stop(session); }
+				if (session.action == "walking")
+				{
+					// Turn round to face the fire just lit.
+					if (session.lookBack && !session.path.empty()) { session.facing = std::atan2(session.path.front().x - profile.position.x, session.path.front().z - profile.position.z) * 180 / std::numbers::pi; }
+					Stop(session);
+				}
 				else { Interact(profile, session); }
 			}
 			ReconcileBag(profile);
 		}
-		TickEnemyCombat(m_enemy);
+		for (auto& enemy : m_enemies) { TickEnemyCombat(enemy); }
 		if (m_has_warden) { TickEnemyCombat(m_warden); }
 	}
 
@@ -1513,7 +1639,7 @@ namespace willowmere
 			if (resource != m_resources.end())
 			{
 				name = resource->name;
-				total = session.gatherInterval > 0 ? session.gatherInterval : GatheringPerk(SkillLevel(profile.skillXp.at(resource->kind == "tree" ? "woodcutting" : "mining"))).intervalTicks;
+				total = session.gatherInterval > 0 ? session.gatherInterval : GatherInterval(profile, *resource);
 				if (phase == "active" && session.gatherInterval > 0) { progress = static_cast<int>(std::min<std::uint64_t>(total, m_tick - session.gatherStartedAt)); }
 			}
 		}
@@ -1525,20 +1651,26 @@ namespace willowmere
 			name = recipe != m_recipes.end() ? recipe->second.name : session.target == 603 ? "Buy bread" : "Supply contract";
 			if (phase == "active" && session.stationReadyAt > 0) { progress = total - static_cast<int>(std::min<std::uint64_t>(total, session.stationReadyAt > m_tick ? session.stationReadyAt - m_tick : 0)); }
 		}
-		else if (session.action == "attack") { name = session.target == m_warden.id ? "Mire Warden" : "Meadow slime"; }
+		else if (session.action == "attack") { const auto* enemy = FindEnemy(session.target); name = enemy ? enemy->name : ""; }
 		else if (session.action == "talk") { name = m_residents.contains(session.target) ? m_residents.at(session.target).name : "Guide Elowen"; }
 		else if (session.action == "pickup") { name = "Pick up item"; }
 		else if (session.action == "walking") { name = "Destination"; }
 		if (phase == "active" && total == 0) { total = 1; }
-		return {{"target", session.target}, {"name", name}, {"phase", phase}, {"progressTicks", progress}, {"totalTicks", total}};
+		return {{"target", session.target}, {"name", name}, {"phase", phase}, {"progressTicks", progress}, {"totalTicks", total}, {"remaining", session.action == "interact" || session.action == "work" ? session.remaining : 0}};
 	}
 
 	Json World::Snapshot(PeerId peer, double radius) const
 	{
+		PublicPlayers shared;
+		const auto text = SnapshotText(peer, radius, shared);
+		return text.empty() ? Json{} : Json::parse(text);
+	}
+	std::string World::SnapshotText(PeerId peer, double radius, PublicPlayers& shared) const
+	{
 		const auto active = m_sessions.find(peer);
 		if (active == m_sessions.end()) { return {}; }
 		const auto& self = m_profiles.at(active->second.token);
-		Json players = Json::array(), resources = Json::array(), enemies = Json::array(), groundItems = Json::array(), residents = Json::array(), stories = Json::array();
+		Json resources = Json::array(), enemies = Json::array(), groundItems = Json::array(), residents = Json::array(), stories = Json::array();
 		for (const auto& [id, resident] : m_residents)
 		{
 			Json value{{"id", id}, {"x", resident.position.x}, {"z", resident.position.z}, {"action", resident.action}};
@@ -1547,7 +1679,7 @@ namespace willowmere
 		}
 		for (const auto& [id, step] : self.localStories) { stories.push_back({{"id", id}, {"step", step}}); }
 		// Put self first; other actors never receive private progression fields.
-		auto appendPlayer = [&](const Session& session, bool own)
+		auto playerText = [&](const Session& session, bool own)
 		{
 			const auto& profile = m_profiles.at(session.token);
 			Json value{{"id", profile.id}, {"name", profile.name}, {"x", profile.position.x}, {"z", profile.position.z}, {"hp", profile.hp}, {"maxHp", 100}, {"action", session.action},
@@ -1562,9 +1694,8 @@ namespace willowmere
 				for (const auto& [item, count] : profile.inventory) { if (count > 0) { value["inventory"].push_back({{"item", item}, {"count", count}}); } }
 				value["inventorySlots"] = 28; value["slotsUsed"] = SlotsUsed(profile); value["pendingCoins"] = profile.pendingCoins;
 			}
-			players.push_back(std::move(value));
+			return value.dump();
 		};
-		appendPlayer(active->second, true);
 		// A bounded visual interest set preserves the transport's 64 KiB contract.
 		// All sessions remain simulated; density only limits each recipient's view.
 		struct VisiblePlayer { bool party; double distance; std::uint64_t id; const Session* session; };
@@ -1587,10 +1718,13 @@ namespace willowmere
 			return a.party != b.party ? a.party > b.party : a.distance < b.distance || (a.distance == b.distance && a.id < b.id);
 		});
 		const std::size_t shownCount = std::min<std::size_t>(63, visible.size());
+		std::vector<const std::string*> others;
 		active->second.visiblePlayers.clear();
 		for (std::size_t index = 0; index < shownCount; ++index)
 		{
-			appendPlayer(*visible[index].session, false);
+			auto& text = shared[visible[index].id];
+			if (text.empty()) { text = playerText(*visible[index].session, false); }
+			others.push_back(&text);
 			active->second.visiblePlayers.push_back(visible[index].id);
 		}
 		std::sort(active->second.visiblePlayers.begin(), active->second.visiblePlayers.end());
@@ -1614,9 +1748,11 @@ namespace willowmere
 			const auto& resource = *visibleResources[index].resource;
 			resources.push_back({{"id", resource.id}, {"available", resource.remaining > 0}, {"remaining", resource.remaining}});
 		}
-		for (const auto* enemy : {&m_enemy, &m_warden})
+		std::vector<const Enemy*> foes;
+		for (const auto& enemy : m_enemies) { foes.push_back(&enemy); }
+		if (m_has_warden) { foes.push_back(&m_warden); }
+		for (const auto* enemy : foes)
 		{
-			if (enemy == &m_warden && !m_has_warden) { continue; }
 			if (Distance(self.position, enemy->position) <= radius)
 			{
 				const char* phase = enemy->slamPhase == Enemy::SlamPhase::Windup ? "windup" : enemy->slamPhase == Enemy::SlamPhase::Recovery ? "recovery" : "idle";
@@ -1629,20 +1765,25 @@ namespace willowmere
 		{
 			if (Distance(self.position, ground.position) <= radius) { groundItems.push_back({{"id", id}, {"item", ground.item}, {"count", ground.count}, {"x", ground.position.x}, {"z", ground.position.z}}); }
 		}
-		Json snapshot{{"v", 1}, {"type", "state"}, {"tick", m_tick}, {"you", self.id}, {"players", players}, {"resources", resources}, {"enemies", enemies}, {"groundItems", groundItems}, {"message", active->second.message}, {"questComplete", self.questComplete}, {"adventureStage", self.adventureStage}, {"contractsCompleted", self.contractsCompleted}, {"skills", self.skillXp}, {"legacyXp", self.legacyXp}, {"bagSlots", ReconciledBag(self)},
+		Json fires = Json::array();
+		for (const auto& [id, fire] : m_fires) { if (Distance(self.position, fire.position) <= radius) { fires.push_back({{"id", id}, {"tier", fire.tier}, {"x", fire.position.x}, {"z", fire.position.z}, {"seconds", (fire.expires - m_tick + kRate - 1) / kRate}}); } }
+		Json snapshot{{"v", 1}, {"type", "state"}, {"tick", m_tick}, {"you", self.id}, {"resources", resources}, {"enemies", enemies}, {"groundItems", groundItems}, {"fires", fires}, {"message", active->second.message}, {"questComplete", self.questComplete}, {"adventureStage", self.adventureStage}, {"contractsCompleted", self.contractsCompleted}, {"skills", self.skillXp}, {"legacyXp", self.legacyXp}, {"bagSlots", ReconciledBag(self)},
 			{"movement", {{"runEnabled", self.runEnabled}, {"energy", self.runEnergyUnits / 20}, {"running", active->second.running}}}, {"action", ActionFeedback(self, active->second)},
 			{"onlineCount", m_sessions.size()}, {"party", PartySnapshot(self)}, {"partyInvites", InviteSnapshot(self)},
 			{"residents", residents}, {"localStories", stories}, {"conversation", active->second.conversation}};
 		// Exact UTF-8 JSON bytes include escaped names, nonzero combat clocks and
-		// all world records. Trim the lowest-priority remote actors, never self or
-		// a partial record. Serialize once, then subtract each removed array entry.
-		auto bytes = snapshot.dump().size();
-		auto& publicPlayers = snapshot["players"];
-		while (bytes > kMaxSnapshotBytes && publicPlayers.size() > 1)
+		// all world records. Leave out the lowest-priority remote actors, never self
+		// or a partial record.
+		const auto rest = snapshot.dump();
+		std::string text = R"({"players":[)" + playerText(active->second, true);
+		for (const auto* other : others)
 		{
-			bytes -= publicPlayers.back().dump().size() + 1;
-			publicPlayers.erase(publicPlayers.end() - 1);
+			if (text.size() + 1 + other->size() + 1 + rest.size() > kMaxSnapshotBytes) { break; }
+			text += ',';
+			text += *other;
 		}
-		return snapshot;
+		text += "],";
+		text.append(rest, 1);
+		return text;
 	}
 }

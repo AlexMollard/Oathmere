@@ -9,10 +9,11 @@ namespace
 		d["spawn"] = {{"x", .5}, {"z", .5}};
 		d["guide"]["x"] = .5; d["guide"]["z"] = .5;
 		d["slime"]["x"] = 8.5; d["slime"]["z"] = .5;
-		d["warden"] = {{"id",202},{"x",.5},{"z",.5},{"hp",80},{"respawnSeconds",30}};
+		d["warden"].update({{"id",202},{"x",.5},{"z",.5},{"hp",80},{"respawnSeconds",30}});
+		d["enemies"] = Json::array();
 		d["stations"] = Json::array();
 		int id = 601;
-		for (const auto* kind : {"furnace","anvil","baker","contract"}) { d["stations"].push_back({{"id",id++},{"kind",kind},{"x",.5},{"z",.5}}); }
+		for (const auto* kind : {"furnace","anvil","baker","contract","hearth","tannery"}) { d["stations"].push_back({{"id",id++},{"kind",kind},{"x",.5},{"z",.5}}); }
 		return d;
 	}
 	const auto kAdventurePath = std::filesystem::temp_directory_path() / "oathmere-adventure-tests";

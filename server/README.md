@@ -96,7 +96,11 @@ may remain and must not be deleted while a server owns the directory.
 Profiles and world state are saved together through a flushed temporary file and
 atomic replacement, every five seconds, after joins/leaves, and on graceful exit.
 Welcome credentials are persisted before they are sent. Load validates the save
-before accepting clients; a corrupt/unwritable save fails visibly. Do not edit the
+before accepting clients; a corrupt/unwritable save fails visibly. The save format is
+version 3 (seven skills, eight slots, saved enemies). Version 1 and 2 saves load and
+keep everything; the file is copied to `world.v<old version>.json` before the first
+new save. A removed world resource must be listed in `retiredResources`, or saves that
+remember it are refused. Do not edit the
 save while the server runs. A crash can lose up to the last periodic interval of
 gameplay, while a graceful restart preserves progress and pending respawn timers.
 Cooldowns survive reconnect and restart. Restart resumes the saved world clock;
@@ -108,20 +112,25 @@ Packets are raw UTF-8 JSON with `v:1`. Channel 0 is reliable for hello, welcome,
 commands and explicit error replies; channel 1 carries sequenced unreliable full
 snapshots. The contract is in
 `docs/history/2026-11-07-willowmere-hosted-prototype-design.md`.
-Item keys are **`log`, `ore`, `coin`**. Elowen exchanges five logs for five coins
-once, with 50 XP. Trees yield 10 XP, ore yields 15 XP, and a slime yields two coins
-and 30 XP. Death restores player HP at the village spawn and preserves belongings.
+Elowen exchanges five logs for five coins once, with 50 XP. Death restores player HP at the village spawn and preserves belongings.
 
-The canonical world's six-item catalog also defines `bronze_axe`,
-`bronze_pickaxe` and `bronze_sword`. New profiles receive one of each; existing
+Items, recipes, skills, gathering tiers and enemies are data in `world.json`,
+generated from `tools/progression.py`. A gathering tier names its skill level, tool
+tier, XP and time; an enemy names its health, timings, rewards and drop chances.
+Adding a tier means adding rows there, with no server change.
+
+Equipment has eight slots: weapon, offhand, head, body, hands, legs, feet and
+trinket. Block adds up across them to at most 75% of a hit.
+
+The starter tools are `bronze_axe`, `bronze_pickaxe` and `bronze_sword`. New profiles receive one of each; existing
 version-1 saves migrate once through persisted `starterGranted`. Legacy inventory
 overflow remains intact. Normal item additions respect a 28-slot backpack: coins
 stack, logs/ore/equipment each occupy one slot. Equipped weapons sit outside the
 backpack; swaps and unequips are transactional. Gathering requires the appropriate
 owned or equipped tool. Combat deals two damage unarmed, or the equipped weapon's
-server-catalog damage (sword six, axe four, pickaxe three).
+server-catalog damage, on that weapon's own swing time.
 
-Additional version-1 commands are `equip {item}`, `unequip {slot:"weapon"}`,
+Additional version-1 commands are `equip {item}`, `unequip {slot}`,
 `drop {item,count}`, `pickup {target}`, and `use {item,target}`; all include `seq`.
 Using logs on guide 101 follows the same path/range/quest logic as talking.
 Unsupported uses and ordinary capacity/missing-item failures are nonfatal game
@@ -175,6 +184,10 @@ identity, publication boundaries, runtime gateway settings and build preflight.
 `OathmereInventoryTests` additionally checks capacity, tools, catalog damage,
 equipment/privacy, drop/pickup races and range, persistent unique ground IDs,
 bounded ground records, once-only legacy migration, use actions and full-bag rewards.
+`OathmerePacing [hours] [level] [skill]` is not a test: it plays a fresh character
+through the real rules and prints when each level and kit is reached. Run it after
+changing XP, recipes, enemies or resources.
+
 `OathmereDataLockTests` starts actual server processes to check exclusive ownership,
 continued client service after a rejected second owner, and lock reacquisition
 after graceful exit or forced process termination.

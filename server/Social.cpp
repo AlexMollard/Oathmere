@@ -229,8 +229,8 @@ namespace willowmere
 			shares.emplace(id, Share{*profile, contribution.damage}); total += contribution.damage;
 		}
 		if (!total) { return false; }
-		int coinsLeft = 15, xpLeft = 100;
-		for (auto& [id, share] : shares) { share.coins = 15 * share.damage / total; share.xp = 100 * share.damage / total; coinsLeft -= share.coins; xpLeft -= share.xp; }
+		int coinsLeft = enemy.coins, xpLeft = enemy.xp;
+		for (auto& [id, share] : shares) { share.coins = enemy.coins * share.damage / total; share.xp = enemy.xp * share.damage / total; coinsLeft -= share.coins; xpLeft -= share.xp; }
 		auto remainder = [&](int pool, int remaining, bool coins)
 		{
 			std::vector<std::uint64_t> order;
@@ -242,7 +242,7 @@ namespace willowmere
 			});
 			for (int index = 0; index < remaining; ++index) { auto& share = shares.at(order[index]); if (coins) { ++share.coins; } else { ++share.xp; } }
 		};
-		remainder(15, coinsLeft, true); remainder(100, xpLeft, false);
+		remainder(enemy.coins, coinsLeft, true); remainder(enemy.xp, xpLeft, false);
 		for (auto& [id, share] : shares)
 		{
 			if (share.coins && !RewardCoins(share.value, share.coins)) { return false; }

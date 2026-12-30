@@ -20,7 +20,7 @@ inline void NavigationChecks()
 	definition["resources"] = Json::array();
 	definition["spawn"] = {{"x", .5}, {"z", .5}};
 	definition["guide"]["x"] = -7.5; definition["guide"]["z"] = -7.5;
-	definition["slime"]["x"] = 7.5; definition["slime"]["z"] = 7.5;
+	definition["slime"]["x"] = 7.5; definition["slime"]["z"] = 7.5; definition["enemies"] = Json::array();
 	auto check = [](bool value, const char* message) { if (!value) { throw std::runtime_error(message); } };
 	auto join = [&](World& world) { check(world.Handle(1, R"({"v":1,"type":"hello","name":"Nav","resume":""})").accepted, "navigation join"); };
 	auto move = [&](World& world, double x, double z) { return world.Handle(1, Json{{"v", 1}, {"type", "move"}, {"seq", 1}, {"x", x}, {"z", z}}.dump()).accepted; };

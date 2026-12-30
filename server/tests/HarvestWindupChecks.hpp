@@ -56,10 +56,10 @@ namespace
 		Check(Items(world,"log") == 0, "food cannot make initial harvest instant"); Advance(world,1); Check(Items(world,"log") == 1 && Items(world,"bread") == 0 && Self(world)["hp"] == 75, "food cooldown and windup overlap without a second cooldown or heal");
 
 		auto skilled = fixture; skilled["profiles"][0]["xp"] = 500; skilled["profiles"][0]["skillXp"]["woodcutting"] = 500;
-		skilled["profiles"][0]["inventory"] = {{"bronze_axe",26}};
-		world = CatalogLoad(skilled,definition); Check(Command(world,{{"type","gather"},{"seq",1},{"target",1}}), "26-slot bag admits the full double yield"); Advance(world,16);
-		Check(Items(world,"log") == 0 && world.Snapshot(1)["resources"][0]["remaining"] == 1, "faster perk still waits for its initial deadline"); Advance(world,1);
-		Check(Items(world,"log") == 2 && Self(world)["slotsUsed"] == 28 && Self(world)["xp"] == 520 && world.Snapshot(1)["skills"]["woodcutting"] == 520 && world.Snapshot(1)["resources"][0]["remaining"] == 0, "double yield remains atomic and consumes one charge at the deadline");
+		skilled["profiles"][0]["inventory"] = {{"bronze_axe",27}};
+		world = CatalogLoad(skilled,definition); Check(Command(world,{{"type","gather"},{"seq",1},{"target",1}}), "one free slot admits the harvest"); Advance(world,18);
+		Check(Items(world,"log") == 0 && world.Snapshot(1)["resources"][0]["remaining"] == 1, "a faster level still waits for its initial deadline"); Advance(world,1);
+		Check(Items(world,"log") == 1 && Self(world)["slotsUsed"] == 28 && Self(world)["xp"] == 510 && world.Snapshot(1)["skills"]["woodcutting"] == 510 && world.Snapshot(1)["resources"][0]["remaining"] == 0, "double yield remains atomic and consumes one charge at the deadline");
 		skilled["profiles"][0]["inventory"]["bronze_axe"] = 28;
 		world = CatalogLoad(skilled,definition); Check(!Command(world,{{"type","gather"},{"seq",1},{"target",1}}), "full bag rejects before reserving work"); Advance(world,40);
 		Check(Self(world)["xp"] == 500 && world.Snapshot(1)["resources"][0]["remaining"] == 1, "full bag never grants XP or depletes a charge");

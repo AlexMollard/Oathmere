@@ -7,7 +7,7 @@ namespace willowmere
 {
 	inline bool EquipmentSlot(std::string_view slot)
 	{
-		return slot == "weapon" || slot == "head" || slot == "body" || slot == "legs" || slot == "feet";
+		return slot == "weapon" || slot == "offhand" || slot == "head" || slot == "body" || slot == "hands" || slot == "legs" || slot == "feet" || slot == "trinket";
 	}
 	inline nlohmann::json DefaultAppearance()
 	{

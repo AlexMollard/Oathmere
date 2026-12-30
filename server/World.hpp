@@ -5,8 +5,10 @@
 #include <filesystem>
 #include <functional>
 #include <map>
+#include <set>
 #include <string>
 #include <string_view>
+#include <unordered_map>
 #include <utility>
 #include <vector>
 #include <nlohmann/json.hpp>
@@ -36,6 +38,9 @@ namespace willowmere
 		Reply Handle(PeerId peer, std::string_view bytes);
 		void Disconnect(PeerId peer);
 		void Tick();
+		// What other players see of each player, written out once and shared by every recipient of the same tick.
+		using PublicPlayers = std::unordered_map<std::uint64_t, std::string>;
+		std::string SnapshotText(PeerId peer, double radius, PublicPlayers& shared) const;
 		Json Snapshot(PeerId peer, double radius = 32) const;
 		std::vector<Json> TakeSocialEvents(PeerId peer);
 		void Save(const std::filesystem::path& dataDirectory) const;
@@ -146,13 +151,16 @@ namespace willowmere
 			int target = 0;
 			std::uint64_t stationReadyAt = 0;
 			std::string recipe;
+			int remaining = 1;
 			bool eatPending = false;
 			int foodSlot = -1;
+			std::string food;
 			int useSlot = -1;
 			std::vector<Point> path;
 			std::size_t waypoint = 0;
 			bool running = false;
 			bool runExhausted = false;
+			bool lookBack = false;
 			double facing = 0;
 			std::uint64_t gatherStartedAt = 0;
 			int gatherInterval = 0;
@@ -170,6 +178,7 @@ namespace willowmere
 			std::uint32_t introducedRevision = 1;
 			std::string kind;
 			std::string name;
+			std::size_t rule = 0;
 			bool harvestTree = false;
 			double reach = 1.6;
 			Point position;
@@ -182,7 +191,13 @@ namespace willowmere
 		{
 			enum class SlamPhase { Idle, Windup, Recovery };
 			int id = 201;
+			std::string name;
 			Point position;
+			Point home;
+			int damage = 0, coins = 0, xp = 0;
+			std::uint64_t windupTicks = 0, attackTicks = 0;
+			struct Drop { std::string item; int count = 1; int percent = 100; };
+			std::vector<Drop> drops;
 			int hp = 30;
 			int maxHp = 30;
 			std::uint64_t respawnTicks = 300;
@@ -199,15 +214,29 @@ namespace willowmere
 			struct Contribution { int damage = 0; std::uint64_t tick = 0; };
 			std::map<std::uint64_t, Contribution> contributions;
 		};
+		struct GatherRule
+		{
+			std::string kind;
+			int tier = 1;
+			std::string item;
+			int level = 1, toolTier = 0, xp = 0, ticks = 0;
+		};
 		struct Item
 		{
+			std::string name;
 			bool stackable = false;
 			std::string equipmentSlot;
 			int attackDamage = 0;
-			int defense = 0;
+			int block = 0;
+			int heal = 0;
+			int tier = 0;
+			int attackTicks = 32;
+			std::string style;
 			int requiredCombatLevel = 1;
+			bool ammo = false;
 			std::string tool;
 		};
+		static constexpr std::size_t kMaxGroundItems = 256;
 		struct GroundItem
 		{
 			int id = 1000000;
@@ -215,12 +244,16 @@ namespace willowmere
 			int count = 0;
 			Point position;
 		};
+		bool PlaceOnGround(const std::string& item, int count, Point position);
 		int SlotsUsed(const Profile& profile) const;
 		std::array<std::string, 28> ReconciledBag(const Profile& profile) const;
 		void ReconcileBag(Profile& profile) const;
 		void RemoveBagItems(Profile& profile, const std::string& item, int count, int preferred = -1) const;
 		bool CanAdd(const Profile& profile, const std::string& item, int count) const;
-		bool HasTool(const Profile& profile, const std::string& tool) const;
+		int BestTool(const Profile& profile, const std::string& tool) const;
+		bool CanGather(const Profile& profile, const Resource& resource, std::string& message) const;
+		int GatherInterval(const Profile& profile, const Resource& resource) const;
+		void Eat(Profile& profile, Session& session, const std::string& item, int slot) const;
 		void GrantStarter(Profile& profile) const;
 		bool RewardCoins(Profile& profile, int count) const;
 		void ClaimCoins(Profile& profile) const;
@@ -239,7 +272,18 @@ namespace willowmere
 			int count = 1;
 			int xp = 0;
 			int seconds = 1;
+			// Carried but never used up, and how long a lit fire burns; both only for work done from the bag.
+			std::string tool;
+			int fireSeconds = 0;
 		};
+		struct Fire { Point position; int tier = 1; std::uint64_t expires = 0; };
+		static constexpr std::size_t kMaxFires = 64;
+		std::map<int, Fire> m_fires;
+		int m_next_fire = 900000;
+		bool FireBlocked(Point position) const;
+		bool StepAside(const Profile& profile, Session& session) const;
+		void LightFire(const Profile& profile, const Recipe& recipe);
+		bool PerformWork(Profile& profile, const Session& session, std::string& message) const;
 		std::map<std::string, Recipe> m_recipes;
 		std::map<int, std::string> m_default_recipes;
 		bool RecipeUnlocked(const Profile& profile, const Recipe& recipe, std::string& message) const;
@@ -248,8 +292,15 @@ namespace willowmere
 		std::vector<Point> FindPath(Point from, Point to, double reach) const;
 		void Interact(Profile& profile, Session& session);
 		void Stop(Session& session);
+		bool WieldsBow(const Profile& profile) const;
+		std::string BestArrow(const Profile& profile) const;
+		bool InAttackReach(const Profile& profile, const Enemy& enemy) const;
 		void TickPlayerMelee(Profile& profile, Session& session);
 		void TickEnemyCombat(Enemy& enemy);
+		Enemy ReadEnemy(const Json& value) const;
+		Enemy* FindEnemy(int id);
+		const Enemy* FindEnemy(int id) const;
+		std::string GrantDrops(const Enemy& enemy, Profile& profile);
 		int DamagePlayer(Profile& profile, Session& session, int baseDamage);
 		void RecordHit(HitEvent& hit, int damage);
 		static void CancelMelee(MeleeCycle& cycle);
@@ -261,7 +312,10 @@ namespace willowmere
 		std::map<std::string, Profile> m_profiles;
 		std::map<PeerId, Session> m_sessions;
 		std::vector<Resource> m_resources;
+		std::vector<GatherRule> m_gathering;
 		std::uint32_t m_resource_revision = 1;
+		// Nodes the world no longer grows; saves that remember them still load.
+		std::set<int> m_retired_resources;
 		std::map<std::string, Item> m_items;
 		std::map<std::string, int> m_shop_stock;
 		struct ResidentStop
@@ -312,7 +366,7 @@ namespace willowmere
 		std::map<int, Resident> m_residents;
 		std::map<int, GroundItem> m_ground_items;
 		std::uint64_t m_next_ground = 1000000;
-		Enemy m_enemy;
+		std::vector<Enemy> m_enemies;
 		Enemy m_warden;
 		bool m_has_warden = false;
 		std::map<int, Point> m_stations;

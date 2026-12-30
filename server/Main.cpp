@@ -236,6 +236,7 @@ int main(int argc, char** argv)
 				}
 				welcomes.clear();
 				std::vector<ENetPeer*> stale;
+				willowmere::World::PublicPlayers shared;
 				for (auto& [peer, state] : peers)
 				{
 					state.received = 0;
@@ -249,7 +250,7 @@ int main(int argc, char** argv)
 						}
 					}
 					if (!socialReady) { continue; }
-					if (state.joined && !Send(peer, world.Snapshot(state.id, options.radius).dump(), false)) { stale.push_back(peer); }
+					if (state.joined && !Send(peer, world.SnapshotText(state.id, options.radius, shared), false)) { stale.push_back(peer); }
 					else if (state.joined) { ++snapshots; }
 				}
 				for (auto* peer : stale) { drop(peer); }

@@ -60,6 +60,12 @@ namespace
 		}
 		World roundTrip(expanded); roundTrip.Load(migratedDir); roundTrip.Save(afterDir);
 		Check(read(afterDir) == actual, "expanded resource state round-trips without another migration");
+		auto shrunk = expanded; shrunk["retiredResources"] = Json::array({shrunk["resources"].back()["id"]}); shrunk["resources"].erase(shrunk["resources"].end() - 1);
+		write(actual); World retired(shrunk); retired.Load(input); retired.Save(afterDir);
+		Check(read(afterDir)["resources"].size() == actual["resources"].size() - 1 && read(afterDir)["profiles"] == actual["profiles"], "a save that remembers a retired resource keeps everything else");
+		auto unlisted = shrunk; unlisted.erase("retiredResources"); World strict(unlisted); bool refused = false;
+		try { strict.Load(input); } catch (const std::runtime_error&) { refused = true; }
+		Check(refused, "a missing resource that was not retired is still corruption");
 		std::vector<Json> invalid;
 		auto bad = oldSave; bad["resources"].erase(bad["resources"].begin()); invalid.push_back(bad);
 		bad = oldSave; bad["resources"][0]["id"] = 999999; invalid.push_back(bad);
