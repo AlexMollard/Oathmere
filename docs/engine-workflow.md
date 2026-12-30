@@ -23,7 +23,7 @@ The submodule pins published AetherCore commit
 original dedicated-world fixes plus vertex opacity, browser hierarchy/mesh
 visibility bindings, canvas context-menu handling and demand-sized animation
 scratch storage. Oathmere source
-is published on its private repository's `master` branch.
+is published on its repository's `master` branch.
 
 Clone with submodules initialized to obtain the matching SDK and runtime sources.
 Existing qualification selected the identical developer checkout/build explicitly;

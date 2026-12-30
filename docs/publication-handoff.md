@@ -1,6 +1,6 @@
 # Publication handoff
 
-The playable local slice is published on private GitHub `AlexMollard/Oathmere`,
+The playable local slice is published on GitHub `AlexMollard/Oathmere`,
 branch `master`. The engine fixes were published first on AetherCore `master` as
 `246c23f2eb8c13277c193b14102e54e1c20e7244`; the game pins that published commit.
 
@@ -11,7 +11,7 @@ that relies on an unpublished pin or dirty engine files.
 
 The exact reviewed engine source overlay and game-source hashes are listed in
 `logs/oathmere/qualification-summary.json` (historical prepublication snapshot).
-The private remote is https://github.com/AlexMollard/Oathmere.
+The remote is https://github.com/AlexMollard/Oathmere.
 
 Preserve unrelated existing AetherCore changes, including TestingProject assets.
 The original `projects/Willowmere` and old qualification records remain as rollback
