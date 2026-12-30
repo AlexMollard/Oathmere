@@ -4,10 +4,11 @@ import math
 from pathlib import Path
 
 def atmosphere():
- return dict(ambient=[.13,.16,.20],sun_direction=[-.60,.45,-.65],sun_color=[1.,.87,.70],sun_intensity=1.85,
-             sky_horizon=[.31,.33,.36],sky_zenith=[.09,.15,.23],sky_void=[.10,.13,.11],
-             fog_density=.0025,fog_height_falloff=.11,fog_sun_scatter=.45,fog_max_opacity=.55,
-             cloud_coverage=.48,cloud_speed=.003,volumetric_fog=True,volumetric_intensity=.8,volumetric_anisotropy=.3)
+ # Last light under a bruised sky: a low ember sun, cold fill, mist lying on the ground.
+ return dict(ambient=[.185,.200,.290],sun_direction=[-.62,.30,-.72],sun_color=[1.,.56,.34],sun_intensity=5.0,
+             sky_horizon=[.40,.25,.25],sky_zenith=[.070,.082,.160],sky_void=[.05,.055,.07],
+             fog_density=.020,fog_height_falloff=.55,fog_sun_scatter=.40,fog_max_opacity=.70,
+             cloud_coverage=.40,cloud_speed=.004,volumetric_fog=True,volumetric_intensity=1.3,volumetric_anisotropy=.45)
 
 def scene_preamble():
  a=atmosphere();lines=['[scene]',"version = 16","kind = '3d'","features = ['meshes_3d','lighting_3d']",'[environment]']
@@ -67,7 +68,8 @@ def _woodland_entities(assets,placement):
   result=['','[[entities]]','name = '+json.dumps(name),'position = '+json.dumps(position),'euler = '+json.dumps([0,placement['yaw'],0]),'scale = '+json.dumps(scale),'mesh_renderer = true']
   if not visible:result+=['mesh_renderer_visible = false']
   result+=['[entities.mesh]',"kind = 'model'",'path = '+json.dumps('project://assets/'+path.as_posix()),'index = '+str(index),'[entities.material]']
-  pbr=material.get('pbrMetallicRoughness',{});result+=['base_color = '+json.dumps(pbr.get('baseColorFactor',[1,1,1,1])),'roughness = 0.95','metallic = 0','receive_shadows = true']
+  # The packs' summer greens are pulled down to the village's late, cold light.
+  pbr=material.get('pbrMetallicRoughness',{});result+=['base_color = '+json.dumps([round(v*k,4) for v,k in zip(pbr.get('baseColorFactor',[1,1,1,1]),(.42,.34,.32,1))]),'roughness = 0.95','metallic = 0','receive_shadows = true']
   def texture(slot,value):
    image=document['images'][document['textures'][value['index']]['source']]['uri'];resolved=(assets/path.parent/image).resolve()
    if not resolved.is_relative_to(assets.resolve()) or not resolved.is_file():raise ValueError('Tree texture leaves the project or is missing')
@@ -127,7 +129,7 @@ def scene_additions(assets,world):
    albedo='project://assets/'+image_path.relative_to(assets.resolve()).as_posix()
   foliage=kenney or any(word in p['model'] for word in ('tree','waterlily','waterplant'))
   tint=p['tint'] or ([.60,.72,.51,1] if foliage else [.76,.70,.61,1])
-  if len(tint)==3:tint=[*tint,1]
+  tint=[round(v*.42,4) for v in tint[:3]]+[1]
   parts=g.get('extras',{}).get('oathmereTreeParts',{'Whole':0})
   if p['model'] in ('tree_single_A.gltf','tree_single_B.gltf') and parts!={'Trunk':0,'Canopy':1}:raise ValueError('Tree canopy import must precede scene generation')
   for suffix,model_path,minimum,maximum in levels(relative):
@@ -135,7 +137,7 @@ def scene_additions(assets,world):
     name=(p['name'] if role=='Whole' else role+'_'+str(p['instanceKey']))+suffix
     part_tint=tint;part_albedo=albedo
     if role=='Canopy':
-     palette=((.12,.17,.085,1),(.15,.20,.10,1),(.10,.15,.08,1),(.14,.18,.09,1))
+     palette=((.060,.072,.042,1),(.078,.086,.048,1),(.052,.066,.042,1),(.082,.080,.044,1))
      part_tint=palette[sum(map(ord,str(p['instanceKey'])))%len(palette)]
      part_albedo=None
     lines+=['','[[entities]]','name = '+json.dumps(name),'position = '+json.dumps(p['position']),'euler = '+json.dumps([0,p['yaw'],0]),'scale = '+json.dumps([p['scale']]*3),'mesh_renderer = true',
@@ -145,7 +147,7 @@ def scene_additions(assets,world):
     if minimum or maximum:lines+=['[entities.lod_level]','min_distance = '+str(minimum),'max_distance = '+str(maximum)]
  village_lights=(('Inn doorway',[-8.80,1.85,-2.05],2.2,3),('Store doorway',[8.80,1.85,-3.95],2.2,3),('Cottage lantern',[.95,1.85,9.8],1.8,2.8),('Forge hearth',[13,.65,-4.0],.65,2.5),('Inn hearth',[-14.3,.7,-4.7],1.0,2.2))
  for name,position,intensity,radius in (*village_lights,*doorway_lights):
-  lines+=['','[[entities]]','name = '+json.dumps('Warm '+name),'position = '+json.dumps(position),'[entities.point_light]','color = [1.0,0.55,0.23]','intensity = '+str(intensity),'radius = '+str(radius),'shadow = false']
+  lines+=['','[[entities]]','name = '+json.dumps('Warm '+name),'position = '+json.dumps(position),'[entities.point_light]','color = [1.0,0.55,0.23]','intensity = '+str(round(intensity*3,3)),'radius = '+str(round(radius*2,3)),'shadow = false']
  if __package__:from .ground_grass import scene_descriptor
  else:from ground_grass import scene_descriptor
  if __package__:from .world_landmarks import scene_additions as landmarks

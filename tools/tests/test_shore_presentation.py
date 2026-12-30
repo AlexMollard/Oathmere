@@ -15,18 +15,18 @@ class ShorePresentation(unittest.TestCase):
     def test_damp_bank_is_inward_irregular_opaque_and_above_water(self):
         world=json.loads((ROOT/'game/assets/world/world.json').read_text())
         pond=world['water'][0];mesh=art.Mesh();art.pond(mesh,pond)
-        self.assertTrue('soil' in mesh.parts,'an inner damp bank should mask the rectangular water edge')
-        lip=[v for v in mesh.parts['soil'] if abs(v[1]+.058)<1e-6]
+        self.assertTrue('silt' in mesh.parts,'an inner damp bank should mask the rectangular water edge')
+        lip=[v for v in mesh.parts['silt'] if v[1]<-.075]
         self.assertGreater(len(lip),30)
         insets=[min(v[0]-pond['minX'],pond['maxX']-v[0],v[2]-pond['minZ'],pond['maxZ']-v[2]) for v in lip]
         self.assertGreater(max(insets)-min(insets),.3,'shoreline must vary inwards rather than trace a parallel rectangle')
         self.assertGreater(max(insets),.8,'corner coverage rounds the visible water silhouette')
-        for material in ('earth','soil'):
+        for material in ('bank','silt'):
             for v in mesh.parts[material]:
                 self.assertTrue(pond['minX']-1e-6<=v[0]<=pond['maxX']+1e-6)
                 self.assertTrue(pond['minZ']-1e-6<=v[2]<=pond['maxZ']+1e-6)
-                self.assertGreater(v[1],-.075+.01,'opaque lip must cover water without coplanar overlap')
-                self.assertEqual(len(v),8,'bank materials stay opaque and do not alter terrain blend fields')
+                self.assertGreater(abs(v[1]+.075),.005,'the bank slopes through the water line without coplanar overlap')
+                self.assertTrue(len(v)==8 or v[11]==1,'bank materials stay opaque')
         self.assertLess(sum(len(v)//3 for v in mesh.parts.values()),2600)
 
     def test_boundary_stones_are_segmented_with_recessed_mortar_and_same_bounds(self):

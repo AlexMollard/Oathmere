@@ -16,6 +16,8 @@ if __package__:
 else:
  from import_kaykit import Asset,Document,worlds
 
+# Bark never fills enough of the screen to show more, and a browser holds 256 MB of textures in all.
+BARK_SIZE=1024
 ROOT=Path(__file__).resolve().parents[1]
 ROLES={'Bark_NormalTree':'Trunk','Leaves_Pine':'Canopy','Leaves_NormalTree':'Canopy','Bark_TwistedTree':'Trunk','Leaves_TwistedTree':'Canopy'}
 KINDS={'POSITION':'VEC3','NORMAL':'VEC3','TANGENT':'VEC4','TEXCOORD_0':'VEC2','TEXCOORD_1':'VEC2','COLOR_0':None}
@@ -29,6 +31,12 @@ def safe_path(root,relative):
  result=(root/relative).resolve()
  if not result.is_relative_to(root.resolve()):raise ValueError('Source path escapes curated root')
  return result
+
+
+def shrink(data):
+ with Image.open(io.BytesIO(data)) as image:
+  if max(image.size)<=BARK_SIZE:return data
+  size=[max(1,side*BARK_SIZE//max(image.size)) for side in image.size];out=io.BytesIO();image.resize(size,Image.Resampling.BOX).save(out,'PNG',optimize=True);return out.getvalue()
 
 
 def bounds(points):return dict(min=np.min(points,axis=0).tolist(),max=np.max(points,axis=0).tolist())
@@ -102,7 +110,7 @@ def prepare(root,path,listed,target,runtime,textures,roles):
   with Image.open(io.BytesIO(image_bytes))as source_image:
    if source_image.format!='PNG':raise ValueError('Invalid PNG tree texture')
    source_image.verify()
-  name=dependency.stem+'-'+digest(image_bytes)[:16]+'.png';textures[name]=image_bytes;image['uri']='../textures/'+name
+  name=dependency.stem+'-'+digest(image_bytes)[:16]+'.png';textures[name]=shrink(image_bytes) if dependency.stem.startswith('Bark') else image_bytes;image['uri']='../textures/'+name
  role_records=[];all_points=[]
  for role in ('Trunk','Canopy'):
   primitive,material,rows,indices,points=parts[role];export=copy.deepcopy(primitive);export['attributes']={};export['material']=len(result.doc['materials'])
@@ -178,7 +186,7 @@ def run(staging,output,bounds_manifest=None):
  (vendor/'License.txt').write_bytes(license_bytes)
  (vendor/'provenance.json').write_text(json.dumps(manifest,indent=2)+'\n',encoding='utf-8')
  report=dict(source=manifest['source'],license='CC0-1.0',sourceManifestSha256=digest((root/'source-manifest.json').read_bytes()),models=records,
-  adapter='Bake active positive affine transforms; normalize each LOD to legacy metric bounds; inverse-transpose normals and forward tangents; preserve UVs/colors/indices, PNG bytes and texture roles.')
+  adapter='Bake active positive affine transforms; normalize each LOD to legacy metric bounds; inverse-transpose normals and forward tangents; preserve UVs/colors/indices, leaf PNG bytes and texture roles; bark halves to 1024.')
  (vendor/'import-manifest.json').write_text(json.dumps(report,indent=2)+'\n',encoding='utf-8')
  return report
 

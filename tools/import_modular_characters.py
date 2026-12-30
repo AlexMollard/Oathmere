@@ -11,13 +11,23 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw
 from import_kaykit import Asset, Document, digest, write_json, safe_child, worlds, matrix
-from ui_item_icons import copy_reviewed_item_icon
+import anime_heads
+import character_gear
+import work_motion
+import worn_cloth
 
 ROOT=Path(__file__).resolve().parents[1]
-CLIPS=['Idle','Walk','Run','Chop','Mine','Attack','Hit','Work','Hammer','Death','UnarmedAttack']
+CLIPS=['Idle','Walk','Run','Chop','Mine','Attack','Hit','Work','Hammer','Death','UnarmedAttack','Fish']
 MODEL='OathmereAdultModular'
-SKIN_COLORS=[[.86,.67,.50,1],[.64,.43,.29,1],[.39,.24,.16,1],[.22,.13,.09,1]]
-HAIR_COLORS=[[.12,.085,.06,1],[.28,.14,.065,1],[.53,.39,.18,1],[.30,.31,.30,1]]
+SKIN_COLORS=[[.60,.415,.33,1],[.49,.30,.21,1],[.40,.225,.145,1],[.19,.105,.07,1]]
+HAIR_COLORS=[[.055,.045,.05,1],[.25,.095,.05,1],[.62,.42,.20,1],[.46,.47,.50,1]]
+
+def cel(role):
+    """People are drawn, the world is not: two-tone light, cold shade and ink, soft enough to sit in the dusk."""
+    kind,shade={'skin':('skin',[.56,.45,.47]),'hair':('hair',[.40,.38,.55]),'eyes':('eyes',[.72,.70,.82]),'gear':('cloth',[.46,.48,.66])}.get(role,('cloth',[.42,.42,.60]))
+    return ['[entities.material.anime]',f"role = '{kind}'",f'shade_color = {shade}','shade_threshold = 0.08','shade_softness = 0.16','terminator_color = [0.24, 0.05, 0.03]',
+            'rim_color = [0.16, 0.18, 0.24]','rim_width = 0.008','outline_color = [0.03, 0.025, 0.04]',f"outline_width = {0.0 if role=='eyes' else 2.0}",*(['highlight_color = [0.30, 0.31, 0.34]','highlight_size = 0.16'] if role=='gear' else ['highlight_color = [0.0, 0.0, 0.0]','highlight_size = 0.3']),'normal_strength = 0.9']
+
 
 def mat(v):return np.asarray(v,float).reshape(4,4,order='F')
 def flat(v):return np.asarray(v).flatten(order='F').tolist()
@@ -195,20 +205,18 @@ for side,suffix in [('l','l'),('r','r')]:
 
 FINGER_PREFIXES=('thumb_','index_','middle_','ring_','pinky_')
 
-def anatomical_grip(pose):
-    """Place the source tool's +Y shaft through the authored curled palm.
+def anatomical_grip(pose,side='r'):
+    """The frame a held haft occupies in the curled palm.
 
-    Wrist-local frames are not interchangeable between the KayKit mitten rig
-    and Quaternius' articulated hands. Derive the grasp from this rig's actual
-    four curled fingers, with the tool head toward the index/thumb side.
+    Derived from this rig's four curled fingers: +Y runs up the haft, out past the
+    index finger, and -X, a tool's cutting edge, faces along the forearm away from the elbow.
     """
-    inverse=np.linalg.inv(pose['hand_r'])
-    fingers=[np.mean([(inverse@pose[f'{finger}_{segment}_r'])[:3,3]
+    inverse=np.linalg.inv(pose['hand_'+side])
+    fingers=[np.mean([(inverse@pose[f'{finger}_{segment}_{side}'])[:3,3]
                        for segment in ('01','02','03','04_leaf')],axis=0)
              for finger in ('index','middle','ring','pinky')]
-    shaft=fingers[0]-fingers[-1];shaft/=np.linalg.norm(shaft)
-    normal=np.cross([0,1,0],shaft);normal/=np.linalg.norm(normal)
-    grip=np.eye(4);grip[:3,:3]=np.column_stack((normal,shaft,np.cross(normal,shaft)))
+    shaft=work_motion.unit(fingers[0]-fingers[-1]);back=-work_motion.perp([0,1,0],shaft)
+    grip=np.eye(4);grip[:3,:3]=np.column_stack((back,shaft,np.cross(back,shaft)))
     grip[:3,3]=np.mean(fingers,axis=0)
     return grip
 
@@ -242,109 +250,27 @@ def motion(doc,canonical,asset,label,original,finger_grip=None):
     doc.doc['animations'].append(new)
     return {'name':label,'sourceClip':original,'duration':duration,'maxHandTravelMetres':float(np.max(np.linalg.norm(np.asarray(hands)-hands[0],axis=1))),'maxRootPlanarTravel':0.0}
 
-def constrain_mining_offhand(doc,shaft_butt,shaft_head):
-    """Bake only Mine's arm rotations; gameplay needs no per-frame solver.
-
-    Match the articulated palm, not the wrist origin. The shortest swing retains
-    authored roll, and the authored elbow's projected pole selects the bend.
-    Four samples per original interval also constrain ordinary LINEAR quaternion
-    interpolation between keys. Reject unreachable/singular poses explicitly.
-    """
-    asset=Asset(doc.doc,[doc.binary]);clip=next(c for c in doc.doc['animations']if c['name']=='Mine')
-    idle=next(c for c in doc.doc['animations']if c['name']=='Idle');reference=sample(asset,idle,0)
-    grip=anatomical_grip(reference);nodes={n['name']:i for i,n in enumerate(doc.doc['nodes'])}
-    _,parents=worlds(doc.doc)
-    def fingers(pose,side):
-        return np.array([np.mean([pose[f'{finger}_{segment}_{side}'][:3,3]for segment in ('01','02','03','04_leaf')],axis=0)for finger in ('index','middle','ring','pinky')])
-    left=fingers(reference,'l');right=fingers(reference,'r')
-    palm_local=(np.linalg.inv(reference['hand_l'])@np.r_[left.mean(axis=0),1])[:3]
-    axis_local=reference['hand_l'][:3,:3].T@(left[0]-left[-1]);axis_local/=np.linalg.norm(axis_local)
-    skin=doc.doc['skins'][0];names=[doc.doc['nodes'][j]['name']for j in skin['joints']]
-    palette=np.array([reference[name]@mat(ib)for name,ib in zip(names,asset.read(skin['inverseBindMatrices']))])
-    extents={side:[float('inf'),-float('inf')]for side in ('l','r')}
-    # Landmark widths alone miss gloves, thumb skin and wrist fittings. Measure
-    # the actual weighted surfaces across BOTH bodies and every clothing variant.
-    for mesh in doc.doc['meshes']:
-        for index,primitive in enumerate(mesh['primitives']):
-            if 1<=index<=4:continue # Stable rigid tool slots are not hand surfaces.
-            attrs=primitive['attributes'];joints=np.array(asset.read(attrs['JOINTS_0']),int);weights=np.array(asset.read(attrs['WEIGHTS_0']))
-            masks={side:np.sum(np.array([name=='hand_'+side or name.startswith(FINGER_PREFIXES)and name.endswith('_'+side)for name in names])[joints]*weights,axis=1)>.55 for side in ('l','r')}
-            if not any(mask.any()for mask in masks.values()):continue
-            points=np.c_[asset.read(attrs['POSITION']),np.ones(len(joints))]
-            posed=sum(np.einsum('nij,nj->ni',palette[joints[:,i]],points)*weights[:,i,None]for i in range(4))[:,:3]
-            for side,centers in [('l',left),('r',right)]:
-                if not masks[side].any():continue
-                axis=centers[0]-centers[-1];axis/=np.linalg.norm(axis);projection=(posed[masks[side]]-centers.mean(axis=0))@axis
-                extents[side][0]=min(extents[side][0],float(projection.min()));extents[side][1]=max(extents[side][1],float(projection.max()))
-    if not all(np.isfinite(value).all()and value[0]<value[1]for value in extents.values()):
-        raise ValueError('Mining hand surfaces are missing or non-finite')
-    offset=extents['r'][1]-extents['l'][0]+.012
-    # Support hand above the primary grip: the lower butt is too short for two
-    # adult hands without overlap. Both outer surfaces must fit the bare wood.
-    if extents['r'][0]<shaft_butt+.001 or offset+extents['l'][1]>shaft_head-.001:
-        raise ValueError('Mining pickaxe has insufficient finite haft for both palms')
-    duration=max(asset.read(s['input'])[-1][0]for s in clip['samplers'])
-    original_times=asset.read(clip['samplers'][0]['input'])
-    times=np.linspace(0,duration,(len(original_times)-1)*4+1)
-    keys={name:[]for side in ('l','r')for name in ('upperarm_'+side,'lowerarm_'+side,'hand_'+side)}
-    minimum_margin=float('inf');minimum_pole=float('inf');displacements=[]
-    def swing(before,after):
-        before=before/np.linalg.norm(before);after=after/np.linalg.norm(after);dot=float(np.clip(before@after,-1,1))
-        if dot<-1+1e-8:raise ValueError('Mining arm has an ambiguous antiparallel swing')
-        return qmatrix(qnorm(np.r_[np.cross(before,after),1+dot]))[:3,:3]
-    def shared_translation(left_center,left_radius,right_center,right_radius):
-        # Project the authored frame's zero displacement onto the intersection
-        # of both wrist reach balls. This is the closest feasible primary grip,
-        # not a sequence-dependent iterative nudge of the dominant hand.
-        centers=(left_center,right_center);radii=(left_radius,right_radius)
-        if all(np.linalg.norm(c)<=r for c,r in zip(centers,radii)):return np.zeros(3)
-        for center,radius,other,other_radius in ((left_center,left_radius,right_center,right_radius),(right_center,right_radius,left_center,left_radius)):
-            norm=np.linalg.norm(center)
-            candidate=center*(1-radius/norm) if norm>radius else np.zeros(3)
-            if np.linalg.norm(candidate-other)<=other_radius:return candidate
-        delta=right_center-left_center;distance=np.linalg.norm(delta)
-        if distance>=left_radius+right_radius or distance<=abs(left_radius-right_radius):
-            raise ValueError('Mining palms have no common reachable held-tool frame')
-        direction=delta/distance;along=(left_radius**2-right_radius**2+distance**2)/(2*distance)
-        center=left_center+direction*along;radius=math.sqrt(max(0,left_radius**2-along**2))
-        radial=center-direction*(center@direction)
-        if np.linalg.norm(radial)<1e-8:raise ValueError('Mining common reach circle has an ambiguous nearest point')
-        return center-radial/np.linalg.norm(radial)*radius
-    for time in times:
-        pose=sample(asset,clip,float(time));frame=pose['hand_r']@grip
-        current=pose['hand_l'][:3,:3];rotation=swing(current@axis_local,frame[:3,1])@current
-        target_palm=frame[:3,3]+frame[:3,1]*offset;target_wrist=target_palm-rotation@palm_local
-        targets={'l':target_wrist,'r':pose['hand_r'][:3,3]}
-        lengths={side:(np.linalg.norm(pose['lowerarm_'+side][:3,3]-pose['upperarm_'+side][:3,3]),np.linalg.norm(pose['hand_'+side][:3,3]-pose['lowerarm_'+side][:3,3]))for side in ('l','r')}
-        displacement=shared_translation(pose['upperarm_l'][:3,3]-targets['l'],sum(lengths['l'])-.01,pose['upperarm_r'][:3,3]-targets['r'],sum(lengths['r'])-.01)
-        displacements.append(float(np.linalg.norm(displacement)))
-        for side in ('l','r'):
-            shoulder=pose['upperarm_'+side][:3,3];elbow=pose['lowerarm_'+side][:3,3];wrist=pose['hand_'+side][:3,3]
-            desired=targets[side]+displacement;upper_length,lower_length=lengths[side]
-            delta=desired-shoulder;distance=np.linalg.norm(delta);direction=delta/distance
-            margin=min(upper_length+lower_length-distance,distance-abs(upper_length-lower_length));minimum_margin=min(minimum_margin,float(margin))
-            if margin<=1e-6:raise ValueError(f'Mining {side} wrist is unreachable at {time:.6f}s (margin {margin:.6f}m)')
-            pole=elbow-shoulder;pole-=direction*(pole@direction);pole_length=np.linalg.norm(pole);minimum_pole=min(minimum_pole,float(pole_length))
-            if pole_length<1e-5:raise ValueError(f'Mining {side} elbow pole is singular at {time:.6f}s')
-            along=(upper_length**2-lower_length**2+distance**2)/(2*distance)
-            wanted_elbow=shoulder+direction*along+pole/pole_length*math.sqrt(max(0,upper_length**2-along**2))
-            upper=swing(elbow-shoulder,wanted_elbow-shoulder)@pose['upperarm_'+side][:3,:3]
-            lower=swing(wrist-elbow,desired-wanted_elbow)@pose['lowerarm_'+side][:3,:3]
-            parent=doc.doc['nodes'][parents[nodes['upperarm_'+side]]]['name']
-            wanted_rotation=rotation if side=='l'else pose['hand_r'][:3,:3]
-            for name,local in [('upperarm_'+side,pose[parent][:3,:3].T@upper),('lowerarm_'+side,upper.T@lower),('hand_'+side,lower.T@wanted_rotation)]:
-                quaternion=matrixq(local)
-                if keys[name]and np.dot(keys[name][-1],quaternion)<0:quaternion=-quaternion
-                keys[name].append(quaternion.tolist())
-    input_index=doc.accessor([(float(t),)for t in times],'SCALAR',bounds=True)
-    for channel in clip['channels']:
-        name=doc.doc['nodes'][channel['target']['node']]['name']
-        if channel['target']['path']=='rotation'and name in keys:
-            sampler=clip['samplers'][channel['sampler']]
-            sampler.update({'input':input_index,'output':doc.accessor(keys[name],'VEC4'),'interpolation':'LINEAR'})
-    result={'clip':'Mine','joints':list(keys),'keyCount':len(times),'palmOffsetAlongHaft':float(offset),'finiteButt':float(shaft_butt),'finiteHead':float(shaft_head),'handSurfaceExtents':extents,'minimumReachMargin':minimum_margin,'minimumPoleLength':minimum_pole,'maximumPrimaryGripTranslation':max(displacements),'rmsPrimaryGripTranslation':float(np.sqrt(np.mean(np.square(displacements)))),'method':'offline two-bone palm/shaft constraint, closest common reachable frame, authored poles and minimal-swing roll'}
-    clip['extras']['offhandConstraint']=result
-    return result
+def authored(doc,canonical,label,grips,finger_grip):
+    """Bake one of our own work swings; see work_motion for how the body follows the tool."""
+    names,bind,_,parents=canonical;joints=doc.doc['skins'][0]['joints'];index={n:i for i,n in enumerate(joints)}
+    times,frames,slack=work_motion.solve(names,bind,grips,label)
+    if slack<0:raise ValueError(f'{label} asks an arm or leg to reach {-slack:.3f}m too far')
+    rest=[mat(matrix(doc.doc['nodes'][i]))for i in joints];rotations=[[]for _ in names];translations=[[]for _ in names];hands=[]
+    for frame in frames:
+        posed=[]
+        for j,name in enumerate(names):
+            parent=index.get(parents.get(joints[j]));pw=posed[parent]if parent is not None else np.eye(4)
+            local=np.linalg.inv(pw)@frame[name]if name in frame else finger_grip.get(name,rest[j])
+            posed.append(pw@local);q=matrixq(local)
+            if rotations[j]and np.dot(rotations[j][-1],q)<0:q=-q
+            rotations[j].append(q.tolist());translations[j].append(local[:3,3].tolist())
+        hands.append(posed[names.index('hand_r')][:3,3])
+    new={'name':label,'channels':[],'samplers':[],'extras':{'sourceClip':'Oathmere work_motion'}};clock=doc.accessor([(float(t),)for t in times],'SCALAR',bounds=True)
+    for j,node in enumerate(joints):
+        for path,keys,kind in [('rotation',rotations[j],'VEC4')]+([('translation',translations[j],'VEC3')]if names[j]in ('root','pelvis')else []):
+            new['samplers'].append({'input':clock,'output':doc.accessor(keys,kind),'interpolation':'LINEAR'});new['channels'].append({'sampler':len(new['samplers'])-1,'target':{'node':node,'path':path}})
+    doc.doc['animations'].append(new)
+    return {'name':label,'sourceClip':'Oathmere work_motion','duration':float(times[-1]),'maxHandTravelMetres':float(np.max(np.linalg.norm(np.asarray(hands)-hands[0],axis=1))),'maxRootPlanarTravel':0.0}
 
 def render_icon(asset,parts,indices,folder,destination,size=64):
     """Orthographic CPU triangle render of the actual textured armor geometry."""
@@ -370,18 +296,22 @@ def import_assets(staging,project):
     for n in d.doc['nodes']:n.pop('mesh',None);n.pop('skin',None)
     skin=copy.deepcopy(male.doc['skins'][0]);d.doc['skins']=[skin]
     skin['inverseBindMatrices']=d.accessor([flat(np.linalg.inv(w))for w in tw],'MAT4')
-    primitives=[];parts=[];materials=[];texture_cache={}
+    primitives=[];parts=[];materials=[];texture_cache={};garments={}
     def texture(path,gray=False):
-        key=(str(path),gray)
+        key=(str(path),bool(gray))
         if key in texture_cache:return texture_cache[key]
-        target='Q_'+digest(path.read_bytes())[:12]+('_gray'if gray else '')+'.png';image=Image.open(path).convert('RGBA');image.thumbnail((512,512),Image.Resampling.LANCZOS)
-        if gray:
+        target='Q_'+digest(path.read_bytes())[:12]+('_gray'if gray else '')+'.png'
+        outfit=next((name for name in ('Peasant','Ranger') if path.name.startswith('T_'+name+'_') and path.name.endswith('BaseColor.png')),None)
+        if outfit:image=worn_cloth.worn(path,*[find(source,f'T_{outfit}_{kind}.png') for kind in ('Normal','ORM')]).convert('RGBA')
+        elif gray=='skin':image=worn_cloth.skin(path,path.with_name(path.name.split('_Dark')[0]+'_Normal.png')).convert('RGBA')
+        else:image=Image.open(path).convert('RGBA');image.thumbnail((512,512),Image.Resampling.LANCZOS)
+        if gray and gray!='skin':
             ar=np.asarray(image).copy();lum=np.dot(ar[:,:,:3],[.2126,.7152,.0722]);positive=lum[lum>8];median=np.median(positive)if len(positive)else 128;lum=np.clip(lum/max(median,1)*220,0,255).astype('uint8');ar[:,:,:3]=lum[:,:,None];image=Image.fromarray(ar)
         image.save(out/target);idx=len(d.doc['images']);d.doc['images'].append({'uri':target});d.doc['textures'].append({'source':idx});texture_cache[key]=(idx,target);return idx,target
     def material(asset,path,index,role):
         original=asset.doc['materials'][index];pbr=original.get('pbrMetallicRoughness',{});tex=pbr.get('baseColorTexture');image_path=None
         if tex is not None:image_path=source_image(path.parent,asset.doc['images'][asset.doc['textures'][tex['index']]['source']]['uri'])
-        gray=role in ('skin','hair');image_index,image_name=texture(image_path,gray)if image_path else (None,None)
+        gray=role if role in ('skin','hair') else False;image_index,image_name=texture(image_path,gray)if image_path else (None,None)
         key=(image_name,role)
         if key in materials:return materials.index(key)
         materials.append(key);m={'name':MODEL+'Material'+str(len(materials)-1),'doubleSided':True,'pbrMetallicRoughness':{'baseColorFactor':SKIN_COLORS[1]if role=='skin'else HAIR_COLORS[0]if role=='hair'else [1,1,1,1],'metallicFactor':0,'roughnessFactor':.88}}
@@ -390,52 +320,66 @@ def import_assets(staging,project):
             if field in original:
                 src=original[field]['index'];im=source_image(path.parent,asset.doc['images'][asset.doc['textures'][src]['source']]['uri']);idx,_=texture(im);m[field]={'index':idx}
         d.doc['materials'].append(m);return len(materials)-1
+    def drawn(name,role):
+        # The drawn sheets ship as authored: no recolour, cut-out edges.
+        target='A_'+name+'.png'
+        if (target,role)in materials:return materials.index((target,role))
+        (out/target).write_bytes((anime_heads.ART/(name+'.png')).read_bytes());index=len(d.doc['images']);d.doc['images'].append({'uri':target});d.doc['textures'].append({'source':index});materials.append((target,role))
+        m={'name':MODEL+'Material'+str(len(materials)-1),'doubleSided':True,'pbrMetallicRoughness':{'baseColorFactor':SKIN_COLORS[1]if role=='skin'else HAIR_COLORS[0]if role=='hair'else [1,1,1,1],'metallicFactor':0,'roughnessFactor':.88,'baseColorTexture':{'index':index}}}
+        if role!='skin':m.update(alphaMode='MASK',alphaCutoff=.5)
+        d.doc['materials'].append(m);return len(materials)-1
+    def sheet(name):
+        """One small colour sheet per gear material; the client swaps them on the same meshes."""
+        target='G_'+name+'.png';Image.fromarray(character_gear.sheet(name)).save(out/target,optimize=True);return target
+    sheets={name:sheet(name) for name in character_gear.SHEETS}
+    def gear():
+        if (sheets['iron'],'gear')in materials:return materials.index((sheets['iron'],'gear'))
+        index=len(d.doc['images']);d.doc['images'].append({'uri':sheets['iron']});d.doc['textures'].append({'source':index});materials.append((sheets['iron'],'gear'));d.doc['materials'].append({'name':MODEL+'Material'+str(len(materials)-1),'doubleSided':True,'pbrMetallicRoughness':{'baseColorFactor':[1,1,1,1],'metallicFactor':0,'roughnessFactor':.88,'baseColorTexture':{'index':index}}});return len(materials)-1
     def add(name,g,mi,body=None,slot=None,outfit=None,hair=None,role=None):
-        index=len(primitives);primitives.append(d.primitive(g,mi));parts.append({'name':name,'index':index,'bodyType':body,'slot':slot,'outfit':outfit,'hair':hair,'colorRole':role,'material':mi,'albedo':materials[mi][0],'triangles':len(g['indices'])//3})
+        garments[name]=g;index=len(primitives);primitives.append(d.primitive(g,mi));parts.append({'name':name,'index':index,'bodyType':body,'slot':slot,'outfit':outfit,'hair':hair,'colorRole':role,'material':mi,'albedo':materials[mi][0],'triangles':len(g['indices'])//3})
     # Head extends below the garment's neckline, retaining the original collar.
     heads=[]
     for sex,base,body in [('Male',base_m,0),('Female',base_f,1)]:
         path=find(source,'Superhero_'+sex+'_FullBody.gltf');p=base.doc['meshes'][2]['primitives'][0];g=geometry(base,p,canonical);pos=np.asarray(g['POSITION']);tri=np.asarray(g['indices']).reshape(-1,3)
         # Coordinate cuts retained clavicle/upper-arm skin that pierced clothing.
-        heads.append((sex,base,path,head_geometry(g,names),material(base,path,p['material'],'skin'),body))
-    sex,base,path,g,mi,body=heads[0];add('Model',g,mi,0,role='skin')
+        heads.append((sex,base,path,anime_heads.head_part(body,'skin',names,tw),material(base,path,p['material'],'skin'),body))
+    sex,base,path,g,mi,body=heads[0];add('Model',g,drawn('male_skin','skin'),0,role='skin')
     # Preserve legacy tool indices. Recreate original KayKit source transforms.
     kay=ROOT/'third_party/kaykit/source'
     kay_manifest=json.loads((kay/'source-manifest.json').read_text())
     for entry in kay_manifest['files']:
         if entry['path'].startswith(('tools/','animations/','adventurers/'))and digest(safe_child(kay,entry['path']).read_bytes())!=entry['sha256']:raise ValueError('KayKit SHA256 mismatch: '+entry['path'])
-    checks=[];ual1=Asset.load(find(source,'UAL1_Standard.glb'));ual2=Asset.load(find(source,'UAL2_Standard.glb'));skills=Asset.load(kay/'animations/Rig_Medium_Tools.glb')
+    checks=[];ual1=Asset.load(find(source,'UAL1_Standard.glb'));skills=Asset.load(kay/'animations/Rig_Medium_Tools.glb')
     checks.append(motion(d,canonical,ual1,'Idle','Idle_Loop'))
     reference=sample(Asset(d.doc,[d.binary]),d.doc['animations'][0],0)
     finger_grip={name:np.linalg.inv(reference[d.doc['nodes'][parents[node]]['name']])@reference[name]
                  for name,node in zip(names,d.doc['skins'][0]['joints']) if name.startswith(FINGER_PREFIXES)}
     grip=anatomical_grip(reference);hand=tw[tm['hand_r']]
-    for label,file,size in [('Axe','tools/axe.gltf',.65),('Pickaxe','tools/pickaxe.gltf',.5),('Sword','adventurers/sword_1handed.gltf',.5),('Hammer','tools/hammer.gltf',.65)]:
-        path=kay/file;a=Asset.load(path);p=a.doc['meshes'][0]['primitives'][0];transform=hand@grip@np.diag([size,size,size,1]);pp=np.asarray(a.read(p['attributes']['POSITION']));nn=np.asarray(a.read(p['attributes']['NORMAL']));pp=(transform@np.c_[pp,np.ones(len(pp))].T).T[:,:3];nn=(transform[:3,:3]@nn.T).T;nn/=np.linalg.norm(nn,axis=1)[:,None]
-        if label=='Pickaxe':
-            original=np.array(a.read(p['attributes']['POSITION']));radius=np.linalg.norm(original[:,[0,2]],axis=1)
-            shaft_butt=float(original[:,1].min()*size)
-            shaft_head=float(original[radius>2*radius[original[:,1]<=0].max(),1].min()*size)
-        g={'POSITION':pp.tolist(),'NORMAL':nn.tolist(),'TEXCOORD_0':a.read(p['attributes']['TEXCOORD_0']),'JOINTS_0':[[tm['hand_r'],0,0,0]]*len(pp),'WEIGHTS_0':[[1,0,0,0]]*len(pp),'indices':[int(x[0])for x in a.read(p['indices'])]};add('Tool'+label,g,material(a,path,p.get('material',0),'tool'),slot='weapon')
+    held=character_gear.tools(names)
+    def tool(label):
+        place=hand@grip;held[label].move(place)
+        if label=='BowDrawn':held[label].string=[place[:3,:3]@np.asarray(t)+place[:3,3] for t in held[label].tips];character_gear.nock(held[label],names,tw)
+        add('Tool'+label,held[label].geometry(),gear(),slot='weapon',role='gear')
+    for label in ('Axe','Pickaxe','Sword','Hammer'):tool(label)
     for sex,base,path,g,mi,body in heads:
-        if body:add('FemaleHead',g,mi,body,role='skin')
-        for mesh_index,label,role in [(1,'Eyes','eyes'),(0,'Brows','hair')]:
-            p=base.doc['meshes'][mesh_index]['primitives'][0];add(sex+label,geometry(base,p,canonical),material(base,path,p['material'],role),body,role=role)
+        look=('male','female')[body]
+        if body:add('FemaleHead',g,drawn(look+'_skin','skin'),body,role='skin')
+        for label,part,role in [('Eyes','eyes','eyes'),('Brows','brows','hair')]:add(sex+label,anime_heads.head_part(body,part,names,tw),drawn(look+'_'+part,role),body,role=role)
     female_skin_splits=[]
     for body,sex in enumerate(['Male','Female']):
         for outfit in ['Peasant','Ranger']:
             path=find(source,sex+'_'+outfit+'.gltf');a=Asset.load(path)
             for mesh in a.doc['meshes']:
                 token=mesh['name'].removeprefix(sex+'_').replace('Body_Belt_1.001','Body_Belt_2')
-                slot='head'if 'Head'in token else 'feet'if 'Feet'in token else 'legs'if 'Legs'in token else 'body'
+                slot='head'if 'Head'in token else 'feet'if 'Feet'in token else 'legs'if 'Legs'in token else 'hands'if 'Bracer'in token else 'body'
                 for pi,p in enumerate(mesh['primitives']):
-                    original=a.doc['materials'][p['material']]['name'];role='skin'if 'Regular'in original else 'clothing';g=geometry(a,p,canonical)
+                    original=a.doc['materials'][p['material']]['name'];role='skin'if 'Regular'in original else 'clothing';g=anime_heads.slim(geometry(a,p,canonical),body,names,tw)
                     name=sex+token.replace('_','')+('Skin'if role=='skin'else '')
                     # Female Peasant export wrongly combines skin and sleeve into one
                     # material. Match original bare-arm vertices to the base mesh,
                     # split only matching triangles, and restore their original UVs.
                     if sex=='Female'and outfit=='Peasant'and 'Arms'in token:
-                        bp=base_f.doc['meshes'][2]['primitives'][0];bg=geometry(base_f,bp,canonical);ref=np.asarray(bg['POSITION']);pos=np.asarray(g['POSITION']);nearest=[];dist=[]
+                        bp=base_f.doc['meshes'][2]['primitives'][0];bg=anime_heads.slim(geometry(base_f,bp,canonical),body,names,tw);ref=np.asarray(bg['POSITION']);pos=np.asarray(g['POSITION']);nearest=[];dist=[]
                         for start in range(0,len(pos),128):
                             dd=np.sum((pos[start:start+128,None,:]-ref[None,:,:])**2,axis=2);ii=np.argmin(dd,axis=1);nearest.extend(ii.tolist());dist.extend(dd[np.arange(len(ii)),ii].tolist())
                         ii=np.array(g['indices']).reshape(-1,3)
@@ -447,15 +391,27 @@ def import_assets(staging,project):
                         cloth=subset(g,~mask);bare=copy.deepcopy(g);bare['TEXCOORD_0']=[bg['TEXCOORD_0'][i]for i in nearest];bare=subset(bare,mask)
                         add(name,cloth,material(a,path,p['material'],'clothing'),body,slot,outfit,role='clothing');add(name+'Skin',bare,heads[1][4],body,slot,outfit,role='skin');female_skin_splits.append({'skinTriangles':int(mask.sum()),'clothTriangles':int((~mask).sum())});continue
                     add(name,g,material(a,path,p['material'],role),body,slot,outfit,role=role)
-        for value,original in [(1,'Hair_Buzzed'),(2,'Hair_SimpleParted'),(3,'Hair_Buns'),(4,'Hair_Long'),(5,'Hair_BuzzedFemale'),(None,'Hair_Beard')]:
-            path=next(p for p in source.rglob(original+'.gltf')if 'Rigged to Head Bone'in str(p));a=Asset.load(path);p=a.doc['meshes'][0]['primitives'][0];g=geometry(a,p,canonical)
-            add(sex+('Beard'if value is None else 'Hair'+str(value)),g,material(a,path,p['material'],'hair'),body,hair=value,role='hair')
-    for label,a,original in [('Walk',ual1,'Walk_Loop'),('Run',ual1,'Jog_Fwd_Loop'),('Chop',ual2,'TreeChopping_Loop'),('Mine',skills,'Pickaxing'),('Attack',ual1,'Sword_Attack'),('Hit',ual1,'Hit_Chest'),('Work',skills,'Working_A'),('Hammer',skills,'Hammering'),('Death',ual1,'Death01')]:checks.append(motion(d,canonical,a,label,original,finger_grip if label in ('Mine','Work','Hammer') else None))
+        for value,style in enumerate(anime_heads.STYLES):add(sex+'Hair'+str(value),anime_heads.hair_part(value,body,names,tw),drawn(anime_heads.SHEET.get(style,style),'hair'),body,hair=value,role='hair')
+        path=next(p for p in source.rglob('Hair_Beard.gltf')if 'Rigged to Head Bone'in str(p));a=Asset.load(path);p=a.doc['meshes'][0]['primitives'][0];add(sex+'Beard',geometry(a,p,canonical),material(a,path,p['material'],'hair'),body,role='hair')
+    grips={'r':grip,'l':anatomical_grip(reference,'l')}
+    for label,a,original in [('Walk',ual1,'Walk_Loop'),('Run',ual1,'Jog_Fwd_Loop'),('Chop',None,''),('Mine',None,''),('Attack',ual1,'Sword_Attack'),('Hit',ual1,'Hit_Chest'),('Work',skills,'Working_A'),('Hammer',None,''),('Death',ual1,'Death01')]:
+        checks.append(authored(d,canonical,label,grips,finger_grip) if a is None else motion(d,canonical,a,label,original,finger_grip if label=='Work' else None))
     d.doc['meshes']=[{'name':MODEL,'primitives':primitives}]
-    mining_offhand=constrain_mining_offhand(d,shaft_butt,shaft_head)
-    # Append after the existing ten clips AND their mining constraint payload.
+    # Append after the existing ten clips.
     # Punch_Cross supplies its own finger animation; no Idle grasp fallback.
     checks.append(motion(d,canonical,ual1,'UnarmedAttack','Punch_Cross'))
+    for label in ('Fish','Shoot','Kindle'):checks.append(authored(d,canonical,label,grips,finger_grip))
+    for label in ('Mace','Dagger','Rod','Bow','BowDrawn'):tool(label)
+    for body,sex in enumerate(['Male','Female']):
+        feet='RangerFeetBoots'if body==0 else 'RangerFeet'
+        fit={key:garments[sex+n] for key,n in {'body':'PeasantBody','rangerbody':'RangerBody','legs':'PeasantLegs','feet':'PeasantFeet','rangerlegs':'RangerLegs','rangerfeet':feet,'arms':'PeasantArms','rangerarms':'RangerArms','bracer':'RangerArmsBracer','skin':'PeasantArmsSkin'}.items()}
+        for slot,g in character_gear.plate(body,names,tw,fit).items():add(sex+'Plate'+slot.title(),g,gear(),body,slot,'Plate',role='gear')
+        # Under a breastplate only the collar, armholes and hem of the shirt can show; the rest would pierce it.
+        shirt=garments[sex+'PeasantBody'];pos=np.asarray(shirt['POSITION']);tri=np.asarray(shirt['indices']).reshape(-1,3)
+        covered=(pos[:,1]>.975)&(pos[:,1]<1.475)&~((np.abs(pos[:,0])>.135)&(pos[:,1]>1.34))
+        add(sex+'PlateShirt',subset(shirt,~covered[tri].all(axis=1)),next(p['material'] for p in parts if p['name']==sex+'PeasantBody'),body,'body','Plate',role='clothing')
+        add(sex+'LeatherGloves',character_gear.gloves(names,tw,fit['skin']),gear(),body,'hands','Leather',role='gear')
+    add('Shield',character_gear.shield(names,tw),gear(),None,'offhand','Plate',role='gear');add('Ward',character_gear.charm(names),gear(),None,'trinket','Plate',role='gear')
     node=len(d.doc['nodes']);d.doc['nodes'].append({'name':MODEL,'mesh':0,'skin':0});d.doc['nodes'][d.doc['scenes'][0]['nodes'][0]].setdefault('children',[]).append(node)
     d.write(out/(MODEL+'.gltf'))
     # Source colorways are separate textures, so the client can switch without
@@ -463,13 +419,16 @@ def import_assets(staging,project):
     colorways={}
     for outfit,alternate in [('Peasant','T_Peasant_2_BaseColor.png'),('Ranger','T_Ranger_3_BaseColor.png')]:
         colorways[outfit]=[texture(find(source,'T_'+outfit+'_BaseColor.png'))[1],texture(find(source,alternate))[1]]
+    cloth=np.asarray(Image.open(out/colorways['Ranger'][0]).convert('RGB'),float);gray=cloth@[.2126,.7152,.0722]
+    for hide,dye in (('Hound',[1.05,.88,.82]),('Boar',[.92,.58,.50])):
+        target='G_'+hide.lower()+'_clothes.png';Image.fromarray(np.clip((cloth*.12+gray[:,:,None]*.88)*dye,0,255).astype('uint8')).save(out/target,optimize=True);colorways[hide]=[target]*2
     for prefab,sex,outfit in [('TravellerAnimated','Male','Peasant'),('GuideAnimated','Female','Peasant')]:
         lines=['[scene]','version = 16',"kind = '3d'","features = ['meshes_3d','lighting_3d']",'','[[entities]]',f"name = '{prefab}'",'position = [0,0,0]','']
         for part in parts:
             role=part['colorRole'];color=SKIN_COLORS[1]if role=='skin'else HAIR_COLORS[0]if role=='hair'else [1,1,1,1]
-            visible=(part['bodyType']==(0 if sex=='Male'else 1)and ((part['slot']is None and part['hair']is None and not part['name'].endswith('Beard'))or part['outfit']=='Peasant'or part['hair']==2))
+            visible=(part['bodyType']==(0 if sex=='Male'else 1)and ((part['slot']is None and part['hair']is None and not part['name'].endswith('Beard'))or part['outfit']=='Peasant'or part['hair']==0))
             part.setdefault('defaultVisible',{})[prefab]=bool(visible)
-            lines+=['[[entities]]',f"name = '{part['name']}'",'parent = 0',f'position = [0,{.003967255353927612*scale:.9f},0]',f'scale = [{scale:.9f},{scale:.9f},{scale:.9f}]','mesh_renderer = true','[entities.mesh]',"kind = 'model'",f"path = 'project://assets/vendor/quaternius/{MODEL}.gltf'",f"index = {part['index']}",'[entities.material]',f'base_color = {color}',f"albedo = 'project://assets/vendor/quaternius/{part['albedo']}'",'roughness = 0.88','metallic = 0','receive_shadows = true','[entities.skinned]','clip = 0','looping = true','speed = 1.0','time = 0.0','']
+            lines+=['[[entities]]',f"name = '{part['name']}'",'parent = 0',f'position = [0,{.003967255353927612*scale:.9f},0]',f'scale = [{scale:.9f},{scale:.9f},{scale:.9f}]','mesh_renderer = true','[entities.mesh]',"kind = 'model'",f"path = 'project://assets/vendor/quaternius/{MODEL}.gltf'",f"index = {part['index']}",'[entities.material]',f'base_color = {color}',f"albedo = 'project://assets/vendor/quaternius/{part['albedo']}'",*(['alpha_mask = true','alpha_cutoff = 0.5'] if part['albedo'].startswith('A_') and role!='skin' else []),'roughness = 0.88','metallic = 0','receive_shadows = true',*cel(role),'[entities.skinned]','clip = 0','looping = true','speed = 1.0','time = 0.0','']
         (project/'assets/prefabs').mkdir(parents=True,exist_ok=True);(project/'assets/prefabs'/(prefab+'.prefab.toml')).write_text('\n'.join(lines),encoding='utf8')
     for path in source.rglob('*.txt'):
         if 'License'in path.name:
@@ -477,22 +436,18 @@ def import_assets(staging,project):
     for group in ['tools','animations','adventurers']:(out/'licenses'/('kaykit-'+group+'-License.txt')).write_bytes((kay/group/'License.txt').read_bytes())
     (out/'CREDITS.txt').write_text('Adult models, textures and UAL motion: Quaternius, CC0-1.0. Tools and Pickaxing/Working_A/Hammering: Kay Lousberg / KayKit, CC0-1.0. Adapted offline with rest-aware retargeting; originals outside assets in third_party.\n')
     bind_error=max(float(np.max(np.abs(w@np.linalg.inv(w)-np.eye(4))))for w in tw)
-    avatar=Asset.load(out/(MODEL+'.gltf'));icons=[]
+    avatar=Asset.load(out/(MODEL+'.gltf'))
     collar_overlaps=[]
     for sex,head in [('Male','Model'),('Female','FemaleHead')]:
         def positions(name):
             part=next(p for p in parts if p['name']==name)
             return np.asarray(avatar.read(avatar.doc['meshes'][0]['primitives'][part['index']]['attributes']['POSITION']))
         collar_overlaps.append(float((positions(sex+'PeasantBody')[:,1].max()-positions(head)[:,1].min())*scale))
-    for item,wanted in [('ranger_hood',['MaleRangerHeadHood']),('ranger_body',['MaleRangerBody','MaleRangerBodyBelt1','MaleRangerBodyBelt2','MaleRangerAccPauldron']),('ranger_legs',['MaleRangerLegs']),('ranger_boots',['MaleRangerFeetBoots'])]:
-        path=project/'assets/ui/items'/(item+'.png');copy_reviewed_item_icon(item,path);icons.append(path)
-    report={'schemaVersion':1,'model':MODEL+'.gltf','license':'CC0-1.0','joints':65,'heightMetres':1.75,'prefabScale':scale,'headCollarOverlapMetres':min(collar_overlaps),'maxBindIdentityError':bind_error,'parts':parts,'clips':CLIPS,'motionChecks':checks,'skinColors':SKIN_COLORS,'hairColors':HAIR_COLORS,'colorways':colorways,'femaleSkinSplits':female_skin_splits,'sourceManifestSha256':digest((source/'source-manifest.json').read_bytes()),'kaykitManifestSha256':digest((kay/'source-manifest.json').read_bytes()),'outputs':[]}
+    report={'schemaVersion':1,'model':MODEL+'.gltf','license':'CC0-1.0','joints':65,'heightMetres':1.75,'prefabScale':scale,'headCollarOverlapMetres':min(collar_overlaps),'maxBindIdentityError':bind_error,'parts':parts,'clips':[c['name'] for c in d.doc['animations']],'motionChecks':checks,'skinColors':SKIN_COLORS,'hairColors':HAIR_COLORS,'colorways':colorways,'gearSheets':sheets,'femaleSkinSplits':female_skin_splits,'sourceManifestSha256':digest((source/'source-manifest.json').read_bytes()),'kaykitManifestSha256':digest((kay/'source-manifest.json').read_bytes()),'outputs':[]}
     report['footContacts']=foot_contacts(avatar,parts)
-    report['handGrip']={'joint':'hand_r','referenceClip':'Idle','toolShaftAxis':'+Y','localTransform':flat(grip),'missingFingerSource':'Idle_Loop'}
-    report['miningOffhand']=mining_offhand
+    report['handGrip']={'joint':'hand_r','referenceClip':'Idle','toolShaftAxis':'+Y','toolEdgeAxis':'-X','localTransform':flat(grip),'missingFingerSource':'Idle_Loop'}
     for path in sorted(out.rglob('*')):
         if path.is_file()and path.name!='import-manifest.json' and path.suffix not in ('.mesh','.skel','.animset','.material'):report['outputs'].append({'path':path.relative_to(project).as_posix(),'sha256':digest(path.read_bytes()),'bytes':path.stat().st_size})
-    for path in icons:report['outputs'].append({'path':path.relative_to(project).as_posix(),'sha256':digest(path.read_bytes()),'bytes':path.stat().st_size})
     write_json(out/'import-manifest.json',report);return report
 
 if __name__=='__main__':

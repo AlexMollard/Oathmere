@@ -51,7 +51,7 @@ class MetricWorldTests(unittest.TestCase):
 
  def test_anvil_face_is_at_knuckle_height_and_bench_stays_usable(self):
   mesh=adventure.anvil()
-  face=[v for v in mesh.parts['stonelight'] if v[0]<.5]
+  face=[v for v in mesh.parts['steel'] if v[0]<.5]
   self.assertAlmostEqual(max(v[1] for v in face),.96,places=5)
   bench=[v for v in mesh.parts['woodlight'] if v[0]>.6]
   self.assertAlmostEqual(max(v[1] for v in bench),.885,places=5)
@@ -84,7 +84,7 @@ class MetricWorldTests(unittest.TestCase):
   self.assertTrue(all(.06<v[1]<.20 for v in deck))
   self.assertAlmostEqual(max(v[0] for v in deck)-min(v[0] for v in deck),1.45)
   self.assertAlmostEqual(max(v[2] for v in deck)-min(v[2] for v in deck),1.41)
-  self.assertTrue(.8<max(v[1] for v in mesh.parts['reed'])<1.1)
+  self.assertTrue(.8<max(v[1] for v in mesh.parts['sedge'])<1.6)
   bounds={('kaykit',r['model']):r for r in json.loads((assets/'vendor/kaykit/import-manifest.json').read_text())['environmentBounds']}
   bounds.update({('kenney',r['model']):r for r in json.loads((assets/'vendor/kenney_nature/import-manifest.json').read_text())['models']})
   bounds.update({('woodland',r['model']):r for r in json.loads((assets/'vendor/quaternius_nature/import-manifest.json').read_text())['models']})
@@ -149,11 +149,11 @@ class MetricWorldTests(unittest.TestCase):
     art.ASSETS=Path(folder);mesh.save('Weathering')
     model=json.loads((Path(folder)/'models/Weathering.gltf').read_text())
     self.assertEqual(len(model.get('images',[])),2)
-    self.assertTrue(all('vendor/polyhaven/' in image['uri'] for image in model['images']))
+    self.assertTrue(all('village/' in image['uri'] for image in model['images']))
     entities=tomllib.loads('[scene]\nversion=16\n'+art.mesh_entities('Weathering',['plaster','wood']))['entities']
-    self.assertTrue(all('vendor/polyhaven/' in e['material']['albedo'] for e in entities))
-    self.assertEqual(art.texture_uri('grass'),'vendor/polyhaven/grass_ground.png')
-    self.assertEqual(art.TEXTURE_METRES[art.TEXTURES['grass']],4)
+    self.assertTrue(all('assets/village/' in e['material']['albedo'] for e in entities))
+    self.assertEqual(art.texture_uri('grass'),'village/turf.png')
+    self.assertEqual(art.TEXTURE_METRES[art.TEXTURES['grass']],3)
     self.assertTrue(all(0<value<=1 for value in art.material_color('grass')))
   finally:art.ASSETS=original
 

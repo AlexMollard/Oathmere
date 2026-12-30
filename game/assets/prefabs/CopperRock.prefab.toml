@@ -16,10 +16,12 @@ kind = 'model'
 path = 'project://assets/models/CopperRock.gltf'
 index = 0
 [entities.material]
-base_color = [0.53,0.59,0.57,1]
-roughness = 0.93
+base_color = [0.46,0.46,0.48,1]
+roughness = 1
 metallic = 0
-albedo = 'project://assets/vendor/polyhaven/medieval_blocks_03.png'
+albedo = 'project://assets/village/masonry.png'
+normal = 'project://assets/village/masonry_normal.png'
+metallic_roughness = 'project://assets/village/masonry_orm.png'
 
 [[entities]]
 name = 'CopperRock stone'
@@ -31,10 +33,12 @@ kind = 'model'
 path = 'project://assets/models/CopperRock.gltf'
 index = 1
 [entities.material]
-base_color = [0.84,0.88,0.85,1]
-roughness = 0.93
+base_color = [0.7,0.7,0.7,1]
+roughness = 1
 metallic = 0
-albedo = 'project://assets/vendor/polyhaven/medieval_blocks_03.png'
+albedo = 'project://assets/village/masonry.png'
+normal = 'project://assets/village/masonry_normal.png'
+metallic_roughness = 'project://assets/village/masonry_orm.png'
 
 [[entities]]
 name = 'CopperRock ore'
@@ -46,6 +50,9 @@ kind = 'model'
 path = 'project://assets/models/CopperRock.gltf'
 index = 2
 [entities.material]
-base_color = [0.78,0.44,0.22,1]
-roughness = 0.93
+base_color = [1,0.47,0.24,1]
+roughness = 1
 metallic = 0
+albedo = 'project://assets/village/rock.png'
+normal = 'project://assets/village/rock_normal.png'
+metallic_roughness = 'project://assets/village/rock_orm.png'

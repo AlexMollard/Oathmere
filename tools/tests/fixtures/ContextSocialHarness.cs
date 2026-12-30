@@ -9,7 +9,7 @@ static class ContextSocialChecks
 public sealed partial class OathmereClient
 {
  // socialReady and socialDock come from the inventory-dispatch doubles this harness links.
- private bool socialCaptureFrame,socialHeaderPassFrame,ChatEditing,ChatExpanded,ChatCollapsed,keyboardUiMode;
+ private bool ChatAway=>false;private Entity chatOpen=new(9001);private void SetChatCollapsed(bool collapsed)=>ChatCollapsed=collapsed; private bool socialCaptureFrame,socialHeaderPassFrame,ChatEditing,ChatExpanded,ChatCollapsed,keyboardUiMode;
  private string partyLayoutKey="";private string PartyLayoutKey()=>social.Members.Count+"#"+social.Invites.Count;
  private Entity partyClose=new(70016),partyChat=new(70017);
  private bool SocialKeyboardCaptured=>ChatUiLogic.KeyboardCaptured(socialHeaderPassFrame,socialCaptureFrame,chatInput.IsValid&&Ui.IsEditing(chatInput));

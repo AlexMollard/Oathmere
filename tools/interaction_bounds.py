@@ -32,14 +32,16 @@ def _apply(record,minimum,maximum,base=0):
 
 def apply(world,records):
  art=_art()
- if __package__:from .house_interiors import meshes
- else:from house_interiors import meshes
+ if __package__:from .house_interiors import meshes,exterior;from . import pick_shells,village_props
+ else:from house_interiors import meshes,exterior;import pick_shells,village_props
  if __package__:from . import generate_adventure_art as adventure
  else:import generate_adventure_art as adventure
+ if __package__:from . import progression_art as bodies
+ else:import progression_art as bodies
  for station in world.get('stations',[]):
   if any(r['id']==station['id'] for r in records):continue
   record=dict(id=station['id'],kind='prop',name=station['name'],examine=station['description'],x=station['x'],z=station['z'],blocksMovement=False)
-  factory={'furnace':adventure.furnace,'anvil':adventure.anvil,'baker':adventure.baker,'contract':adventure.board}[station['kind']]
+  factory={'furnace':adventure.furnace,'anvil':adventure.anvil,'baker':adventure.baker,'contract':adventure.board,'hearth':bodies.hearth,'tannery':bodies.tanning_racks}[station['kind']]
   _apply(record,*_bounds(factory()),art.triangulated_ground_height(station['x'],station['z'],world))
   records.append(record)
  # These twelve bank clumps predate individual plant metadata. Append explicit
@@ -52,9 +54,12 @@ def apply(world,records):
    records.append(dict(id=96000+i,kind='prop',name='Bank moss',examine='Low moss holds damp soil along the old willow bank.',
     x=water['minX']+.7+i*.88,z=water['maxZ']-.20-.08*math.sin(i*1.7),radius=.34,blocksMovement=False,
     pickHalfX=.34,pickHalfZ=.18,pickBaseY=-.0245,pickHeight=.1045))
- houses={}
+ houses={};shells={}
  for building in world['buildings']:
   structure,roof=meshes(building);combined=art.Mesh()
+  sides={};plain,_=meshes(building,cutaways=sides);drawn,trims=exterior(building,roof,sides)
+  shells[building['id']]=dict(x=(building['minX']+building['maxX'])/2,y=building.get('baseHeight',0),z=(building['minZ']+building['maxZ'])/2,
+                              **pick_shells.shell([plain,*sides.values(),*(mesh for _,mesh in trims)],[drawn]))
   for mesh in (structure,roof):
    for color,vertices in mesh.parts.items():combined.parts.setdefault(color,[]).extend(vertices)
   houses[building['id']]=(_bounds(combined),building.get('baseHeight',0))
@@ -64,9 +69,13 @@ def apply(world,records):
  for identifier,factory in ((7010,adventure.anvil),(7011,adventure.furnace)):
   minimum,maximum=_bounds(factory());heights[identifier]=maximum[1]-minimum[1]
  for record in records:
+  if record.get('propKind') and record['pickHeight']>3:
+   # Tall props are seen past and through, so one box around them would swallow clicks.
+   placed=village_props.baked_mesh({'villageProps':[dict(record,x=0,baseY=0,z=0)]})
+   record['pickShell']=dict(x=record['x'],y=record['baseY'],z=record['z'],cell=pick_shells.CELL,walls=pick_shells.boxes(pick_shells.cells([placed])),roof=[])
   name=record['name'];identifier=record['id']
   if record['kind']=='building' and identifier in houses:
-   bounds,base=houses[identifier];_apply(record,*bounds,base)
+   bounds,base=houses[identifier];_apply(record,*bounds,base);record['pickShell']=shells[identifier]
   elif name in ('Barrel','Crate','Village well','Trail sign','Quarry boulder','Bank stone'):
    size=record['radius']/(.75 if name=='Crate' else .95) if name in ('Crate','Quarry boulder') else 1
    _apply(record,*_prototype(name,size,record['x'] if name in ('Quarry boulder','Bank stone') else 0))

@@ -51,16 +51,16 @@ def trunk_picking(prop):
   pickTrunkHeight=(max(v[1] for v in points)-b['min'][1])*scale[1])
 
 def promote(world,canonical_scenery):
- # The existing log item is shared by willow, oak and woodland gathering.
+ # Stories and stations ask for plain logs; oak is its own item from tier two.
  def shared_log_text(value):
   if isinstance(value,dict):return {key:shared_log_text(part) for key,part in value.items()}
   if isinstance(value,list):return [shared_log_text(part) for part in value]
   if isinstance(value,str):return value.replace('willow logs','logs').replace('willow log','log').replace('Willow logs','Logs').replace('Willow log','Log')
   return value
- for key in ('items','stations','progression','localStories'):
+ for key in ('stations','localStories'):
   if key in world:world[key]=shared_log_text(world[key])
  for item in world.get('items',[]):
-  if item['id']=='log':item.update(name='Logs',description='Freshly cut timber for fuel, repairs and village craftwork.')
+  if item['id']=='log':item.update(name='Logs')
  original=[r for r in world['resources'] if not r.get('harvestTree')]
  trees=[]
  for prop in world['dressing']:
@@ -83,7 +83,7 @@ def promote(world,canonical_scenery):
   shape=shapes.oak_shape(prop['id'])
   trees[-1].update(shapes.picking(shape,prop['radius']/1.3),prefab=shapes.prefab_name(shape),visualYaw=shapes.yaw_for(prop['id']),
    examine='An old village oak. Chop it for logs; the roots rest before new growth returns.')
- world['resources']=original+trees;world['resourceRevision']=max(3,world.get('resourceRevision',1))
+ world['resources']=original+trees;world['resourceRevision']=max(4,world.get('resourceRevision',1))
  return world
 
 def generate_village_oak(assets,world):

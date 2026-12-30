@@ -1,13 +1,11 @@
 """Original, deterministic village activity and creature art; standard library only.
 
-Also called by generate_art.py: this owns only six adventure prefabs/models and three
-item icons. Character rigs, scene, world data and existing village remain intact.
+Also called by generate_art.py: this owns only six adventure prefabs/models.
+Character rigs, scene, world data and existing village remain intact.
 """
 import argparse
 import math
 from pathlib import Path
-import struct
-import zlib
 
 if __package__:
  from . import generate_art as base
@@ -60,8 +58,8 @@ def anvil():
  for y in (.15,.49):m.beam((-.28,y-.035,0),(-.28,y+.035,0),.38,'iron',9)
  m.box((-.28,.67,0),(.62,.14,.50),'iron')
  m.box((-.28,.83,0),(.28,.22,.30),'iron')
- m.box((-.28,1.02,0),(.80,.18,.43),'blue')
- m.box((-.28,1.12,0),(.77,.035,.40),'stonelight')
+ m.box((-.28,1.02,0),(.80,.18,.43),'iron')
+ m.box((-.28,1.12,0),(.77,.035,.40),'steel')
  # Tapered horn, recognizable above the stump at gameplay distance.
  m.beam((.10,1.035,0),(.57,1.035,0),.18,'iron',4,end_radius=.025)
  m.box((-.78,1.02,0),(.22,.14,.28),'iron')
@@ -74,7 +72,7 @@ def anvil():
  m.box((.85,.94,-.15),(.34,.09,.18),'ore')
  m.beam((.85,.92,.32),(1.22,1.14,-.18),.035,'wood',6)
  m.box((1.23,1.14,-.18),(.29,.16,.20),'iron')
- m.box((1.23,1.235,-.18),(.25,.025,.17),'stonelight')
+ m.box((1.23,1.235,-.18),(.25,.025,.17),'steel')
  return m
 
 
@@ -188,50 +186,6 @@ def models():
                  (furnace(),anvil(),baker(),board(),warden(),slime())))
 
 
-def icon(name):
- """Small original flat-shaded silhouettes, supersampled for a clean alpha edge."""
- scale=3; size=64*scale; pixels=bytearray(size*size*4)
- colors={'outline':(65,44,30,255),'copper':(181,100,49,255),'light':(231,159,83,255),
-         'shade':(126,64,35,255),'grip':(80,62,42,255),'bread':(199,137,63,255),
-         'crust':(239,183,97,255),'score':(255,220,153,255)}
- def polygon(points,color):
-  points=[(x*scale,y*scale) for x,y in points]; rgba=colors[color]
-  for y in range(max(0,int(min(p[1] for p in points))),min(size,int(max(p[1] for p in points))+1)):
-   for x in range(max(0,int(min(p[0] for p in points))),min(size,int(max(p[0] for p in points))+1)):
-    inside=False
-    for a,b in zip(points,points[1:]+points[:1]):
-     if (a[1]>y+.5)!=(b[1]>y+.5) and x+.5<(b[0]-a[0])*(y+.5-a[1])/(b[1]-a[1])+a[0]:inside=not inside
-    if inside:pixels[(y*size+x)*4:(y*size+x)*4+4]=bytes(rgba)
- if name=='copper_bar':
-  polygon([(7,27),(43,16),(58,29),(53,45),(18,53),(6,40)],'outline')
-  polygon([(10,28),(43,19),(54,30),(20,40)],'light')
-  polygon([(10,30),(20,42),(20,49),(9,39)],'copper')
-  polygon([(22,42),(54,33),(51,42),(22,49)],'shade')
- elif name=='copper_sword':
-  polygon([(42,5),(57,7),(55,22),(31,44),(34,49),(29,54),(23,48),(15,58),(8,52),(17,43),(11,37),(16,32),(22,35)],'outline')
-  polygon([(44,9),(53,10),(50,21),(27,41),(23,37)],'copper')
-  polygon([(44,9),(53,10),(25,39),(23,37)],'light')
-  polygon([(15,37),(17,35),(31,48),(29,50)],'light')
-  polygon([(20,44),(23,47),(14,55),(11,52)],'grip')
-  polygon([(9,52),(14,56),(11,59),(6,55)],'copper')
- else:
-  polygon([(6,37),(10,24),(21,15),(38,14),(52,22),(59,34),(57,45),(47,51),(20,52),(9,46)],'outline')
-  polygon([(9,36),(13,25),(23,18),(37,17),(50,25),(55,35),(52,43),(44,47),(21,48),(12,43)],'bread')
-  polygon([(13,29),(23,20),(36,20),(49,28),(52,34),(45,40),(20,42),(12,37)],'crust')
-  for x,y in ((22,24),(32,22),(42,27)):
-   polygon([(x,y),(x+3,y),(x-1,y+12),(x-4,y+10)],'score')
- # Box-filter premultiplied coverage avoids dark fringes around alpha.
- raw=bytearray()
- for y in range(64):
-  raw.append(0)
-  for x in range(64):
-   samples=[pixels[((y*scale+dy)*size+x*scale+dx)*4:((y*scale+dy)*size+x*scale+dx)*4+4] for dy in range(scale) for dx in range(scale)]
-   covered=[p for p in samples if p[3]]
-   raw.extend(bytes([round(sum(p[c] for p in covered)/len(covered)) for c in range(3)]+[round(255*len(covered)/9)]) if covered else bytes(4))
- def chunk(kind,data):return struct.pack('>I',len(data))+kind+data+struct.pack('>I',zlib.crc32(kind+data)&0xffffffff)
- return b'\x89PNG\r\n\x1a\n'+chunk(b'IHDR',struct.pack('>IIBBBBB',64,64,8,6,0,0,0))+chunk(b'IDAT',zlib.compress(raw,9))+chunk(b'IEND',b'')
-
-
 def generate(assets=None):
  original=base.ASSETS
  try:
@@ -239,8 +193,6 @@ def generate(assets=None):
   for name,mesh in models().items():
    if name=='MireWarden':creature_rig.prefab(mesh)
    else:base.prefab(name,mesh)
-  folder=base.ASSETS/'ui/items'; folder.mkdir(parents=True,exist_ok=True)
-  for name in ('copper_bar','copper_sword','bread'):(folder/f'{name}.png').write_bytes(icon(name))
  finally:base.ASSETS=original
 
 
@@ -248,4 +200,4 @@ if __name__=='__main__':
  parser=argparse.ArgumentParser(description=__doc__)
  parser.add_argument('--assets',type=Path,help='Alternate output assets directory')
  generate(parser.parse_args().assets)
- print('Generated six original adventure models/prefabs and three RGBA item icons.')
+ print('Generated six original adventure models/prefabs.')

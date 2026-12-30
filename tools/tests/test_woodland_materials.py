@@ -31,7 +31,7 @@ class WoodlandMaterialChecks(unittest.TestCase):
    asset=assets[path]
    for entity,role in ((trunk,'Trunk'),(canopy,'Canopy')):
     primitive=asset.doc['meshes'][entity['mesh']['index']]['primitives'][0];material=asset.doc['materials'][primitive['material']];pbr=material['pbrMetallicRoughness'];actual=entity['material']
-    self.assertEqual(actual['base_color'],pbr.get('baseColorFactor',[1,1,1,1]),'Scene retains the imported texture/vertex tint instead of multiplying an obsolete flat green')
+    self.assertEqual(actual['base_color'],[round(v*k,4) for v,k in zip(pbr.get('baseColorFactor',[1,1,1,1]),(.42,.34,.32,1))],'Dusk grade multiplies the imported tint evenly on trunks and canopies')
     self.assertTrue(actual['receive_shadows']);self.assertEqual(actual['roughness'],.95)
     self.assertEqual(actual.get('foliage',False),role=='Canopy')
     self.assertEqual(actual.get('alpha_mask',False),material.get('alphaMode')=='MASK')

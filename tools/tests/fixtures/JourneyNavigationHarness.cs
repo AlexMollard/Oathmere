@@ -20,8 +20,9 @@ static class HudTheme {public static readonly Vector4 Accent=Vector4.One,Outer=V
 class Widgets {public Entity Own(Entity e)=>e;}
 class Notice {public void Show(string s){}}
 class Harness {
- class Actor {public Vector3 Target;}
- class Resource {public int Id;public string Kind="",Visual="";public Vector3 Position;}
+ class Actor {public string Name="";public Vector3 Target;}
+ class Foe {public int Id;public string Kind="";public Actor Actor=new();}readonly List<Foe> foes=new();
+ class Resource {public int Id;public string Kind="",Visual="",Name="",Description="",Yield="";public Vector3 Position;}
  class Station {public int Id;public string Name="",Description="";public Vector3 Position;}
  class MapFeature {public Entity Icon=new();public Vector2 Point,Extent;public bool Visible;}
  class MapLocation {public Entity Label=new();public Vector2 Position;public string Name="",Description="";public bool Region,Visible;public Vector4 Bounds;public int Target;}
@@ -31,7 +32,7 @@ class Harness {
  Actor guide=new(),slime=new(),warden=new();int guideId=101,slimeId=201,wardenId=202;
  Vector2 minBounds,maxBounds,mapPress,mapPrevious;WorldMapView atlasView=null!,localMapView=null!;
  float minimapLayoutWidth,minimapLayoutHeight,mapLastZoom,HudWidth=1280,HudHeight=720,MapDestinationX,MapDestinationZ,markerLife;
- bool MapHasDestination,MapPanning,mapPointerHeld,CameraDragging,SkillsOpen,BackpackOpen,MapExpanded,ContextOpen,CompactOverlay,Connected=true;
+ void SetBackpackClosed(bool closed){} bool MapHasDestination,MapPanning,mapPointerHeld,CameraDragging,SkillsOpen,BackpackOpen,MapExpanded,ContextOpen,CompactOverlay,Connected=true;
  string SelectedItem="",MapSelectionName="",MapInspection="",mapSelectionDescription="",MapHoverName="",EquippedWeapon="copper_sword",CurrentAction="idle";int selectedItemSlot,AdventureStage=2,Logs,Ore,CopperBars,CopperSwords,Bread=0,Coins=1;
  bool WardenCombatNearby=false;readonly Dictionary<string,int> inventory=new();readonly List<(string Type,Vector2 Ground)> commands=new();Vector2 HudPointer=>new(-100,-100);
  static readonly Vector4 Gold=Vector4.One,Cream=Vector4.One,Bright=Vector4.One;

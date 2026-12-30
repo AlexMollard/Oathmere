@@ -8,15 +8,18 @@ namespace AetherCore {public class Entity {public string Name="";public bool Act
 enum MouseButton {Middle}
 static class Input {public static Vector2 MousePosition;public static bool IsMouseDown(MouseButton b)=>false;}
 static class AdventureUiLogic {public static string StationAction(int id)=>id==601 ? "Smelt copper bar" : "Forge copper sword";}
-class Actor {public string Name="Player";public Vector3 Target=new(100,0,100);public Entity Entity=new();}
-class Resource {public int Id;public string Kind="ore",Name="Copper ore",Description="Ore";public bool Depleted,CanopyHidden;public Vector3 Position;public float PickHalfX=.9f,PickHalfZ=.9f,PickHeight=1.5f,TrunkHalfX=.4f,TrunkHalfZ=.4f,TrunkHeight=2;}
+class Actor {public object? Animation=new();public string Name="Player";public Vector3 Target=new(100,0,100);public Entity Entity=new();}
+class Resource {public int Id;public string Kind="ore",Name="Copper ore",Description="Ore",Yield="ore";public bool Depleted,CanopyHidden;public Vector3 Position;public float PickHalfX=.9f,PickHalfZ=.9f,PickHeight=1.5f,TrunkHalfX=.4f,TrunkHalfZ=.4f,TrunkHeight=2;}
+class Foe {public required int Id;public string Kind="rat";public required Actor Actor;public bool Alive,Seen;}
 class Station {public int Id;public string Name="Station",Description="Description";public Vector3 Position;}
-class SceneryInfo {public int Id,InteractionTarget;public string Name="Prop",Examine="Prop description",Kind="prop";public Vector4 Bounds;public float Height=1.5f;public float? BaseY;}
 class GroundDrop {public int Id;public Vector3 Position;public string Item="";}
 class Social {public bool IsMuted(ulong id)=>false;}
 public sealed partial class OathmereClient
 {
  /* HOUSE_TYPES */
+ private sealed class SceneryInfo {public int Id,InteractionTarget;public string Name="Prop",Examine="Prop description",Kind="prop";public Vector4 Bounds;public float Height=1.5f;public float? BaseY;public HouseShell? Shell;}
+ class Campfire {public Vector3 Position;public int Seconds;}readonly Dictionary<int,Campfire> fires=new();
+ static bool HasRecipeWindow(int id)=>id is 601 or 602 or 605 or 606;float hill=float.PositiveInfinity;float TerrainDistance(Vector3 origin,Vector3 direction)=>hill;
  readonly List<VillageHouse> houses=new();readonly Dictionary<int,Actor> actors=new();
  readonly List<Resource> resources=new();readonly Dictionary<int,Resource> resourcesById=new();readonly List<Station> stations=new();readonly List<SceneryInfo> scenery=new();readonly Dictionary<int,GroundDrop> groundItems=new();
  Actor guide=new(),slime=new();Actor? warden;int guideId=101,slimeId=201,wardenId=202,InsideHouseId;
@@ -37,6 +40,7 @@ public sealed partial class OathmereClient
  bool TryGround(Vector2 pointer,out Vector2 point){point=Vector2.Zero;return true;}
  bool TryInteractionRay(out Vector3 origin,out Vector3 direction){origin=new(CameraX,CameraY,CameraZ);return PerspectiveCameraMath.TryRay(Input.MousePosition,new(ScreenWidth,ScreenHeight),origin,CameraYaw,CameraPitch,CameraFov,out direction);}
  float InteractionGroundHeight(float x,float z)=>0;
+ /* FOES */
  /* PICK */
  /* MENU */
  /* SCENERY_PICK */
@@ -60,7 +64,7 @@ public sealed partial class OathmereClient
   {
    Point(new(12.17f,1.05f,-4.5f),density);Pick();
    Check(hoverTarget==602&&hoverCommand=="interact","visible anvil edge must resolve602 at DPR"+density);
-   OpenWorldMenu();Check(opened.Any(a=>a.Command=="interact"&&a.Target==602)&&opened.Any(a=>a.Command=="work"&&a.Target==602),"same edge context keeps base and specialty actions");
+   OpenWorldMenu();Check(opened.Count(a=>a.Command=="recipes"&&a.Target==602)==1&&!opened.Any(a=>a.Command is "interact" or "work"),"same edge context opens the recipe window");
    Check(commands==0,"hover/menu opens without sending work");
    // A nearer opaque prop blocks both hover and the actual context dispatch.
    TryInteractionRay(out Vector3 eye,out Vector3 ray);Vector3 obstruction=eye+ray*3;
@@ -98,11 +102,11 @@ public sealed partial class OathmereClient
    {
     Point(new((physical.Bounds.X+physical.Bounds.Z)/2,.7f,(physical.Bounds.Y+physical.Bounds.W)/2),density);Pick();Check(hoverTarget==target&&hoverCommand=="interact","explicit proxy target at both densities");
     TryInteractionRay(out Vector3 eye,out Vector3 ray);Check(TryPickWorldVolume(eye,ray,out WorldPick hit)&&hit.Scenery!.Id==proxy&&hit.Target==target,"physical collision identity preserved");
-    OpenWorldMenu();Check(opened.Count(a=>a.Command=="interact"&&a.Target==target)==1,"one proxy action, no duplicate target");
+    OpenWorldMenu();Check(opened.Count(a=>a.Command=="recipes"&&a.Target==target)==1,"one proxy action, no duplicate target");
    }
    physical.InteractionTarget=0;Pick();Check(hoverTarget==proxy&&hoverCommand=="","no name/proximity target inference");OpenWorldMenu();Check(!opened.Any(a=>a.Command=="interact"),"unaliased scenery owns Examine");
    physical.InteractionTarget=target;
-   scenery.Add(new(){Id=target,Name="Functional station",Bounds=physical.Bounds,Height=physical.Height,BaseY=0});Pick();OpenWorldMenu();Check(hoverTarget==target&&opened.Count(a=>a.Command=="interact")==1,"overlapping functional/proxy bounds share one target");
+   scenery.Add(new(){Id=target,Name="Functional station",Bounds=physical.Bounds,Height=physical.Height,BaseY=0});Pick();OpenWorldMenu();Check(hoverTarget==target&&opened.Count(a=>a.Command=="recipes")==1,"overlapping functional/proxy bounds share one target");
    // Load the actual asymmetric model's wider, symmetric logical fallback too.
    JsonElement logical=world.RootElement.GetProperty("scenery").EnumerateArray().Single(v=>v.GetProperty("id").GetInt32()==target);
    SceneryInfo fallback=scenery[^1];float cx=logical.GetProperty("x").GetSingle(),cz=logical.GetProperty("z").GetSingle();
@@ -167,6 +171,23 @@ public sealed partial class OathmereClient
   from=new(16,1,-4.5f);to=new(10.8f,.7f,-4.5f);Check(TryPickWorldVolume(from,Vector3.Normalize(to-from),out picked)&&picked.Target==303,"far opaque upper wall blocks station");
   scenery.RemoveAt(0);houses.Clear();InsideHouseId=0;
   Point(new(12.4f,2,-4.5f));Pick();Check(hoverTarget!=602,"outside station bounds never expands a screen circle");
+  // A house stops the pointer with what is drawn: closed walls and roof, open doorway, no roof while it is hidden.
+  // South wall from x=-3 to 3 with a door gap of 1 m, roof slab above; 25 cm cells.
+  scenery.Clear();stations.Clear();
+  using(var drawn=JsonDocument.Parse("{\"x\":0,\"y\":0,\"z\":10,\"cell\":0.25,\"walls\":[-12,0,-12,-2,12,-11,2,0,-12,12,12,-11],\"roof\":[-14,12,-14,14,13,14]}"))
+   scenery.Add(new(){Id=310,Kind="building",Name="House",Bounds=new(-3,7,3,13),Height=3.5f,Shell=new(drawn.RootElement)});
+  ore.Depleted=false;ore.Position=new(2,0,10);resources.Add(ore);resourcesById[4]=ore;
+  Check(TryPickWorldVolume(new(2,1,0),Vector3.UnitZ,out picked)&&picked.Target==310,"a wall stops a click on what stands behind it");
+  ore.Position=new(0,0,10);Check(TryPickWorldVolume(new(0,1,0),Vector3.UnitZ,out picked)&&picked.Target==4,"an open doorway lets the click through");
+  Vector3 down=Vector3.Normalize(new(0,-1,.2f));Check(TryPickWorldVolume(new(0,9,8.4f),down,out picked)&&picked.Target==310,"a roof stops a click from above");
+  InsideHouseId=310;Check(TryPickWorldVolume(new(0,9,8.4f),down,out picked)&&picked.Target==4,"the hidden roof of the house you are in does not");InsideHouseId=0;
+  fires[900001]=new(){Position=new(0,0,4)};Check(TryPickWorldVolume(new(0,.3f,0),Vector3.UnitZ,out picked)&&picked.Target==900001&&picked.Command=="interact","a campfire can be clicked");fires.Clear();
+  // Walking: a click on the wall goes to the near side of it, a hill in front leaves it to the ground point.
+  resources.Clear();resourcesById.Clear();CameraX=2;CameraY=9;CameraZ=-4;Vector3 eye2=new(CameraX,CameraY,CameraZ);
+  float yaw=CameraYaw,pitch=CameraPitch;
+  foreach(float turn in new[]{0f,90,180,270}){CameraYaw=turn;CameraPitch=30;if(PerspectiveCameraMath.TryProject(new(2,1.5f,7),new(ScreenWidth,ScreenHeight),eye2,CameraYaw,CameraPitch,CameraFov,out Vector2 at)&&at.X>0&&at.X<ScreenWidth&&at.Y>0&&at.Y<ScreenHeight){Input.MousePosition=at;break;}}
+  Check(TryWalkPoint(out Vector2 step)&&step.Y<7&&step.Y>4&&MathF.Abs(step.X-2)<1,"clicking a wall walks up to the face that was clicked: "+step);
+  hill=3;Check(TryWalkPoint(out step)&&step==Vector2.Zero,"a hill in front of the house keeps the ground point");hill=float.PositiveInfinity;CameraYaw=yaw;CameraPitch=pitch;
   Console.WriteLine($"Actual nearest world picking: {checks} checks passed");
  }
  static void Main(string[] args)=>new OathmereClient().Run(args[0]);

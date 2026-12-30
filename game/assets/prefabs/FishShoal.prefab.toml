@@ -1,0 +1,37 @@
+[scene]
+version = 16
+kind = '3d'
+features = ['meshes_3d','lighting_3d']
+[[entities]]
+name = 'FishShoal'
+position = [0,0,0]
+
+[[entities]]
+name = 'FishShoal shimmer'
+position = [0,0,0]
+scale = [1,1,1]
+parent = 0
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/FishShoal.gltf'
+index = 0
+[entities.material]
+base_color = [0.42,0.52,0.55,1]
+roughness = 0.93
+metallic = 0
+vertex_color = true
+
+[[entities]]
+name = 'FishShoal fishskin'
+position = [0,0,0]
+scale = [1,1,1]
+parent = 0
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/FishShoal.gltf'
+index = 1
+[entities.material]
+base_color = [0.3,0.38,0.38,1]
+roughness = 0.93
+metallic = 0
+vertex_color = true

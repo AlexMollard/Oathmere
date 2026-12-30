@@ -12,9 +12,9 @@ from functools import lru_cache
 from pathlib import Path
 
 if __package__:
- from . import generate_art as art
+ from . import generate_art as art,gothic_village
 else:
- import generate_art as art
+ import generate_art as art,gothic_village
 
 ROOT=Path(__file__).resolve().parents[1]
 FIRST_ID=98500
@@ -63,8 +63,8 @@ def chopping_block(m):
 
 def haystack(m):
  m.rock((0,.62,0),(1.0,.78,1.0),'grassdry',8,phase=.3)
- m.rock((0,1.15,0),(.62,.55,.62),'grassdry',7,phase=1.1);m.rock((.2,.5,.55),(.32,.2,.3),'gold',6,phase=2)
- m.rock((-.55,.35,-.4),(.3,.18,.28),'gold',6,phase=.7)
+ m.rock((0,1.15,0),(.62,.55,.62),'grassdry',7,phase=1.1);m.rock((.2,.5,.55),(.32,.2,.3),'grassdry',6,phase=2)
+ m.rock((-.55,.35,-.4),(.3,.18,.28),'grassdry',6,phase=.7)
 
 
 def hay_bales(m):
@@ -595,8 +595,8 @@ def generate(assets,world):
    doc['asset']['generator']='Oathmere original procedural village kit'
    gltf.write_text(json.dumps(doc,separators=(',',':'))+'\n',encoding='utf-8')
    for image in doc.get('images',[]):
-    destination=(gltf.parent/image['uri']).resolve();source=ROOT/'game/assets/vendor/polyhaven'/Path(image['uri']).name
-    if destination!=source.resolve():
+    destination=(gltf.parent/image['uri']).resolve();source=(ROOT/'game/assets/models'/image['uri']).resolve()
+    if destination!=source:
      destination.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(source,destination)
    models.append(MODEL)
  finally:art.ASSETS=previous
@@ -608,6 +608,10 @@ def baked_mesh(world):
  mesh=art.Mesh()
  for record in world.get('villageProps',[]):
   sx,sy,sz=record['scale']
+  visual=gothic_village.PROPS.get(record['propKind'])
+  if visual:
+   detail=art.Mesh();visual(detail)
+   gothic_village.merge(mesh,detail,record['yaw'],(record['x'],record['baseY'],record['z']),(sx,sy,sz));continue
   def place(p):
    rx,rz=_rotate(p[0]*sx,p[2]*sz,record['yaw'])
    return (record['x']+rx,record['baseY']+p[1]*sy,record['z']+rz)
@@ -622,5 +626,5 @@ def scene_additions(world):
  if world.get('villageProps'):lines.append(art.mesh_entities(MODEL,list(baked_mesh(world).parts)))
  for record in world.get('villageProps',[]):
   if record.get('light'):
-   lines+=['','[[entities]]','name = '+json.dumps('Warm lantern '+str(record['id'])),'position = '+json.dumps(record['light']),'[entities.point_light]','color = [1.0,0.62,0.28]','intensity = 1.4','radius = 5','shadow = false']
+   lines+=['','[[entities]]','name = '+json.dumps('Warm lantern '+str(record['id'])),'position = '+json.dumps([record['light'][0],round(record['light'][1]-.5,5),record['light'][2]]),'[entities.point_light]','color = [1.0,0.62,0.28]','intensity = 16','radius = 8','shadow = false']
  return '\n'.join(lines).rstrip()+'\n' if lines else ''

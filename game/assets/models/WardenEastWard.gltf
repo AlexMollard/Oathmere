@@ -56,9 +56,9 @@
       "name": "WardenEastWard_stonedark",
       "pbrMetallicRoughness": {
         "baseColorFactor": [
-          0.53,
-          0.59,
-          0.57,
+          0.46,
+          0.46,
+          0.48,
           1
         ],
         "roughnessFactor": 0.93,
@@ -101,7 +101,7 @@
   "scene": 0,
   "images": [
     {
-      "uri": "../vendor/polyhaven/medieval_blocks_03.png"
+      "uri": "../village/masonry.png"
     }
   ],
   "textures": [

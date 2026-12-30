@@ -772,5 +772,5 @@
       "binarySha256": "eb3c19e635b80c0ce8171ee8867b2e71c176b6ff31b5e397f4c25cbcd57aeff6"
     }
   ],
-  "adapter": "Bake active positive affine transforms; normalize each LOD to legacy metric bounds; inverse-transpose normals and forward tangents; preserve UVs/colors/indices, PNG bytes and texture roles."
+  "adapter": "Bake active positive affine transforms; normalize each LOD to legacy metric bounds; inverse-transpose normals and forward tangents; preserve UVs/colors/indices, leaf PNG bytes and texture roles; bark halves to 1024."
 }

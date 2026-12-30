@@ -84,7 +84,7 @@ class BuildingSilhouetteTests(unittest.TestCase):
     root,children=prefab['entities'][0],prefab['entities'][1:]
     self.assertEqual(root['name'],f'House_{identifier}')
     for entity in children:
-     self.assertTrue(entity['name'].startswith(('Structure_','Roof_')))
+     self.assertTrue(entity['name'].startswith(('Structure_','Roof_','Cutaway_')))
      self.assertEqual(entity['parent'],0)
      self.assertTrue(entity['mesh_renderer'])
      self.assertEqual('Roof_' in entity['name'],'Roof' in entity['mesh']['path'])
@@ -109,6 +109,21 @@ class BuildingSilhouetteTests(unittest.TestCase):
    _,roof=houses.meshes(building)
    for color in ('roof','rooflight'):
     self.assertTrue(all(v[4]>.05 for v in roof.parts[color]),'backface culling must not erase one roof slope')
+
+
+ def test_plaster_and_boards_wind_the_way_they_face(self):
+  # A face wound against its normal is skipped by backface culling and leaves a hole in the house.
+  import random
+  from tools import gothic_village as gothic
+  from tools.generate_art import Mesh
+  gable=Mesh();gothic.gable(gable,random.Random(1),7.,4.,3.,5.2,True)
+  for mesh in [gable,*(mesh for b in self.buildings.values() for mesh in houses.meshes(b))]:
+   for color in ('limewash','planking'):
+    vertices=mesh.parts.get(color,())
+    for start in range(0,len(vertices),3):
+     a,b,c=vertices[start:start+3];u=[b[i]-a[i] for i in range(3)];v=[c[i]-a[i] for i in range(3)]
+     cross=(u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0])
+     self.assertGreater(sum(cross[i]*a[3+i] for i in range(3)),0,(color,a[:3]))
 
 
 if __name__=='__main__':unittest.main()

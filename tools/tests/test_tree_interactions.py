@@ -51,7 +51,7 @@ class TreeInteractionChecks(unittest.TestCase):
  def test_all_playable_tree_identities_are_authoritative_resources(self):
   self.assertEqual([r for r in self.old['resources'] if not r.get('harvestTree')],[r for r in self.world['resources'] if not r.get('harvestTree')])
   new=[r for r in self.world['resources'] if r.get('harvestTree')]
-  self.assertEqual(len(new),683);self.assertEqual(self.world['resourceRevision'],3)
+  self.assertEqual(len(new),682);self.assertEqual(self.world['retiredResources'],[16912]);self.assertEqual(self.world['resourceRevision'],5)
   ids={r['id'] for r in new}
   self.assertEqual(ids,{p['id'] for p in self.world['dressing'] if p['model'] in ('tree_single_A','tree_single_B')}|{p['id'] for p in self.labels if p['name']=='Oak tree'})
   for r in new:

@@ -1,0 +1,115 @@
+[scene]
+version = 16
+kind = '3d'
+features = ['meshes_3d','lighting_3d']
+[[entities]]
+name = 'QuarryGhoul'
+position = [0,0,0]
+
+[[entities]]
+name = 'QuarryGhoul burlap'
+position = [0,0,0]
+scale = [1,1,1]
+parent = 0
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/QuarryGhoul.gltf'
+index = 0
+[entities.material]
+base_color = [0.3,0.25,0.19,1]
+roughness = 0.93
+metallic = 0
+albedo = 'project://assets/village/reeds.png'
+vertex_color = true
+[entities.skinned]
+clip = 0
+looping = true
+speed = 1.0
+time = 0.0
+
+[[entities]]
+name = 'QuarryGhoul deadflesh'
+position = [0,0,0]
+scale = [1,1,1]
+parent = 0
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/QuarryGhoul.gltf'
+index = 1
+[entities.material]
+base_color = [0.44,0.47,0.4,1]
+roughness = 1
+metallic = 0
+albedo = 'project://assets/village/plaster.png'
+normal = 'project://assets/village/plaster_normal.png'
+metallic_roughness = 'project://assets/village/plaster_orm.png'
+vertex_color = true
+[entities.skinned]
+clip = 0
+looping = true
+speed = 1.0
+time = 0.0
+
+[[entities]]
+name = 'QuarryGhoul bone'
+position = [0,0,0]
+scale = [1,1,1]
+parent = 0
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/QuarryGhoul.gltf'
+index = 2
+[entities.material]
+base_color = [1.0,0.92,0.76,1]
+roughness = 1
+metallic = 0
+albedo = 'project://assets/village/plaster.png'
+normal = 'project://assets/village/plaster_normal.png'
+metallic_roughness = 'project://assets/village/plaster_orm.png'
+vertex_color = true
+[entities.skinned]
+clip = 0
+looping = true
+speed = 1.0
+time = 0.0
+
+[[entities]]
+name = 'QuarryGhoul crow'
+position = [0,0,0]
+scale = [1,1,1]
+parent = 0
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/QuarryGhoul.gltf'
+index = 3
+[entities.material]
+base_color = [0.012,0.012,0.016,1]
+roughness = 0.93
+metallic = 0
+vertex_color = true
+[entities.skinned]
+clip = 0
+looping = true
+speed = 1.0
+time = 0.0
+
+[[entities]]
+name = 'QuarryGhoul gravelight'
+position = [0,0,0]
+scale = [1,1,1]
+parent = 0
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/QuarryGhoul.gltf'
+index = 4
+[entities.material]
+base_color = [0.55,0.9,0.85,1]
+roughness = 0.93
+metallic = 0
+vertex_color = true
+emissive = [0.9, 2.2, 1.9]
+[entities.skinned]
+clip = 0
+looping = true
+speed = 1.0
+time = 0.0

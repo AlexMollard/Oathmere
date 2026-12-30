@@ -70,7 +70,7 @@ public sealed class OathmereClient
 	// The HUD shell and minimap own these in production; the camera test only needs them to report "not over".
 	private bool UiHidden;
 	private bool PointerOnRestore()=>false;
-	private bool PointerOnHudShell()=>false;
+	private bool PointerOnHudShell()=>false;private bool PointerOnLevelUp()=>false;
 	private bool MinimapContainsPointer()=>false;
 	// The backpack's use-mode pill (OathmereInventory.cs) is absent until an item is armed.
 	private bool UsePillContainsPointer()=>false;

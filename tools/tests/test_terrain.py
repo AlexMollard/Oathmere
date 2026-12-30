@@ -99,9 +99,9 @@ class TerrainTests(unittest.TestCase):
    self.assertEqual(v[11],1)
   scene=tomllib.loads((ROOT/'game/scenes/Willowmere.scene.toml').read_text())
   environment=scene['environment']
-  self.assertTrue(1.5<environment['sun_intensity']<2.7,
-                  'Strong midday sunlight washes out the landscape even with fixed exposure')
-  self.assertTrue(all(.08<c<.25 for c in environment['ambient']))
+  self.assertTrue(3<environment['sun_intensity']<6 and environment['sun_direction'][1]<.4,
+                  'A low dusk sun carries the scene; a high strong one washes it out')
+  self.assertTrue(all(.08<c<.32 for c in environment['ambient']))
   self.assertGreater(environment['ambient'][2],environment['ambient'][0])
   sky=next(e['sky'] for e in scene['entities'] if 'sky' in e)
   self.assertEqual(sky['ambient_color'],environment['ambient'])
@@ -116,7 +116,7 @@ class TerrainTests(unittest.TestCase):
   for v in parts['grass']:
    self.assertEqual(len(v), 12, 'Terrain must carry interpolated RGBA COLOR_0')
    key = (v[0], v[2])
-   self.assertEqual(v[6:8], (v[0]/4, v[2]/4))
+   self.assertEqual(v[6:8], (v[0]/3, v[2]/3))
    self.assertEqual(v[11], 1)
    if key in samples:self.assertEqual(samples[key], v[8:12])
    samples[key] = v[8:12]
@@ -141,7 +141,7 @@ class TerrainTests(unittest.TestCase):
 
  def test_feather_alpha_has_shared_edges_and_a_visible_transition_band(self):
   parts = self.terrain()
-  for name,scale in (('terrain_earth',2),('terrain_path',2)):
+  for name,scale in (('terrain_earth',4),('terrain_path',4)):
    samples = {}
    for v in parts[name]:
     self.assertEqual(len(v),12)
@@ -216,14 +216,20 @@ class TerrainTests(unittest.TestCase):
     expected.add('assets/prefabs/VillageOak.prefab.toml')
     expected.update('assets/models/'+name+'.'+extension for name in ('GreywatchBeacon','WardenWestWard','WardenEastWard') for extension in ('gltf','bin'))
     expected.update('assets/vendor/kenney_castle/'+name for name in ('License.txt','CREDITS.txt','import-manifest.json'))
-    expected.add('assets/vendor/polyhaven/medieval_blocks_03.png')
     # The baked village kit and each tree shape in use, with the textures the kit copies beside it.
     expected.update(f'assets/models/VillageDressing.{extension}' for extension in ('gltf','bin'))
     dressing=json.loads(first['assets/models/VillageDressing.gltf'])
-    expected.update('assets/vendor/polyhaven/'+Path(image['uri']).name for image in dressing.get('images',[]))
+    first_village={Path(p).name for p in first if p.startswith('assets/village/')}
+    self.assertLessEqual({Path(image['uri']).name for image in dressing['images']},first_village)
+    expected.update('assets/village/'+name for name in first_village)
     for variant in {t['variant'] for t in self.world['villageTrees']}|{'oak_broad','oak_tall','oak_old'}:
      name='VillageOak' if variant=='oak' else 'VillageTree_'+''.join(p.capitalize() for p in variant.split('_'))
      expected.update([f'assets/models/{name}.gltf',f'assets/models/{name}.bin',f'assets/prefabs/{name}.prefab.toml'])
+    # Each textured house part also carries a trim mesh, and the willow is generated with the village.
+    expected.update(p.replace(part+'.','%sTrim.'%part) for p in list(expected) for part in ('Structure','Cutaway_West','Cutaway_East','Cutaway_North','Cutaway_South') if p.startswith('assets/models/WillowmereHouse') and part+'.' in p)
+    expected.difference_update(f'assets/models/WillowmereHouse303StructureTrim.{e}' for e in ('gltf','bin'))
+    expected.update(f'assets/{p}' for p in ('models/CopperRock.gltf','models/CopperRock.bin','prefabs/CopperRock.prefab.toml'))
+    expected.update(['assets/models/WillowTree.gltf','assets/models/WillowTree.bin','assets/prefabs/WillowTree.prefab.toml'])
     self.assertEqual(set(first),expected)
     doc=json.loads(first['assets/models/Village.gltf'])
     blob=first['assets/models/Village.bin']

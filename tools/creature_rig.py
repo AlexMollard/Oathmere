@@ -53,7 +53,7 @@ class WardenMesh(base.Mesh):
   document['skins']=[{'name':'Warden articulated timber frame','skeleton':offset,'joints':list(range(offset,offset+len(self.bones))),'inverseBindMatrices':accessor(inverse,'MAT4')}]
   document['scenes'][0]['nodes'].append(offset)
   for i,color in enumerate(colors):
-   document['nodes'][i]['name']='MireWarden '+color
+   document['nodes'][i]['name']=name+' '+color
    attributes=document['meshes'][i]['primitives'][0]['attributes']
    attributes['JOINTS_0']=accessor([(names[joint],0,0,0) for joint in self.vertex_joints[color]],'VEC4',5123)
    attributes['WEIGHTS_0']=accessor([(1,0,0,0)]*len(self.parts[color]),'VEC4')
@@ -118,11 +118,11 @@ class WardenMesh(base.Mesh):
   return colors
 
 
-def prefab(mesh):
- colors=mesh.save('MireWarden')
+def prefab(mesh,name='MireWarden'):
+ colors=mesh.save(name)
  # Every material primitive samples the same rig and animation clock.
- records=base.mesh_entities('MireWarden',colors,0).split('\n[[entities]]')[1:]
+ records=base.mesh_entities(name,colors,0).split('\n[[entities]]')[1:]
  text=''.join('\n[[entities]]'+record+'[entities.skinned]\nclip = 0\nlooping = true\nspeed = 1.0\ntime = 0.0\n' for record in records)
- path=base.ASSETS/'prefabs/MireWarden.prefab.toml'
+ path=base.ASSETS/f'prefabs/{name}.prefab.toml'
  path.parent.mkdir(parents=True,exist_ok=True)
- path.write_text("[scene]\nversion = 16\nkind = '3d'\nfeatures = ['meshes_3d','lighting_3d']\n[[entities]]\nname = 'MireWarden'\nposition = [0,0,0]\n"+text,encoding='utf-8')
+ path.write_text("[scene]\nversion = 16\nkind = '3d'\nfeatures = ['meshes_3d','lighting_3d']\n[[entities]]\nname = '"+name+"'\nposition = [0,0,0]\n"+text,encoding='utf-8')

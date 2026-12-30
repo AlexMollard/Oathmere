@@ -1,0 +1,92 @@
+[scene]
+version = 16
+kind = '3d'
+features = ['meshes_3d','lighting_3d']
+[[entities]]
+name = 'BogRat'
+position = [0,0,0]
+
+[[entities]]
+name = 'BogRat pelt'
+position = [0,0,0]
+scale = [1,1,1]
+parent = 0
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/BogRat.gltf'
+index = 0
+[entities.material]
+base_color = [0.46,0.35,0.28,1]
+roughness = 1
+metallic = 0
+albedo = 'project://assets/village/bark.png'
+normal = 'project://assets/village/bark_normal.png'
+metallic_roughness = 'project://assets/village/bark_orm.png'
+vertex_color = true
+
+[[entities]]
+name = 'BogRat rawskin'
+position = [0,0,0]
+scale = [1,1,1]
+parent = 0
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/BogRat.gltf'
+index = 1
+[entities.material]
+base_color = [0.42,0.24,0.2,1]
+roughness = 1
+metallic = 0
+albedo = 'project://assets/village/plaster.png'
+normal = 'project://assets/village/plaster_normal.png'
+metallic_roughness = 'project://assets/village/plaster_orm.png'
+vertex_color = true
+
+[[entities]]
+name = 'BogRat beasteye'
+position = [0,0,0]
+scale = [1,1,1]
+parent = 0
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/BogRat.gltf'
+index = 2
+[entities.material]
+base_color = [1.0,0.62,0.18,1]
+roughness = 0.93
+metallic = 0
+vertex_color = true
+emissive = [2.4, 0.95, 0.15]
+
+[[entities]]
+name = 'BogRat bone'
+position = [0,0,0]
+scale = [1,1,1]
+parent = 0
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/BogRat.gltf'
+index = 3
+[entities.material]
+base_color = [1.0,0.92,0.76,1]
+roughness = 1
+metallic = 0
+albedo = 'project://assets/village/plaster.png'
+normal = 'project://assets/village/plaster_normal.png'
+metallic_roughness = 'project://assets/village/plaster_orm.png'
+vertex_color = true
+
+[[entities]]
+name = 'BogRat crow'
+position = [0,0,0]
+scale = [1,1,1]
+parent = 0
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/BogRat.gltf'
+index = 4
+[entities.material]
+base_color = [0.012,0.012,0.016,1]
+roughness = 0.93
+metallic = 0
+vertex_color = true

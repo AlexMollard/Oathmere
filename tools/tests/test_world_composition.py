@@ -3,7 +3,7 @@ import json
 import math
 from pathlib import Path
 import unittest
-from tools import generate_art as art, ground_grass, lived_world, presentation_scene
+from tools import generate_art as art, ground_grass, lived_world, presentation_scene, progression
 
 ROOT=Path(__file__).resolve().parents[2]
 
@@ -12,7 +12,7 @@ class WorldCompositionTests(unittest.TestCase):
  @classmethod
  def setUpClass(cls):
   cls.original=json.loads((ROOT/'game/assets/world/world.json').read_text())
-  cls.world=lived_world.compose(copy.deepcopy(cls.original))
+  cls.world=progression.grade(lived_world.compose(copy.deepcopy(cls.original)))
 
  def test_authored_destinations_and_working_vignettes_have_real_meshes_and_examines(self):
   props=self.world['compositionProps']
@@ -67,7 +67,7 @@ class WorldCompositionTests(unittest.TestCase):
   world={'bounds':dict(minX=78,maxX=84,minZ=-81,maxZ=-75),'terrain':{'hills':[]},'water':[],'paths':[]}
   mesh=art.Mesh();art.terrain(mesh,world)
   self.assertIn('terrain_rock',mesh.parts)
-  self.assertEqual(art.TEXTURES['terrain_rock'],'mossy_rock')
+  self.assertEqual(art.TEXTURES['terrain_rock'],'rock')
   self.assertNotEqual(art.TEXTURES['terrain_rock'],art.TEXTURES['terrain_path'])
   samples={}
   for vertex in mesh.parts['terrain_rock']:

@@ -3,9 +3,9 @@ import math
 from pathlib import Path
 
 if __package__:
- from . import generate_art as art
+ from . import generate_art as art,gothic_village as gothic
 else:
- import generate_art as art
+ import generate_art as art,gothic_village as gothic
 
 # Stable world-space obstacles, shared verbatim with dedicated-world navigation.
 FURNITURE=(
@@ -276,20 +276,40 @@ def meshes(building,cutaways=None):
    for y in (.35,.90,1.45):structure.box((x,y,z),(w,.09,d),'woodlight')
  return structure,roof
 
+def exterior(building,plain_roof,cutaways):
+ """The drawn roof and wall dressing; `pick_shells` measures both for clicks."""
+ identifier=building['id'];facing=building.get('facing','north')
+ yaw={'north':0,'east':90,'south':180,'west':270}[facing]
+ height={301:2.55,302:2.45,303:2.60}.get(identifier,building.get('wallHeight',2.5))
+ stack={301:(-2.3,1.5),303:(2.1,-2.0)}.get(identifier,(1.6,-1.7))
+ roof=gothic.rotated(art.Mesh,gothic.house_roof(art.Mesh,identifier,height,stack),yaw)
+ sides=gothic.house_walls(art.Mesh,identifier,height);trims=[]
+ if cutaways:
+  # The forge hides whole walls towards the camera, so each wall owns its dressing.
+  world_sides=('South','East','North','West');turn=yaw//90
+  for index,side in enumerate(world_sides):trims.append((f'Cutaway_{world_sides[(index+turn)%4]}Trim',gothic.rotated(art.Mesh,sides[side],yaw)))
+ else:
+  trim=art.Mesh()
+  for mesh in sides.values():gothic.merge(trim,mesh,yaw)
+  trims.append(('StructureTrim',trim))
+ return roof,trims
+
+
 def generate(assets,world):
  original=art.ASSETS
  try:
   art.ASSETS=Path(assets);folder=art.ASSETS/'prefabs';folder.mkdir(parents=True,exist_ok=True)
   for building in world['buildings']:
    identifier=building['id'];cutaways={};structure,roof=meshes(building,cutaways=cutaways)
+   roof,trims=exterior(building,roof,cutaways)
    text="[scene]\nversion = 16\nkind = '3d'\nfeatures = ['meshes_3d','lighting_3d']\n[[entities]]\nname = 'House_"+str(identifier)+"'\nposition = [0,0,0]\n"
-   for prefix,mesh in (('Structure',structure),('Roof',roof),*((f'Cutaway_{side}',cutaways[side]) for side in ('West','East','North','South') if side in cutaways)):
+   for prefix,mesh in (('Structure',structure),('Roof',roof),*((f'Cutaway_{side}',cutaways[side]) for side in ('West','East','North','South') if side in cutaways),*trims):
     model=f'WillowmereHouse{identifier}{prefix}';colors=mesh.save(model)
     entities=art.mesh_entities(model,colors,0)
     # Native meshes draw implicitly without this component, but the gameplay SDK
     # cannot toggle their visibility. Roof hiding needs an explicit renderer.
     entities=entities.replace('parent = 0\n','parent = 0\nmesh_renderer = true\n')
-    entities=entities.replace("name = '"+model+' ',"name = '"+prefix+'_')
+    entities=entities.replace("name = '"+model+' ',"name = '"+prefix.removesuffix('Trim')+'_')
     if 'ember' in colors:
      # Only the lantern/hearth material emits; ordinary surfaces stay readable.
      target="name = '"+prefix+"_ember'"

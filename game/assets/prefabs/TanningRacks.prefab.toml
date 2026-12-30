@@ -1,0 +1,133 @@
+[scene]
+version = 16
+kind = '3d'
+features = ['meshes_3d','lighting_3d']
+[[entities]]
+name = 'TanningRacks'
+position = [0,0,0]
+
+[[entities]]
+name = 'TanningRacks oak'
+position = [0,0,0]
+scale = [1,1,1]
+parent = 0
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/TanningRacks.gltf'
+index = 0
+[entities.material]
+base_color = [0.5,0.42,0.36,1]
+roughness = 1
+metallic = 0
+albedo = 'project://assets/village/timber.png'
+normal = 'project://assets/village/timber_normal.png'
+metallic_roughness = 'project://assets/village/timber_orm.png'
+vertex_color = true
+
+[[entities]]
+name = 'TanningRacks rawhide'
+position = [0,0,0]
+scale = [1,1,1]
+parent = 0
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/TanningRacks.gltf'
+index = 1
+[entities.material]
+base_color = [0.5,0.33,0.21,1]
+roughness = 1
+metallic = 0
+albedo = 'project://assets/village/plaster.png'
+normal = 'project://assets/village/plaster_normal.png'
+metallic_roughness = 'project://assets/village/plaster_orm.png'
+vertex_color = true
+
+[[entities]]
+name = 'TanningRacks pelt'
+position = [0,0,0]
+scale = [1,1,1]
+parent = 0
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/TanningRacks.gltf'
+index = 2
+[entities.material]
+base_color = [0.46,0.35,0.28,1]
+roughness = 1
+metallic = 0
+albedo = 'project://assets/village/bark.png'
+normal = 'project://assets/village/bark_normal.png'
+metallic_roughness = 'project://assets/village/bark_orm.png'
+vertex_color = true
+
+[[entities]]
+name = 'TanningRacks planking'
+position = [0,0,0]
+scale = [1,1,1]
+parent = 0
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/TanningRacks.gltf'
+index = 3
+[entities.material]
+base_color = [0.62,0.53,0.46,1]
+roughness = 1
+metallic = 0
+albedo = 'project://assets/village/boards.png'
+normal = 'project://assets/village/boards_normal.png'
+metallic_roughness = 'project://assets/village/boards_orm.png'
+vertex_color = true
+
+[[entities]]
+name = 'TanningRacks blackiron'
+position = [0,0,0]
+scale = [1,1,1]
+parent = 0
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/TanningRacks.gltf'
+index = 4
+[entities.material]
+base_color = [0.34,0.34,0.38,1]
+roughness = 1
+metallic = 0
+albedo = 'project://assets/village/iron.png'
+normal = 'project://assets/village/iron_normal.png'
+metallic_roughness = 'project://assets/village/iron_orm.png'
+vertex_color = true
+
+[[entities]]
+name = 'TanningRacks silt'
+position = [0,0,0]
+scale = [1,1,1]
+parent = 0
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/TanningRacks.gltf'
+index = 5
+[entities.material]
+base_color = [0.55,0.5,0.46,1]
+roughness = 1
+metallic = 0
+albedo = 'project://assets/village/mud.png'
+normal = 'project://assets/village/mud_normal.png'
+metallic_roughness = 'project://assets/village/mud_orm.png'
+vertex_color = true
+
+[[entities]]
+name = 'TanningRacks barkwood'
+position = [0,0,0]
+scale = [1,1,1]
+parent = 0
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/TanningRacks.gltf'
+index = 6
+[entities.material]
+base_color = [0.86,0.8,0.74,1]
+roughness = 1
+metallic = 0
+albedo = 'project://assets/village/bark.png'
+normal = 'project://assets/village/bark_normal.png'
+metallic_roughness = 'project://assets/village/bark_orm.png'
+vertex_color = true

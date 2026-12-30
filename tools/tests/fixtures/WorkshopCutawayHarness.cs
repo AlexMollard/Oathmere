@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using System.Linq;
+namespace AetherCore {class Entity {}}
 
 public class Entity
 {
@@ -16,15 +17,18 @@ static class Input {public static Vector2 MousePosition;public static bool IsMou
 static class AdventureUiLogic {public static string StationAction(int id)=>"Smelt copper";}
 class History {public void Reset(){}}
 class Label {public void Track(Vector3 p,string text){}}
-class Actor {public Entity Entity=new();public string Name="Enemy";public Vector3 Target;public History Positions=new(),Motion=new();public Label Label=new();public readonly Queue<(int Tick,string Action)> PendingActions=new();}
-class Resource {public string Kind="",Name="";public bool Depleted,CanopyHidden;public float TrunkHalfX,TrunkHalfZ,PickHalfX,PickHalfZ,TrunkHeight,PickHeight;public Vector3 Position;public int Id;}
+class Actor {public object? Animation=new();public Entity Entity=new();public string Name="Enemy";public Vector3 Target;public History Positions=new(),Motion=new();public Label Label=new();public readonly Queue<(int Tick,string Action)> PendingActions=new();}
+class Resource {public string Kind="",Name="",Yield="ore";public bool Depleted,CanopyHidden;public float TrunkHalfX,TrunkHalfZ,PickHalfX,PickHalfZ,TrunkHeight,PickHeight;public Vector3 Position;public int Id;}
 class GroundDrop {public Vector3 Position;public int Id;public string Item="";}
+class Foe {public required int Id;public string Kind="rat";public required Actor Actor;public bool Alive,Seen;}
 class Station {public Vector3 Position;public int Id;}
-class SceneryInfo {public int Id,InteractionTarget;public string Name="",Kind="";public Vector4 Bounds;public float? BaseY;public float Height;}
 
 public sealed partial class OathmereClient
 {
  /* HOUSE_TYPES */
+ private sealed class SceneryInfo {public int Id,InteractionTarget;public string Name="",Kind="";public Vector4 Bounds;public float? BaseY;public HouseShell? Shell;public float Height;}
+ class Campfire {public Vector3 Position;public int Seconds;}readonly Dictionary<int,Campfire> fires=new();
+ float TerrainDistance(Vector3 origin,Vector3 direction)=>float.PositiveInfinity;bool TryGround(Vector2 pointer,out Vector2 point){point=default;return true;}
  readonly List<VillageHouse> houses=new();readonly Dictionary<int,Actor> actors=new(),residents=new();readonly HashSet<int> observedResidents=new();
  bool Connected=true;int PlayerId=1,InsideHouseId,HiddenRoofCount;float houseDiscoveryRetry;
  float CameraX,CameraY,CameraZ,CameraYaw=225,CameraPitch=42,CameraFov=45,ScreenWidth=1374,ScreenHeight=773;
@@ -41,6 +45,7 @@ public sealed partial class OathmereClient
  /* CUTAWAYS */
  /* WALL_PICK */
  /* RESET */
+ /* FOES */
  /* PICK */
  /* SCENERY_PICK */
  /* HOUSE_CONSTANTS */

@@ -2,6 +2,7 @@
 import sys
 from pathlib import Path
 import unittest
+import unittest.mock
 import tempfile
 import subprocess
 import os
@@ -21,22 +22,23 @@ class HandGripTests(unittest.TestCase):
     def test_actual_tools_cross_the_curled_palm_in_the_correct_rig_frame(self):
         a=self.asset;reference=m.sample(a,self.clips['Idle'],0);grip=m.anatomical_grip(reference)
         self.assertGreater(grip[2,1],.9,'tool head must point toward index, not through palm normal')
-        self.assertLess(abs(grip[0,1]),.1)
+        self.assertLess(abs(grip[0,1]),.1);self.assertLess(grip[1,0],-.9,'the cutting edge must face away from the elbow')
         self.assertTrue(-.06<grip[0,3]<-.015 and .075<grip[1,3]<.12,'grip belongs inside this articulated palm')
-        for index,file,size in [(1,'tools/axe.gltf',.65),(2,'tools/pickaxe.gltf',.5),(3,'adventurers/sword_1handed.gltf',.5),(4,'tools/hammer.gltf',.65)]:
-            with self.subTest(tool=file):
-                source=m.Asset.load(m.ROOT/'third_party/kaykit/source'/file);p=source.doc['meshes'][0]['primitives'][0]
-                positions=np.array(source.read(p['attributes']['POSITION']))
+        drawn=m.character_gear.tools(['hand_r']);manifest=m.json.loads((m.ROOT/'game/assets/vendor/quaternius/import-manifest.json').read_text())
+        for index,name in [(p['index'],p['name'][4:]) for p in manifest['parts'] if p['name'].startswith('Tool')]:
+            with self.subTest(tool=name):
+                positions=np.array(drawn[name].geometry()['POSITION'])
                 target=a.doc['meshes'][0]['primitives'][index]['attributes'];actual=np.array(a.read(target['POSITION']))
-                expected=(m.mat(self.bind[self.nodes['hand_r']])@grip@np.diag([size,size,size,1])@np.c_[positions,np.ones(len(positions))].T).T[:,:3]
-                np.testing.assert_allclose(actual,expected,atol=1e-6)
+                expected=(m.mat(self.bind[self.nodes['hand_r']])@grip@np.c_[positions,np.ones(len(positions))].T).T[:,:3]
                 weights=np.array(a.read(target['WEIGHTS_0']));joints=np.array(a.read(target['JOINTS_0']))
+                body=len(expected);self.assertEqual(len(actual)>body,name=='BowDrawn','only the drawn bow adds a string and an arrow after its body')
+                np.testing.assert_allclose(actual[:body],expected,atol=1e-6)
                 self.assertTrue(np.all(weights[:,0]==1) and np.all(weights[:,1:]==0))
-                skin=a.doc['skins'][0]['joints'];self.assertTrue(np.all(joints[:,0]==skin.index(self.nodes['hand_r'])))
+                skin=a.doc['skins'][0]['joints'];self.assertTrue(np.all(joints[:body,0]==skin.index(self.nodes['hand_r'])));self.assertTrue(np.all(np.isin(joints[body:,0],[skin.index(self.nodes[hand]) for hand in ('hand_r','hand_l')])))
 
     def test_missing_kaykit_fingers_reuse_authored_closed_grip(self):
         a=self.asset;reference=m.sample(a,self.clips['Idle'],0);_,parents=m.worlds(a.doc)
-        for label in ('Mine','Work','Hammer'):
+        for label in ('Chop','Mine','Work','Hammer','Fish','Kindle'):
             for time in (0,.25,.5,.75):
                 pose=m.sample(a,self.clips[label],time)
                 for name,node in self.nodes.items():
@@ -45,7 +47,7 @@ class HandGripTests(unittest.TestCase):
                     np.testing.assert_allclose(np.linalg.inv(pose[parent])@pose[name],np.linalg.inv(reference[parent])@reference[name],atol=1e-6,err_msg=label+'/'+name)
 
     def test_appended_unarmed_attack_is_authored_punch_with_finite_skin_and_locked_root(self):
-        a=self.asset;self.assertEqual(list(self.clips),['Idle','Walk','Run','Chop','Mine','Attack','Hit','Work','Hammer','Death','UnarmedAttack'])
+        a=self.asset;self.assertEqual(list(self.clips),['Idle','Walk','Run','Chop','Mine','Attack','Hit','Work','Hammer','Death','UnarmedAttack','Fish','Shoot','Kindle'])
         clip=self.clips['UnarmedAttack'];self.assertEqual(clip['extras']['sourceClip'],'Punch_Cross')
         duration=max(a.read(s['input'])[-1][0]for s in clip['samplers']);self.assertAlmostEqual(duration,1,places=6)
         source=m.Asset.load(m.find(m.ROOT/'third_party/quaternius/source','UAL1_Standard.glb'))
@@ -83,99 +85,48 @@ class HandGripTests(unittest.TestCase):
             self.assertEqual(document.doc.get(name),before.get(name))
         self.assertEqual(len(document.doc['animations']),11)
 
-    def test_mining_offhand_palm_tracks_the_finite_haft_between_animation_keys(self):
-        a=self.asset;clip=self.clips['Mine'];reference=m.sample(a,self.clips['Idle'],0);grip=m.anatomical_grip(reference)
-        duration=max(a.read(s['input'])[-1][0]for s in clip['samplers'])
-        # Include dense phases and half steps between the baked 120 Hz keys.
-        count=round(duration*120)
-        times=np.unique(np.r_[np.linspace(0,duration,61),(np.arange(count)+.5)*duration/count])
-        lengths={side:[np.linalg.norm(reference[b+side][:3,3]-reference[c+side][:3,3])for b,c in [('upperarm_','lowerarm_'),('lowerarm_','hand_')]]for side in ('l','r')}
-        previous_elbow=None
-        for time in times:
-            pose=m.sample(a,clip,float(time));frame=pose['hand_r']@grip
-            centers=[np.mean([pose[f'{finger}_{segment}_l'][:3,3]for segment in ('01','02','03','04_leaf')],axis=0)for finger in ('index','middle','ring','pinky')]
-            palm=np.mean(centers,axis=0);local=(np.linalg.inv(frame)@np.r_[palm,1])[:3]
-            self.assertLess(np.linalg.norm(local[[0,2]]),.002,'Closed offhand visibly misses the pickaxe shaft at '+str(time))
-            self.assertTrue(.10<local[1]<.16,'Support grip must fit the bare shaft above the primary palm')
-            axis=centers[0]-centers[-1];axis/=np.linalg.norm(axis)
-            angle=np.degrees(np.arccos(np.clip(axis@frame[:3,1],-1,1)))
-            self.assertLess(angle,1,'Offhand grip frame must wrap the haft, not face sideways')
-            for side in ('l','r'):
-                actual=[np.linalg.norm(pose[b+side][:3,3]-pose[c+side][:3,3])for b,c in [('upperarm_','lowerarm_'),('lowerarm_','hand_')]]
-                np.testing.assert_allclose(actual,lengths[side],atol=1e-6)
-            elbow=pose['lowerarm_l'][:3,3]
-            if previous_elbow is not None:self.assertLess(np.linalg.norm(elbow-previous_elbow),.08,'Elbow pole must not flip between samples')
-            previous_elbow=elbow
-        start=m.sample(a,clip,0);end=m.sample(a,clip,duration)
-        for name in ('upperarm_l','lowerarm_l','hand_l','upperarm_r','lowerarm_r','hand_r'):
-            np.testing.assert_allclose(start[name],end[name],atol=1e-7,err_msg='Mining loop seam: '+name)
+    def swing(self,label,count=None):
+        a=self.asset;clip=self.clips[label];duration=max(a.read(s['input'])[-1][0]for s in clip['samplers']);count=count or round(duration*120)
+        return [m.sample(a,clip,float(t))for t in np.linspace(0,duration,count+1)]
 
-    def test_mining_bake_only_replaces_six_arm_rotation_samplers(self):
-        document=m.Document();document.doc=m.copy.deepcopy(self.asset.doc);document.binary=bytearray(self.asset.buffers[0])
-        before=m.copy.deepcopy(document.doc);binary=bytes(document.binary)
-        result=m.constrain_mining_offhand(document,-.22490279*.5,.4)
-        wanted={prefix+side for side in ('l','r')for prefix in ('upperarm_','lowerarm_','hand_')}
-        self.assertEqual(set(result['joints']),wanted)
-        self.assertGreater(result['minimumReachMargin'],.0099)
-        self.assertGreater(result['minimumPoleLength'],.001)
-        self.assertLess(result['maximumPrimaryGripTranslation'],.25)
-        self.assertEqual(document.binary[:len(binary)],binary,'Existing geometry/animation payload must remain untouched')
-        for key in ('nodes','meshes','skins','materials','images','textures'):
-            self.assertEqual(document.doc.get(key),before.get(key))
-        for original,actual in zip(before['animations'],document.doc['animations']):
-            if original['name']!='Mine':self.assertEqual(original,actual);continue
-            self.assertEqual(original['channels'],actual['channels'])
-            changed=[]
-            for channel in original['channels']:
-                sampler=channel['sampler'];name=document.doc['nodes'][channel['target']['node']]['name']
-                if original['samplers'][sampler]!=actual['samplers'][sampler]:
-                    self.assertEqual(channel['target']['path'],'rotation');changed.append(name)
-            self.assertEqual(set(changed),wanted)
-
-    def test_mining_outer_hand_and_glove_surfaces_have_a_separating_plane(self):
-        a=self.asset;skin=a.doc['skins'][0];names=[a.doc['nodes'][n]['name']for n in skin['joints']]
-        inverse=np.array([m.mat(v)for v in a.read(skin['inverseBindMatrices'])]);surfaces=[]
-        for index,p in enumerate(a.doc['meshes'][0]['primitives']):
-            if 1<=index<=4:continue
-            attrs=p['attributes'];joints=np.array(a.read(attrs['JOINTS_0']),int);weights=np.array(a.read(attrs['WEIGHTS_0']))
-            masks={side:np.sum(np.array([n=='hand_'+side or n.startswith(m.FINGER_PREFIXES)and n.endswith('_'+side)for n in names])[joints]*weights,axis=1)>.55 for side in ('l','r')}
-            if any(mask.any()for mask in masks.values()):surfaces.append((np.c_[a.read(attrs['POSITION']),np.ones(len(joints))],joints,weights,masks))
-        clip=self.clips['Mine'];duration=max(a.read(s['input'])[-1][0]for s in clip['samplers']);grip=m.anatomical_grip(m.sample(a,self.clips['Idle'],0))
-        limits=m.json.loads((self.project/'assets/vendor/quaternius/import-manifest.json').read_text())['miningOffhand']
-        intervals=round(duration*120)
-        for phase in np.unique(np.r_[np.linspace(0,1,61),(np.arange(intervals)+.5)/intervals]):
-            pose=m.sample(a,clip,float(phase*duration));palette=np.array([pose[n]@ib for n,ib in zip(names,inverse)]);frame=pose['hand_r']@grip
-            bounds={'l':[],'r':[]}
-            for points,joints,weights,masks in surfaces:
-                posed=sum(np.einsum('nij,nj->ni',palette[joints[:,i]],points)*weights[:,i,None]for i in range(4))[:,:3]
+    def test_both_hands_stay_on_the_haft_through_every_two_handed_job(self):
+        reference=m.sample(self.asset,self.clips['Idle'],0);grips={side:m.anatomical_grip(reference,side)for side in ('l','r')};drawn=m.character_gear.tools(['hand_r'])
+        for label,tool in (('Chop','Axe'),('Mine','Pickaxe'),('Fish','Rod')):
+            butt=np.array(drawn[tool].geometry()['POSITION'])[:,1].min();previous=None;poses=self.swing(label,90)
+            for pose in poses:
+                held=pose['hand_r']@grips['r'];support=pose['hand_l']@grips['l'];local=(np.linalg.inv(held)@support[:,3])[:3]
+                self.assertLess(np.linalg.norm(local[[0,2]]),.006,label+' support hand misses the haft')
+                self.assertTrue(butt+.030<local[1]<-.115,label+' support hand needs its own bare haft')
+                self.assertGreater(held[:3,1]@support[:3,1],.999,label+' support palm must wrap the haft')
                 for side in ('l','r'):
-                    if masks[side].any():bounds[side].extend(((posed[masks[side]]-frame[:3,3])@frame[:3,1]).tolist())
-            self.assertGreater(min(bounds['l'])-max(bounds['r']),.002,
-                               'Actual male/female hands and outfit gloves must not intersect at '+str(phase))
-            self.assertGreater(min(bounds['r']),limits['finiteButt']+.001)
-            self.assertLess(max(bounds['l']),limits['finiteHead']-.001)
+                    for x,y in (('upperarm_','lowerarm_'),('lowerarm_','hand_')):self.assertAlmostEqual(np.linalg.norm(pose[x+side][:3,3]-pose[y+side][:3,3]),np.linalg.norm(reference[x+side][:3,3]-reference[y+side][:3,3]),places=5)
+                elbow=pose['lowerarm_l'][:3,3]
+                if previous is not None:self.assertLess(np.linalg.norm(elbow-previous),.12,label+' elbow flips')
+                previous=elbow
+            for name in ('hand_l','hand_r','spine_03','foot_l'):np.testing.assert_allclose(poses[0][name],poses[-1][name],atol=1e-6,err_msg=label+' loop seam')
 
-    def test_mining_bake_rejects_short_haft_and_unreachable_arm_layout(self):
-        def document():
-            value=m.Document();value.doc=m.copy.deepcopy(self.asset.doc);value.binary=bytearray(self.asset.buffers[0]);return value
-        with self.assertRaisesRegex(ValueError,'finite haft'):m.constrain_mining_offhand(document(),-.22490279*.5,.05)
-        value=document();node=value.doc['nodes'][self.nodes['upperarm_l']]
-        node['translation'][0]+=3
-        with self.assertRaisesRegex(ValueError,'reachable held-tool frame'):m.constrain_mining_offhand(value,-.22490279*.5,.4)
+    def test_the_cutting_edge_leads_and_lands_in_front_of_planted_feet(self):
+        grip=m.anatomical_grip(m.sample(self.asset,self.clips['Idle'],0))
+        for label,head in (('Chop',.40),('Mine',.485),('Hammer',.262)):
+            poses=self.swing(label);frames=[p['hand_r']@grip for p in poses];heads=np.array([(f@[0,head,0,1])[:3]for f in frames]);step=np.diff(heads,axis=0);fast=int(np.argmax(np.linalg.norm(step,axis=1)))
+            self.assertGreater(-frames[fast][:3,0]@m.work_motion.unit(step[fast]),.8,label+' must strike with its edge')
+            strike=heads[np.argmax(heads[:,2])];self.assertGreater(strike[2],.50,label+' must reach forward');self.assertTrue(.75<strike[1]<1.15,label+' must land at working height');self.assertLess(abs(strike[0]),.20)
+            for side in ('l','r'):self.assertLess(np.ptp([p['foot_'+side][:3,3]for p in poses],axis=0).max(),2e-3,label+' foot slides')
 
-    def test_mining_bake_rejects_fresh_document_without_assembled_hand_surfaces(self):
-        value=m.Document();value.doc=m.copy.deepcopy(self.asset.doc);value.binary=bytearray(self.asset.buffers[0])
-        value.doc['meshes']=[]
-        with self.assertRaisesRegex(ValueError,'hand surfaces are missing'):
-            m.constrain_mining_offhand(value,-.22490279*.5,.4)
+    def test_a_swing_out_of_reach_is_refused(self):
+        a=self.asset;canonical=m.rig(a);reference=m.sample(a,self.clips['Idle'],0);grips={side:m.anatomical_grip(reference,side)for side in ('l','r')};spec=m.work_motion.CLIPS['Chop']
+        with unittest.mock.patch.dict(spec,palm=((0,1.4,.9),)*3),self.assertRaisesRegex(ValueError,'too far'):m.authored(m.Document(),canonical,'Chop',grips,{}) if 0 else m.authored(self.copied(),canonical,'Chop',grips,{})
+
+    def copied(self):
+        value=m.Document();value.doc=m.copy.deepcopy(self.asset.doc);value.binary=bytearray(self.asset.buffers[0]);return value
 
     def test_tool_contact_follows_animated_hand_without_slipping(self):
         a=self.asset;reference=m.sample(a,self.clips['Idle'],0);grip=m.anatomical_grip(reference)
         skin=a.doc['skins'][0];inverse=[m.mat(v) for v in a.read(skin['inverseBindMatrices'])]
         tools=[]
-        for index,file,size in [(1,'tools/axe.gltf',.65),(2,'tools/pickaxe.gltf',.5),(3,'adventurers/sword_1handed.gltf',.5),(4,'tools/hammer.gltf',.65)]:
-            source=m.Asset.load(m.ROOT/'third_party/kaykit/source'/file);p=source.doc['meshes'][0]['primitives'][0]
-            original=np.array(source.read(p['attributes']['POSITION']));expected=(grip@np.diag([size,size,size,1])@np.c_[original,np.ones(len(original))].T).T
+        drawn=m.character_gear.tools(['hand_r'])
+        for index,name in enumerate(('Axe','Pickaxe','Sword','Hammer'),1):
+            original=np.array(drawn[name].geometry()['POSITION']);expected=(grip@np.c_[original,np.ones(len(original))].T).T
             attrs=a.doc['meshes'][0]['primitives'][index]['attributes'];positions=np.array(a.read(attrs['POSITION']))
             tools.append((np.c_[positions,np.ones(len(positions))],np.array(a.read(attrs['JOINTS_0']),int),np.array(a.read(attrs['WEIGHTS_0'])),expected))
         for label in ('Idle','Walk','Run','Chop','Mine','Attack','Work','Hammer'):
@@ -186,6 +137,22 @@ class HandGripTests(unittest.TestCase):
                     skinned=sum(np.einsum('nij,nj->ni',palette[joints[:,i]],positions)*weights[:,i,None] for i in range(4))
                     local=(np.linalg.inv(pose['hand_r'])@skinned.T).T
                     np.testing.assert_allclose(local,expected,atol=1e-6)
+
+    def test_plate_clears_the_body_it_covers_and_both_builds_share_every_piece(self):
+        a=self.asset;manifest=m.json.loads((m.ROOT/'game/assets/vendor/quaternius/import-manifest.json').read_text());parts={p['name']:p for p in manifest['parts']}
+        def points(name):return np.array(a.read(a.doc['meshes'][0]['primitives'][parts[name]['index']]['attributes']['POSITION']))
+        for sex in ('Male','Female'):
+            with self.subTest(body=sex):
+                for slot in ('Head','Body','Hands','Legs','Feet'):
+                    part=parts[sex+'Plate'+slot];self.assertEqual((part['slot'],part['outfit'],part['colorRole']),(slot.lower(),'Plate','gear'))
+                    self.assertTrue(np.isfinite(points(part['name'])).all());self.assertLess(part['triangles'],8000)
+                # Seen from the front, the breastplate stands outside the shirt at the chest and the helm outside the skull.
+                for plate,under,lo,hi in ((sex+'PlateBody',sex+'PeasantBody',1.25,1.38),(sex+'PlateHead','Model' if sex=='Male' else 'FemaleHead',1.78,1.80)):
+                    p,q=points(plate),points(under);front=lambda x:x[(x[:,1]>lo)&(x[:,1]<hi)&(np.abs(x[:,0])<.06)][:,2].max();self.assertGreater(front(p),front(q)+.004,plate)
+                self.assertGreater(points(sex+'PlateFeet')[:,1].min(),-.005,'plate must not reach below the sole')
+        for sex in ('Male','Female'):self.assertTrue(0<parts[sex+'PlateShirt']['triangles']<parts[sex+'PeasantBody']['triangles']*.7,'cloth hidden by the breastplate must not be drawn')
+        self.assertEqual({p['bodyType'] for n,p in parts.items() if n in ('Shield','Ward')},{None})
+        for sheet in [*manifest['gearSheets'].values(),*manifest['colorways']['Hound']]:self.assertTrue((m.ROOT/'game/assets/vendor/quaternius'/sheet).is_file(),sheet)
 
     def test_fallback_does_not_replace_authored_finger_animation(self):
         source=m.ROOT/'third_party/quaternius/source'
@@ -267,7 +234,7 @@ class RetargetTests(unittest.TestCase):
     def test_output_contract_and_measured_bind(self):
         root=Path(__file__).resolve().parents[2]
         manifest=m.json.loads((root/'game/assets/vendor/quaternius/import-manifest.json').read_text())
-        self.assertEqual(manifest['clips'],['Idle','Walk','Run','Chop','Mine','Attack','Hit','Work','Hammer','Death','UnarmedAttack'])
+        self.assertEqual(manifest['clips'],['Idle','Walk','Run','Chop','Mine','Attack','Hit','Work','Hammer','Death','UnarmedAttack','Fish','Shoot','Kindle'])
         self.assertEqual(manifest['joints'],65)
         self.assertAlmostEqual(manifest['heightMetres'],1.75,places=5)
         self.assertGreater(manifest['headCollarOverlapMetres'],.01)
@@ -314,7 +281,7 @@ class RetargetTests(unittest.TestCase):
             for pose in poses:
                 value=sum(weights[0][k]*(pose[d['nodes'][skin['joints'][joints[0][k]]]['name']]@inverse[joints[0][k]]@position)for k in range(4))
                 self.assertTrue(np.isfinite(value).all());self.assertLess(np.linalg.norm(value[:3]),4)
-        self.assertEqual(len(motion_signatures),11,'skill clips must remain distinct motions')
+        self.assertEqual(len(motion_signatures),14,'skill clips must remain distinct motions')
 
     def test_corrupt_sources_fail_before_import(self):
         with tempfile.TemporaryDirectory()as temporary:

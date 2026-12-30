@@ -88,6 +88,6 @@ draw_distance = 160.0
 wind_strength = 0.35
 surface_mask = true
 seed = 173
-base_color = [0.12,0.20,0.09]
-tip_color = [0.27,0.34,0.15]
+base_color = [0.035,0.045,0.026]
+tip_color = [0.074,0.080,0.044]
 '''

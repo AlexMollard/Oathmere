@@ -1,6 +1,7 @@
 """Offline tree import preserves mesh semantics and real metric attributes."""
 import copy
 import hashlib
+import io
 import json
 from pathlib import Path
 import tempfile
@@ -40,6 +41,12 @@ class NatureImportTests(unittest.TestCase):
 
  def save_manifest(self):(self.source/'source-manifest.json').write_text(json.dumps(self.manifest))
  def run_import(self):return importer.run(self.source,self.output,self.catalog)
+
+ def test_large_bark_shrinks_and_small_bark_keeps_its_bytes(self):
+  from tools.import_quaternius_nature import shrink
+  def png(size):
+   out=io.BytesIO();Image.new('RGB',size,(90,70,50)).save(out,'PNG');return out.getvalue()
+  self.assertEqual(Image.open(io.BytesIO(shrink(png((2048,1024))))).size,(1024,512));self.assertEqual(shrink(png((64,64))),png((64,64)))
 
  def test_semantics_metric_attributes_material_roles_and_exact_pngs(self):
   report=self.run_import();models=self.output/'assets/vendor/quaternius_nature/models'

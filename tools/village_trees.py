@@ -11,9 +11,9 @@ from functools import lru_cache
 from pathlib import Path
 
 if __package__:
- from . import generate_art as art
+ from . import generate_art as art,gothic_village
 else:
- import generate_art as art
+ import generate_art as art,gothic_village
 
 FIRST_ID=98800
 
@@ -168,7 +168,7 @@ def generate(assets,world):
  try:
   used={'oak'}|{t['variant'] for t in world.get('villageTrees',[])}|{oak_shape(r['id']) for r in world['resources'] if r.get('harvestTree') and r.get('visual')=='village_oak' and r['id']<FIRST_ID}
   for variant in sorted(used):
-   name=prefab_name(variant);mesh=build_mesh(variant);colors=mesh.save(name)
+   name=prefab_name(variant);mesh=art.Mesh();gothic_village.TREES[variant](mesh);colors=mesh.save(name)
    entities=art.mesh_entities(name,colors,0).replace('parent = 0\n','parent = 0\nmesh_renderer = true\n')
    for color in colors:entities=entities.replace("name = '"+name+" "+color+"'","name = '"+('Canopy_' if color.startswith('leaf') else 'Trunk_')+color+"'")
    folder=assets/'prefabs';folder.mkdir(parents=True,exist_ok=True)

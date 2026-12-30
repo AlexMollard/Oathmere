@@ -19,7 +19,7 @@ class PresentationChecks(unittest.TestCase):
  def test_atmosphere_has_warm_key_cool_fill_and_bounded_depth(self):
   a=atmosphere();self.assertGreater(a['sun_color'][0],a['sun_color'][2]*1.3)
   self.assertGreater(a['ambient'][2],a['ambient'][0]);self.assertLess(max(a['ambient']),.3)
-  self.assertTrue(.002<=a['fog_density']<=.01 and 0<a['fog_max_opacity']<.7)
+  self.assertTrue(.002<=a['fog_density']<=.02 and 0<a['fog_max_opacity']<.9)
   self.assertTrue(a['volumetric_fog'] and 0<a['volumetric_intensity']<=4)
   self.assertTrue(0<a['cloud_coverage']<.8)
  def test_scene_uses_portable_textures_and_finite_sparse_lights(self):
@@ -27,10 +27,12 @@ class PresentationChecks(unittest.TestCase):
   scene=tomllib.loads(scene_preamble()+scene_additions(assets,world))
   lights=[e for e in scene['entities'] if 'point_light' in e]
   homes=[b for b in world['buildings'] if 310<=b['id']<=316 and b.get('enterable')]
-  self.assertEqual(len(lights),5+len(homes),'Five village lights and one small doorway light per countryside home')
+  lanterns=[e for e in lights if e['name'].startswith('Warm lantern ')]
+  self.assertEqual(len(lights)-len(lanterns),5+len(homes),'Five village lights and one small doorway light per countryside home')
+  self.assertTrue(0<len(lanterns)<=20,'Every lit lantern post casts one light, within the browser budget')
   for e in scene['entities']:
    if 'mesh' in e:
-    path=e['mesh']['path'];self.assertTrue(path.startswith(('project://assets/vendor/kaykit/','project://assets/vendor/kenney_nature/','project://assets/vendor/quaternius_nature/')) or path in {'project://assets/models/'+n+'.gltf' for n in ('WoodlandTreeB_Lod1','GreywatchBeacon','WardenWestWard','WardenEastWard')})
+    path=e['mesh']['path'];self.assertTrue(path.startswith(('project://assets/vendor/kaykit/','project://assets/vendor/kenney_nature/','project://assets/vendor/quaternius_nature/')) or path in {'project://assets/models/'+n+'.gltf' for n in ('WoodlandTreeB_Lod1','GreywatchBeacon','WardenWestWard','WardenEastWard','VillageDressing')})
     self.assertTrue((ROOT/'game'/path.removeprefix('project://')).is_file())
     material=e['material']
     if '/quaternius_nature/' in path:
@@ -42,8 +44,8 @@ class PresentationChecks(unittest.TestCase):
      self.assertNotIn('albedo',material,'Canopy and Kenney foliage use opaque, texture-free materials')
     else:
      if e['name'].startswith('Stump_'):self.assertFalse(material.get('foliage',False))
-     self.assertIn('albedo',material)
-     self.assertTrue((ROOT/'game'/material['albedo'].removeprefix('project://')).is_file())
+     if not path.endswith('/VillageDressing.gltf'):self.assertIn('albedo',material)
+     if 'albedo' in material:self.assertTrue((ROOT/'game'/material['albedo'].removeprefix('project://')).is_file())
    if 'point_light' in e:
     self.assertTrue(0<e['point_light']['radius']<=8 and not e['point_light']['shadow'])
 

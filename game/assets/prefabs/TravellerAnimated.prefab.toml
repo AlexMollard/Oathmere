@@ -18,11 +18,24 @@ kind = 'model'
 path = 'project://assets/vendor/quaternius/OathmereAdultModular.gltf'
 index = 0
 [entities.material]
-base_color = [0.64, 0.43, 0.29, 1]
-albedo = 'project://assets/vendor/quaternius/Q_df680cbc1967_gray.png'
+base_color = [0.49, 0.3, 0.21, 1]
+albedo = 'project://assets/vendor/quaternius/A_male_skin.png'
 roughness = 0.88
 metallic = 0
 receive_shadows = true
+[entities.material.anime]
+role = 'skin'
+shade_color = [0.56, 0.45, 0.47]
+shade_threshold = 0.08
+shade_softness = 0.16
+terminator_color = [0.24, 0.05, 0.03]
+rim_color = [0.16, 0.18, 0.24]
+rim_width = 0.008
+outline_color = [0.03, 0.025, 0.04]
+outline_width = 2.0
+highlight_color = [0.0, 0.0, 0.0]
+highlight_size = 0.3
+normal_strength = 0.9
 [entities.skinned]
 clip = 0
 looping = true
@@ -41,10 +54,23 @@ path = 'project://assets/vendor/quaternius/OathmereAdultModular.gltf'
 index = 1
 [entities.material]
 base_color = [1, 1, 1, 1]
-albedo = 'project://assets/vendor/quaternius/Q_e0663527c0c0.png'
+albedo = 'project://assets/vendor/quaternius/G_iron.png'
 roughness = 0.88
 metallic = 0
 receive_shadows = true
+[entities.material.anime]
+role = 'cloth'
+shade_color = [0.46, 0.48, 0.66]
+shade_threshold = 0.08
+shade_softness = 0.16
+terminator_color = [0.24, 0.05, 0.03]
+rim_color = [0.16, 0.18, 0.24]
+rim_width = 0.008
+outline_color = [0.03, 0.025, 0.04]
+outline_width = 2.0
+highlight_color = [0.30, 0.31, 0.34]
+highlight_size = 0.16
+normal_strength = 0.9
 [entities.skinned]
 clip = 0
 looping = true
@@ -63,10 +89,23 @@ path = 'project://assets/vendor/quaternius/OathmereAdultModular.gltf'
 index = 2
 [entities.material]
 base_color = [1, 1, 1, 1]
-albedo = 'project://assets/vendor/quaternius/Q_e0663527c0c0.png'
+albedo = 'project://assets/vendor/quaternius/G_iron.png'
 roughness = 0.88
 metallic = 0
 receive_shadows = true
+[entities.material.anime]
+role = 'cloth'
+shade_color = [0.46, 0.48, 0.66]
+shade_threshold = 0.08
+shade_softness = 0.16
+terminator_color = [0.24, 0.05, 0.03]
+rim_color = [0.16, 0.18, 0.24]
+rim_width = 0.008
+outline_color = [0.03, 0.025, 0.04]
+outline_width = 2.0
+highlight_color = [0.30, 0.31, 0.34]
+highlight_size = 0.16
+normal_strength = 0.9
 [entities.skinned]
 clip = 0
 looping = true
@@ -85,10 +124,23 @@ path = 'project://assets/vendor/quaternius/OathmereAdultModular.gltf'
 index = 3
 [entities.material]
 base_color = [1, 1, 1, 1]
-albedo = 'project://assets/vendor/quaternius/Q_5d250ccc5da0.png'
+albedo = 'project://assets/vendor/quaternius/G_iron.png'
 roughness = 0.88
 metallic = 0
 receive_shadows = true
+[entities.material.anime]
+role = 'cloth'
+shade_color = [0.46, 0.48, 0.66]
+shade_threshold = 0.08
+shade_softness = 0.16
+terminator_color = [0.24, 0.05, 0.03]
+rim_color = [0.16, 0.18, 0.24]
+rim_width = 0.008
+outline_color = [0.03, 0.025, 0.04]
+outline_width = 2.0
+highlight_color = [0.30, 0.31, 0.34]
+highlight_size = 0.16
+normal_strength = 0.9
 [entities.skinned]
 clip = 0
 looping = true
@@ -107,10 +159,23 @@ path = 'project://assets/vendor/quaternius/OathmereAdultModular.gltf'
 index = 4
 [entities.material]
 base_color = [1, 1, 1, 1]
-albedo = 'project://assets/vendor/quaternius/Q_e0663527c0c0.png'
+albedo = 'project://assets/vendor/quaternius/G_iron.png'
 roughness = 0.88
 metallic = 0
 receive_shadows = true
+[entities.material.anime]
+role = 'cloth'
+shade_color = [0.46, 0.48, 0.66]
+shade_threshold = 0.08
+shade_softness = 0.16
+terminator_color = [0.24, 0.05, 0.03]
+rim_color = [0.16, 0.18, 0.24]
+rim_width = 0.008
+outline_color = [0.03, 0.025, 0.04]
+outline_width = 2.0
+highlight_color = [0.30, 0.31, 0.34]
+highlight_size = 0.16
+normal_strength = 0.9
 [entities.skinned]
 clip = 0
 looping = true
@@ -129,10 +194,25 @@ path = 'project://assets/vendor/quaternius/OathmereAdultModular.gltf'
 index = 5
 [entities.material]
 base_color = [1, 1, 1, 1]
-albedo = 'project://assets/vendor/quaternius/Q_d08e3356a832.png'
+albedo = 'project://assets/vendor/quaternius/A_male_eyes.png'
+alpha_mask = true
+alpha_cutoff = 0.5
 roughness = 0.88
 metallic = 0
 receive_shadows = true
+[entities.material.anime]
+role = 'eyes'
+shade_color = [0.72, 0.7, 0.82]
+shade_threshold = 0.08
+shade_softness = 0.16
+terminator_color = [0.24, 0.05, 0.03]
+rim_color = [0.16, 0.18, 0.24]
+rim_width = 0.008
+outline_color = [0.03, 0.025, 0.04]
+outline_width = 0.0
+highlight_color = [0.0, 0.0, 0.0]
+highlight_size = 0.3
+normal_strength = 0.9
 [entities.skinned]
 clip = 0
 looping = true
@@ -150,11 +230,26 @@ kind = 'model'
 path = 'project://assets/vendor/quaternius/OathmereAdultModular.gltf'
 index = 6
 [entities.material]
-base_color = [0.12, 0.085, 0.06, 1]
-albedo = 'project://assets/vendor/quaternius/Q_bc7aa863bd22_gray.png'
+base_color = [0.055, 0.045, 0.05, 1]
+albedo = 'project://assets/vendor/quaternius/A_male_brows.png'
+alpha_mask = true
+alpha_cutoff = 0.5
 roughness = 0.88
 metallic = 0
 receive_shadows = true
+[entities.material.anime]
+role = 'hair'
+shade_color = [0.4, 0.38, 0.55]
+shade_threshold = 0.08
+shade_softness = 0.16
+terminator_color = [0.24, 0.05, 0.03]
+rim_color = [0.16, 0.18, 0.24]
+rim_width = 0.008
+outline_color = [0.03, 0.025, 0.04]
+outline_width = 2.0
+highlight_color = [0.0, 0.0, 0.0]
+highlight_size = 0.3
+normal_strength = 0.9
 [entities.skinned]
 clip = 0
 looping = true
@@ -172,11 +267,24 @@ kind = 'model'
 path = 'project://assets/vendor/quaternius/OathmereAdultModular.gltf'
 index = 7
 [entities.material]
-base_color = [0.64, 0.43, 0.29, 1]
-albedo = 'project://assets/vendor/quaternius/Q_d366843ee7d9_gray.png'
+base_color = [0.49, 0.3, 0.21, 1]
+albedo = 'project://assets/vendor/quaternius/A_female_skin.png'
 roughness = 0.88
 metallic = 0
 receive_shadows = true
+[entities.material.anime]
+role = 'skin'
+shade_color = [0.56, 0.45, 0.47]
+shade_threshold = 0.08
+shade_softness = 0.16
+terminator_color = [0.24, 0.05, 0.03]
+rim_color = [0.16, 0.18, 0.24]
+rim_width = 0.008
+outline_color = [0.03, 0.025, 0.04]
+outline_width = 2.0
+highlight_color = [0.0, 0.0, 0.0]
+highlight_size = 0.3
+normal_strength = 0.9
 [entities.skinned]
 clip = 0
 looping = true
@@ -195,10 +303,25 @@ path = 'project://assets/vendor/quaternius/OathmereAdultModular.gltf'
 index = 8
 [entities.material]
 base_color = [1, 1, 1, 1]
-albedo = 'project://assets/vendor/quaternius/Q_d08e3356a832.png'
+albedo = 'project://assets/vendor/quaternius/A_female_eyes.png'
+alpha_mask = true
+alpha_cutoff = 0.5
 roughness = 0.88
 metallic = 0
 receive_shadows = true
+[entities.material.anime]
+role = 'eyes'
+shade_color = [0.72, 0.7, 0.82]
+shade_threshold = 0.08
+shade_softness = 0.16
+terminator_color = [0.24, 0.05, 0.03]
+rim_color = [0.16, 0.18, 0.24]
+rim_width = 0.008
+outline_color = [0.03, 0.025, 0.04]
+outline_width = 0.0
+highlight_color = [0.0, 0.0, 0.0]
+highlight_size = 0.3
+normal_strength = 0.9
 [entities.skinned]
 clip = 0
 looping = true
@@ -216,11 +339,26 @@ kind = 'model'
 path = 'project://assets/vendor/quaternius/OathmereAdultModular.gltf'
 index = 9
 [entities.material]
-base_color = [0.12, 0.085, 0.06, 1]
-albedo = 'project://assets/vendor/quaternius/Q_f9f4f2fb3eee_gray.png'
+base_color = [0.055, 0.045, 0.05, 1]
+albedo = 'project://assets/vendor/quaternius/A_female_brows.png'
+alpha_mask = true
+alpha_cutoff = 0.5
 roughness = 0.88
 metallic = 0
 receive_shadows = true
+[entities.material.anime]
+role = 'hair'
+shade_color = [0.4, 0.38, 0.55]
+shade_threshold = 0.08
+shade_softness = 0.16
+terminator_color = [0.24, 0.05, 0.03]
+rim_color = [0.16, 0.18, 0.24]
+rim_width = 0.008
+outline_color = [0.03, 0.025, 0.04]
+outline_width = 2.0
+highlight_color = [0.0, 0.0, 0.0]
+highlight_size = 0.3
+normal_strength = 0.9
 [entities.skinned]
 clip = 0
 looping = true
@@ -243,6 +381,19 @@ albedo = 'project://assets/vendor/quaternius/Q_a43635628d95.png'
 roughness = 0.88
 metallic = 0
 receive_shadows = true
+[entities.material.anime]
+role = 'cloth'
+shade_color = [0.42, 0.42, 0.6]
+shade_threshold = 0.08
+shade_softness = 0.16
+terminator_color = [0.24, 0.05, 0.03]
+rim_color = [0.16, 0.18, 0.24]
+rim_width = 0.008
+outline_color = [0.03, 0.025, 0.04]
+outline_width = 2.0
+highlight_color = [0.0, 0.0, 0.0]
+highlight_size = 0.3
+normal_strength = 0.9
 [entities.skinned]
 clip = 0
 looping = true
@@ -260,11 +411,24 @@ kind = 'model'
 path = 'project://assets/vendor/quaternius/OathmereAdultModular.gltf'
 index = 11
 [entities.material]
-base_color = [0.64, 0.43, 0.29, 1]
+base_color = [0.49, 0.3, 0.21, 1]
 albedo = 'project://assets/vendor/quaternius/Q_b4dcc0f4139a_gray.png'
 roughness = 0.88
 metallic = 0
 receive_shadows = true
+[entities.material.anime]
+role = 'skin'
+shade_color = [0.56, 0.45, 0.47]
+shade_threshold = 0.08
+shade_softness = 0.16
+terminator_color = [0.24, 0.05, 0.03]
+rim_color = [0.16, 0.18, 0.24]
+rim_width = 0.008
+outline_color = [0.03, 0.025, 0.04]
+outline_width = 2.0
+highlight_color = [0.0, 0.0, 0.0]
+highlight_size = 0.3
+normal_strength = 0.9
 [entities.skinned]
 clip = 0
 looping = true
@@ -287,6 +451,19 @@ albedo = 'project://assets/vendor/quaternius/Q_a43635628d95.png'
 roughness = 0.88
 metallic = 0
 receive_shadows = true
+[entities.material.anime]
+role = 'cloth'
+shade_color = [0.42, 0.42, 0.6]
+shade_threshold = 0.08
+shade_softness = 0.16
+terminator_color = [0.24, 0.05, 0.03]
+rim_color = [0.16, 0.18, 0.24]
+rim_width = 0.008
+outline_color = [0.03, 0.025, 0.04]
+outline_width = 2.0
+highlight_color = [0.0, 0.0, 0.0]
+highlight_size = 0.3
+normal_strength = 0.9
 [entities.skinned]
 clip = 0
 looping = true
@@ -309,6 +486,19 @@ albedo = 'project://assets/vendor/quaternius/Q_a43635628d95.png'
 roughness = 0.88
 metallic = 0
 receive_shadows = true
+[entities.material.anime]
+role = 'cloth'
+shade_color = [0.42, 0.42, 0.6]
+shade_threshold = 0.08
+shade_softness = 0.16
+terminator_color = [0.24, 0.05, 0.03]
+rim_color = [0.16, 0.18, 0.24]
+rim_width = 0.008
+outline_color = [0.03, 0.025, 0.04]
+outline_width = 2.0
+highlight_color = [0.0, 0.0, 0.0]
+highlight_size = 0.3
+normal_strength = 0.9
 [entities.skinned]
 clip = 0
 looping = true
@@ -331,6 +521,19 @@ albedo = 'project://assets/vendor/quaternius/Q_a43635628d95.png'
 roughness = 0.88
 metallic = 0
 receive_shadows = true
+[entities.material.anime]
+role = 'cloth'
+shade_color = [0.42, 0.42, 0.6]
+shade_threshold = 0.08
+shade_softness = 0.16
+terminator_color = [0.24, 0.05, 0.03]
+rim_color = [0.16, 0.18, 0.24]
+rim_width = 0.008
+outline_color = [0.03, 0.025, 0.04]
+outline_width = 2.0
+highlight_color = [0.0, 0.0, 0.0]
+highlight_size = 0.3
+normal_strength = 0.9
 [entities.skinned]
 clip = 0
 looping = true
@@ -353,6 +556,19 @@ albedo = 'project://assets/vendor/quaternius/Q_846ef2170b04.png'
 roughness = 0.88
 metallic = 0
 receive_shadows = true
+[entities.material.anime]
+role = 'cloth'
+shade_color = [0.42, 0.42, 0.6]
+shade_threshold = 0.08
+shade_softness = 0.16
+terminator_color = [0.24, 0.05, 0.03]
+rim_color = [0.16, 0.18, 0.24]
+rim_width = 0.008
+outline_color = [0.03, 0.025, 0.04]
+outline_width = 2.0
+highlight_color = [0.0, 0.0, 0.0]
+highlight_size = 0.3
+normal_strength = 0.9
 [entities.skinned]
 clip = 0
 looping = true
@@ -375,6 +591,19 @@ albedo = 'project://assets/vendor/quaternius/Q_846ef2170b04.png'
 roughness = 0.88
 metallic = 0
 receive_shadows = true
+[entities.material.anime]
+role = 'cloth'
+shade_color = [0.42, 0.42, 0.6]
+shade_threshold = 0.08
+shade_softness = 0.16
+terminator_color = [0.24, 0.05, 0.03]
+rim_color = [0.16, 0.18, 0.24]
+rim_width = 0.008
+outline_color = [0.03, 0.025, 0.04]
+outline_width = 2.0
+highlight_color = [0.0, 0.0, 0.0]
+highlight_size = 0.3
+normal_strength = 0.9
 [entities.skinned]
 clip = 0
 looping = true
@@ -392,11 +621,24 @@ kind = 'model'
 path = 'project://assets/vendor/quaternius/OathmereAdultModular.gltf'
 index = 17
 [entities.material]
-base_color = [0.64, 0.43, 0.29, 1]
+base_color = [0.49, 0.3, 0.21, 1]
 albedo = 'project://assets/vendor/quaternius/Q_b4dcc0f4139a_gray.png'
 roughness = 0.88
 metallic = 0
 receive_shadows = true
+[entities.material.anime]
+role = 'skin'
+shade_color = [0.56, 0.45, 0.47]
+shade_threshold = 0.08
+shade_softness = 0.16
+terminator_color = [0.24, 0.05, 0.03]
+rim_color = [0.16, 0.18, 0.24]
+rim_width = 0.008
+outline_color = [0.03, 0.025, 0.04]
+outline_width = 2.0
+highlight_color = [0.0, 0.0, 0.0]
+highlight_size = 0.3
+normal_strength = 0.9
 [entities.skinned]
 clip = 0
 looping = true
@@ -419,6 +661,19 @@ albedo = 'project://assets/vendor/quaternius/Q_846ef2170b04.png'
 roughness = 0.88
 metallic = 0
 receive_shadows = true
+[entities.material.anime]
+role = 'cloth'
+shade_color = [0.42, 0.42, 0.6]
+shade_threshold = 0.08
+shade_softness = 0.16
+terminator_color = [0.24, 0.05, 0.03]
+rim_color = [0.16, 0.18, 0.24]
+rim_width = 0.008
+outline_color = [0.03, 0.025, 0.04]
+outline_width = 2.0
+highlight_color = [0.0, 0.0, 0.0]
+highlight_size = 0.3
+normal_strength = 0.9
 [entities.skinned]
 clip = 0
 looping = true
@@ -441,6 +696,19 @@ albedo = 'project://assets/vendor/quaternius/Q_846ef2170b04.png'
 roughness = 0.88
 metallic = 0
 receive_shadows = true
+[entities.material.anime]
+role = 'cloth'
+shade_color = [0.42, 0.42, 0.6]
+shade_threshold = 0.08
+shade_softness = 0.16
+terminator_color = [0.24, 0.05, 0.03]
+rim_color = [0.16, 0.18, 0.24]
+rim_width = 0.008
+outline_color = [0.03, 0.025, 0.04]
+outline_width = 2.0
+highlight_color = [0.0, 0.0, 0.0]
+highlight_size = 0.3
+normal_strength = 0.9
 [entities.skinned]
 clip = 0
 looping = true
@@ -463,6 +731,19 @@ albedo = 'project://assets/vendor/quaternius/Q_846ef2170b04.png'
 roughness = 0.88
 metallic = 0
 receive_shadows = true
+[entities.material.anime]
+role = 'cloth'
+shade_color = [0.42, 0.42, 0.6]
+shade_threshold = 0.08
+shade_softness = 0.16
+terminator_color = [0.24, 0.05, 0.03]
+rim_color = [0.16, 0.18, 0.24]
+rim_width = 0.008
+outline_color = [0.03, 0.025, 0.04]
+outline_width = 2.0
+highlight_color = [0.0, 0.0, 0.0]
+highlight_size = 0.3
+normal_strength = 0.9
 [entities.skinned]
 clip = 0
 looping = true
@@ -485,6 +766,19 @@ albedo = 'project://assets/vendor/quaternius/Q_846ef2170b04.png'
 roughness = 0.88
 metallic = 0
 receive_shadows = true
+[entities.material.anime]
+role = 'cloth'
+shade_color = [0.42, 0.42, 0.6]
+shade_threshold = 0.08
+shade_softness = 0.16
+terminator_color = [0.24, 0.05, 0.03]
+rim_color = [0.16, 0.18, 0.24]
+rim_width = 0.008
+outline_color = [0.03, 0.025, 0.04]
+outline_width = 2.0
+highlight_color = [0.0, 0.0, 0.0]
+highlight_size = 0.3
+normal_strength = 0.9
 [entities.skinned]
 clip = 0
 looping = true
@@ -507,6 +801,19 @@ albedo = 'project://assets/vendor/quaternius/Q_846ef2170b04.png'
 roughness = 0.88
 metallic = 0
 receive_shadows = true
+[entities.material.anime]
+role = 'cloth'
+shade_color = [0.42, 0.42, 0.6]
+shade_threshold = 0.08
+shade_softness = 0.16
+terminator_color = [0.24, 0.05, 0.03]
+rim_color = [0.16, 0.18, 0.24]
+rim_width = 0.008
+outline_color = [0.03, 0.025, 0.04]
+outline_width = 2.0
+highlight_color = [0.0, 0.0, 0.0]
+highlight_size = 0.3
+normal_strength = 0.9
 [entities.skinned]
 clip = 0
 looping = true
@@ -529,6 +836,19 @@ albedo = 'project://assets/vendor/quaternius/Q_846ef2170b04.png'
 roughness = 0.88
 metallic = 0
 receive_shadows = true
+[entities.material.anime]
+role = 'cloth'
+shade_color = [0.42, 0.42, 0.6]
+shade_threshold = 0.08
+shade_softness = 0.16
+terminator_color = [0.24, 0.05, 0.03]
+rim_color = [0.16, 0.18, 0.24]
+rim_width = 0.008
+outline_color = [0.03, 0.025, 0.04]
+outline_width = 2.0
+highlight_color = [0.0, 0.0, 0.0]
+highlight_size = 0.3
+normal_strength = 0.9
 [entities.skinned]
 clip = 0
 looping = true
@@ -551,6 +871,56 @@ albedo = 'project://assets/vendor/quaternius/Q_846ef2170b04.png'
 roughness = 0.88
 metallic = 0
 receive_shadows = true
+[entities.material.anime]
+role = 'cloth'
+shade_color = [0.42, 0.42, 0.6]
+shade_threshold = 0.08
+shade_softness = 0.16
+terminator_color = [0.24, 0.05, 0.03]
+rim_color = [0.16, 0.18, 0.24]
+rim_width = 0.008
+outline_color = [0.03, 0.025, 0.04]
+outline_width = 2.0
+highlight_color = [0.0, 0.0, 0.0]
+highlight_size = 0.3
+normal_strength = 0.9
+[entities.skinned]
+clip = 0
+looping = true
+speed = 1.0
+time = 0.0
+
+[[entities]]
+name = 'MaleHair0'
+parent = 0
+position = [0,0.003827193,0]
+scale = [0.964695470,0.964695470,0.964695470]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/vendor/quaternius/OathmereAdultModular.gltf'
+index = 25
+[entities.material]
+base_color = [0.055, 0.045, 0.05, 1]
+albedo = 'project://assets/vendor/quaternius/A_tousled.png'
+alpha_mask = true
+alpha_cutoff = 0.5
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+[entities.material.anime]
+role = 'hair'
+shade_color = [0.4, 0.38, 0.55]
+shade_threshold = 0.08
+shade_softness = 0.16
+terminator_color = [0.24, 0.05, 0.03]
+rim_color = [0.16, 0.18, 0.24]
+rim_width = 0.008
+outline_color = [0.03, 0.025, 0.04]
+outline_width = 2.0
+highlight_color = [0.0, 0.0, 0.0]
+highlight_size = 0.3
+normal_strength = 0.9
 [entities.skinned]
 clip = 0
 looping = true
@@ -566,13 +936,28 @@ mesh_renderer = true
 [entities.mesh]
 kind = 'model'
 path = 'project://assets/vendor/quaternius/OathmereAdultModular.gltf'
-index = 25
+index = 26
 [entities.material]
-base_color = [0.12, 0.085, 0.06, 1]
-albedo = 'project://assets/vendor/quaternius/Q_bc7aa863bd22_gray.png'
+base_color = [0.055, 0.045, 0.05, 1]
+albedo = 'project://assets/vendor/quaternius/A_shaggy.png'
+alpha_mask = true
+alpha_cutoff = 0.5
 roughness = 0.88
 metallic = 0
 receive_shadows = true
+[entities.material.anime]
+role = 'hair'
+shade_color = [0.4, 0.38, 0.55]
+shade_threshold = 0.08
+shade_softness = 0.16
+terminator_color = [0.24, 0.05, 0.03]
+rim_color = [0.16, 0.18, 0.24]
+rim_width = 0.008
+outline_color = [0.03, 0.025, 0.04]
+outline_width = 2.0
+highlight_color = [0.0, 0.0, 0.0]
+highlight_size = 0.3
+normal_strength = 0.9
 [entities.skinned]
 clip = 0
 looping = true
@@ -588,13 +973,28 @@ mesh_renderer = true
 [entities.mesh]
 kind = 'model'
 path = 'project://assets/vendor/quaternius/OathmereAdultModular.gltf'
-index = 26
+index = 27
 [entities.material]
-base_color = [0.12, 0.085, 0.06, 1]
-albedo = 'project://assets/vendor/quaternius/Q_bc7aa863bd22_gray.png'
+base_color = [0.055, 0.045, 0.05, 1]
+albedo = 'project://assets/vendor/quaternius/A_swept.png'
+alpha_mask = true
+alpha_cutoff = 0.5
 roughness = 0.88
 metallic = 0
 receive_shadows = true
+[entities.material.anime]
+role = 'hair'
+shade_color = [0.4, 0.38, 0.55]
+shade_threshold = 0.08
+shade_softness = 0.16
+terminator_color = [0.24, 0.05, 0.03]
+rim_color = [0.16, 0.18, 0.24]
+rim_width = 0.008
+outline_color = [0.03, 0.025, 0.04]
+outline_width = 2.0
+highlight_color = [0.0, 0.0, 0.0]
+highlight_size = 0.3
+normal_strength = 0.9
 [entities.skinned]
 clip = 0
 looping = true
@@ -610,13 +1010,28 @@ mesh_renderer = true
 [entities.mesh]
 kind = 'model'
 path = 'project://assets/vendor/quaternius/OathmereAdultModular.gltf'
-index = 27
+index = 28
 [entities.material]
-base_color = [0.12, 0.085, 0.06, 1]
-albedo = 'project://assets/vendor/quaternius/Q_f9f4f2fb3eee_gray.png'
+base_color = [0.055, 0.045, 0.05, 1]
+albedo = 'project://assets/vendor/quaternius/A_swept.png'
+alpha_mask = true
+alpha_cutoff = 0.5
 roughness = 0.88
 metallic = 0
 receive_shadows = true
+[entities.material.anime]
+role = 'hair'
+shade_color = [0.4, 0.38, 0.55]
+shade_threshold = 0.08
+shade_softness = 0.16
+terminator_color = [0.24, 0.05, 0.03]
+rim_color = [0.16, 0.18, 0.24]
+rim_width = 0.008
+outline_color = [0.03, 0.025, 0.04]
+outline_width = 2.0
+highlight_color = [0.0, 0.0, 0.0]
+highlight_size = 0.3
+normal_strength = 0.9
 [entities.skinned]
 clip = 0
 looping = true
@@ -632,13 +1047,28 @@ mesh_renderer = true
 [entities.mesh]
 kind = 'model'
 path = 'project://assets/vendor/quaternius/OathmereAdultModular.gltf'
-index = 28
+index = 29
 [entities.material]
-base_color = [0.12, 0.085, 0.06, 1]
-albedo = 'project://assets/vendor/quaternius/Q_f9f4f2fb3eee_gray.png'
+base_color = [0.055, 0.045, 0.05, 1]
+albedo = 'project://assets/vendor/quaternius/A_swept.png'
+alpha_mask = true
+alpha_cutoff = 0.5
 roughness = 0.88
 metallic = 0
 receive_shadows = true
+[entities.material.anime]
+role = 'hair'
+shade_color = [0.4, 0.38, 0.55]
+shade_threshold = 0.08
+shade_softness = 0.16
+terminator_color = [0.24, 0.05, 0.03]
+rim_color = [0.16, 0.18, 0.24]
+rim_width = 0.008
+outline_color = [0.03, 0.025, 0.04]
+outline_width = 2.0
+highlight_color = [0.0, 0.0, 0.0]
+highlight_size = 0.3
+normal_strength = 0.9
 [entities.skinned]
 clip = 0
 looping = true
@@ -654,13 +1084,28 @@ mesh_renderer = true
 [entities.mesh]
 kind = 'model'
 path = 'project://assets/vendor/quaternius/OathmereAdultModular.gltf'
-index = 29
+index = 30
 [entities.material]
-base_color = [0.12, 0.085, 0.06, 1]
-albedo = 'project://assets/vendor/quaternius/Q_bc7aa863bd22_gray.png'
+base_color = [0.055, 0.045, 0.05, 1]
+albedo = 'project://assets/vendor/quaternius/A_tousled.png'
+alpha_mask = true
+alpha_cutoff = 0.5
 roughness = 0.88
 metallic = 0
 receive_shadows = true
+[entities.material.anime]
+role = 'hair'
+shade_color = [0.4, 0.38, 0.55]
+shade_threshold = 0.08
+shade_softness = 0.16
+terminator_color = [0.24, 0.05, 0.03]
+rim_color = [0.16, 0.18, 0.24]
+rim_width = 0.008
+outline_color = [0.03, 0.025, 0.04]
+outline_width = 2.0
+highlight_color = [0.0, 0.0, 0.0]
+highlight_size = 0.3
+normal_strength = 0.9
 [entities.skinned]
 clip = 0
 looping = true
@@ -676,13 +1121,26 @@ mesh_renderer = true
 [entities.mesh]
 kind = 'model'
 path = 'project://assets/vendor/quaternius/OathmereAdultModular.gltf'
-index = 30
+index = 31
 [entities.material]
-base_color = [0.12, 0.085, 0.06, 1]
+base_color = [0.055, 0.045, 0.05, 1]
 albedo = 'project://assets/vendor/quaternius/Q_bc7aa863bd22_gray.png'
 roughness = 0.88
 metallic = 0
 receive_shadows = true
+[entities.material.anime]
+role = 'hair'
+shade_color = [0.4, 0.38, 0.55]
+shade_threshold = 0.08
+shade_softness = 0.16
+terminator_color = [0.24, 0.05, 0.03]
+rim_color = [0.16, 0.18, 0.24]
+rim_width = 0.008
+outline_color = [0.03, 0.025, 0.04]
+outline_width = 2.0
+highlight_color = [0.0, 0.0, 0.0]
+highlight_size = 0.3
+normal_strength = 0.9
 [entities.skinned]
 clip = 0
 looping = true
@@ -698,13 +1156,26 @@ mesh_renderer = true
 [entities.mesh]
 kind = 'model'
 path = 'project://assets/vendor/quaternius/OathmereAdultModular.gltf'
-index = 31
+index = 32
 [entities.material]
 base_color = [1, 1, 1, 1]
 albedo = 'project://assets/vendor/quaternius/Q_a43635628d95.png'
 roughness = 0.88
 metallic = 0
 receive_shadows = true
+[entities.material.anime]
+role = 'cloth'
+shade_color = [0.42, 0.42, 0.6]
+shade_threshold = 0.08
+shade_softness = 0.16
+terminator_color = [0.24, 0.05, 0.03]
+rim_color = [0.16, 0.18, 0.24]
+rim_width = 0.008
+outline_color = [0.03, 0.025, 0.04]
+outline_width = 2.0
+highlight_color = [0.0, 0.0, 0.0]
+highlight_size = 0.3
+normal_strength = 0.9
 [entities.skinned]
 clip = 0
 looping = true
@@ -720,13 +1191,26 @@ mesh_renderer = true
 [entities.mesh]
 kind = 'model'
 path = 'project://assets/vendor/quaternius/OathmereAdultModular.gltf'
-index = 32
+index = 33
 [entities.material]
-base_color = [0.64, 0.43, 0.29, 1]
+base_color = [0.49, 0.3, 0.21, 1]
 albedo = 'project://assets/vendor/quaternius/Q_d366843ee7d9_gray.png'
 roughness = 0.88
 metallic = 0
 receive_shadows = true
+[entities.material.anime]
+role = 'skin'
+shade_color = [0.56, 0.45, 0.47]
+shade_threshold = 0.08
+shade_softness = 0.16
+terminator_color = [0.24, 0.05, 0.03]
+rim_color = [0.16, 0.18, 0.24]
+rim_width = 0.008
+outline_color = [0.03, 0.025, 0.04]
+outline_width = 2.0
+highlight_color = [0.0, 0.0, 0.0]
+highlight_size = 0.3
+normal_strength = 0.9
 [entities.skinned]
 clip = 0
 looping = true
@@ -742,13 +1226,26 @@ mesh_renderer = true
 [entities.mesh]
 kind = 'model'
 path = 'project://assets/vendor/quaternius/OathmereAdultModular.gltf'
-index = 33
+index = 34
 [entities.material]
 base_color = [1, 1, 1, 1]
 albedo = 'project://assets/vendor/quaternius/Q_a43635628d95.png'
 roughness = 0.88
 metallic = 0
 receive_shadows = true
+[entities.material.anime]
+role = 'cloth'
+shade_color = [0.42, 0.42, 0.6]
+shade_threshold = 0.08
+shade_softness = 0.16
+terminator_color = [0.24, 0.05, 0.03]
+rim_color = [0.16, 0.18, 0.24]
+rim_width = 0.008
+outline_color = [0.03, 0.025, 0.04]
+outline_width = 2.0
+highlight_color = [0.0, 0.0, 0.0]
+highlight_size = 0.3
+normal_strength = 0.9
 [entities.skinned]
 clip = 0
 looping = true
@@ -764,13 +1261,26 @@ mesh_renderer = true
 [entities.mesh]
 kind = 'model'
 path = 'project://assets/vendor/quaternius/OathmereAdultModular.gltf'
-index = 34
+index = 35
 [entities.material]
 base_color = [1, 1, 1, 1]
 albedo = 'project://assets/vendor/quaternius/Q_a43635628d95.png'
 roughness = 0.88
 metallic = 0
 receive_shadows = true
+[entities.material.anime]
+role = 'cloth'
+shade_color = [0.42, 0.42, 0.6]
+shade_threshold = 0.08
+shade_softness = 0.16
+terminator_color = [0.24, 0.05, 0.03]
+rim_color = [0.16, 0.18, 0.24]
+rim_width = 0.008
+outline_color = [0.03, 0.025, 0.04]
+outline_width = 2.0
+highlight_color = [0.0, 0.0, 0.0]
+highlight_size = 0.3
+normal_strength = 0.9
 [entities.skinned]
 clip = 0
 looping = true
@@ -786,13 +1296,26 @@ mesh_renderer = true
 [entities.mesh]
 kind = 'model'
 path = 'project://assets/vendor/quaternius/OathmereAdultModular.gltf'
-index = 35
+index = 36
 [entities.material]
 base_color = [1, 1, 1, 1]
 albedo = 'project://assets/vendor/quaternius/Q_a43635628d95.png'
 roughness = 0.88
 metallic = 0
 receive_shadows = true
+[entities.material.anime]
+role = 'cloth'
+shade_color = [0.42, 0.42, 0.6]
+shade_threshold = 0.08
+shade_softness = 0.16
+terminator_color = [0.24, 0.05, 0.03]
+rim_color = [0.16, 0.18, 0.24]
+rim_width = 0.008
+outline_color = [0.03, 0.025, 0.04]
+outline_width = 2.0
+highlight_color = [0.0, 0.0, 0.0]
+highlight_size = 0.3
+normal_strength = 0.9
 [entities.skinned]
 clip = 0
 looping = true
@@ -808,13 +1331,26 @@ mesh_renderer = true
 [entities.mesh]
 kind = 'model'
 path = 'project://assets/vendor/quaternius/OathmereAdultModular.gltf'
-index = 36
+index = 37
 [entities.material]
 base_color = [1, 1, 1, 1]
 albedo = 'project://assets/vendor/quaternius/Q_846ef2170b04.png'
 roughness = 0.88
 metallic = 0
 receive_shadows = true
+[entities.material.anime]
+role = 'cloth'
+shade_color = [0.42, 0.42, 0.6]
+shade_threshold = 0.08
+shade_softness = 0.16
+terminator_color = [0.24, 0.05, 0.03]
+rim_color = [0.16, 0.18, 0.24]
+rim_width = 0.008
+outline_color = [0.03, 0.025, 0.04]
+outline_width = 2.0
+highlight_color = [0.0, 0.0, 0.0]
+highlight_size = 0.3
+normal_strength = 0.9
 [entities.skinned]
 clip = 0
 looping = true
@@ -830,13 +1366,26 @@ mesh_renderer = true
 [entities.mesh]
 kind = 'model'
 path = 'project://assets/vendor/quaternius/OathmereAdultModular.gltf'
-index = 37
+index = 38
 [entities.material]
 base_color = [1, 1, 1, 1]
 albedo = 'project://assets/vendor/quaternius/Q_846ef2170b04.png'
 roughness = 0.88
 metallic = 0
 receive_shadows = true
+[entities.material.anime]
+role = 'cloth'
+shade_color = [0.42, 0.42, 0.6]
+shade_threshold = 0.08
+shade_softness = 0.16
+terminator_color = [0.24, 0.05, 0.03]
+rim_color = [0.16, 0.18, 0.24]
+rim_width = 0.008
+outline_color = [0.03, 0.025, 0.04]
+outline_width = 2.0
+highlight_color = [0.0, 0.0, 0.0]
+highlight_size = 0.3
+normal_strength = 0.9
 [entities.skinned]
 clip = 0
 looping = true
@@ -852,13 +1401,26 @@ mesh_renderer = true
 [entities.mesh]
 kind = 'model'
 path = 'project://assets/vendor/quaternius/OathmereAdultModular.gltf'
-index = 38
+index = 39
 [entities.material]
-base_color = [0.64, 0.43, 0.29, 1]
+base_color = [0.49, 0.3, 0.21, 1]
 albedo = 'project://assets/vendor/quaternius/Q_3b6ab973f9f3_gray.png'
 roughness = 0.88
 metallic = 0
 receive_shadows = true
+[entities.material.anime]
+role = 'skin'
+shade_color = [0.56, 0.45, 0.47]
+shade_threshold = 0.08
+shade_softness = 0.16
+terminator_color = [0.24, 0.05, 0.03]
+rim_color = [0.16, 0.18, 0.24]
+rim_width = 0.008
+outline_color = [0.03, 0.025, 0.04]
+outline_width = 2.0
+highlight_color = [0.0, 0.0, 0.0]
+highlight_size = 0.3
+normal_strength = 0.9
 [entities.skinned]
 clip = 0
 looping = true
@@ -874,13 +1436,26 @@ mesh_renderer = true
 [entities.mesh]
 kind = 'model'
 path = 'project://assets/vendor/quaternius/OathmereAdultModular.gltf'
-index = 39
+index = 40
 [entities.material]
 base_color = [1, 1, 1, 1]
 albedo = 'project://assets/vendor/quaternius/Q_846ef2170b04.png'
 roughness = 0.88
 metallic = 0
 receive_shadows = true
+[entities.material.anime]
+role = 'cloth'
+shade_color = [0.42, 0.42, 0.6]
+shade_threshold = 0.08
+shade_softness = 0.16
+terminator_color = [0.24, 0.05, 0.03]
+rim_color = [0.16, 0.18, 0.24]
+rim_width = 0.008
+outline_color = [0.03, 0.025, 0.04]
+outline_width = 2.0
+highlight_color = [0.0, 0.0, 0.0]
+highlight_size = 0.3
+normal_strength = 0.9
 [entities.skinned]
 clip = 0
 looping = true
@@ -896,13 +1471,26 @@ mesh_renderer = true
 [entities.mesh]
 kind = 'model'
 path = 'project://assets/vendor/quaternius/OathmereAdultModular.gltf'
-index = 40
+index = 41
 [entities.material]
 base_color = [1, 1, 1, 1]
 albedo = 'project://assets/vendor/quaternius/Q_846ef2170b04.png'
 roughness = 0.88
 metallic = 0
 receive_shadows = true
+[entities.material.anime]
+role = 'cloth'
+shade_color = [0.42, 0.42, 0.6]
+shade_threshold = 0.08
+shade_softness = 0.16
+terminator_color = [0.24, 0.05, 0.03]
+rim_color = [0.16, 0.18, 0.24]
+rim_width = 0.008
+outline_color = [0.03, 0.025, 0.04]
+outline_width = 2.0
+highlight_color = [0.0, 0.0, 0.0]
+highlight_size = 0.3
+normal_strength = 0.9
 [entities.skinned]
 clip = 0
 looping = true
@@ -918,13 +1506,26 @@ mesh_renderer = true
 [entities.mesh]
 kind = 'model'
 path = 'project://assets/vendor/quaternius/OathmereAdultModular.gltf'
-index = 41
+index = 42
 [entities.material]
 base_color = [1, 1, 1, 1]
 albedo = 'project://assets/vendor/quaternius/Q_846ef2170b04.png'
 roughness = 0.88
 metallic = 0
 receive_shadows = true
+[entities.material.anime]
+role = 'cloth'
+shade_color = [0.42, 0.42, 0.6]
+shade_threshold = 0.08
+shade_softness = 0.16
+terminator_color = [0.24, 0.05, 0.03]
+rim_color = [0.16, 0.18, 0.24]
+rim_width = 0.008
+outline_color = [0.03, 0.025, 0.04]
+outline_width = 2.0
+highlight_color = [0.0, 0.0, 0.0]
+highlight_size = 0.3
+normal_strength = 0.9
 [entities.skinned]
 clip = 0
 looping = true
@@ -940,13 +1541,26 @@ mesh_renderer = true
 [entities.mesh]
 kind = 'model'
 path = 'project://assets/vendor/quaternius/OathmereAdultModular.gltf'
-index = 42
+index = 43
 [entities.material]
 base_color = [1, 1, 1, 1]
 albedo = 'project://assets/vendor/quaternius/Q_846ef2170b04.png'
 roughness = 0.88
 metallic = 0
 receive_shadows = true
+[entities.material.anime]
+role = 'cloth'
+shade_color = [0.42, 0.42, 0.6]
+shade_threshold = 0.08
+shade_softness = 0.16
+terminator_color = [0.24, 0.05, 0.03]
+rim_color = [0.16, 0.18, 0.24]
+rim_width = 0.008
+outline_color = [0.03, 0.025, 0.04]
+outline_width = 2.0
+highlight_color = [0.0, 0.0, 0.0]
+highlight_size = 0.3
+normal_strength = 0.9
 [entities.skinned]
 clip = 0
 looping = true
@@ -962,13 +1576,26 @@ mesh_renderer = true
 [entities.mesh]
 kind = 'model'
 path = 'project://assets/vendor/quaternius/OathmereAdultModular.gltf'
-index = 43
+index = 44
 [entities.material]
 base_color = [1, 1, 1, 1]
 albedo = 'project://assets/vendor/quaternius/Q_846ef2170b04.png'
 roughness = 0.88
 metallic = 0
 receive_shadows = true
+[entities.material.anime]
+role = 'cloth'
+shade_color = [0.42, 0.42, 0.6]
+shade_threshold = 0.08
+shade_softness = 0.16
+terminator_color = [0.24, 0.05, 0.03]
+rim_color = [0.16, 0.18, 0.24]
+rim_width = 0.008
+outline_color = [0.03, 0.025, 0.04]
+outline_width = 2.0
+highlight_color = [0.0, 0.0, 0.0]
+highlight_size = 0.3
+normal_strength = 0.9
 [entities.skinned]
 clip = 0
 looping = true
@@ -984,13 +1611,26 @@ mesh_renderer = true
 [entities.mesh]
 kind = 'model'
 path = 'project://assets/vendor/quaternius/OathmereAdultModular.gltf'
-index = 44
+index = 45
 [entities.material]
 base_color = [1, 1, 1, 1]
 albedo = 'project://assets/vendor/quaternius/Q_846ef2170b04.png'
 roughness = 0.88
 metallic = 0
 receive_shadows = true
+[entities.material.anime]
+role = 'cloth'
+shade_color = [0.42, 0.42, 0.6]
+shade_threshold = 0.08
+shade_softness = 0.16
+terminator_color = [0.24, 0.05, 0.03]
+rim_color = [0.16, 0.18, 0.24]
+rim_width = 0.008
+outline_color = [0.03, 0.025, 0.04]
+outline_width = 2.0
+highlight_color = [0.0, 0.0, 0.0]
+highlight_size = 0.3
+normal_strength = 0.9
 [entities.skinned]
 clip = 0
 looping = true
@@ -1006,13 +1646,63 @@ mesh_renderer = true
 [entities.mesh]
 kind = 'model'
 path = 'project://assets/vendor/quaternius/OathmereAdultModular.gltf'
-index = 45
+index = 46
 [entities.material]
 base_color = [1, 1, 1, 1]
 albedo = 'project://assets/vendor/quaternius/Q_846ef2170b04.png'
 roughness = 0.88
 metallic = 0
 receive_shadows = true
+[entities.material.anime]
+role = 'cloth'
+shade_color = [0.42, 0.42, 0.6]
+shade_threshold = 0.08
+shade_softness = 0.16
+terminator_color = [0.24, 0.05, 0.03]
+rim_color = [0.16, 0.18, 0.24]
+rim_width = 0.008
+outline_color = [0.03, 0.025, 0.04]
+outline_width = 2.0
+highlight_color = [0.0, 0.0, 0.0]
+highlight_size = 0.3
+normal_strength = 0.9
+[entities.skinned]
+clip = 0
+looping = true
+speed = 1.0
+time = 0.0
+
+[[entities]]
+name = 'FemaleHair0'
+parent = 0
+position = [0,0.003827193,0]
+scale = [0.964695470,0.964695470,0.964695470]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/vendor/quaternius/OathmereAdultModular.gltf'
+index = 47
+[entities.material]
+base_color = [0.055, 0.045, 0.05, 1]
+albedo = 'project://assets/vendor/quaternius/A_tousled.png'
+alpha_mask = true
+alpha_cutoff = 0.5
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+[entities.material.anime]
+role = 'hair'
+shade_color = [0.4, 0.38, 0.55]
+shade_threshold = 0.08
+shade_softness = 0.16
+terminator_color = [0.24, 0.05, 0.03]
+rim_color = [0.16, 0.18, 0.24]
+rim_width = 0.008
+outline_color = [0.03, 0.025, 0.04]
+outline_width = 2.0
+highlight_color = [0.0, 0.0, 0.0]
+highlight_size = 0.3
+normal_strength = 0.9
 [entities.skinned]
 clip = 0
 looping = true
@@ -1028,13 +1718,28 @@ mesh_renderer = true
 [entities.mesh]
 kind = 'model'
 path = 'project://assets/vendor/quaternius/OathmereAdultModular.gltf'
-index = 46
+index = 48
 [entities.material]
-base_color = [0.12, 0.085, 0.06, 1]
-albedo = 'project://assets/vendor/quaternius/Q_bc7aa863bd22_gray.png'
+base_color = [0.055, 0.045, 0.05, 1]
+albedo = 'project://assets/vendor/quaternius/A_shaggy.png'
+alpha_mask = true
+alpha_cutoff = 0.5
 roughness = 0.88
 metallic = 0
 receive_shadows = true
+[entities.material.anime]
+role = 'hair'
+shade_color = [0.4, 0.38, 0.55]
+shade_threshold = 0.08
+shade_softness = 0.16
+terminator_color = [0.24, 0.05, 0.03]
+rim_color = [0.16, 0.18, 0.24]
+rim_width = 0.008
+outline_color = [0.03, 0.025, 0.04]
+outline_width = 2.0
+highlight_color = [0.0, 0.0, 0.0]
+highlight_size = 0.3
+normal_strength = 0.9
 [entities.skinned]
 clip = 0
 looping = true
@@ -1050,13 +1755,28 @@ mesh_renderer = true
 [entities.mesh]
 kind = 'model'
 path = 'project://assets/vendor/quaternius/OathmereAdultModular.gltf'
-index = 47
+index = 49
 [entities.material]
-base_color = [0.12, 0.085, 0.06, 1]
-albedo = 'project://assets/vendor/quaternius/Q_bc7aa863bd22_gray.png'
+base_color = [0.055, 0.045, 0.05, 1]
+albedo = 'project://assets/vendor/quaternius/A_swept.png'
+alpha_mask = true
+alpha_cutoff = 0.5
 roughness = 0.88
 metallic = 0
 receive_shadows = true
+[entities.material.anime]
+role = 'hair'
+shade_color = [0.4, 0.38, 0.55]
+shade_threshold = 0.08
+shade_softness = 0.16
+terminator_color = [0.24, 0.05, 0.03]
+rim_color = [0.16, 0.18, 0.24]
+rim_width = 0.008
+outline_color = [0.03, 0.025, 0.04]
+outline_width = 2.0
+highlight_color = [0.0, 0.0, 0.0]
+highlight_size = 0.3
+normal_strength = 0.9
 [entities.skinned]
 clip = 0
 looping = true
@@ -1072,13 +1792,28 @@ mesh_renderer = true
 [entities.mesh]
 kind = 'model'
 path = 'project://assets/vendor/quaternius/OathmereAdultModular.gltf'
-index = 48
+index = 50
 [entities.material]
-base_color = [0.12, 0.085, 0.06, 1]
-albedo = 'project://assets/vendor/quaternius/Q_f9f4f2fb3eee_gray.png'
+base_color = [0.055, 0.045, 0.05, 1]
+albedo = 'project://assets/vendor/quaternius/A_swept.png'
+alpha_mask = true
+alpha_cutoff = 0.5
 roughness = 0.88
 metallic = 0
 receive_shadows = true
+[entities.material.anime]
+role = 'hair'
+shade_color = [0.4, 0.38, 0.55]
+shade_threshold = 0.08
+shade_softness = 0.16
+terminator_color = [0.24, 0.05, 0.03]
+rim_color = [0.16, 0.18, 0.24]
+rim_width = 0.008
+outline_color = [0.03, 0.025, 0.04]
+outline_width = 2.0
+highlight_color = [0.0, 0.0, 0.0]
+highlight_size = 0.3
+normal_strength = 0.9
 [entities.skinned]
 clip = 0
 looping = true
@@ -1094,13 +1829,28 @@ mesh_renderer = true
 [entities.mesh]
 kind = 'model'
 path = 'project://assets/vendor/quaternius/OathmereAdultModular.gltf'
-index = 49
+index = 51
 [entities.material]
-base_color = [0.12, 0.085, 0.06, 1]
-albedo = 'project://assets/vendor/quaternius/Q_f9f4f2fb3eee_gray.png'
+base_color = [0.055, 0.045, 0.05, 1]
+albedo = 'project://assets/vendor/quaternius/A_swept.png'
+alpha_mask = true
+alpha_cutoff = 0.5
 roughness = 0.88
 metallic = 0
 receive_shadows = true
+[entities.material.anime]
+role = 'hair'
+shade_color = [0.4, 0.38, 0.55]
+shade_threshold = 0.08
+shade_softness = 0.16
+terminator_color = [0.24, 0.05, 0.03]
+rim_color = [0.16, 0.18, 0.24]
+rim_width = 0.008
+outline_color = [0.03, 0.025, 0.04]
+outline_width = 2.0
+highlight_color = [0.0, 0.0, 0.0]
+highlight_size = 0.3
+normal_strength = 0.9
 [entities.skinned]
 clip = 0
 looping = true
@@ -1116,13 +1866,28 @@ mesh_renderer = true
 [entities.mesh]
 kind = 'model'
 path = 'project://assets/vendor/quaternius/OathmereAdultModular.gltf'
-index = 50
+index = 52
 [entities.material]
-base_color = [0.12, 0.085, 0.06, 1]
-albedo = 'project://assets/vendor/quaternius/Q_bc7aa863bd22_gray.png'
+base_color = [0.055, 0.045, 0.05, 1]
+albedo = 'project://assets/vendor/quaternius/A_tousled.png'
+alpha_mask = true
+alpha_cutoff = 0.5
 roughness = 0.88
 metallic = 0
 receive_shadows = true
+[entities.material.anime]
+role = 'hair'
+shade_color = [0.4, 0.38, 0.55]
+shade_threshold = 0.08
+shade_softness = 0.16
+terminator_color = [0.24, 0.05, 0.03]
+rim_color = [0.16, 0.18, 0.24]
+rim_width = 0.008
+outline_color = [0.03, 0.025, 0.04]
+outline_width = 2.0
+highlight_color = [0.0, 0.0, 0.0]
+highlight_size = 0.3
+normal_strength = 0.9
 [entities.skinned]
 clip = 0
 looping = true
@@ -1138,13 +1903,761 @@ mesh_renderer = true
 [entities.mesh]
 kind = 'model'
 path = 'project://assets/vendor/quaternius/OathmereAdultModular.gltf'
-index = 51
+index = 53
 [entities.material]
-base_color = [0.12, 0.085, 0.06, 1]
+base_color = [0.055, 0.045, 0.05, 1]
 albedo = 'project://assets/vendor/quaternius/Q_bc7aa863bd22_gray.png'
 roughness = 0.88
 metallic = 0
 receive_shadows = true
+[entities.material.anime]
+role = 'hair'
+shade_color = [0.4, 0.38, 0.55]
+shade_threshold = 0.08
+shade_softness = 0.16
+terminator_color = [0.24, 0.05, 0.03]
+rim_color = [0.16, 0.18, 0.24]
+rim_width = 0.008
+outline_color = [0.03, 0.025, 0.04]
+outline_width = 2.0
+highlight_color = [0.0, 0.0, 0.0]
+highlight_size = 0.3
+normal_strength = 0.9
+[entities.skinned]
+clip = 0
+looping = true
+speed = 1.0
+time = 0.0
+
+[[entities]]
+name = 'ToolMace'
+parent = 0
+position = [0,0.003827193,0]
+scale = [0.964695470,0.964695470,0.964695470]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/vendor/quaternius/OathmereAdultModular.gltf'
+index = 54
+[entities.material]
+base_color = [1, 1, 1, 1]
+albedo = 'project://assets/vendor/quaternius/G_iron.png'
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+[entities.material.anime]
+role = 'cloth'
+shade_color = [0.46, 0.48, 0.66]
+shade_threshold = 0.08
+shade_softness = 0.16
+terminator_color = [0.24, 0.05, 0.03]
+rim_color = [0.16, 0.18, 0.24]
+rim_width = 0.008
+outline_color = [0.03, 0.025, 0.04]
+outline_width = 2.0
+highlight_color = [0.30, 0.31, 0.34]
+highlight_size = 0.16
+normal_strength = 0.9
+[entities.skinned]
+clip = 0
+looping = true
+speed = 1.0
+time = 0.0
+
+[[entities]]
+name = 'ToolDagger'
+parent = 0
+position = [0,0.003827193,0]
+scale = [0.964695470,0.964695470,0.964695470]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/vendor/quaternius/OathmereAdultModular.gltf'
+index = 55
+[entities.material]
+base_color = [1, 1, 1, 1]
+albedo = 'project://assets/vendor/quaternius/G_iron.png'
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+[entities.material.anime]
+role = 'cloth'
+shade_color = [0.46, 0.48, 0.66]
+shade_threshold = 0.08
+shade_softness = 0.16
+terminator_color = [0.24, 0.05, 0.03]
+rim_color = [0.16, 0.18, 0.24]
+rim_width = 0.008
+outline_color = [0.03, 0.025, 0.04]
+outline_width = 2.0
+highlight_color = [0.30, 0.31, 0.34]
+highlight_size = 0.16
+normal_strength = 0.9
+[entities.skinned]
+clip = 0
+looping = true
+speed = 1.0
+time = 0.0
+
+[[entities]]
+name = 'ToolRod'
+parent = 0
+position = [0,0.003827193,0]
+scale = [0.964695470,0.964695470,0.964695470]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/vendor/quaternius/OathmereAdultModular.gltf'
+index = 56
+[entities.material]
+base_color = [1, 1, 1, 1]
+albedo = 'project://assets/vendor/quaternius/G_iron.png'
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+[entities.material.anime]
+role = 'cloth'
+shade_color = [0.46, 0.48, 0.66]
+shade_threshold = 0.08
+shade_softness = 0.16
+terminator_color = [0.24, 0.05, 0.03]
+rim_color = [0.16, 0.18, 0.24]
+rim_width = 0.008
+outline_color = [0.03, 0.025, 0.04]
+outline_width = 2.0
+highlight_color = [0.30, 0.31, 0.34]
+highlight_size = 0.16
+normal_strength = 0.9
+[entities.skinned]
+clip = 0
+looping = true
+speed = 1.0
+time = 0.0
+
+[[entities]]
+name = 'ToolBow'
+parent = 0
+position = [0,0.003827193,0]
+scale = [0.964695470,0.964695470,0.964695470]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/vendor/quaternius/OathmereAdultModular.gltf'
+index = 57
+[entities.material]
+base_color = [1, 1, 1, 1]
+albedo = 'project://assets/vendor/quaternius/G_iron.png'
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+[entities.material.anime]
+role = 'cloth'
+shade_color = [0.46, 0.48, 0.66]
+shade_threshold = 0.08
+shade_softness = 0.16
+terminator_color = [0.24, 0.05, 0.03]
+rim_color = [0.16, 0.18, 0.24]
+rim_width = 0.008
+outline_color = [0.03, 0.025, 0.04]
+outline_width = 2.0
+highlight_color = [0.30, 0.31, 0.34]
+highlight_size = 0.16
+normal_strength = 0.9
+[entities.skinned]
+clip = 0
+looping = true
+speed = 1.0
+time = 0.0
+
+[[entities]]
+name = 'ToolBowDrawn'
+parent = 0
+position = [0,0.003827193,0]
+scale = [0.964695470,0.964695470,0.964695470]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/vendor/quaternius/OathmereAdultModular.gltf'
+index = 58
+[entities.material]
+base_color = [1, 1, 1, 1]
+albedo = 'project://assets/vendor/quaternius/G_iron.png'
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+[entities.material.anime]
+role = 'cloth'
+shade_color = [0.46, 0.48, 0.66]
+shade_threshold = 0.08
+shade_softness = 0.16
+terminator_color = [0.24, 0.05, 0.03]
+rim_color = [0.16, 0.18, 0.24]
+rim_width = 0.008
+outline_color = [0.03, 0.025, 0.04]
+outline_width = 2.0
+highlight_color = [0.30, 0.31, 0.34]
+highlight_size = 0.16
+normal_strength = 0.9
+[entities.skinned]
+clip = 0
+looping = true
+speed = 1.0
+time = 0.0
+
+[[entities]]
+name = 'MalePlateBody'
+parent = 0
+position = [0,0.003827193,0]
+scale = [0.964695470,0.964695470,0.964695470]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/vendor/quaternius/OathmereAdultModular.gltf'
+index = 59
+[entities.material]
+base_color = [1, 1, 1, 1]
+albedo = 'project://assets/vendor/quaternius/G_iron.png'
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+[entities.material.anime]
+role = 'cloth'
+shade_color = [0.46, 0.48, 0.66]
+shade_threshold = 0.08
+shade_softness = 0.16
+terminator_color = [0.24, 0.05, 0.03]
+rim_color = [0.16, 0.18, 0.24]
+rim_width = 0.008
+outline_color = [0.03, 0.025, 0.04]
+outline_width = 2.0
+highlight_color = [0.30, 0.31, 0.34]
+highlight_size = 0.16
+normal_strength = 0.9
+[entities.skinned]
+clip = 0
+looping = true
+speed = 1.0
+time = 0.0
+
+[[entities]]
+name = 'MalePlateLegs'
+parent = 0
+position = [0,0.003827193,0]
+scale = [0.964695470,0.964695470,0.964695470]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/vendor/quaternius/OathmereAdultModular.gltf'
+index = 60
+[entities.material]
+base_color = [1, 1, 1, 1]
+albedo = 'project://assets/vendor/quaternius/G_iron.png'
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+[entities.material.anime]
+role = 'cloth'
+shade_color = [0.46, 0.48, 0.66]
+shade_threshold = 0.08
+shade_softness = 0.16
+terminator_color = [0.24, 0.05, 0.03]
+rim_color = [0.16, 0.18, 0.24]
+rim_width = 0.008
+outline_color = [0.03, 0.025, 0.04]
+outline_width = 2.0
+highlight_color = [0.30, 0.31, 0.34]
+highlight_size = 0.16
+normal_strength = 0.9
+[entities.skinned]
+clip = 0
+looping = true
+speed = 1.0
+time = 0.0
+
+[[entities]]
+name = 'MalePlateFeet'
+parent = 0
+position = [0,0.003827193,0]
+scale = [0.964695470,0.964695470,0.964695470]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/vendor/quaternius/OathmereAdultModular.gltf'
+index = 61
+[entities.material]
+base_color = [1, 1, 1, 1]
+albedo = 'project://assets/vendor/quaternius/G_iron.png'
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+[entities.material.anime]
+role = 'cloth'
+shade_color = [0.46, 0.48, 0.66]
+shade_threshold = 0.08
+shade_softness = 0.16
+terminator_color = [0.24, 0.05, 0.03]
+rim_color = [0.16, 0.18, 0.24]
+rim_width = 0.008
+outline_color = [0.03, 0.025, 0.04]
+outline_width = 2.0
+highlight_color = [0.30, 0.31, 0.34]
+highlight_size = 0.16
+normal_strength = 0.9
+[entities.skinned]
+clip = 0
+looping = true
+speed = 1.0
+time = 0.0
+
+[[entities]]
+name = 'MalePlateHands'
+parent = 0
+position = [0,0.003827193,0]
+scale = [0.964695470,0.964695470,0.964695470]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/vendor/quaternius/OathmereAdultModular.gltf'
+index = 62
+[entities.material]
+base_color = [1, 1, 1, 1]
+albedo = 'project://assets/vendor/quaternius/G_iron.png'
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+[entities.material.anime]
+role = 'cloth'
+shade_color = [0.46, 0.48, 0.66]
+shade_threshold = 0.08
+shade_softness = 0.16
+terminator_color = [0.24, 0.05, 0.03]
+rim_color = [0.16, 0.18, 0.24]
+rim_width = 0.008
+outline_color = [0.03, 0.025, 0.04]
+outline_width = 2.0
+highlight_color = [0.30, 0.31, 0.34]
+highlight_size = 0.16
+normal_strength = 0.9
+[entities.skinned]
+clip = 0
+looping = true
+speed = 1.0
+time = 0.0
+
+[[entities]]
+name = 'MalePlateHead'
+parent = 0
+position = [0,0.003827193,0]
+scale = [0.964695470,0.964695470,0.964695470]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/vendor/quaternius/OathmereAdultModular.gltf'
+index = 63
+[entities.material]
+base_color = [1, 1, 1, 1]
+albedo = 'project://assets/vendor/quaternius/G_iron.png'
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+[entities.material.anime]
+role = 'cloth'
+shade_color = [0.46, 0.48, 0.66]
+shade_threshold = 0.08
+shade_softness = 0.16
+terminator_color = [0.24, 0.05, 0.03]
+rim_color = [0.16, 0.18, 0.24]
+rim_width = 0.008
+outline_color = [0.03, 0.025, 0.04]
+outline_width = 2.0
+highlight_color = [0.30, 0.31, 0.34]
+highlight_size = 0.16
+normal_strength = 0.9
+[entities.skinned]
+clip = 0
+looping = true
+speed = 1.0
+time = 0.0
+
+[[entities]]
+name = 'MalePlateShirt'
+parent = 0
+position = [0,0.003827193,0]
+scale = [0.964695470,0.964695470,0.964695470]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/vendor/quaternius/OathmereAdultModular.gltf'
+index = 64
+[entities.material]
+base_color = [1, 1, 1, 1]
+albedo = 'project://assets/vendor/quaternius/Q_a43635628d95.png'
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+[entities.material.anime]
+role = 'cloth'
+shade_color = [0.42, 0.42, 0.6]
+shade_threshold = 0.08
+shade_softness = 0.16
+terminator_color = [0.24, 0.05, 0.03]
+rim_color = [0.16, 0.18, 0.24]
+rim_width = 0.008
+outline_color = [0.03, 0.025, 0.04]
+outline_width = 2.0
+highlight_color = [0.0, 0.0, 0.0]
+highlight_size = 0.3
+normal_strength = 0.9
+[entities.skinned]
+clip = 0
+looping = true
+speed = 1.0
+time = 0.0
+
+[[entities]]
+name = 'MaleLeatherGloves'
+parent = 0
+position = [0,0.003827193,0]
+scale = [0.964695470,0.964695470,0.964695470]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/vendor/quaternius/OathmereAdultModular.gltf'
+index = 65
+[entities.material]
+base_color = [1, 1, 1, 1]
+albedo = 'project://assets/vendor/quaternius/G_iron.png'
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+[entities.material.anime]
+role = 'cloth'
+shade_color = [0.46, 0.48, 0.66]
+shade_threshold = 0.08
+shade_softness = 0.16
+terminator_color = [0.24, 0.05, 0.03]
+rim_color = [0.16, 0.18, 0.24]
+rim_width = 0.008
+outline_color = [0.03, 0.025, 0.04]
+outline_width = 2.0
+highlight_color = [0.30, 0.31, 0.34]
+highlight_size = 0.16
+normal_strength = 0.9
+[entities.skinned]
+clip = 0
+looping = true
+speed = 1.0
+time = 0.0
+
+[[entities]]
+name = 'FemalePlateBody'
+parent = 0
+position = [0,0.003827193,0]
+scale = [0.964695470,0.964695470,0.964695470]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/vendor/quaternius/OathmereAdultModular.gltf'
+index = 66
+[entities.material]
+base_color = [1, 1, 1, 1]
+albedo = 'project://assets/vendor/quaternius/G_iron.png'
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+[entities.material.anime]
+role = 'cloth'
+shade_color = [0.46, 0.48, 0.66]
+shade_threshold = 0.08
+shade_softness = 0.16
+terminator_color = [0.24, 0.05, 0.03]
+rim_color = [0.16, 0.18, 0.24]
+rim_width = 0.008
+outline_color = [0.03, 0.025, 0.04]
+outline_width = 2.0
+highlight_color = [0.30, 0.31, 0.34]
+highlight_size = 0.16
+normal_strength = 0.9
+[entities.skinned]
+clip = 0
+looping = true
+speed = 1.0
+time = 0.0
+
+[[entities]]
+name = 'FemalePlateLegs'
+parent = 0
+position = [0,0.003827193,0]
+scale = [0.964695470,0.964695470,0.964695470]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/vendor/quaternius/OathmereAdultModular.gltf'
+index = 67
+[entities.material]
+base_color = [1, 1, 1, 1]
+albedo = 'project://assets/vendor/quaternius/G_iron.png'
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+[entities.material.anime]
+role = 'cloth'
+shade_color = [0.46, 0.48, 0.66]
+shade_threshold = 0.08
+shade_softness = 0.16
+terminator_color = [0.24, 0.05, 0.03]
+rim_color = [0.16, 0.18, 0.24]
+rim_width = 0.008
+outline_color = [0.03, 0.025, 0.04]
+outline_width = 2.0
+highlight_color = [0.30, 0.31, 0.34]
+highlight_size = 0.16
+normal_strength = 0.9
+[entities.skinned]
+clip = 0
+looping = true
+speed = 1.0
+time = 0.0
+
+[[entities]]
+name = 'FemalePlateFeet'
+parent = 0
+position = [0,0.003827193,0]
+scale = [0.964695470,0.964695470,0.964695470]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/vendor/quaternius/OathmereAdultModular.gltf'
+index = 68
+[entities.material]
+base_color = [1, 1, 1, 1]
+albedo = 'project://assets/vendor/quaternius/G_iron.png'
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+[entities.material.anime]
+role = 'cloth'
+shade_color = [0.46, 0.48, 0.66]
+shade_threshold = 0.08
+shade_softness = 0.16
+terminator_color = [0.24, 0.05, 0.03]
+rim_color = [0.16, 0.18, 0.24]
+rim_width = 0.008
+outline_color = [0.03, 0.025, 0.04]
+outline_width = 2.0
+highlight_color = [0.30, 0.31, 0.34]
+highlight_size = 0.16
+normal_strength = 0.9
+[entities.skinned]
+clip = 0
+looping = true
+speed = 1.0
+time = 0.0
+
+[[entities]]
+name = 'FemalePlateHands'
+parent = 0
+position = [0,0.003827193,0]
+scale = [0.964695470,0.964695470,0.964695470]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/vendor/quaternius/OathmereAdultModular.gltf'
+index = 69
+[entities.material]
+base_color = [1, 1, 1, 1]
+albedo = 'project://assets/vendor/quaternius/G_iron.png'
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+[entities.material.anime]
+role = 'cloth'
+shade_color = [0.46, 0.48, 0.66]
+shade_threshold = 0.08
+shade_softness = 0.16
+terminator_color = [0.24, 0.05, 0.03]
+rim_color = [0.16, 0.18, 0.24]
+rim_width = 0.008
+outline_color = [0.03, 0.025, 0.04]
+outline_width = 2.0
+highlight_color = [0.30, 0.31, 0.34]
+highlight_size = 0.16
+normal_strength = 0.9
+[entities.skinned]
+clip = 0
+looping = true
+speed = 1.0
+time = 0.0
+
+[[entities]]
+name = 'FemalePlateHead'
+parent = 0
+position = [0,0.003827193,0]
+scale = [0.964695470,0.964695470,0.964695470]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/vendor/quaternius/OathmereAdultModular.gltf'
+index = 70
+[entities.material]
+base_color = [1, 1, 1, 1]
+albedo = 'project://assets/vendor/quaternius/G_iron.png'
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+[entities.material.anime]
+role = 'cloth'
+shade_color = [0.46, 0.48, 0.66]
+shade_threshold = 0.08
+shade_softness = 0.16
+terminator_color = [0.24, 0.05, 0.03]
+rim_color = [0.16, 0.18, 0.24]
+rim_width = 0.008
+outline_color = [0.03, 0.025, 0.04]
+outline_width = 2.0
+highlight_color = [0.30, 0.31, 0.34]
+highlight_size = 0.16
+normal_strength = 0.9
+[entities.skinned]
+clip = 0
+looping = true
+speed = 1.0
+time = 0.0
+
+[[entities]]
+name = 'FemalePlateShirt'
+parent = 0
+position = [0,0.003827193,0]
+scale = [0.964695470,0.964695470,0.964695470]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/vendor/quaternius/OathmereAdultModular.gltf'
+index = 71
+[entities.material]
+base_color = [1, 1, 1, 1]
+albedo = 'project://assets/vendor/quaternius/Q_a43635628d95.png'
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+[entities.material.anime]
+role = 'cloth'
+shade_color = [0.42, 0.42, 0.6]
+shade_threshold = 0.08
+shade_softness = 0.16
+terminator_color = [0.24, 0.05, 0.03]
+rim_color = [0.16, 0.18, 0.24]
+rim_width = 0.008
+outline_color = [0.03, 0.025, 0.04]
+outline_width = 2.0
+highlight_color = [0.0, 0.0, 0.0]
+highlight_size = 0.3
+normal_strength = 0.9
+[entities.skinned]
+clip = 0
+looping = true
+speed = 1.0
+time = 0.0
+
+[[entities]]
+name = 'FemaleLeatherGloves'
+parent = 0
+position = [0,0.003827193,0]
+scale = [0.964695470,0.964695470,0.964695470]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/vendor/quaternius/OathmereAdultModular.gltf'
+index = 72
+[entities.material]
+base_color = [1, 1, 1, 1]
+albedo = 'project://assets/vendor/quaternius/G_iron.png'
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+[entities.material.anime]
+role = 'cloth'
+shade_color = [0.46, 0.48, 0.66]
+shade_threshold = 0.08
+shade_softness = 0.16
+terminator_color = [0.24, 0.05, 0.03]
+rim_color = [0.16, 0.18, 0.24]
+rim_width = 0.008
+outline_color = [0.03, 0.025, 0.04]
+outline_width = 2.0
+highlight_color = [0.30, 0.31, 0.34]
+highlight_size = 0.16
+normal_strength = 0.9
+[entities.skinned]
+clip = 0
+looping = true
+speed = 1.0
+time = 0.0
+
+[[entities]]
+name = 'Shield'
+parent = 0
+position = [0,0.003827193,0]
+scale = [0.964695470,0.964695470,0.964695470]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/vendor/quaternius/OathmereAdultModular.gltf'
+index = 73
+[entities.material]
+base_color = [1, 1, 1, 1]
+albedo = 'project://assets/vendor/quaternius/G_iron.png'
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+[entities.material.anime]
+role = 'cloth'
+shade_color = [0.46, 0.48, 0.66]
+shade_threshold = 0.08
+shade_softness = 0.16
+terminator_color = [0.24, 0.05, 0.03]
+rim_color = [0.16, 0.18, 0.24]
+rim_width = 0.008
+outline_color = [0.03, 0.025, 0.04]
+outline_width = 2.0
+highlight_color = [0.30, 0.31, 0.34]
+highlight_size = 0.16
+normal_strength = 0.9
+[entities.skinned]
+clip = 0
+looping = true
+speed = 1.0
+time = 0.0
+
+[[entities]]
+name = 'Ward'
+parent = 0
+position = [0,0.003827193,0]
+scale = [0.964695470,0.964695470,0.964695470]
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/vendor/quaternius/OathmereAdultModular.gltf'
+index = 74
+[entities.material]
+base_color = [1, 1, 1, 1]
+albedo = 'project://assets/vendor/quaternius/G_iron.png'
+roughness = 0.88
+metallic = 0
+receive_shadows = true
+[entities.material.anime]
+role = 'cloth'
+shade_color = [0.46, 0.48, 0.66]
+shade_threshold = 0.08
+shade_softness = 0.16
+terminator_color = [0.24, 0.05, 0.03]
+rim_color = [0.16, 0.18, 0.24]
+rim_width = 0.008
+outline_color = [0.03, 0.025, 0.04]
+outline_width = 2.0
+highlight_color = [0.30, 0.31, 0.34]
+highlight_size = 0.16
+normal_strength = 0.9
 [entities.skinned]
 clip = 0
 looping = true

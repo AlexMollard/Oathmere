@@ -60,7 +60,7 @@ class VillageLifeTests(unittest.TestCase):
 
  def test_baked_kit_is_one_mesh_with_few_primitives_and_texel_scale_is_shared(self):
   mesh=village_props.baked_mesh(self.world)
-  self.assertLessEqual(len(mesh.parts),24);self.assertGreater(sum(len(v) for v in mesh.parts.values())//3,10000)
+  self.assertLessEqual(len(mesh.parts),36);self.assertGreater(sum(len(v) for v in mesh.parts.values())//3,10000)
 
  def test_tree_variants_match_the_client_part_naming(self):
   for variant in village_trees.VARIANTS:

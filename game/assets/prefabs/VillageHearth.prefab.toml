@@ -1,0 +1,125 @@
+[scene]
+version = 16
+kind = '3d'
+features = ['meshes_3d','lighting_3d']
+[[entities]]
+name = 'VillageHearth'
+position = [0,0,0]
+
+[[entities]]
+name = 'VillageHearth stonework'
+position = [0,0,0]
+scale = [1,1,1]
+parent = 0
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/VillageHearth.gltf'
+index = 0
+[entities.material]
+base_color = [0.72,0.7,0.7,1]
+roughness = 1
+metallic = 0
+albedo = 'project://assets/village/masonry.png'
+normal = 'project://assets/village/masonry_normal.png'
+metallic_roughness = 'project://assets/village/masonry_orm.png'
+vertex_color = true
+
+[[entities]]
+name = 'VillageHearth crow'
+position = [0,0,0]
+scale = [1,1,1]
+parent = 0
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/VillageHearth.gltf'
+index = 1
+[entities.material]
+base_color = [0.012,0.012,0.016,1]
+roughness = 0.93
+metallic = 0
+vertex_color = true
+
+[[entities]]
+name = 'VillageHearth barkwood'
+position = [0,0,0]
+scale = [1,1,1]
+parent = 0
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/VillageHearth.gltf'
+index = 2
+[entities.material]
+base_color = [0.86,0.8,0.74,1]
+roughness = 1
+metallic = 0
+albedo = 'project://assets/village/bark.png'
+normal = 'project://assets/village/bark_normal.png'
+metallic_roughness = 'project://assets/village/bark_orm.png'
+vertex_color = true
+
+[[entities]]
+name = 'VillageHearth flame'
+position = [0,0,0]
+scale = [1,1,1]
+parent = 0
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/VillageHearth.gltf'
+index = 3
+[entities.material]
+base_color = [1.0,0.55,0.2,1]
+roughness = 0.93
+metallic = 0
+vertex_color = true
+emissive = [5.0, 1.7, 0.3]
+
+[[entities]]
+name = 'VillageHearth blackiron'
+position = [0,0,0]
+scale = [1,1,1]
+parent = 0
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/VillageHearth.gltf'
+index = 4
+[entities.material]
+base_color = [0.34,0.34,0.38,1]
+roughness = 1
+metallic = 0
+albedo = 'project://assets/village/iron.png'
+normal = 'project://assets/village/iron_normal.png'
+metallic_roughness = 'project://assets/village/iron_orm.png'
+vertex_color = true
+
+[[entities]]
+name = 'VillageHearth silt'
+position = [0,0,0]
+scale = [1,1,1]
+parent = 0
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/VillageHearth.gltf'
+index = 5
+[entities.material]
+base_color = [0.55,0.5,0.46,1]
+roughness = 1
+metallic = 0
+albedo = 'project://assets/village/mud.png'
+normal = 'project://assets/village/mud_normal.png'
+metallic_roughness = 'project://assets/village/mud_orm.png'
+vertex_color = true
+
+[[entities]]
+name = 'VillageHearth fishskin'
+position = [0,0,0]
+scale = [1,1,1]
+parent = 0
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/VillageHearth.gltf'
+index = 6
+[entities.material]
+base_color = [0.3,0.38,0.38,1]
+roughness = 0.93
+metallic = 0
+vertex_color = true

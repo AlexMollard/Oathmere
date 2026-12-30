@@ -16,7 +16,9 @@ class WorkshopDispatchTests(unittest.TestCase):
   fixture=(ROOT/'tools/tests/fixtures/WorkshopCutawayHarness.cs').read_text()
   occupancy=method(houses,'private void UpdateHouses(float deltaTime,float simulationDeltaTime)')
   occupancy=occupancy[occupancy.index('{')+1:occupancy.index('\t\tResidentMovingCount=')]
+  foes=(ROOT/'game/scripts/OathmereFoes.cs').read_text(encoding='utf-8')
   replacements={
+   'FOES':'\n'.join(next(line for line in foes.splitlines() if start in line) for start in ('Vector3 BeastBody=','List<Foe> foes=','private bool EnemyAlive('))+'\n'+method(foes,'private bool TryFoe(')+'\n'+method(foes,'private bool DescribeFoe(')+'\n'+'\n'.join(next(line for line in client.splitlines() if start in line) for start in ('static string GatherVerb(','static string SpentText(')),
    'HOUSE_TYPES':method(houses,'private sealed class HouseWall')+'\n'+method(houses,'private sealed class VillageHouse'),
    'HOUSE_CONSTANTS':next(line for line in houses.splitlines() if 'const float RoofHysteresis' in line),
    'DISCOVER':method(houses,'private static void DiscoverHouseRoof'),
@@ -31,7 +33,7 @@ class WorkshopDispatchTests(unittest.TestCase):
   for key,value in replacements.items():fixture=fixture.replace('/* '+key+' */',value)
   self.assertIn('UpdateCamera(deltaTime);\n\t\tUpdateHouseCutaways();\n\t\tUpdateCanopies',client)
   with tempfile.TemporaryDirectory(prefix='workshop-dispatch-',dir=ROOT/'.temp') as directory:
-   folder=Path(directory);(folder/'Program.cs').write_text(fixture)
+   folder=Path(directory);(folder/'Program.cs').write_text('using System.Diagnostics.CodeAnalysis;\n'+fixture,encoding='utf-8')
    links=''.join(f'<Compile Include="{(ROOT/path).as_posix()}" />' for path in ('game/scripts/PerspectiveCameraMath.cs','game/scripts/WorldInteractionMath.cs','game/scripts/OathmereWorldPicking.cs'))
    (folder/'Workshop.csproj').write_text('<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable><NoWarn>CS0649;CS0414</NoWarn></PropertyGroup><ItemGroup>'+links+'</ItemGroup></Project>')
    result=subprocess.run(['dotnet','run','--project',str(folder/'Workshop.csproj')],capture_output=True,text=True,timeout=120)

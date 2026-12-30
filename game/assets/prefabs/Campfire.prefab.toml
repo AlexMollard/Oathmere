@@ -1,0 +1,117 @@
+[scene]
+version = 16
+kind = '3d'
+features = ['meshes_3d','lighting_3d']
+[[entities]]
+name = 'Campfire'
+position = [0,0,0]
+
+[[entities]]
+name = 'Campfire crow'
+position = [0,0,0]
+scale = [1,1,1]
+parent = 0
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/Campfire.gltf'
+index = 0
+[entities.material]
+base_color = [0.012,0.012,0.016,1]
+roughness = 0.93
+metallic = 0
+vertex_color = true
+
+[[entities]]
+name = 'Campfire barkwood'
+position = [0,0,0]
+scale = [1,1,1]
+parent = 0
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/Campfire.gltf'
+index = 1
+[entities.material]
+base_color = [0.86,0.8,0.74,1]
+roughness = 1
+metallic = 0
+albedo = 'project://assets/village/bark.png'
+normal = 'project://assets/village/bark_normal.png'
+metallic_roughness = 'project://assets/village/bark_orm.png'
+vertex_color = true
+
+[[entities]]
+name = 'Campfire flame'
+position = [0,0,0]
+scale = [1,1,1]
+parent = 0
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/Campfire.gltf'
+index = 2
+[entities.material]
+base_color = [1.0,0.55,0.2,1]
+roughness = 0.93
+metallic = 0
+vertex_color = true
+emissive = [5.0, 1.7, 0.3]
+
+[[entities]]
+name = 'Campfire flame'
+position = [0, 0.16, 0]
+scale = [1,1,1]
+parent = 0
+[entities.particles]
+space = 'billboard_3d'
+emit_shape = 'box'
+blend_mode = 'additive'
+texture = 'project://assets/vfx/ember.png'
+emitting = true
+emit_on_start = false
+burst_count = 0
+start_color = [1.0,0.46,0.12,0.62]
+end_color = [0.85,0.10,0.02,0.0]
+rate = 26.0
+max_particles = 32
+lifetime_min = 0.35
+lifetime_max = 0.75
+velocity = [0, 0.75, 0]
+velocity_jitter = [0.1, 0.2, 0.1]
+spawn_jitter = [0.12, 0.04, 0.12]
+start_size = 0.34
+end_size = 0.06
+
+[[entities]]
+name = 'Campfire sparks'
+position = [0, 0.3, 0]
+scale = [1,1,1]
+parent = 0
+[entities.particles]
+space = 'billboard_3d'
+emit_shape = 'box'
+blend_mode = 'additive'
+texture = 'project://assets/vfx/ember.png'
+emitting = true
+emit_on_start = false
+burst_count = 0
+start_color = [1.0,0.62,0.22,1.0]
+end_color = [1.0,0.25,0.05,0.0]
+rate = 5.0
+max_particles = 12
+lifetime_min = 0.7
+lifetime_max = 1.6
+velocity = [0, 1.1, 0]
+velocity_jitter = [0.35, 0.35, 0.35]
+spawn_jitter = [0.1, 0.05, 0.1]
+start_size = 0.035
+end_size = 0.01
+
+[[entities]]
+name = 'Campfire light'
+position = [0, 0.62, 0]
+scale = [1,1,1]
+parent = 0
+[entities.point_light]
+color = [1.0, 0.5, 0.19]
+intensity = 4.2
+radius = 5.2
+shadow = false

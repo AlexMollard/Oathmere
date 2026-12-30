@@ -1,0 +1,25 @@
+[scene]
+version = 16
+kind = '3d'
+features = ['meshes_3d','lighting_3d']
+[[entities]]
+name = 'CoalRock'
+position = [0,0,0]
+
+[[entities]]
+name = 'CoalRock mossrock'
+position = [0,0,0]
+scale = [1,1,1]
+parent = 0
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/CoalRock.gltf'
+index = 0
+[entities.material]
+base_color = [0.7,0.72,0.66,1]
+roughness = 1
+metallic = 0
+albedo = 'project://assets/village/rock.png'
+normal = 'project://assets/village/rock_normal.png'
+metallic_roughness = 'project://assets/village/rock_orm.png'
+vertex_color = true

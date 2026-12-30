@@ -17,10 +17,12 @@ kind = 'model'
 path = 'project://assets/models/WillowmereHouse313Structure.gltf'
 index = 0
 [entities.material]
-base_color = [0.86,0.77,0.64,1]
-roughness = 0.93
+base_color = [0.74,0.64,0.54,1]
+roughness = 1
 metallic = 0
-albedo = 'project://assets/vendor/polyhaven/weathered_brown_planks.png'
+albedo = 'project://assets/village/boards.png'
+normal = 'project://assets/village/boards_normal.png'
+metallic_roughness = 'project://assets/village/boards_orm.png'
 
 [[entities]]
 name = 'Structure_plaster'
@@ -33,10 +35,12 @@ kind = 'model'
 path = 'project://assets/models/WillowmereHouse313Structure.gltf'
 index = 1
 [entities.material]
-base_color = [0.88,0.9,0.85,1]
-roughness = 0.93
+base_color = [0.78,0.73,0.64,1]
+roughness = 1
 metallic = 0
-albedo = 'project://assets/vendor/polyhaven/rough_plaster_03.png'
+albedo = 'project://assets/village/plaster.png'
+normal = 'project://assets/village/plaster_normal.png'
+metallic_roughness = 'project://assets/village/plaster_orm.png'
 
 [[entities]]
 name = 'Structure_stonedark'
@@ -49,10 +53,12 @@ kind = 'model'
 path = 'project://assets/models/WillowmereHouse313Structure.gltf'
 index = 2
 [entities.material]
-base_color = [0.53,0.59,0.57,1]
-roughness = 0.93
+base_color = [0.46,0.46,0.48,1]
+roughness = 1
 metallic = 0
-albedo = 'project://assets/vendor/polyhaven/medieval_blocks_03.png'
+albedo = 'project://assets/village/masonry.png'
+normal = 'project://assets/village/masonry_normal.png'
+metallic_roughness = 'project://assets/village/masonry_orm.png'
 
 [[entities]]
 name = 'Structure_wood'
@@ -65,10 +71,12 @@ kind = 'model'
 path = 'project://assets/models/WillowmereHouse313Structure.gltf'
 index = 3
 [entities.material]
-base_color = [0.58,0.52,0.43,1]
-roughness = 0.93
+base_color = [0.58,0.5,0.43,1]
+roughness = 1
 metallic = 0
-albedo = 'project://assets/vendor/polyhaven/weathered_brown_planks.png'
+albedo = 'project://assets/village/timber.png'
+normal = 'project://assets/village/timber_normal.png'
+metallic_roughness = 'project://assets/village/timber_orm.png'
 
 [[entities]]
 name = 'Structure_iron'
@@ -81,9 +89,12 @@ kind = 'model'
 path = 'project://assets/models/WillowmereHouse313Structure.gltf'
 index = 4
 [entities.material]
-base_color = [0.22,0.24,0.23,1]
-roughness = 0.93
+base_color = [0.8,0.82,0.88,1]
+roughness = 1
 metallic = 0
+albedo = 'project://assets/village/iron.png'
+normal = 'project://assets/village/iron_normal.png'
+metallic_roughness = 'project://assets/village/iron_orm.png'
 
 [[entities]]
 name = 'Structure_ember'
@@ -127,9 +138,12 @@ kind = 'model'
 path = 'project://assets/models/WillowmereHouse313Structure.gltf'
 index = 7
 [entities.material]
-base_color = [0.9,0.84,0.67,1]
-roughness = 0.93
+base_color = [1,0.95,0.8,1]
+roughness = 1
 metallic = 0
+albedo = 'project://assets/village/plaster.png'
+normal = 'project://assets/village/plaster_normal.png'
+metallic_roughness = 'project://assets/village/plaster_orm.png'
 
 [[entities]]
 name = 'Structure_blue'
@@ -142,12 +156,15 @@ kind = 'model'
 path = 'project://assets/models/WillowmereHouse313Structure.gltf'
 index = 8
 [entities.material]
-base_color = [0.24,0.35,0.44,1]
-roughness = 0.93
+base_color = [0.3,0.42,0.56,1]
+roughness = 1
 metallic = 0
+albedo = 'project://assets/village/plaster.png'
+normal = 'project://assets/village/plaster_normal.png'
+metallic_roughness = 'project://assets/village/plaster_orm.png'
 
 [[entities]]
-name = 'Roof_plaster'
+name = 'Roof_shake'
 position = [0,0,0]
 scale = [1,1,1]
 parent = 0
@@ -157,13 +174,16 @@ kind = 'model'
 path = 'project://assets/models/WillowmereHouse313Roof.gltf'
 index = 0
 [entities.material]
-base_color = [0.88,0.9,0.85,1]
-roughness = 0.93
+base_color = [0.74,0.74,0.84,1]
+roughness = 1
 metallic = 0
-albedo = 'project://assets/vendor/polyhaven/rough_plaster_03.png'
+albedo = 'project://assets/village/timber.png'
+normal = 'project://assets/village/timber_normal.png'
+metallic_roughness = 'project://assets/village/timber_orm.png'
+vertex_color = true
 
 [[entities]]
-name = 'Roof_roofdark'
+name = 'Roof_planking'
 position = [0,0,0]
 scale = [1,1,1]
 parent = 0
@@ -173,13 +193,16 @@ kind = 'model'
 path = 'project://assets/models/WillowmereHouse313Roof.gltf'
 index = 1
 [entities.material]
-base_color = [0.3,0.37,0.44,1]
-roughness = 0.93
+base_color = [0.62,0.53,0.46,1]
+roughness = 1
 metallic = 0
-albedo = 'project://assets/vendor/polyhaven/roof_09.jpg'
+albedo = 'project://assets/village/boards.png'
+normal = 'project://assets/village/boards_normal.png'
+metallic_roughness = 'project://assets/village/boards_orm.png'
+vertex_color = true
 
 [[entities]]
-name = 'Roof_rooflight'
+name = 'Roof_oak'
 position = [0,0,0]
 scale = [1,1,1]
 parent = 0
@@ -189,13 +212,16 @@ kind = 'model'
 path = 'project://assets/models/WillowmereHouse313Roof.gltf'
 index = 2
 [entities.material]
-base_color = [0.55,0.62,0.68,1]
-roughness = 0.93
+base_color = [0.5,0.42,0.36,1]
+roughness = 1
 metallic = 0
-albedo = 'project://assets/vendor/polyhaven/roof_09.jpg'
+albedo = 'project://assets/village/timber.png'
+normal = 'project://assets/village/timber_normal.png'
+metallic_roughness = 'project://assets/village/timber_orm.png'
+vertex_color = true
 
 [[entities]]
-name = 'Roof_roof'
+name = 'Roof_limewash'
 position = [0,0,0]
 scale = [1,1,1]
 parent = 0
@@ -205,7 +231,215 @@ kind = 'model'
 path = 'project://assets/models/WillowmereHouse313Roof.gltf'
 index = 3
 [entities.material]
-base_color = [0.44,0.51,0.59,1]
+base_color = [0.74,0.69,0.6,1]
+roughness = 1
+metallic = 0
+albedo = 'project://assets/village/plaster.png'
+normal = 'project://assets/village/plaster_normal.png'
+metallic_roughness = 'project://assets/village/plaster_orm.png'
+vertex_color = true
+
+[[entities]]
+name = 'Roof_glowpane'
+position = [0,0,0]
+scale = [1,1,1]
+parent = 0
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/WillowmereHouse313Roof.gltf'
+index = 4
+[entities.material]
+base_color = [0.3,0.22,0.15,1]
 roughness = 0.93
 metallic = 0
-albedo = 'project://assets/vendor/polyhaven/roof_09.jpg'
+albedo = 'project://assets/village/pane.png'
+vertex_color = true
+emissive = [5.5, 2.7, 0.95]
+emissive_tex = 'project://assets/village/pane.png'
+
+[[entities]]
+name = 'Roof_stonework'
+position = [0,0,0]
+scale = [1,1,1]
+parent = 0
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/WillowmereHouse313Roof.gltf'
+index = 5
+[entities.material]
+base_color = [0.72,0.7,0.7,1]
+roughness = 1
+metallic = 0
+albedo = 'project://assets/village/masonry.png'
+normal = 'project://assets/village/masonry_normal.png'
+metallic_roughness = 'project://assets/village/masonry_orm.png'
+vertex_color = true
+
+[[entities]]
+name = 'Roof_blackiron'
+position = [0,0,0]
+scale = [1,1,1]
+parent = 0
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/WillowmereHouse313Roof.gltf'
+index = 6
+[entities.material]
+base_color = [0.34,0.34,0.38,1]
+roughness = 1
+metallic = 0
+albedo = 'project://assets/village/iron.png'
+normal = 'project://assets/village/iron_normal.png'
+metallic_roughness = 'project://assets/village/iron_orm.png'
+vertex_color = true
+
+[[entities]]
+name = 'Structure_stonework'
+position = [0,0,0]
+scale = [1,1,1]
+parent = 0
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/WillowmereHouse313StructureTrim.gltf'
+index = 0
+[entities.material]
+base_color = [0.72,0.7,0.7,1]
+roughness = 1
+metallic = 0
+albedo = 'project://assets/village/masonry.png'
+normal = 'project://assets/village/masonry_normal.png'
+metallic_roughness = 'project://assets/village/masonry_orm.png'
+vertex_color = true
+
+[[entities]]
+name = 'Structure_oak'
+position = [0,0,0]
+scale = [1,1,1]
+parent = 0
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/WillowmereHouse313StructureTrim.gltf'
+index = 1
+[entities.material]
+base_color = [0.5,0.42,0.36,1]
+roughness = 1
+metallic = 0
+albedo = 'project://assets/village/timber.png'
+normal = 'project://assets/village/timber_normal.png'
+metallic_roughness = 'project://assets/village/timber_orm.png'
+vertex_color = true
+
+[[entities]]
+name = 'Structure_glowpane'
+position = [0,0,0]
+scale = [1,1,1]
+parent = 0
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/WillowmereHouse313StructureTrim.gltf'
+index = 2
+[entities.material]
+base_color = [0.3,0.22,0.15,1]
+roughness = 0.93
+metallic = 0
+albedo = 'project://assets/village/pane.png'
+vertex_color = true
+emissive = [5.5, 2.7, 0.95]
+emissive_tex = 'project://assets/village/pane.png'
+
+[[entities]]
+name = 'Structure_planking'
+position = [0,0,0]
+scale = [1,1,1]
+parent = 0
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/WillowmereHouse313StructureTrim.gltf'
+index = 3
+[entities.material]
+base_color = [0.62,0.53,0.46,1]
+roughness = 1
+metallic = 0
+albedo = 'project://assets/village/boards.png'
+normal = 'project://assets/village/boards_normal.png'
+metallic_roughness = 'project://assets/village/boards_orm.png'
+vertex_color = true
+
+[[entities]]
+name = 'Structure_blackiron'
+position = [0,0,0]
+scale = [1,1,1]
+parent = 0
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/WillowmereHouse313StructureTrim.gltf'
+index = 4
+[entities.material]
+base_color = [0.34,0.34,0.38,1]
+roughness = 1
+metallic = 0
+albedo = 'project://assets/village/iron.png'
+normal = 'project://assets/village/iron_normal.png'
+metallic_roughness = 'project://assets/village/iron_orm.png'
+vertex_color = true
+
+[[entities]]
+name = 'Structure_tallow'
+position = [0,0,0]
+scale = [1,1,1]
+parent = 0
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/WillowmereHouse313StructureTrim.gltf'
+index = 5
+[entities.material]
+base_color = [0.7,0.6,0.42,1]
+roughness = 0.93
+metallic = 0
+vertex_color = true
+
+[[entities]]
+name = 'Structure_ivy'
+position = [0,0,0]
+scale = [1,1,1]
+parent = 0
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/WillowmereHouse313StructureTrim.gltf'
+index = 6
+[entities.material]
+base_color = [0.46,0.52,0.42,1]
+roughness = 0.93
+metallic = 0
+albedo = 'project://assets/village/leaves.png'
+vertex_color = true
+alpha_mask = true
+alpha_cutoff = 0.4
+foliage = true
+
+[[entities]]
+name = 'Structure_deadpane'
+position = [0,0,0]
+scale = [1,1,1]
+parent = 0
+mesh_renderer = true
+[entities.mesh]
+kind = 'model'
+path = 'project://assets/models/WillowmereHouse313StructureTrim.gltf'
+index = 7
+[entities.material]
+base_color = [0.1,0.12,0.15,1]
+roughness = 0.93
+metallic = 0
+albedo = 'project://assets/village/pane.png'
+vertex_color = true

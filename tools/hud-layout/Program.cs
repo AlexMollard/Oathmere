@@ -147,10 +147,10 @@ MinimapLayout ring=MinimapLayout.For(hud);mapTitle=Center(ring.Plate(0));
 minimap=new{box=Rect(ring.Box),center=new[]{ring.Center.X*scale,ring.Center.Y*scale},disc=ring.Disc*scale,ring=ring.Ring*scale,north=Center(ring.NorthStud),atlas=Center(ring.AtlasStud),run=Center(ring.RunButton),healthGem=Center(ring.HealthGem),title=Center(ring.Plate(0))};
 #endif
 #if EMBER_SKILLS
-object skillTileRects=Enumerable.Range(0,4).Select(i=>Rect(skills.SkillTile(i))).ToArray(),skillGuideRects=Enumerable.Range(0,SkillPanelLayout.BandLevels).Select(j=>Rect(skills.Tile(j))).ToArray();
+object skillTileRects=Enumerable.Range(0,SkillUiLogic.Ids.Length).Select(i=>Rect(skills.SkillTile(i))).ToArray(),skillGuideRects=Enumerable.Range(0,SkillPanelLayout.BandLevels).Select(j=>Rect(skills.Tile(j,SkillPanelLayout.BandLevels))).ToArray();
 float[] skillGuidePrevious=Center(skills.Band(0)),skillGuideNext=Center(skills.Band(1));
 object skillsPanels=new{detail=Rect(skills.Detail),list=skills.Inline ? null : Rect(skills.List),inline=skills.Inline,k=skills.K,spotlight=skills.Spotlight,close=Center(skills.Close),listClose=skills.Inline ? null : Center(skills.ListClose),
-	tiles=Enumerable.Range(0,4).Select(i=>Center(skills.SkillTile(i))).ToArray(),bands=Enumerable.Range(0,SkillPanelLayout.Bands).Select(b=>Center(skills.Band(b))).ToArray(),unlockTiles=Enumerable.Range(0,SkillPanelLayout.BandLevels).Select(j=>Center(skills.Tile(j))).ToArray(),
+	tiles=Enumerable.Range(0,SkillUiLogic.Ids.Length).Select(i=>Center(skills.SkillTile(i))).ToArray(),bands=Enumerable.Range(0,SkillPanelLayout.Bands).Select(b=>Center(skills.Band(b))).ToArray(),unlockTiles=Enumerable.Range(0,SkillPanelLayout.BandLevels).Select(j=>Center(skills.Tile(j,SkillPanelLayout.BandLevels))).ToArray(),
 	spot=skills.Spotlight ? Rect(skills.Spot) : null,selected=Rect(skills.Selected),grid=Rect(skills.Grid),ring=Rect(skills.Ring),bandStrip=Rect(skills.BandStrip)};
 #else
 object skillTileRects=Enumerable.Range(0,4).Select(i=>Rect(skills.Tile(i))).ToArray(),skillGuideRects=Enumerable.Range(0,skills.GuideRows).Select(i=>Rect(skills.Guide(i))).ToArray();

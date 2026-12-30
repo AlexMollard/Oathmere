@@ -7,7 +7,7 @@ name = 'VillageOak'
 position = [0,0,0]
 
 [[entities]]
-name = 'Trunk_wood'
+name = 'Trunk_barkwood'
 position = [0,0,0]
 scale = [1,1,1]
 parent = 0
@@ -17,13 +17,16 @@ kind = 'model'
 path = 'project://assets/models/VillageOak.gltf'
 index = 0
 [entities.material]
-base_color = [0.58,0.52,0.43,1]
-roughness = 0.93
+base_color = [0.86,0.8,0.74,1]
+roughness = 1
 metallic = 0
-albedo = 'project://assets/vendor/polyhaven/weathered_brown_planks.png'
+albedo = 'project://assets/village/bark.png'
+normal = 'project://assets/village/bark_normal.png'
+metallic_roughness = 'project://assets/village/bark_orm.png'
+vertex_color = true
 
 [[entities]]
-name = 'Canopy_leaflight'
+name = 'Canopy_leafgloom'
 position = [0,0,0]
 scale = [1,1,1]
 parent = 0
@@ -33,21 +36,11 @@ kind = 'model'
 path = 'project://assets/models/VillageOak.gltf'
 index = 1
 [entities.material]
-base_color = [0.29,0.4,0.18,1]
+base_color = [0.8,0.82,0.72,1]
 roughness = 0.93
 metallic = 0
-
-[[entities]]
-name = 'Canopy_leaf'
-position = [0,0,0]
-scale = [1,1,1]
-parent = 0
-mesh_renderer = true
-[entities.mesh]
-kind = 'model'
-path = 'project://assets/models/VillageOak.gltf'
-index = 2
-[entities.material]
-base_color = [0.19,0.3,0.13,1]
-roughness = 0.93
-metallic = 0
+albedo = 'project://assets/village/leaves.png'
+vertex_color = true
+alpha_mask = true
+alpha_cutoff = 0.4
+foliage = true

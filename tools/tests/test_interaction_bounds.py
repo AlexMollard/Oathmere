@@ -6,6 +6,8 @@ import unittest
 from tools import generate_art as art,interaction_bounds as bounds,house_interiors
 ROOT=Path(__file__).resolve().parents[2]
 
+EAVES=.26 # Leaning roofs and torn awnings may overhang the box a pointer has to hit.
+
 class InteractionBoundsChecks(unittest.TestCase):
  def test_crafting_proxy_vertical_bounds_match_serialized_mesh_without_footprint_changes(self):
   import struct
@@ -94,12 +96,15 @@ class InteractionBoundsChecks(unittest.TestCase):
     for iz in range(math.floor(z0/4),math.floor(z1/4)+1):bins[ix,iz].append((x0,x1,y0,y1,z0,z1,record['name']))
   missing=[]
   for color,vertices in mesh.parts.items():
+   if color in ('bank','silt','sedge'):continue # Shore earth and loose sedge answer as Ground, like grass.
    for v in vertices:
     x,y,z=v[:3]
     surface=art.triangulated_ground_height(x,z,world)
     if any(w['minX']<=x<=w['maxX'] and w['minZ']<=z<=w['maxZ'] for w in world['water']):surface=min(surface,-.075)
     if y<surface-1e-6:continue # Hidden foundations below opaque ground/water.
-    if not any(x0-1e-6<=x<=x1+1e-6 and y0-1e-6<=y<=y1+1e-6 and z0-1e-6<=z<=z1+1e-6 for x0,x1,y0,y1,z0,z1,_ in bins[math.floor(x/4),math.floor(z/4)]):
+    # Loose rim stones belong to the shore, which answers as Ground or water.
+    if color=='mossrock' and any(w['minX']-2.4<=x<=w['maxX']+2.4 and w['minZ']-2.4<=z<=w['maxZ']+2.4 for w in world['water']):continue
+    if not any(x0-EAVES<=x<=x1+EAVES and y0-1e-6<=y<=y1+EAVES and z0-EAVES<=z<=z1+EAVES for x0,x1,y0,y1,z0,z1,_ in bins[math.floor(x/4),math.floor(z/4)]):
      if len(missing)<12:missing.append((color,v[:3]))
   self.assertEqual(missing,[])
 

@@ -12,20 +12,20 @@
   "models": [
     {
       "model": "GreywatchBeacon.gltf",
-      "sha256": "93bc6c66522f497fc3af0633cd3cde26372414a3ccf747bf9c4f65c3d2618fd2",
-      "binarySha256": "68ab35192b40b018db9d861e99f362fffda1d183cc0586548b8a7787f50d3449",
+      "sha256": "2275ce1ce3ea6b7cd727f0b14fabf0fd1f98528d6d9c349fbbc9543593bc9dde",
+      "binarySha256": "389f8966dc4ec09db5a410a1ba386a1156d72f92690481609f9f4b97a595cf85",
       "triangles": 350
     },
     {
       "model": "WardenWestWard.gltf",
-      "sha256": "1adff4bfdb526d573cbf73b05c4a43f8e4a0c1bda344a32838be8d95b6996bfb",
-      "binarySha256": "93895aa5ec56e57f9fc3e1859c43c1aebbc2ca41f8ba74cf5a0145ec1504f356",
+      "sha256": "b4718f28e8ef3343062934b96b364cc429c3c4fde8a9bfe7193da1237ef8cbf6",
+      "binarySha256": "56520ff4a63a25e0ab674ba2c2d21cb0cf7d49157953b26ec424e58d4092d8a4",
       "triangles": 184
     },
     {
       "model": "WardenEastWard.gltf",
-      "sha256": "63033ab23812723a71198335be9919f62e8403114a11350955344e2e7637ee0f",
-      "binarySha256": "3e6c829986d84714bd5909aa5d12bab5e7281b4ea00b94c7e646fcda2ea4ee41",
+      "sha256": "41392a1d1d03e7df1a3c46264cfd445a4ecb6b919649f4394b596c654a0d007d",
+      "binarySha256": "eab627de589884891c8dc4e39163ae0a6ccc3f446fbc41fe81b8797989169019",
       "triangles": 184
     }
   ]

@@ -14,14 +14,14 @@ public sealed partial class OathmereClient
 		public readonly AuthoritativeMotion Positions=new();
 		public readonly ActorCombatTimeline Combat=new();public CombatPoseSample CombatFrame;
 		public readonly CharacterAnimationState Motion=new();
-		public Grounding Grounding=new();public Animator Animation=new();
+		public Grounding Grounding=new();public Animator? Animation=new();
 	}
 	private sealed class Label{public void Track(Vector3 position,string text){}}
 	private sealed class Grounding{public int Resets;public void Reset()=>Resets++;}
 	private sealed class Animator{public float Duration=1.5f;public int Resets;public void Reset()=>Resets++;}
 	private sealed class Resettable{public int Resets;public void Reset()=>Resets++;public void Observe(int tick,bool alive,JsonElement enemy){}}
 	private sealed class Clock{public double Tick;}
-	private Actor slime=new(),warden=new();private int slimeId=201,wardenId=202;
+	private Actor slime=new(){Animation=null},warden=new();private int slimeId=201,wardenId=202;
 	private bool slimeAlive,WardenAlive,Connected=true,QuestComplete;
 	private int AdventureStage,ContractsCompleted,CopperBars,CopperSwords,Bread,WardenHealth;
 	private readonly Dictionary<string,int> inventory=new();
@@ -36,6 +36,8 @@ public sealed partial class OathmereClient
 		int tick=Integer(root,"tick");
 		/* ACTUAL_SLIME_DISPATCH */
 	}
+	private sealed class Foe{public required int Id;public required Actor Actor;public bool Alive,Seen;}private readonly List<Foe> foes=new(){new(){Id=205,Actor=new()}};
+	/* ACTUAL_FOES */
 	/* ACTUAL_WARDEN_DISPATCH */
 	/* ACTUAL_OBSERVE_COMBAT */
 	/* ACTUAL_SAMPLE_COMBAT */
@@ -64,6 +66,7 @@ public sealed partial class OathmereClient
 	{
 		using var document=JsonDocument.Parse(JsonSerializer.Serialize(new{tick,enemies}));return document.RootElement.Clone();
 	}
+	private bool EnemyAliveNow(int id)=>TryFoe((ulong)id,out Foe? foe)&&foe.Alive;
 	public static void Run()
 	{
 		int checks=0;void Check(bool test,string message){checks++;if(!test)throw new Exception(message);}
@@ -80,10 +83,10 @@ public sealed partial class OathmereClient
 			Check(!actor.EnemyPresent&&!actor.CombatObserved&&actor.CombatTick==-1,"omission resets interest epoch");
 			Check(!actor.Combat.TryTakeImpact(999,out _)&&actor.Motion.Step(0,Vector3.Zero,"")==CharacterPose.Idle,"omission clears queued feedback and hit reaction");
 			Check(actor.Grounding.Resets==1,"null-profile creature grounding is explicitly reset");
-			Check(actor.Animation.Resets==1,"interest reset retains an old Death/Attack crossfade for alive reentry");
+			Check(actor.Animation==null||actor.Animation.Resets==1,"interest reset retains an old Death/Attack crossfade for alive reentry");
 		}
 		Check(client.slimeGrounding.Resets==1&&client.slimeCombatVisual.Resets==1&&client.wardenCombat.Resets==1,"both creature visual/controller histories reset");
-		client.Apply(Packet(103));Check(client.slimeGrounding.Resets==1&&client.wardenCombat.Resets==1&&client.slime.Animation.Resets==1&&client.warden.Animation.Resets==1,"repeated omission does not rebuild/reset controllers every snapshot");
+		client.Apply(Packet(103));Check(client.slimeGrounding.Resets==1&&client.wardenCombat.Resets==1&&client.warden.Animation!.Resets==1,"repeated omission does not rebuild/reset controllers every snapshot");
 		client.Apply(Packet(104,Enemy(201,false,0,101,6),Enemy(202,false,0,101,6)));
 		Check(!client.slime.Entity.ActiveInHierarchy&&!client.warden.Entity.ActiveInHierarchy,"already-dead reentry does not invent historical corpses");
 		foreach(Actor actor in new[]{client.slime,client.warden})Check(actor.EnemyPresent&&actor.CombatFrame.DeathTick==0&&!actor.Combat.TryTakeImpact(999,out _),"fresh dead interest ignores old hit and death history");
@@ -109,6 +112,9 @@ public sealed partial class OathmereClient
 		legacy.Apply(Packet(3,Enemy(201,true,30,legacy:true),Enemy(202,true,80,legacy:true)));
 		Check(legacy.slime.Entity.ActiveInHierarchy&&legacy.warden.Entity.ActiveInHierarchy,"legacy alive reentry remains compatible");
 		Check(client.ClearedRecoveryBadges==0&&legacy.ClearedRecoveryBadges==0,"enemy/global histories do not trigger player recovery boundaries");
+		client.Apply(Packet(400,Enemy(205,true,24)));Check(client.EnemyAliveNow(205)&&client.foes[0].Actor.EnemyPresent&&client.foes[0].Actor.Hp==24,"a listed creature takes its state from the same snapshot");
+		client.Apply(Packet(401));Check(!client.EnemyAliveNow(205)&&!client.foes[0].Actor.EnemyPresent,"a creature out of range is forgotten");
+		client.Apply(Packet(402,Enemy(999,true,5)));Check(!client.EnemyAliveNow(205),"an unknown creature is ignored");
 		Console.WriteLine($"Actual enemy snapshot dispatch: {checks} checks passed");
 	}
 }

@@ -53,12 +53,14 @@ public sealed class OathmereClient
 		Actor remote=new(){Player=true,CombatObserved=true,CombatFrame=new(110,100,100,true,"attack",cycle,0),Action="attack"};remote.Motion.ObserveSnapshot(110,100,"attack");
 		client.UpdateAnimation(remote,.05f,Vector3.Zero,false,.05f);
 		Check(remote.Animation!.Pose==CharacterPose.Attack&&remote.Animation.Tool=="ToolSword","unknown private remote equipment must retain public generic attack, never infer unarmed");
-		foreach(var family in new[]{("sword","ToolSword"),("axe","ToolAxe"),("pickaxe","ToolPickaxe"),("unarmed",""),("body","")})
+		foreach(var family in new[]{("sword","ToolSword"),("axe","ToolAxe"),("pickaxe","ToolPickaxe"),("unarmed",""),("body",""),("bow","ToolBow")})
 		{
 			Actor publicActor=new(){Player=true,CombatObserved=true,CombatFrame=new(110,100,100,true,"attack",cycle with{Style=family.Item1},0),Action="attack"};publicActor.Motion.ObserveSnapshot(110,100,"attack");
 			client.UpdateAnimation(publicActor,.05f,Vector3.Zero,false,.05f);
-			Check(publicActor.Animation!.Pose==(family.Item1=="unarmed"?CharacterPose.UnarmedAttack:CharacterPose.Attack)&&publicActor.Animation.Tool==family.Item2,"public style selects actual attack family and tool without private equipment: "+family.Item1);
+			Check(publicActor.Animation!.Pose==(family.Item1 switch{"unarmed"=>CharacterPose.UnarmedAttack,"bow"=>CharacterPose.Shoot,_=>CharacterPose.Attack})&&publicActor.Animation.Tool==family.Item2,"public style selects actual attack family and tool without private equipment: "+family.Item1);
 		}
+		Check(client.flights==1,"only the bow sends an arrow");
+		Check(!CharacterAnimationState.StringDrawn(.2f)&&CharacterAnimationState.StringDrawn(.5f)&&!CharacterAnimationState.StringDrawn(.82f),"the drawn bow shows from nock to release");
 		Actor localEmpty=new(){Player=true,CombatObserved=true,CombatFrame=new(110,100,100,true,"attack",cycle,0),Action="attack"};localEmpty.Motion.ObserveSnapshot(110,100,"attack");
 		client.UpdateAnimation(localEmpty,.05f,Vector3.Zero,true,.05f);Check(localEmpty.Animation!.Pose==CharacterPose.UnarmedAttack&&localEmpty.Animation.Tool=="","known local empty equipment retains unarmed fallback for legacy descriptor");
 		Actor moving=new(){Player=true,CombatObserved=true,CombatFrame=new(110,100,100,true,"move",cycle,0),Action="move"};moving.Motion.ObserveSnapshot(110,100,"move");moving.Equipment["weapon"]="bronze_sword";
@@ -88,8 +90,9 @@ public sealed class OathmereClient
 	{
 		public Entity Entity=new();public Vector3 Target;public int Hp=100,MaxHp=100;public string Action="idle",NpcWorkKind="";public bool Player,CombatObserved;
 		public ulong RecoveryEpoch;public int CombatTick=-1;public readonly AuthoritativeMotion Positions=new();public float Facing;public readonly CharacterAnimationState Motion=new();public readonly ActorCombatTimeline Combat=new();public CombatPoseSample CombatFrame;
-		public readonly Dictionary<string,string> Equipment=new();public FakeAnimation? Animation=new();public FakeGrounding? Grounding;public readonly Conversation Conversation=new();
+		public readonly Dictionary<string,string> Equipment=new();public FakeAnimation? Animation=new();public FakeGrounding? Grounding;public readonly Conversation Conversation=new();public HeldGear? Avatar;
 	}
+	private sealed class HeldGear{public void Hold(string tool,string item,bool working){}}private string HeldItem(Actor actor,string tool,bool local)=>"";
 	private sealed class FakeAnimation
 	{
 		public CharacterPose Pose;public float Authored;public string Tool="";public int Resets;public void Reset()=>Resets++;public int ClipCount=>11;public int Clip=0,Transitions=0;public float Time=>Authored;public float Speed=>1;public uint ModelId=>1;
@@ -105,7 +108,7 @@ public sealed class OathmereClient
 		public bool AnimationActiveAt(double tick)=>true;public float AnimationTimeAt(double tick)=>.2f;public double Clock=>0;
 	}
 	private readonly Dictionary<int,Resource> resourcesById=new();private readonly List<Resource> resources=new();private readonly List<Station> stations=new();private readonly Dictionary<int,Actor> actors=new();
-	private Actor guide=new(),slime=new();private Actor? warden;private FakeWarden? wardenCombat;private int ActionTarget,PlayerId;
+	private Actor guide=new(),slime=new();private Actor? warden;private FakeWarden? wardenCombat;private int ActionTarget,PlayerId,flights;private int LocalWorkTarget()=>ActionTarget;private void UpdateArrow(Actor actor,MeleeCycle shot,double tick,bool shooting){if(shooting)flights++;}
 	private sealed class Clock{public double Tick;}private readonly Clock presentationTime=new();
 	private int AnimatedActorCount,ReadyAnimatedActorCount,GroundedActorCount,FootIkReadyActors,FootIkOverrideCount,FootIkSolvedActors,RemoteAnimationPlayerId,RemoteAnimationClip,AnimationState,AnimationClip,AnimationClipCount,AnimationTransitions,AnimationHitCount,AnimationModelId;
 	private float RemoteAnimationTime,AnimationTime,AnimationSpeed,AnimationFacing,CombatAuthoredTime;private ulong CombatTarget,CombatSequence;private string LocalFootIkSummary="",CreatureFootIkSummary="",CombatPhase="idle",AnimationPose="Idle",RemoteAnimationPose="Idle";

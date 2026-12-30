@@ -52,7 +52,7 @@ class AdventureArtTests(unittest.TestCase):
    folder=Path(tmp)
    art.generate(folder)
    first={p.relative_to(folder):p.read_bytes() for p in folder.rglob('*') if p.is_file()}
-   self.assertEqual(len(first),22)
+   self.assertEqual(len(first),19)
    self.assertIn(Path('models/MireWarden.contacts.json'),first)
    art.generate(folder)
    self.assertEqual(first,{p.relative_to(folder):p.read_bytes() for p in folder.rglob('*') if p.is_file()})
@@ -73,19 +73,4 @@ class AdventureArtTests(unittest.TestCase):
       accessor=doc['accessors'][attribute]; view=doc['bufferViews'][accessor['bufferView']]
       self.assertLessEqual(view['byteOffset']+view['byteLength'],len(blob))
       self.assertEqual(accessor['count']%3,0)
-   for name in ('copper_bar','copper_sword','bread'):
-    data=(folder/f'ui/items/{name}.png').read_bytes()
-    self.assertEqual(struct.unpack_from('>IIBB',data,16),(64,64,8,6))
-    offset=8; compressed=b''
-    while offset<len(data):
-     size=struct.unpack_from('>I',data,offset)[0]; kind=data[offset+4:offset+8]
-     payload=data[offset+8:offset+8+size]
-     self.assertEqual(zlib.crc32(kind+payload)&0xffffffff,struct.unpack_from('>I',data,offset+8+size)[0])
-     if kind==b'IDAT':compressed+=payload
-     offset+=12+size
-    pixels=zlib.decompress(compressed)
-    alpha=[pixels[y*257+1+x*4+3] for y in range(64) for x in range(64)]
-    self.assertIn(0,alpha); self.assertGreater(alpha.count(255),250)
-
-
 if __name__=='__main__':unittest.main()

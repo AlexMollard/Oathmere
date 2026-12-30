@@ -132,9 +132,9 @@
       "name": "GreywatchBeacon_stonedark",
       "pbrMetallicRoughness": {
         "baseColorFactor": [
-          0.53,
-          0.59,
-          0.57,
+          0.46,
+          0.46,
+          0.48,
           1
         ],
         "roughnessFactor": 0.93,
@@ -150,9 +150,9 @@
       "name": "GreywatchBeacon_stone",
       "pbrMetallicRoughness": {
         "baseColorFactor": [
-          0.84,
-          0.88,
-          0.85,
+          0.7,
+          0.7,
+          0.7,
           1
         ],
         "roughnessFactor": 0.93,
@@ -168,9 +168,9 @@
       "name": "GreywatchBeacon_stonelight",
       "pbrMetallicRoughness": {
         "baseColorFactor": [
-          0.98,
-          1.0,
-          0.94,
+          0.84,
+          0.83,
+          0.8,
           1
         ],
         "roughnessFactor": 0.93,
@@ -247,7 +247,7 @@
   "scene": 0,
   "images": [
     {
-      "uri": "../vendor/polyhaven/medieval_blocks_03.png"
+      "uri": "../village/masonry.png"
     }
   ],
   "textures": [

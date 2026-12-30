@@ -16,10 +16,12 @@ kind = 'model'
 path = 'project://assets/models/VillageAnvil.gltf'
 index = 0
 [entities.material]
-base_color = [0.58,0.52,0.43,1]
-roughness = 0.93
+base_color = [0.58,0.5,0.43,1]
+roughness = 1
 metallic = 0
-albedo = 'project://assets/vendor/polyhaven/weathered_brown_planks.png'
+albedo = 'project://assets/village/timber.png'
+normal = 'project://assets/village/timber_normal.png'
+metallic_roughness = 'project://assets/village/timber_orm.png'
 
 [[entities]]
 name = 'VillageAnvil iron'
@@ -59,10 +61,12 @@ kind = 'model'
 path = 'project://assets/models/VillageAnvil.gltf'
 index = 3
 [entities.material]
-base_color = [0.98,1.0,0.94,1]
-roughness = 0.93
+base_color = [0.84,0.83,0.8,1]
+roughness = 1
 metallic = 0
-albedo = 'project://assets/vendor/polyhaven/medieval_blocks_03.png'
+albedo = 'project://assets/village/masonry.png'
+normal = 'project://assets/village/masonry_normal.png'
+metallic_roughness = 'project://assets/village/masonry_orm.png'
 
 [[entities]]
 name = 'VillageAnvil woodlight'
@@ -74,10 +78,12 @@ kind = 'model'
 path = 'project://assets/models/VillageAnvil.gltf'
 index = 4
 [entities.material]
-base_color = [0.86,0.77,0.64,1]
-roughness = 0.93
+base_color = [0.74,0.64,0.54,1]
+roughness = 1
 metallic = 0
-albedo = 'project://assets/vendor/polyhaven/weathered_brown_planks.png'
+albedo = 'project://assets/village/boards.png'
+normal = 'project://assets/village/boards_normal.png'
+metallic_roughness = 'project://assets/village/boards_orm.png'
 
 [[entities]]
 name = 'VillageAnvil ore'

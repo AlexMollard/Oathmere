@@ -22,7 +22,7 @@ class PartyLayoutDispatchTests(unittest.TestCase):
         with tempfile.TemporaryDirectory(prefix="party-layout-dispatch-", dir=ROOT / ".temp") as directory:
             target = Path(directory)
             (target / "Program.cs").write_text(fixture, encoding="utf-8")
-            names = ("OathmereSocialUi.cs", "ChatUiLogic.cs", "SocialState.cs", "HudLayout.cs", "VillageMapLayout.cs", "HudTheme.cs", "PartyPanelLayout.cs", "ActivityUiLogic.cs", "InventoryUiLogic.cs", "AdventureUiLogic.cs")
+            names = ("OathmereIcons.cs", "OathmereSocialUi.cs", "ChatUiLogic.cs", "SocialState.cs", "HudLayout.cs", "VillageMapLayout.cs", "HudTheme.cs", "PartyPanelLayout.cs", "ActivityUiLogic.cs", "InventoryUiLogic.cs", "AdventureUiLogic.cs", "SkillUiLogic.cs", "SkillPanelLayout.cs")
             links = "".join(f'<Compile Include="{(ROOT / "game/scripts" / name).as_posix()}" />' for name in names)
             links += f'<Compile Include="{(ROOT / "tools/hud-layout/FontMetrics.cs").as_posix()}" />'
             (target / "Test.csproj").write_text(f'<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable><NoWarn>CS0649;CS0414</NoWarn></PropertyGroup><ItemGroup>{links}</ItemGroup></Project>', encoding="utf-8")

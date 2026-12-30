@@ -71,7 +71,7 @@ def compose(world):
  # memorial, trees, roads, terrain samples and resident routines stay untouched.
  world['worldLandmarks']=specifications(world)
  world['landmarks']=[p for p in world.get('landmarks',[]) if not p.get('worldLandmark')]
- approaches={99200:(-8,-75.2),99201:(18,-30),99202:(40.5,-29)}
+ approaches={99200:(-8,-75.2),99201:(17.2,-28.2),99202:(40.5,-29)}
  for p in world['worldLandmarks']:
   x,z=approaches[p['id']]
   world['landmarks'].append(dict(name=p['name'],x=x,z=z,description=p['examine'],target=p['id'],worldLandmark=True))
@@ -88,8 +88,8 @@ def generate(assets,world):
    doc['extras']={'sourceArchiveSha256':ARCHIVE_SHA,'derivative':'Preserve nondegenerate source triangles and winding; omit exact zero-area source faces (two in the original crown and pillar); bake node transforms and metric scale; recalculate flat face normals; replace palette atlas UVs with dominant-face planar projection at 2m repeat using existing weathered Poly Haven stone.'}
    write_json(gltf,doc)
    for image in doc.get('images',[]):
-    destination=(gltf.parent/image['uri']).resolve();source=ROOT/'game/assets/vendor/polyhaven'/Path(image['uri']).name
-    if destination!=source.resolve():
+    destination=(gltf.parent/image['uri']).resolve();source=(ROOT/'game/assets/models'/image['uri']).resolve()
+    if destination!=source:
      destination.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(source,destination)
    models.append(dict(model=name+'.gltf',sha256=digest(gltf.read_bytes()),binarySha256=digest(gltf.with_suffix('.bin').read_bytes()),triangles=sum(len(p)//3 for p in mesh.parts.values())))
  finally:art.ASSETS=old_assets

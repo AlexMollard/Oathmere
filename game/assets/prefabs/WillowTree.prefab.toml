@@ -7,7 +7,7 @@ name = 'WillowTree'
 position = [0,0,0]
 
 [[entities]]
-name = 'WillowTree wood'
+name = 'WillowTree barkwood'
 position = [0,0,0]
 scale = [1,1,1]
 parent = 0
@@ -16,67 +16,30 @@ kind = 'model'
 path = 'project://assets/models/WillowTree.gltf'
 index = 0
 [entities.material]
-base_color = [0.58,0.52,0.43,1]
-roughness = 0.93
+base_color = [0.86,0.8,0.74,1]
+roughness = 1
 metallic = 0
-albedo = 'project://assets/vendor/polyhaven/weathered_brown_planks.png'
+albedo = 'project://assets/village/bark.png'
+normal = 'project://assets/village/bark_normal.png'
+metallic_roughness = 'project://assets/village/bark_orm.png'
+vertex_color = true
 
 [[entities]]
-name = 'WillowTree woodlight'
+name = 'WillowTree leafwillow'
 position = [0,0,0]
 scale = [1,1,1]
+mesh_renderer = true
 parent = 0
 [entities.mesh]
 kind = 'model'
 path = 'project://assets/models/WillowTree.gltf'
 index = 1
 [entities.material]
-base_color = [0.86,0.77,0.64,1]
+base_color = [0.66,0.68,0.58,1]
 roughness = 0.93
 metallic = 0
-albedo = 'project://assets/vendor/polyhaven/weathered_brown_planks.png'
-
-[[entities]]
-name = 'WillowTree leaflight'
-position = [0,0,0]
-scale = [1,1,1]
-mesh_renderer = true
-parent = 0
-[entities.mesh]
-kind = 'model'
-path = 'project://assets/models/WillowTree.gltf'
-index = 2
-[entities.material]
-base_color = [0.29,0.4,0.18,1]
-roughness = 0.93
-metallic = 0
-
-[[entities]]
-name = 'WillowTree leaf'
-position = [0,0,0]
-scale = [1,1,1]
-mesh_renderer = true
-parent = 0
-[entities.mesh]
-kind = 'model'
-path = 'project://assets/models/WillowTree.gltf'
-index = 3
-[entities.material]
-base_color = [0.19,0.3,0.13,1]
-roughness = 0.93
-metallic = 0
-
-[[entities]]
-name = 'WillowTree leafdark'
-position = [0,0,0]
-scale = [1,1,1]
-mesh_renderer = true
-parent = 0
-[entities.mesh]
-kind = 'model'
-path = 'project://assets/models/WillowTree.gltf'
-index = 4
-[entities.material]
-base_color = [0.14,0.23,0.1,1]
-roughness = 0.93
-metallic = 0
+albedo = 'project://assets/village/willow.png'
+vertex_color = true
+alpha_mask = true
+alpha_cutoff = 0.4
+foliage = true

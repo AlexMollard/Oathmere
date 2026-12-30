@@ -24,6 +24,12 @@ else:
  except ModuleNotFoundError as error:
   if error.name!='village_relief':raise
   from tools import village_relief
+if __package__:from . import gothic_village
+else:
+ try:import gothic_village
+ except ModuleNotFoundError as error:
+  if error.name!='gothic_village':raise
+  from tools import gothic_village
 
 ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ROOT / 'game/assets'
@@ -37,36 +43,39 @@ PALETTE = {
  'stonelight':(.48,.49,.43),'stonedark':(.24,.26,.23),'plaster':(.57,.54,.45),
  'cream':(.90,.84,.67),'wood':(.30,.20,.12),'woodlight':(.53,.35,.19),
  'roof':(.26,.28,.27),'rooflight':(.34,.35,.31),'roofdark':(.18,.20,.19),
- 'leaf':(.19,.30,.13),'leaflight':(.29,.40,.18),'leafdark':(.14,.23,.10),
+ 'leaf':(.055,.075,.035),'leaflight':(.085,.100,.045),'leafdark':(.035,.050,.028),
  'reed':(.35,.40,.21),'water':(.12,.255,.27),'waterlight':(.25,.39,.39),
  'blue':(.24,.35,.44),'skin':(.67,.47,.31),'slime':(.37,.53,.23),
  'eye':(.09,.11,.10),'gold':(.73,.54,.24),'ore':(.78,.44,.22),
- 'flower':(.49,.35,.35),'iron':(.22,.24,.23),'moss':(.23,.28,.16),'ember':(.72,.32,.08),
+ 'flower':(.49,.35,.35),'iron':(.22,.24,.23),'steel':(.40,.42,.43),'moss':(.23,.28,.16),'ember':(.72,.32,.08),
 }
-# Restrained CC0 surface wear; foliage retains broad color fields.
+# Worn, wet village surfaces with their own relief (tools/village_surfaces.py).
 USE_TEXTURES = True
 TEXTURES = {
- 'grass':'grass_ground','landscape':'grass_ground',
- **{name:'roof_09' for name in ('roof','rooflight','roofdark')},
- 'terrain_earth':'dirt','terrain_path':'medieval_blocks_03','soil':'dirt','earth':'dirt',
- **{name:'medieval_blocks_03' for name in ('stone','stonelight','stonedark')},
- **{name:'weathered_brown_planks' for name in ('wood','woodlight')},
- 'plaster':'rough_plaster_03','moss':'mossy_rock','terrain_rock':'mossy_rock',
+ 'grass':'turf','landscape':'turf',**{name:'timber' for name in ('roof','rooflight','roofdark')},
+ 'terrain_earth':'mud','terrain_path':'cobble','soil':'mud','earth':'mud',
+ **{name:'masonry' for name in ('stone','stonelight','stonedark')},
+ 'wood':'timber','woodlight':'boards','plaster':'plaster','moss':'rock','terrain_rock':'rock',
+ 'ridge':'rock','ridgelight':'rock','water':'mere',
+ 'iron':'iron','steel':'iron','ore':'rock','gold':'rock','grassdry':'hay','slime':'mud',
+ **{name:'turf' for name in ('leaf','leaflight','leafdark')},**{name:'plaster' for name in ('cream','blue','flower')},
+ **{color:texture for color,(texture,_) in gothic_village.MATERIALS.items() if texture},
 }
 TEXTURE_TINTS = {name:(1,1,1) for name in TEXTURES}
-TEXTURE_TINTS.update(soil=(.70,.68,.61),moss=(.76,.82,.67),
-                    grass=(.85,1.,.72),landscape=(.70,.85,.66),
-                    terrain_earth=(.82,.78,.68),terrain_path=(.88,.90,.85),terrain_rock=(.88,.91,.84),
-                    stone=(.84,.88,.85),stonelight=(.98,1.,.94),stonedark=(.53,.59,.57),
-                    plaster=(.88,.90,.85),wood=(.58,.52,.43),woodlight=(.86,.77,.64),
-                    roof=(.44,.51,.59),rooflight=(.55,.62,.68),roofdark=(.30,.37,.44))
-TEXTURE_METRES={'grass_ground':4,'roof_09':2,'dirt':2,'medieval_blocks_03':2,
-                'weathered_brown_planks':1.8,'rough_plaster_03':1.5,'mossy_rock':3}
+TEXTURE_TINTS.update(soil=(.62,.58,.52),moss=(.60,.68,.48),grass=(.92,.92,.80),landscape=(.62,.66,.58),
+                    terrain_earth=(.78,.74,.68),terrain_path=(.80,.80,.82),terrain_rock=(.78,.78,.74),
+                    stone=(.70,.70,.70),stonelight=(.84,.83,.80),stonedark=(.46,.46,.48),
+                    plaster=(.78,.73,.64),wood=(.58,.50,.43),woodlight=(.74,.64,.54),
+                    roof=(.42,.42,.47),rooflight=(.50,.50,.54),roofdark=(.30,.30,.34),water=(1,1,1),
+                    iron=(.80,.82,.88),steel=(1.9,1.95,2.05),ore=(1,.47,.24),gold=(1,.66,.30),grassdry=(.86,.80,.62),slime=(.62,1,.42),
+                    leaf=(.62,.78,.40),leaflight=(.85,1,.52),leafdark=(.42,.56,.32),cream=(1,.95,.80),blue=(.30,.42,.56),flower=(.60,.36,.36),
+                    **{color:tint for color,(texture,tint) in gothic_village.MATERIALS.items() if texture})
+PALETTE.update({color:tint for color,(texture,tint) in gothic_village.MATERIALS.items() if not texture})
+TEXTURE_METRES=dict(gothic_village.METRES)
 
 
 def texture_uri(color):
- name=TEXTURES[color];extension='jpg' if name=='roof_09' else 'png'
- return f'vendor/polyhaven/{name}.{extension}'
+ return f'village/{TEXTURES[color]}.png'
 
 
 def material_color(color):
@@ -195,11 +204,20 @@ def mesh_entities(name,colors,parent=None):
   if color.startswith('terrain_'):result+='mesh_renderer = true\nmesh_renderer_cast_shadows = false\n'
   elif name=='WillowTree' and color.startswith('leaf'):result+='mesh_renderer = true\n'
   if parent is not None:result+=f'parent = {parent}\n'
-  roughness=.16 if name=='Village' and color=='water' else .93
+  relief=USE_TEXTURES and TEXTURES.get(color) in TEXTURE_METRES
+  roughness=1 if relief else .93
   result+=f"[entities.mesh]\nkind = 'model'\npath = 'project://assets/models/{name}.gltf'\nindex = {i}\n[entities.material]\nbase_color = [{','.join(str(v) for v in material_color(color))},1]\nroughness = {roughness}\nmetallic = 0\n"
   if name=='VillageFurnace' and color=='gold':result+='emissive = [2.2,0.65,0.14]\n'
   if name in ('Village','VillageDressing') and color=='ember':result+='emissive = [1.4,0.48,0.08]\n'
   if USE_TEXTURES and color in TEXTURES:result+=f"albedo = 'project://assets/{texture_uri(color)}'\n"
+  if relief:
+   base=f'project://assets/village/{TEXTURES[color]}'
+   result+=f"normal = '{base}_normal.png'\nmetallic_roughness = '{base}_orm.png'\n"
+  if color in gothic_village.MATERIALS:result+='vertex_color = true\n'
+  if color in gothic_village.CUTOUTS:result+='alpha_mask = true\nalpha_cutoff = 0.4\nfoliage = true\n'
+  if color in gothic_village.EMISSIVE:
+   glow,image=gothic_village.EMISSIVE[color];result+=f'emissive = {json.dumps(glow)}\n'
+   if image:result+=f"emissive_tex = 'project://assets/village/{image}.png'\n"
   if name=='Village' and (color.startswith('terrain_') or color in ('grass','landscape','water')):result+='vertex_color = true\n'
   if color.startswith('terrain_'):result+='alpha_blend = true\nreceive_shadows = true\n'
  return result
@@ -368,6 +386,12 @@ def oak(m,x,z,scale=1,geometry=True):
   m.beam((x,.4*scale,z),(x+radius*math.cos(t),-.04,z+radius*math.sin(t)),.17*scale,'wood',5,end_radius=.05*scale)
 
 
+def dressed(m,build,position,yaw=0):
+ """Draw a detailed visual whose gameplay shape stays with the plain mesh."""
+ if m.scenery_only:return
+ visual=Mesh();build(visual);gothic_village.merge(m,visual,yaw,position)
+
+
 def pond(m,p):
  x0,x1,z0,z1=(p[k] for k in ('minX','maxX','minZ','maxZ'))
  m.label(p['name'],'Still blue-green water, edged with reeds and drooping willows. Too deep to walk through.',(x0+x1)/2,(z0+z1)/2,id=p['id'],kind='water',minX=x0,maxX=x1,minZ=z0,maxZ=z1)
@@ -375,38 +399,11 @@ def pond(m,p):
  # geometry or collision changes are needed to give the mere some depth.
  points=((x0,-.075,z0),(x0,-.075,z1),(x1,-.075,z1),(x1,-.075,z0))
  m.quad(*points,'water',vertex_colors=[(.72,.84,.88,1),(.84,.94,1,1),(.96,1,.96,1),(.80,.90,.90,1)])
- # An opaque inward bank masks the rectangular water mesh without changing its
- # authoritative bounds. Broad waves and covered corners avoid a tiled/noisy rim.
- # Both bands stay above the water; adjacent strips share exact edge vertices.
- perimeter=[]
- for side,(start,end,inward) in enumerate([((x0,z0),(x0,z1),(1,0)),((x0,z1),(x1,z1),(0,-1)),
-                                         ((x1,z1),(x1,z0),(-1,0)),((x1,z0),(x0,z0),(0,1))]):
-  length=math.hypot(end[0]-start[0],end[1]-start[1]); count=max(4,math.ceil(length/1.1))
-  tangent=((end[0]-start[0])/length,(end[1]-start[1])/length)
-  for j in range(count):
-   distance=length*j/count; corner=max(0,1-min(distance,length-distance)/2.2)**2
-   inset=.48+.15*math.sin(distance*.67+side*1.8)+.09*math.sin(distance*1.13+side)+.62*corner
-   along=.82*corner*(1 if distance<length/2 else -1)
-   outer=(start[0]+tangent[0]*distance,0,start[1]+tangent[1]*distance)
-   inner=(outer[0]+inward[0]*inset+tangent[0]*along,-.058,outer[2]+inward[1]*inset+tangent[1]*along)
-   middle=(outer[0]+(inner[0]-outer[0])*.58,-.028,outer[2]+(inner[2]-outer[2])*.58)
-   perimeter.append((outer,middle,inner))
- for left,right in zip(perimeter,perimeter[1:]+perimeter[:1]):
-  m.quad(left[0],right[0],right[1],left[1],'earth')
-  m.quad(left[1],right[1],right[2],left[2],'soil')
- for i in range(28):
-  x=x0+.7+(i*1.73%(x1-x0-1.4)); z=z0+.7+(i*1.37%(z1-z0-1.4))
-  m.ground(x,z,x+.22+(i%3)*.13,z+.035,-.064,'waterlight')
+ if not m.scenery_only:gothic_village.shore(m,p,(x0+x1)/2)
  for x,z in [(x0+.25,z0+1),(x0+.25,z0+4),(x0+.7,z1-.3),(x0+4,z1-.3),
              (x1-2,z1-.3),(x1-.25,z1-2),(x1-.25,z0+2),(x0+4,z0+.25),(x1-2,z0+.25)]:
   m.label('Reeds','Brown seed heads sway above the damp bank.',x,z,.4)
-  for j in range(3):
-   dx=(j-1)*.17; dz=(j%2-.5)*.22; h=.65+j*.12
-   m.beam((x+dx,-.04,z+dz),(x+dx+.09,h,z+dz),.041,'reed',4,end_radius=.026)
-   m.beam((x+dx+.09,h-.13,z+dz),(x+dx+.09,h+.08,z+dz),.055,'wood',5)
-   # Broad tapered leaves read as a clump instead of subpixel parallel needles.
-   for sign in (-1,1):
-    m.beam((x+dx,.17,z+dz),(x+dx+sign*.24,.47+j*.05,z+dz+sign*.09),.065,'reed',4,end_radius=.012)
+  dressed(m,lambda visual:gothic_village.reeds(visual,round(x*10)),(x,-.05,z))
  for x,z in [(x0-.25,z0+3),(x0+.3,z1+.25),(x1-.2,z1+.2),(x1+.25,z1-2),(x0+3,z0-.2)]:
   m.rock((x,.17,z),(.45,.27,.36),'stone',6,phase=x); m.label('Bank stone','A smooth gray stone at the water edge.',x,z,.5)
  # Decorative ruined jetty. It provides no walkable bridge or fishing action.
@@ -417,8 +414,10 @@ def pond(m,p):
   for zz in (z1-.9,z1+.3):m.beam((xx,-.2,zz),(xx,.55,zz),.075,'wood',6)
 
 
-def well(m,x,z):
+def well(m,x,z,geometry=True):
  m.label('Village well','A stone well with a timber roof and a hanging rope. Cool water glints far below.',x,z,1.2)
+ if not geometry:
+  dressed(m,gothic_village.well,(x,0,z));return
  for row in range(3):
   for i in range(10):
    t=(i+row*.5)*math.tau/10
@@ -665,7 +664,7 @@ def village(world,scenery_only=False):
   if name=='Barrel':barrel(prop,x,z)
   else:crate(prop,x,z)
   for color,vertices in prop.parts.items():m.parts.setdefault(color,[]).extend(vertices)
- pond(m,water); well(m,-2.5,.5)
+ pond(m,water); well(m,-2.5,.5,geometry=False)
  # Low moss lives on the damp inner lip; no new collision/interaction records.
  for i in range(12):
   x=water['minX']+.7+i*.88; z=water['maxZ']-.20-.08*math.sin(i*1.7)
@@ -673,12 +672,7 @@ def village(world,scenery_only=False):
  # An open-sided market stall leaves the centre and each doorway readable.
  m.label('Market stall','Vegetables and sacks wait beneath a canvas shade. Trading is not open yet.',4,.5,1.35,
          minX=3,maxX=5,minZ=0,maxZ=1)
- m.box((4,.72,.5),(2,.12,1),'woodlight')
- for x in (3.15,4.85):
-  for z in (.1,.9):m.box((x,.36,z),(.12,.72,.12),'wood')
- for x in (3,5):m.beam((x,0,.95),(x,2.3,.95),.05,'wood',4)
- m.quad((2.9,2.35,1.05),(5.1,2.35,1.05),(5.1,2.02,-.25),(2.9,2.02,-.25),'cream')
- for i in range(4):m.rock((3.4+i*.4,.86,.5),(.13,.15,.14),'gold' if i%2 else 'ore',5)
+ dressed(m,lambda visual:gothic_village.stall(visual,4),(4,0,.5))
  barrel(m,5.8,1.2); crate(m,5.8,2.2,.65)
  # Short walls frame an arrival gate and the cottages without sealing the lanes.
  for line in village_relief.BOUNDARY_WALLS:boundary_wall(m,*line)
@@ -696,9 +690,7 @@ def village(world,scenery_only=False):
   x=rng.uniform(-36,36); z=rng.uniform(-34,34)
   if min(path_distance(x,z,p) for p in world['paths'])<2:continue
   if rectangle_distance(x,z,water)<2 or any(rectangle_distance(x,z,h)<2 for h in world['buildings']):continue
-  patch=Mesh(scenery_only);patch.rock((x,.10,z),(.25,.15,.23),'leaflight',5)
-  if i%3==0:patch.rock((x+.12,.23,z),(.07,.07,.07),'flower',5)
-  village_relief.ground_patch(m,patch,triangulated_ground_height(x,z,world))
+  dressed(m,lambda visual:gothic_village.reeds(visual,i,.34,3),(x,triangulated_ground_height(x,z,world)-.05,z))
  if __package__:
   from .house_interiors import furniture_records
  else:
@@ -780,6 +772,14 @@ def village(world,scenery_only=False):
   if rectangle_distance(x,z,water)<2 or any(rectangle_distance(x,z,b)<2 for b in world['buildings']):continue
   m.label('Meadow flowers' if i%3==0 else 'Meadow plants','Low leaves and small wildflowers grow between the village lanes.',x,z,.4,id=90000+i,blocksMovement=False,pickHeight=.3)
  m.scenery.extend(dict(p) for p in world.get('worldLandmarks',[]))
+ if any(s['id']==605 for s in world.get('stations',[])):
+  if __package__:from .progression import station_records
+  else:
+   try:from progression import station_records
+   except ModuleNotFoundError as error:
+    if error.name!='progression':raise
+    from tools.progression import station_records
+  m.scenery.extend(station_records())
  m.scenery.extend(dict(p) for p in world.get('villageProps',[]))
  m.scenery.extend(dict(p) for p in world.get('villageTrees',[]))
  if __package__:from .interaction_bounds import apply as apply_pick_bounds
@@ -882,15 +882,14 @@ def validate():
  assert world['bounds']=={'minX':-120,'maxX':120,'minZ':-120,'maxZ':120,'cellSize':1}
  assert world['spawn']=={'x':.5,'z':-9.5}
  assert world['guide']=={'id':101,'name':'Guide Elowen','x':2.5,'z':1.5}
- assert world['slime']=={'id':201,'name':'Meadow Slime','x':24.5,'z':-16.5,'hp':30,'respawnSeconds':15}
+ assert world['slime'].items()>={'id':201,'name':'Mire slime','x':24.5,'z':-16.5,'hp':30,'respawnSeconds':15}.items()
  for resource in world['resources']:
   if resource.get('harvestTree'):
    assert resource['kind']=='tree' and resource['capacity']==3 and resource['respawnSeconds']==45
    assert resource['visual'] in ('woodland','village_oak') and resource['introducedResourceRevision']==3
    assert all(resource[key]>0 for key in ('pickHalfX','pickHalfZ','pickHeight','pickTrunkHeight','pickTrunkHalfX','pickTrunkHalfZ'))
   else:
-   assert resource['capacity']==(5 if resource['kind']=='tree' else 4)
-   assert resource['respawnSeconds']==(12 if resource['kind']=='tree' else 15)
+   assert (resource['kind'],resource['capacity'],resource['respawnSeconds']) in {('tree',5,12),('ore',4,15),('ore',4,25),('ore',4,30),('fish',6,20),('fish',5,30),('fish',4,35)}
  triangles=0; primitives=0; assets=[]; material_names=set()
  files=sorted((ASSETS/'models').glob('*.gltf'))
  required={'Village','Traveller','Guide','WillowTree','CopperRock','MeadowSlime','ClickMarker'}
@@ -1025,6 +1024,7 @@ def generate_terrain():
    if error.name!='geometry_lod':raise
    from tools.geometry_lod import generate as generate_lod
  generate_lod(ASSETS)
+ static_world_prefabs()
  if __package__:from .ground_grass import generate as generate_grass
  else:
   try:from ground_grass import generate as generate_grass
@@ -1039,8 +1039,12 @@ def generate_terrain():
          'materialPrimitives':len(colors),'terrainMaterials':['grass','terrain_earth','terrain_path','terrain_rock']}
 
 
+def willow_prefab():
+ visual=Mesh();gothic_village.willow_tree(visual);prefab('WillowTree',visual)
+
+
 def static_world_prefabs():
- prefab('WillowTree',willow()); rock=Mesh()
+ willow_prefab(); rock=Mesh()
  rock.rock((0,.48,0),(.88,.60,.72),'stonedark',7,phase=.4); rock.rock((-.30,.66,.23),(.44,.44,.35),'stone',6)
  for x,y,z in [(.25,.91,.23),(-.29,.86,.44),(.48,.52,.48)]:rock.rock((x,y,z),(.19,.14,.15),'ore',5,phase=x)
  # Ore interaction reserves a .5m radius. Match that footprint, keep a waist-low
@@ -1052,6 +1056,13 @@ def static_world_prefabs():
 def generate_world():
  """Reconcile owned canonical scenery and static resources, leaving actors alone."""
  path=ASSETS/'world/world.json'; world=json.loads(path.read_text(encoding='utf-8'))
+ if __package__:from . import progression
+ else:
+  try:import progression
+  except ModuleNotFoundError as error:
+   if error.name!='progression':raise
+   from tools import progression
+ progression.compose(world)
  world_biomes.compose(world)
  if __package__:from .lived_world import compose
  else:
@@ -1059,7 +1070,7 @@ def generate_world():
   except ModuleNotFoundError as error:
    if error.name!='lived_world':raise
    from tools.lived_world import compose
- world=compose(world)
+ world=progression.grade(compose(world))
  prepare_terrain(world)
  world['scenery']=village(world).scenery
  if __package__:from .countryside import atlas_paths
@@ -1078,13 +1089,14 @@ def generate():
  generate_terrain(); static_world_prefabs()
  # Retain legacy unskinned reference avatars. Playable characters are owned by
  # generate_characters.py; village regeneration must not restyle reference assets.
+ # Inventory icons are owned by item_icons.py.
  if __package__:
   from .generate_adventure_art import generate as adventure_art
-  from .generate_progression_art import generate as progression_art
  else:
   from generate_adventure_art import generate as adventure_art
-  from generate_progression_art import generate as progression_art
  adventure_art(ASSETS)
+ if __package__:from .progression_art import generate as progression_art
+ else:from progression_art import generate as progression_art
  progression_art(ASSETS)
  marker=Mesh()
  for i in range(32):

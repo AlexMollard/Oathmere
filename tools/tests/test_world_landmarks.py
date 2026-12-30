@@ -70,7 +70,7 @@ class WorldLandmarkTests(unittest.TestCase):
    self.assertTrue(clear(target['x'],target['z']),record['name'])
    self.assertLess(math.hypot(target['x']-record['x'],target['z']-record['z']),4)
 
- def test_source_surfaces_and_two_metre_stone_projection_survive_derivation(self):
+ def test_source_surfaces_and_metric_stone_projection_survive_derivation(self):
   expected={'GreywatchBeacon':350,'WardenWestWard':184,'WardenEastWard':184}
   for name,count in expected.items():
    a=Asset.load(self.assets/'models'/f'{name}.gltf');observed=0
@@ -81,9 +81,9 @@ class WorldLandmarkTests(unittest.TestCase):
       self.assertTrue(all(math.isfinite(x) for x in (*v,*n,*t)))
       self.assertAlmostEqual(sum(x*x for x in n),1,places=5)
       axis=max(range(3),key=lambda i:abs(n[i]));expected_uv=((v[2],-v[1]) if axis==0 else (v[0],v[2]) if axis==1 else (v[0],-v[1]))
-      for actual,value in zip(t,expected_uv):self.assertAlmostEqual(actual,value/2,places=5)
+      for actual,value in zip(t,expected_uv):self.assertAlmostEqual(actual,value/2.2,places=5)
    self.assertEqual(observed,count)
-   self.assertTrue(all('medieval_blocks_03' in image['uri'] for image in a.doc['images']))
+   self.assertTrue(all('village/masonry' in image['uri'] for image in a.doc['images']))
    self.assertTrue(all((self.assets/'models'/image['uri']).resolve().is_file() for image in a.doc['images']))
 
  def test_offline_reproduction_is_deterministic_and_source_hash_bound(self):

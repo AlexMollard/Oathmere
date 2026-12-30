@@ -19,7 +19,7 @@ class ContextKeyboardDispatchTests(unittest.TestCase):
     def test_existing_chat_map_camera_context_ownership_is_preserved(self):
         update = method(ROOT / "game/scripts/OathmereClient.cs", "public override void OnUpdate(")
         # The HUD shell runs first, and while the UI is hidden no social or item handler (or social capture) runs.
-        self.assertIn("socialInputConsumed=hudViewportChanged || HandleHudShellInput() || !UiHidden && HandleSocialInput();", update)
+        self.assertIn("socialInputConsumed=hudViewportChanged || HandleHudShellInput() || !UiHidden && (HandleLevelUpInput() || HandleSocialInput());", update)
         # Social keyboard capture still blocks item input, and item input still gates world clicks.
         self.assertIn("itemInputConsumed=socialInputConsumed || !UiHidden && (SocialKeyboardCaptured || ", update)
         self.assertIn("InventoryUiLogic.WorldInputAllowed(ContextOpen,itemInputConsumed)", update)
